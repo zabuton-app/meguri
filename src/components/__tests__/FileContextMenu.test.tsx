@@ -28,6 +28,7 @@ const mocks = vi.hoisted(() => ({
   scanExclusionsAddFolder: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   folderOpenInFileManager: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   folderCopyPath: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+  commandRun: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   onOpenFolder: vi.fn<(path: string) => void>(),
 }));
 
@@ -68,6 +69,21 @@ vi.mock("@/ipc/client", () => ({
     folderOpenInFileManager: (...args: unknown[]) =>
       mocks.folderOpenInFileManager(...args),
     folderCopyPath: (...args: unknown[]) => mocks.folderCopyPath(...args),
+    commandsList: vi.fn().mockResolvedValue([
+      {
+        id: "builtin.pcm-mov",
+        name: "Convert audio to PCM (MOV)",
+        kinds: ["video"],
+        builtIn: true,
+      },
+      {
+        id: "mine",
+        name: "My script",
+        kinds: ["video", "image"],
+        builtIn: false,
+      },
+    ]),
+    commandRun: (...args: unknown[]) => mocks.commandRun(...args),
   },
   ALL_ID: "__all__",
 }));
@@ -81,6 +97,7 @@ beforeEach(() => {
   mocks.scanExclusionsAddFolder.mockResolvedValue({ folders: [] });
   mocks.folderOpenInFileManager.mockResolvedValue(undefined);
   mocks.folderCopyPath.mockResolvedValue(undefined);
+  mocks.commandRun.mockResolvedValue({ jobIds: ["j"] });
 });
 
 afterEach(() => {
@@ -386,6 +403,39 @@ describe("FileContextMenu", () => {
         favorite: true,
       }),
     );
+  });
+
+  it("runs a command on the file from its submenu", async () => {
+    const f = file(30);
+    renderView([f]);
+    fireEvent.contextMenu(screen.getByTestId("card-30"));
+    fireEvent.click(item(/^run command/i));
+    const sub = await screen.findAllByRole("menu");
+    fireEvent.click(
+      await within(sub[sub.length - 1]).findByRole("menuitem", {
+        name: "Convert audio to PCM (MOV)",
+      }),
+    );
+    await waitFor(() =>
+      expect(mocks.commandRun).toHaveBeenCalledWith({
+        commandId: "builtin.pcm-mov",
+        targets: targets(f),
+      }),
+    );
+  });
+
+  it("offers only the commands every selected file is a kind of", async () => {
+    const video = file(31);
+    const image = file(32, { kind: "image", relPath: "photos/a.jpg" });
+    renderView([video, image], { selected: [video, image] });
+    fireEvent.contextMenu(screen.getByTestId("card-31"));
+    fireEvent.click(item(/^run command/i));
+    const sub = await screen.findAllByRole("menu");
+    const last = sub[sub.length - 1];
+    expect(
+      await within(last).findByRole("menuitem", { name: "My script" }),
+    ).toBeTruthy();
+    expect(within(last).queryByRole("menuitem", { name: /PCM/ })).toBeNull();
   });
 
   it("acts on the clicked file alone when it is outside the selection", () => {

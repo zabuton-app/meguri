@@ -1742,4 +1742,44 @@ export const es: Catalog = {
   "shortcuts.compareZoom": "Acercar / alejar las imágenes",
   "shortcuts.compareFit": "Ajustar las imágenes",
   "shortcuts.compareBlink": "Alternar A y B durante el parpadeo",
+
+  // Ejecutar comandos
+  "runCommand.menu": "Ejecutar comando",
+  "runCommand.none": "Ningún comando se aplica a estos archivos",
+  "runCommand.queued": {
+    one: "{count} tarea en cola",
+    other: "{count} tareas en cola",
+  },
+  "runCommand.failed": "No se pudo ejecutar el comando: {msg}",
+  "runCommand.builtin.pcmMov": "Convertir el audio a PCM (MOV)",
+  "runCommand.builtin.dnxhrHq": "Convertir a DNxHR HQ (MOV)",
+  "runCommand.builtin.prores422": "Convertir a ProRes 422 (MOV)",
+  "commandJobs.title": "Ejecuciones de comandos",
+  "commandJobs.busy": {
+    one: "Comandos: queda {count}",
+    other: "Comandos: quedan {count}",
+  },
+  "commandJobs.idle": "Comandos",
+  "commandJobs.state.queued": "En cola",
+  "commandJobs.state.running": "En curso",
+  "commandJobs.state.done": "Terminado",
+  "commandJobs.state.failed": "Error",
+  "commandJobs.state.cancelled": "Detenido",
+  "commandJobs.cancel": "Detener",
+  "commandJobs.reveal": "Mostrar en la carpeta",
+  "commandJobs.output": "Salida",
+  "commandJobs.wrote": "Se escribió {name}",
+  "commandJobs.files": { one: "{count} archivo", other: "{count} archivos" },
+  "commandJobs.moreQueued": {
+    one: "{count} más en cola",
+    other: "{count} más en cola",
+  },
+  "commandJobs.allDone": {
+    one: "Terminó {count} ejecución",
+    other: "Terminaron {count} ejecuciones",
+  },
+  "commandJobs.someFailed": {
+    one: "Falló {count} ejecución",
+    other: "Fallaron {count} ejecuciones",
+  },
 };

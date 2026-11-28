@@ -1747,4 +1747,44 @@ export const fr: Catalog = {
   "shortcuts.compareZoom": "Zoom avant / arrière sur les images",
   "shortcuts.compareFit": "Ajuster les images",
   "shortcuts.compareBlink": "Basculer entre A et B pendant le clignotement",
+
+  // Exécution des commandes
+  "runCommand.menu": "Exécuter une commande",
+  "runCommand.none": "Aucune commande ne s’applique à ces fichiers",
+  "runCommand.queued": {
+    one: "{count} tâche en file d’attente",
+    other: "{count} tâches en file d’attente",
+  },
+  "runCommand.failed": "Impossible d’exécuter la commande : {msg}",
+  "runCommand.builtin.pcmMov": "Convertir l’audio en PCM (MOV)",
+  "runCommand.builtin.dnxhrHq": "Convertir en DNxHR HQ (MOV)",
+  "runCommand.builtin.prores422": "Convertir en ProRes 422 (MOV)",
+  "commandJobs.title": "Exécutions de commandes",
+  "commandJobs.busy": {
+    one: "Commandes : {count} restante",
+    other: "Commandes : {count} restantes",
+  },
+  "commandJobs.idle": "Commandes",
+  "commandJobs.state.queued": "En attente",
+  "commandJobs.state.running": "En cours",
+  "commandJobs.state.done": "Terminé",
+  "commandJobs.state.failed": "Échec",
+  "commandJobs.state.cancelled": "Arrêté",
+  "commandJobs.cancel": "Arrêter",
+  "commandJobs.reveal": "Afficher dans le dossier",
+  "commandJobs.output": "Sortie",
+  "commandJobs.wrote": "{name} écrit",
+  "commandJobs.files": { one: "{count} fichier", other: "{count} fichiers" },
+  "commandJobs.moreQueued": {
+    one: "{count} autre en attente",
+    other: "{count} autres en attente",
+  },
+  "commandJobs.allDone": {
+    one: "{count} exécution terminée",
+    other: "{count} exécutions terminées",
+  },
+  "commandJobs.someFailed": {
+    one: "{count} exécution a échoué",
+    other: "{count} exécutions ont échoué",
+  },
 };

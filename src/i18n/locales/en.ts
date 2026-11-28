@@ -1654,4 +1654,44 @@ export const en: Catalog = {
   "shortcuts.compareZoom": "Zoom the images in / out",
   "shortcuts.compareFit": "Fit the images",
   "shortcuts.compareBlink": "Flip A and B while blinking",
+
+  // Running commands
+  "runCommand.menu": "Run command",
+  "runCommand.none": "No command applies to these files",
+  "runCommand.queued": {
+    one: "Queued {count} job",
+    other: "Queued {count} jobs",
+  },
+  "runCommand.failed": "Could not run the command: {msg}",
+  "runCommand.builtin.pcmMov": "Convert audio to PCM (MOV)",
+  "runCommand.builtin.dnxhrHq": "Convert to DNxHR HQ (MOV)",
+  "runCommand.builtin.prores422": "Convert to ProRes 422 (MOV)",
+  "commandJobs.title": "Command runs",
+  "commandJobs.busy": {
+    one: "Commands: {count} left",
+    other: "Commands: {count} left",
+  },
+  "commandJobs.idle": "Commands",
+  "commandJobs.state.queued": "Queued",
+  "commandJobs.state.running": "Running",
+  "commandJobs.state.done": "Done",
+  "commandJobs.state.failed": "Failed",
+  "commandJobs.state.cancelled": "Stopped",
+  "commandJobs.cancel": "Stop",
+  "commandJobs.reveal": "Show in folder",
+  "commandJobs.output": "Output",
+  "commandJobs.wrote": "Wrote {name}",
+  "commandJobs.files": { one: "{count} file", other: "{count} files" },
+  "commandJobs.moreQueued": {
+    one: "{count} more queued",
+    other: "{count} more queued",
+  },
+  "commandJobs.allDone": {
+    one: "{count} command run finished",
+    other: "{count} command runs finished",
+  },
+  "commandJobs.someFailed": {
+    one: "{count} command run failed",
+    other: "{count} command runs failed",
+  },
 };

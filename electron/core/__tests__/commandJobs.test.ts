@@ -4,11 +4,14 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { Command, CommandJob } from "../../../shared/commands.js";
+import {
+  KEPT_FINISHED_JOBS,
+  type Command,
+  type CommandJob,
+} from "../../../shared/commands.js";
 import {
   CommandJobs,
   CommandRequestError,
-  KEPT_FINISHED_JOBS,
   type CommandJobsDeps,
   type CommandTarget,
 } from "../commands/jobs.js";
@@ -116,6 +119,8 @@ describe("CommandJobs", () => {
       outputName: "w-1.mov",
     });
     expect(fs.existsSync(path.join(dir, "w-1.mov"))).toBe(true);
+    expect(jobs.outputPath(ids[0])).toBe(path.join(dir, "w-1.mov"));
+    expect(jobs.outputPath(ids[1])).toBeNull();
   });
 
   it("runs an all command once with every file", async () => {
@@ -332,4 +337,68 @@ describe("CommandJobs with the bundled ffmpeg", () => {
     });
     expect(fs.readdirSync(dir).sort()).toEqual(["tone.mov", "tone.wav"]);
   });
+});
+
+describe("the built-in commands with the bundled ffmpeg", () => {
+  it("each converts a phone clip into a MOV with PCM audio", async () => {
+    const { FFMPEG, FFPROBE } = await import("../ffmpeg-paths.js");
+    const { BUILTIN_COMMANDS } = await import("../commands/builtins.js");
+    const { execFileSync } = await import("node:child_process");
+    const input = path.join(dir, "clip.mp4");
+    execFileSync(FFMPEG, [
+      "-hide_banner",
+      "-loglevel",
+      "error",
+      "-f",
+      "lavfi",
+      "-i",
+      "testsrc2=size=320x180:rate=24:duration=0.5",
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=duration=0.5",
+      "-c:v",
+      "libx264",
+      "-pix_fmt",
+      "yuv420p",
+      "-c:a",
+      "aac",
+      input,
+    ]);
+    const events: CommandJob[] = [];
+    const jobs = new CommandJobs({
+      command: (id) => BUILTIN_COMMANDS.find((c) => c.id === id),
+      describe: () => ({ kind: "video", name: "clip.mp4" }),
+      resolvePath: async () => input,
+      bundledPath: (p) => (p === "{ffmpeg}" ? FFMPEG : FFPROBE),
+      externalPrograms: false,
+      onChange: (job) => events.push(job),
+    });
+    const ids = BUILTIN_COMMANDS.map(
+      (c) => jobs.enqueue(c.id, [{ workspaceId: "w", fileId: 1 }])[0],
+    );
+    await until(
+      () =>
+        ids.every((id) => ["done", "failed"].includes(state(jobs, id)!.state)),
+      30_000,
+    );
+    for (const id of ids) {
+      expect(state(jobs, id)).toMatchObject({ state: "done", error: null });
+      const out = jobs.outputPath(id)!;
+      const audio = execFileSync(FFPROBE, [
+        "-v",
+        "error",
+        "-select_streams",
+        "a:0",
+        "-show_entries",
+        "stream=codec_name",
+        "-of",
+        "csv=p=0",
+        out,
+      ])
+        .toString()
+        .trim();
+      expect(audio).toBe("pcm_s16le");
+    }
+  }, 60_000);
 });

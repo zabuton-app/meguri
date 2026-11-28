@@ -182,6 +182,20 @@ export function outputExt(command: Command): string | null {
   return null;
 }
 
+/** A command as the renderer lists it: what it is called and what it applies
+ *  to, not what it runs. */
+export interface CommandInfo {
+  id: string;
+  name: string;
+  kinds: Command["kinds"];
+  /** Shipped with the app: the renderer shows its name translated. */
+  builtIn: boolean;
+}
+
+/** Finished jobs kept for listing; older ones are forgotten (in main and in
+ *  the renderer alike). */
+export const KEPT_FINISHED_JOBS = 100;
+
 export type CommandJobState =
   "queued" | "running" | "done" | "failed" | "cancelled";
 

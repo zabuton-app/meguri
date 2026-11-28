@@ -12,6 +12,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { useAppStatus } from "@/hooks/useAppStatus";
 import { useScanning } from "@/hooks/useScanning";
 import { useListCounts } from "@/hooks/useListCounts";
+import { CommandJobsStatus } from "@/components/CommandJobsStatus";
 import type { TranslationKey } from "@/i18n/locales/ja";
 
 const PHASE_KEY: Record<string, TranslationKey> = {
@@ -131,6 +132,7 @@ export function StatusBar() {
         </span>
       </div>
       <div className="flex shrink-0 items-center gap-4">
+        <CommandJobsStatus />
         <span
           className="flex items-center gap-1.5"
           title={t("statusbar.lastScan")}

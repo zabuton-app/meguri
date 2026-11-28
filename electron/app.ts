@@ -62,6 +62,7 @@ import { ScanManager } from "./scanManager.js";
 import { AutoTagWorkerClient } from "./core/autoTagDeriver.js";
 import { WorkspacePasses } from "./core/workspacePasses.js";
 import { CommandJobs } from "./core/commands/jobs.js";
+import { BUILTIN_COMMANDS } from "./core/commands/builtins.js";
 import { FFMPEG, FFPROBE } from "./core/ffmpeg-paths.js";
 import { coreById, ensureFileInsideRoot } from "./ipc/helpers.js";
 import { mediaFileOf } from "./core/tags.js";
@@ -75,7 +76,6 @@ import {
   extraChannelArgs,
   type ExtraChannels,
 } from "../shared/ipc/channelNames.js";
-import type { Command } from "../shared/commands.js";
 import type { Kind } from "./core/types.js";
 import type {
   LibraryMergeFailure,
@@ -591,10 +591,8 @@ export function startApp(options: AppOptions): void {
     path.join(__dirname, "autoTagWorker.js"),
   );
   const passes = new WorkspacePasses();
-  // No command is defined yet: the built-in ones come with #744.
-  const commandList: Command[] = [];
   const commands = new CommandJobs({
-    command: (id) => commandList.find((command) => command.id === id),
+    command: (id) => BUILTIN_COMMANDS.find((command) => command.id === id),
     describe: ({ workspaceId, fileId }) => {
       const core = ws.byId(workspaceId);
       const file = core ? mediaFileOf(core.db, fileId) : null;
