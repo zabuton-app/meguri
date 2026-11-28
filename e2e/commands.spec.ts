@@ -60,6 +60,12 @@ test("converts a clip's audio to PCM from the file menu", async () => {
     await page
       .getByRole("menuitem", { name: "Convert audio to PCM (MOV)" })
       .click();
+    // The confirmation names where the new file goes before anything runs.
+    const confirm = page.getByRole("alertdialog");
+    await expect(confirm.getByTestId("command-preview")).toContainText(
+      "phone clip.mov",
+    );
+    await confirm.getByRole("button", { name: "Run" }).click();
 
     const status = page.getByTestId("command-jobs-status");
     await expect(status).toHaveText("Commands");

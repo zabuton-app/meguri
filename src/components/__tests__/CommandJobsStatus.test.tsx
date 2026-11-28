@@ -33,6 +33,7 @@ vi.mock("@/ipc/client", () => ({
         mocks.onJob = null;
       };
     },
+    onCommandsChanged: () => () => {},
   },
 }));
 

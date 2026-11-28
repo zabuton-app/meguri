@@ -99,6 +99,48 @@ describe("CommandSchema", () => {
   });
 });
 
+describe("CommandSchema outputDir (#745)", () => {
+  it.each([
+    "converted",
+    "../out",
+    "/home/me/Videos/Converted",
+    "C:\\Users\\me\\Converted",
+    "\\\\server\\share",
+  ])("accepts %j", (outputDir) => {
+    expect(problems({ outputDir })).toEqual([]);
+  });
+
+  it.each([
+    ["", "empty"],
+    ["~/Videos", "~"],
+    ["{dir}/out", "placeholder"],
+    ["out}", "brace"],
+    ["C:out", "drive-relative"],
+  ])("refuses %j (%s)", (outputDir) => {
+    expect(problems({ outputDir })).not.toEqual([]);
+  });
+
+  it("needs a command that writes {output:…}", () => {
+    expect(problems({ outputDir: "out", args: ["{path}"] })).toEqual([
+      "outputDir needs an {output:…} argument",
+    ]);
+  });
+});
+
+describe("CommandSchema in a file the user writes (#745)", () => {
+  it("refuses a field it does not know, so a misspelled one is not ignored", () => {
+    const parsed = CommandSchema.safeParse({ ...command(), outputdir: "out" });
+    expect(parsed.success).toBe(false);
+  });
+
+  it.each(["C:\\scripts\\a.bat", "C:\\scripts\\a.CMD"])(
+    "refuses %j and says what to run instead",
+    (program) => {
+      expect(problems({ program }).join(" ")).toContain("powershell.exe -File");
+    },
+  );
+});
+
 describe("outputExt", () => {
   it("is the extension of {output}, or null", () => {
     expect(outputExt(command())).toBe(".mov");

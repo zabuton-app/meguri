@@ -2,8 +2,9 @@
 // listing them, where a job can be stopped, its new file shown in the folder,
 // or its program's output read when it failed. Absent until a command has run.
 //
-// It also owns the command:job events (useCommandJobsEvents), so the status
-// bar, mounted for the app's whole life, is where they are followed. One toast
+// It also owns the command:job and commands:changed events
+// (useCommandJobsEvents, useCommandsEvents), so the status bar, mounted for
+// the app's whole life, is where they are followed. One toast
 // when the queue runs dry says how it went, rather than one per file of a
 // long selection.
 import { useCallback, useRef } from "react";
@@ -17,7 +18,11 @@ import {
 import { api } from "@/ipc/client";
 import { useI18n, type TFunc } from "@/i18n/I18nProvider";
 import type { TranslationKey } from "@/i18n/locales/ja";
-import { useCommandJobs, useCommandJobsEvents } from "@/hooks/useCommands";
+import {
+  useCommandJobs,
+  useCommandJobsEvents,
+  useCommandsEvents,
+} from "@/hooks/useCommands";
 import { commandName, isJobOver } from "@/lib/commands";
 import type { CommandJob, CommandJobState } from "@shared/commands";
 
@@ -53,6 +58,7 @@ export function CommandJobsStatus() {
     [t],
   );
   useCommandJobsEvents(onJob);
+  useCommandsEvents();
 
   if (jobs.length === 0) return null;
   const active = jobs.filter((j) => !isJobOver(j)).length;

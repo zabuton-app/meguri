@@ -99,11 +99,17 @@ export const CommandSchema = z
     /** An absolute path to an executable, or `{ffmpeg}` / `{ffprobe}`. */
     program: z.string().min(1).max(4096),
     args: z.array(z.string().max(4096)).max(1000),
+    /** Where `{output:…}` writes: an absolute folder, or one relative to the
+     *  folder of the file being converted. Next to the original without it. */
+    outputDir: z.string().max(4096).optional(),
     /** `each`: once per file. `all`: once, with every path in `{paths}`. */
     run: z.enum(["each", "all"]),
     /** The kinds of file the command applies to. */
     kinds: z.array(KindSchema).min(1),
   })
+  // A field the user misspelled in commands.json is an error rather than
+  // left out without a word.
+  .strict()
   .superRefine((command, ctx) => {
     const problem = (message: string, path: (string | number)[]) =>
       ctx.addIssue({ code: "custom", message, path });
@@ -117,6 +123,14 @@ export const CommandSchema = z
       problem("program must be an absolute path, {ffmpeg} or {ffprobe}", [
         "program",
       ]);
+    }
+    if (/\.(bat|cmd)$/i.test(command.program)) {
+      // Node starts these only through cmd.exe, where a file name could
+      // change the command line.
+      problem(
+        ".bat and .cmd files cannot run without a shell; run a PowerShell script with powershell.exe -File instead",
+        ["program"],
+      );
     }
     let outputs = 0;
     command.args.forEach((arg, index) => {
@@ -157,7 +171,27 @@ export const CommandSchema = z
     if (outputs > 1) {
       problem("a command writes at most one {output:…}", ["args"]);
     }
+    if (command.outputDir !== undefined) {
+      const problemOfDir = outputDirProblem(command.outputDir);
+      if (problemOfDir) problem(problemOfDir, ["outputDir"]);
+      else if (outputs === 0)
+        problem("outputDir needs an {output:…} argument", ["outputDir"]);
+    }
   });
+
+/** Why `dir` cannot be an outputDir, or null. A file name must not decide
+ *  where a file is written, so there are no placeholders, and no "~", which
+ *  would be a folder named "~" rather than the home folder. */
+function outputDirProblem(dir: string): string | null {
+  if (dir === "") return "outputDir is empty";
+  if (dir.includes("{") || dir.includes("}"))
+    return "outputDir cannot hold placeholders";
+  if (dir.startsWith("~")) return 'outputDir cannot start with "~"';
+  // "C:out" is relative to the current folder of drive C, whatever that is.
+  if (/^[A-Za-z]:(?![\\/])/.test(dir))
+    return 'outputDir needs a "\\" after the drive letter';
+  return null;
+}
 
 function placeholderName(segment: ArgSegment): string {
   switch (segment.type) {
@@ -190,6 +224,48 @@ export interface CommandInfo {
   kinds: Command["kinds"];
   /** Shipped with the app: the renderer shows its name translated. */
   builtIn: boolean;
+}
+
+/** The commands to offer and the state of commands.json (commands_list and
+ *  the commands:changed event). */
+export interface CommandsState {
+  /** The built-in commands first, then the user's own in the file's order. */
+  commands: CommandInfo[];
+  /** Where commands.json is (or would be). */
+  file: string;
+  problems: CommandFileProblem[];
+}
+
+/** Why a command in commands.json was skipped, or (`index` null) why the
+ *  file gave none. */
+export interface CommandFileProblem {
+  /** The command's place in the `commands` list, from 0. */
+  index: number | null;
+  /** Its id, when it has one to tell it by. */
+  id: string | null;
+  message: string;
+}
+
+/** What a run would write, shown for the user to confirm before it starts
+ *  (command_preview). */
+export interface CommandPreview {
+  commandId: string;
+  commandName: string;
+  /** How many files the run is on. */
+  files: number;
+  /** Each output folder, in the order of the files, with the names planned
+   *  in it; null for a command that writes no `{output:…}`. "create": made by
+   *  the run; "missing": the run would be refused. */
+  outputs:
+    | {
+        folder: string;
+        state: "exists" | "create" | "missing";
+        names: string[];
+      }[]
+    | null;
+  /** The program, for a command that writes no `{output:…}`: what it creates
+   *  or changes is up to it. */
+  program: string | null;
 }
 
 /** Finished jobs kept for listing; older ones are forgotten (in main and in

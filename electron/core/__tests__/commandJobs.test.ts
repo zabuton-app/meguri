@@ -284,6 +284,94 @@ describe("CommandJobs", () => {
   });
 });
 
+describe("CommandJobs output folder and preview (#745)", () => {
+  const INTO = (outputDir: string): Command => ({
+    ...CONVERT,
+    id: "into",
+    outputDir,
+  });
+
+  it("writes into a relative outputDir, creating it", async () => {
+    const { jobs, calls } = setup({ command: () => INTO("converted") });
+    const [id] = jobs.enqueue("into", [{ workspaceId: "w", fileId: 1 }]);
+    await until(() => calls.length === 1);
+    const tmp = calls[0].args[2];
+    expect(path.dirname(tmp)).toBe(path.join(dir, "converted"));
+    fs.writeFileSync(tmp, "out");
+    calls[0].finish({});
+    await until(() => state(jobs, id)?.state === "done");
+    expect(jobs.outputPath(id)).toBe(path.join(dir, "converted", "w-1.mov"));
+  });
+
+  it("fails a run whose absolute outputDir is missing, without creating it", async () => {
+    const missing = path.join(dir, "not-mounted", "Converted");
+    const { jobs, calls } = setup({ command: () => INTO(missing) });
+    const [id] = jobs.enqueue("into", [{ workspaceId: "w", fileId: 1 }]);
+    await until(() => state(jobs, id)?.state === "failed");
+    expect(calls).toHaveLength(0);
+    expect(state(jobs, id)?.error).toContain("output folder does not exist");
+    expect(fs.existsSync(path.join(dir, "not-mounted"))).toBe(false);
+  });
+
+  it("previews each folder, its state and the names planned in it", async () => {
+    const abs = path.join(dir, "abs");
+    fs.mkdirSync(abs);
+    fs.writeFileSync(path.join(abs, "w-1.mov"), "");
+    const { jobs, calls } = setup({ command: () => INTO(abs) });
+    const preview = await jobs.preview("into", [
+      { workspaceId: "w", fileId: 1 },
+      { workspaceId: "w", fileId: 2 },
+    ]);
+    expect(preview).toEqual({
+      commandId: "into",
+      commandName: "Convert",
+      files: 2,
+      outputs: [
+        { folder: abs, state: "exists", names: ["w-1 (1).mov", "w-2.mov"] },
+      ],
+      program: null,
+    });
+    expect(calls).toHaveLength(0);
+  });
+
+  it("previews a relative folder to create and an absolute one missing", async () => {
+    const relative = await setup({ command: () => INTO("out") }).jobs.preview(
+      "into",
+      [{ workspaceId: "w", fileId: 1 }],
+    );
+    expect(relative.outputs).toEqual([
+      { folder: path.join(dir, "out"), state: "create", names: ["w-1.mov"] },
+    ]);
+    expect(fs.existsSync(path.join(dir, "out"))).toBe(false);
+    const missing = path.join(dir, "gone");
+    const absolute = await setup({ command: () => INTO(missing) }).jobs.preview(
+      "into",
+      [{ workspaceId: "w", fileId: 1 }],
+    );
+    expect(absolute.outputs?.[0].state).toBe("missing");
+  });
+
+  it("previews the program of a command that writes no output", async () => {
+    const { jobs } = setup();
+    const preview = await jobs.preview("all", [
+      { workspaceId: "w", fileId: 1 },
+      { workspaceId: "w", fileId: 3 },
+    ]);
+    expect(preview).toMatchObject({
+      files: 2,
+      outputs: null,
+      program: "/opt/tool",
+    });
+  });
+
+  it("refuses a preview as it would refuse the run", async () => {
+    const { jobs } = setup();
+    await expect(
+      jobs.preview("convert", [{ workspaceId: "w", fileId: 3 }]),
+    ).rejects.toBeInstanceOf(CommandRequestError);
+  });
+});
+
 describe("CommandJobs with the bundled ffmpeg", () => {
   it("converts a file to a new one next to it", async () => {
     const { FFMPEG } = await import("../ffmpeg-paths.js");

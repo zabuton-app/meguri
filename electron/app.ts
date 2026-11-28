@@ -53,7 +53,7 @@ import {
   maintainLibrary,
   newestBackupTime,
 } from "./core/libraryBackup.js";
-import { libraryBackupDir, libraryDbPath } from "./core/paths.js";
+import { baseDataDir, libraryBackupDir, libraryDbPath } from "./core/paths.js";
 import { PositionWriter } from "./core/positionWriter.js";
 import { registerIpc, type IpcContext } from "./ipc/index.js";
 import { forwardWindowState, titleBarOptions } from "./ipc/window.js";
@@ -62,7 +62,8 @@ import { ScanManager } from "./scanManager.js";
 import { AutoTagWorkerClient } from "./core/autoTagDeriver.js";
 import { WorkspacePasses } from "./core/workspacePasses.js";
 import { CommandJobs } from "./core/commands/jobs.js";
-import { BUILTIN_COMMANDS } from "./core/commands/builtins.js";
+import { CommandRegistry } from "./core/commands/registry.js";
+import { COMMANDS_FILE } from "./core/commands/userCommands.js";
 import { FFMPEG, FFPROBE } from "./core/ffmpeg-paths.js";
 import { coreById, ensureFileInsideRoot } from "./ipc/helpers.js";
 import { mediaFileOf } from "./core/tags.js";
@@ -591,8 +592,13 @@ export function startApp(options: AppOptions): void {
     path.join(__dirname, "autoTagWorker.js"),
   );
   const passes = new WorkspacePasses();
+  const externalCommandPrograms = options.externalCommandPrograms ?? true;
+  const commandRegistry = new CommandRegistry(
+    path.join(baseDataDir(), COMMANDS_FILE),
+    { externalPrograms: externalCommandPrograms },
+  );
   const commands = new CommandJobs({
-    command: (id) => BUILTIN_COMMANDS.find((command) => command.id === id),
+    command: (id) => commandRegistry.get(id),
     describe: ({ workspaceId, fileId }) => {
       const core = ws.byId(workspaceId);
       const file = core ? mediaFileOf(core.db, fileId) : null;
@@ -603,7 +609,7 @@ export function startApp(options: AppOptions): void {
     resolvePath: ({ workspaceId, fileId }) =>
       ensureFileInsideRoot(coreById(ws, workspaceId), fileId),
     bundledPath: (program) => (program === "{ffmpeg}" ? FFMPEG : FFPROBE),
-    externalPrograms: options.externalCommandPrograms ?? true,
+    externalPrograms: externalCommandPrograms,
     onChange: (job) => emit("command:job", job),
   });
   const scans = new ScanManager({
@@ -976,6 +982,7 @@ export function startApp(options: AppOptions): void {
       deriveAutoTags: autoTagWorker.derive,
       passes,
       commands,
+      commandRegistry,
       retryLibraryMerge,
       libraryRestoredFrom: () => libraryRestoredFrom,
       crashReports: {

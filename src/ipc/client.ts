@@ -3,7 +3,7 @@
 // Channel signatures (input + output types) come from shared/ipc/channels.ts,
 // which is also what main validates against — so the renderer wrapper and the
 // main handler cannot drift apart.
-import type { CommandJob } from "@shared/commands";
+import type { CommandJob, CommandsState } from "@shared/commands";
 import type { ExclusionPattern } from "@shared/scanExclusions";
 import type {
   AboutInfo,
@@ -253,6 +253,14 @@ export const api = {
   commandsList: () => invoke("commands_list"),
   /** Show the file a finished job wrote in the OS file manager. */
   commandJobReveal: (jobId: string) => invoke("command_job_reveal", { jobId }),
+  /** What a run would write, for the user to confirm first. */
+  commandPreview: (input: ChannelInput<"command_preview">) =>
+    invoke("command_preview", input),
+  commandsFileOpen: () => invoke("commands_file_open"),
+  commandsFileReveal: () => invoke("commands_file_reveal"),
+  /** Copies a built-in command into commands.json under `name`. */
+  commandCopyBuiltin: (commandId: string, name: string) =>
+    invoke("command_copy_builtin", { commandId, name }),
   /** Open a folder of the folder view in the OS file manager. */
   folderOpenInFileManager: (workspaceId: string, path: string) =>
     invoke("folder_open_in_file_manager", { workspaceId, path }),
@@ -386,4 +394,6 @@ export const events = {
     bridge.on("window:state", (p) => cb(p as WindowState)),
   onCommandJob: (cb: (job: CommandJob) => void): Unlisten =>
     bridge.on("command:job", (p) => cb(p as CommandJob)),
+  onCommandsChanged: (cb: (state: CommandsState) => void): Unlisten =>
+    bridge.on("commands:changed", (p) => cb(p as CommandsState)),
 };

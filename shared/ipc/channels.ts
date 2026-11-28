@@ -4,7 +4,7 @@
 // Output is declared as TypeScript types rather than Zod schemas because the
 // renderer trusts data coming from main (no runtime check needed).
 import { z } from "zod";
-import type { CommandInfo, CommandJob } from "../commands.js";
+import type { CommandJob, CommandPreview, CommandsState } from "../commands.js";
 import type { DownloadOriginEntry } from "../downloadOrigin.js";
 import type { SubtitleCue } from "../embeddedSubtitles.js";
 import type { PhotoDetailsResult } from "../photoInfo.js";
@@ -546,6 +546,21 @@ export const ChannelInputs = {
   commands_list: z.void(),
   // The file a finished job wrote, shown in the OS file manager.
   command_job_reveal: z.object({ jobId: z.string().min(1).max(100) }),
+  // What a run would write, for the user to confirm first (#745).
+  command_preview: z.object({
+    commandId: z.string().min(1).max(100),
+    targets: BulkTargets,
+  }),
+  // commands.json, opened in the user's editor or shown in the file manager;
+  // created empty first when there is none.
+  commands_file_open: z.void(),
+  commands_file_reveal: z.void(),
+  // A built-in command copied into commands.json. Only its id and the name
+  // to give the copy cross: what the copy runs is the built-in's definition.
+  command_copy_builtin: z.object({
+    commandId: z.string().min(1).max(100),
+    name: z.string().min(1).max(200),
+  }),
   // A folder of the folder view, opened in the OS file manager.
   folder_open_in_file_manager: z.object({
     workspaceId: z.string().min(1).max(MAX_WORKSPACE_ID),
@@ -816,8 +831,12 @@ export interface ChannelOutputs {
   command_run: { jobIds: string[] };
   command_cancel: void;
   command_jobs: CommandJob[];
-  commands_list: CommandInfo[];
+  commands_list: CommandsState;
   command_job_reveal: void;
+  command_preview: CommandPreview;
+  commands_file_open: void;
+  commands_file_reveal: void;
+  command_copy_builtin: { id: string };
   folder_open_in_file_manager: void;
   folder_copy_path: void;
   copy_file_path: void;
