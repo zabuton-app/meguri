@@ -45,7 +45,14 @@ export class OutputTail {
 export function runProcess(
   program: string,
   args: string[],
-  options: { cwd: string; signal: AbortSignal },
+  options: {
+    cwd: string;
+    signal: AbortSignal;
+    /** Takes stdout instead of the kept output: for a program that reports
+     *  its progress there (ffmpeg's -progress pipe:1), which is no use for
+     *  showing why it failed. */
+    stdout?: (chunk: Buffer) => void;
+  },
 ): Promise<ProcessResult> {
   return new Promise((resolve, reject) => {
     if (options.signal.aborted) {
@@ -69,7 +76,8 @@ export function runProcess(
       return;
     }
     const tail = new OutputTail(OUTPUT_TAIL_BYTES);
-    child.stdout?.on("data", (chunk: Buffer) => tail.push(chunk));
+    const stdout = options.stdout ?? ((chunk: Buffer) => tail.push(chunk));
+    child.stdout?.on("data", stdout);
     child.stderr?.on("data", (chunk: Buffer) => tail.push(chunk));
     const stop = () => killTree(child);
     options.signal.addEventListener("abort", stop, { once: true });

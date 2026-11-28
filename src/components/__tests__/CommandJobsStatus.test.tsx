@@ -58,6 +58,7 @@ function job(id: string, over: Partial<CommandJob> = {}): CommandJob {
     error: null,
     output: null,
     outputName: null,
+    progress: null,
     ...over,
   };
 }
@@ -99,6 +100,23 @@ describe("CommandJobsStatus", () => {
     expect(await screen.findByText("a.mp4")).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "Stop" })[0]);
     expect(mocks.commandCancel).toHaveBeenCalledWith("a");
+  });
+
+  it("shows how far the running job has got, when that is known (#746)", async () => {
+    render();
+    await send(job("a", { state: "running", progress: 0.456 }));
+    await send(job("b"));
+    await waitFor(() =>
+      expect(trigger().textContent).toContain("Commands: 2 left · 45%"),
+    );
+    fireEvent.click(trigger());
+    const bar = await screen.findByRole("progressbar");
+    expect(bar.getAttribute("aria-valuenow")).toBe("45");
+    expect(screen.getAllByRole("progressbar")).toHaveLength(1);
+    await send(job("a", { state: "done", outputName: "a.mov" }));
+    await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
+    expect(trigger().textContent).toContain("Commands: 1 left");
+    expect(trigger().textContent).not.toContain("%");
   });
 
   it("shows a done job's file and a failed job's output", async () => {

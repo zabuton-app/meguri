@@ -1,5 +1,5 @@
-// The command jobs (#713) in the status bar: how many are left, and a popover
-// listing them, where a job can be stopped, its new file shown in the folder,
+// The command jobs (#713) in the status bar: how many are left (and how far
+// the running one has got, #746), and a popover listing them, where a job can be stopped, its new file shown in the folder,
 // or its program's output read when it failed. Absent until a command has run.
 //
 // It also owns the command:job and commands:changed events
@@ -68,9 +68,16 @@ export function CommandJobsStatus() {
     ...jobs.filter((j) => j.state !== "queued").reverse(),
     ...queued.slice(0, QUEUED_SHOWN),
   ];
+  // The running job's share, when it is known (#746).
+  const share = jobs.find((j) => j.state === "running")?.progress ?? null;
   const label =
     active > 0
-      ? t("commandJobs.busy", { count: active })
+      ? share === null
+        ? t("commandJobs.busy", { count: active })
+        : t("commandJobs.busyProgress", {
+            count: active,
+            percent: percentOf(share),
+          })
       : t("commandJobs.idle");
 
   return (
@@ -133,7 +140,24 @@ function JobRow({ job, t }: { job: CommandJob; t: TFunc }) {
           <span className="block truncate text-2xs text-muted">
             {commandName(t, { id: job.commandId, name: job.commandName })} ·{" "}
             {t(STATE_KEY[job.state])}
+            {job.progress !== null &&
+              ` · ${t("commandJobs.percent", { percent: percentOf(job.progress) })}`}
           </span>
+          {job.progress !== null && (
+            <span
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={percentOf(job.progress)}
+              aria-label={files}
+              className="mt-1 block h-1 overflow-hidden rounded-full bg-overlay"
+            >
+              <span
+                className="block h-full bg-primary transition-[width]"
+                style={{ width: `${percentOf(job.progress)}%` }}
+              />
+            </span>
+          )}
         </span>
         {!isJobOver(job) && (
           <button
@@ -172,6 +196,11 @@ function JobRow({ job, t }: { job: CommandJob; t: TFunc }) {
       )}
     </li>
   );
+}
+
+/** A share as a whole percentage, rounded down so 100 means finished. */
+function percentOf(share: number): number {
+  return Math.floor(share * 100);
 }
 
 function StateIcon({ state }: { state: CommandJobState }) {

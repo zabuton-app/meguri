@@ -1562,6 +1562,8 @@ export const ko: Catalog = {
   "runCommand.builtin.prores422": "ProRes 422로 변환 (MOV)",
   "commandJobs.title": "명령 실행 상황",
   "commandJobs.busy": "명령 {count}개 남음",
+  "commandJobs.busyProgress": "명령 {count}개 남음 · {percent}%",
+  "commandJobs.percent": "{percent}%",
   "commandJobs.idle": "명령",
   "commandJobs.state.queued": "대기 중",
   "commandJobs.state.running": "실행 중",

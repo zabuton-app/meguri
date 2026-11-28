@@ -23,8 +23,13 @@ import {
   prepareOutputFolder,
 } from "./output.js";
 import { runProcess, type ProcessResult } from "./process.js";
+import { FfmpegProgress, progressShare, withProgressArgs } from "./progress.js";
 
 const log = scopedLog("commands");
+
+/** Progress reaches the renderer at most this often: ffmpeg reports twice a
+ *  second or more, and each report is an IPC event and a render. */
+const PROGRESS_INTERVAL_MS = 500;
 
 export interface CommandTarget {
   workspaceId: string;
@@ -34,9 +39,11 @@ export interface CommandTarget {
 export interface CommandJobsDeps {
   /** The command with this id, or undefined. */
   command: (id: string) => Command | undefined;
-  /** The file's kind and name from its workspace, or null when the
-   *  workspace or the file is unknown. */
-  describe: (target: CommandTarget) => { kind: Kind; name: string } | null;
+  /** The file's kind, name and duration (seconds, when known) from its
+   *  workspace, or null when the workspace or the file is unknown. */
+  describe: (
+    target: CommandTarget,
+  ) => { kind: Kind; name: string; duration?: number | null } | null;
   /** The file's absolute path, checked to be inside its workspace's root;
    *  throws when it cannot be. Asked just before the run, since the file may
    *  have gone (or its drive been unmounted) while the job waited. */
@@ -60,6 +67,8 @@ interface Entry {
   controller: AbortController;
   /** Where the new file went, once a run that writes one is done. */
   outputPath: string | null;
+  /** The duration of each file, for progress; null when unknown. */
+  durations: (number | null)[];
 }
 
 export class CommandJobs {
@@ -80,23 +89,27 @@ export class CommandJobs {
    */
   enqueue(commandId: string, targets: CommandTarget[]): string[] {
     if (this.stopped) throw new CommandRequestError("the app is quitting");
-    const { command, files } = this.request(commandId, targets);
+    const { command, files, durations } = this.request(commandId, targets);
     const groups =
-      command.run === "each" ? files.map((file) => [file]) : [files];
+      command.run === "each"
+        ? files.map((file, i) => ({ files: [file], durations: [durations[i]] }))
+        : [{ files, durations }];
     const ids = groups.map((group) => {
       const entry: Entry = {
         command,
         controller: new AbortController(),
         outputPath: null,
+        durations: group.durations,
         job: {
           id: randomUUID(),
           commandId: command.id,
           commandName: command.name,
-          files: group,
+          files: group.files,
           state: "queued",
           error: null,
           output: null,
           outputName: null,
+          progress: null,
         },
       };
       this.entries.push(entry);
@@ -153,10 +166,15 @@ export class CommandJobs {
   private request(
     commandId: string,
     targets: CommandTarget[],
-  ): { command: Command; files: CommandJob["files"] } {
+  ): {
+    command: Command;
+    files: CommandJob["files"];
+    durations: (number | null)[];
+  } {
     const command = this.deps.command(commandId);
     if (!command) throw new CommandRequestError("unknown command");
     if (targets.length === 0) throw new CommandRequestError("no files");
+    const durations: (number | null)[] = [];
     const files = targets.map((target) => {
       const file = this.deps.describe(target);
       if (!file) throw new CommandRequestError("file not found");
@@ -164,9 +182,10 @@ export class CommandJobs {
         throw new CommandRequestError(
           `"${command.name}" does not apply to ${file.kind} files`,
         );
+      durations.push(file.duration ?? null);
       return { ...target, name: file.name };
     });
-    return { command, files };
+    return { command, files, durations };
   }
 
   /** Every job kept, oldest first. */
@@ -219,6 +238,7 @@ export class CommandJobs {
 
   private update(entry: Entry, change: Partial<CommandJob>): void {
     Object.assign(entry.job, change);
+    if (entry.job.state !== "running") entry.job.progress = null;
     if (isOver(entry.job.state)) this.forgetOldJobs();
     this.deps.onChange(snapshot(entry.job));
   }
@@ -267,11 +287,17 @@ export class CommandJobs {
         await prepareOutputFolder(dir, command.outputDir);
         output = pendingOutput(files[0], ext, dir);
       }
-      const args = expandArgs(command, { files, output: output?.tmp ?? null });
+      let args = expandArgs(command, { files, output: output?.tmp ?? null });
+      const progress = this.progressOf(entry, args);
+      if (progress) {
+        args = progress.args;
+        this.update(entry, { progress: 0 });
+      }
       const run = this.deps.run ?? runProcess;
       const result = await run(program, args, {
         cwd: path.dirname(files[0]),
         signal: controller.signal,
+        stdout: progress?.stdout,
       });
       if (controller.signal.aborted) {
         await output?.discard();
@@ -300,6 +326,37 @@ export class CommandJobs {
       log.warn(`"${command.name}" failed:`, e);
       this.update(entry, { state: "failed", error });
     }
+  }
+
+  /**
+   * For a run whose progress can be told, the arguments that make ffmpeg
+   * report it and the reader of its reports: the bundled ffmpeg on one file
+   * of a known duration, whose command does not ask for progress itself. An
+   * `all` run has several inputs, and one share for them would mean nothing.
+   */
+  private progressOf(
+    entry: Entry,
+    args: string[],
+  ): { args: string[]; stdout: (chunk: Buffer) => void } | null {
+    const duration = entry.durations[0];
+    if (
+      entry.command.program !== "{ffmpeg}" ||
+      entry.command.run !== "each" ||
+      !duration ||
+      duration <= 0
+    )
+      return null;
+    const withProgress = withProgressArgs(args);
+    if (!withProgress) return null;
+    let last = -Infinity;
+    const reader = new FfmpegProgress((seconds) => {
+      const now = Date.now();
+      if (now - last < PROGRESS_INTERVAL_MS) return;
+      last = now;
+      if (entry.job.state === "running")
+        this.update(entry, { progress: progressShare(seconds, duration) });
+    });
+    return { args: withProgress, stdout: (chunk) => reader.push(chunk) };
   }
 
   private programPath(program: string): string {

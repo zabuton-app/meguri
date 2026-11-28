@@ -37,6 +37,7 @@ function job(id: string, state: CommandJob["state"]): CommandJob {
     error: null,
     output: null,
     outputName: null,
+    progress: null,
   };
 }
 

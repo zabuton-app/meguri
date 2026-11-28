@@ -1798,6 +1798,11 @@ export const fr: Catalog = {
     one: "Commandes : {count} restante",
     other: "Commandes : {count} restantes",
   },
+  "commandJobs.busyProgress": {
+    one: "Commandes : {count} restante · {percent} %",
+    other: "Commandes : {count} restantes · {percent} %",
+  },
+  "commandJobs.percent": "{percent} %",
   "commandJobs.idle": "Commandes",
   "commandJobs.state.queued": "En attente",
   "commandJobs.state.running": "En cours",

@@ -1500,6 +1500,8 @@ export const zhCN: Catalog = {
   "runCommand.builtin.prores422": "转换为 ProRes 422（MOV）",
   "commandJobs.title": "命令运行状态",
   "commandJobs.busy": "命令：剩余 {count} 个",
+  "commandJobs.busyProgress": "命令：剩余 {count} 个 · {percent}%",
+  "commandJobs.percent": "{percent}%",
   "commandJobs.idle": "命令",
   "commandJobs.state.queued": "排队中",
   "commandJobs.state.running": "运行中",

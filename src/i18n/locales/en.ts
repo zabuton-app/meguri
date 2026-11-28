@@ -1705,6 +1705,11 @@ export const en: Catalog = {
     one: "Commands: {count} left",
     other: "Commands: {count} left",
   },
+  "commandJobs.busyProgress": {
+    one: "Commands: {count} left · {percent}%",
+    other: "Commands: {count} left · {percent}%",
+  },
+  "commandJobs.percent": "{percent}%",
   "commandJobs.idle": "Commands",
   "commandJobs.state.queued": "Queued",
   "commandJobs.state.running": "Running",

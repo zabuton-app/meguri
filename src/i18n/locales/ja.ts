@@ -1570,6 +1570,8 @@ export const ja = {
   "runCommand.builtin.prores422": "ProRes 422に変換（MOV）",
   "commandJobs.title": "コマンドの実行状況",
   "commandJobs.busy": "コマンド 残り{count}件",
+  "commandJobs.busyProgress": "コマンド 残り{count}件 · {percent}%",
+  "commandJobs.percent": "{percent}%",
   "commandJobs.idle": "コマンド",
   "commandJobs.state.queued": "待機中",
   "commandJobs.state.running": "実行中",
