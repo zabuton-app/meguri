@@ -431,6 +431,7 @@ describe("FileContextMenu", () => {
       files: 1,
       outputs: [{ folder: "/media/out", state, names: ["clip.mov"] }],
       program: null,
+      revision: 7,
     };
   }
 
@@ -448,10 +449,12 @@ describe("FileContextMenu", () => {
     expect(dialog.textContent).toContain("clip.mov");
     expect(mocks.commandRun).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "Run" }));
+    // Naming the reading of commands.json the confirmation was made from.
     await waitFor(() =>
       expect(mocks.commandRun).toHaveBeenCalledWith({
         commandId: "builtin.pcm-mov",
         targets: targets(f),
+        revision: 7,
       }),
     );
   });

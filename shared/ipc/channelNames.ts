@@ -171,7 +171,7 @@ export const EVENT_CHANNELS = [
   "custom-css:changed",
   "css-themes:changed",
   "window:state",
-  "command:job",
+  "command:jobs",
   "commands:changed",
 ] as const;
 

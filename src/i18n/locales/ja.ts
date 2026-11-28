@@ -1557,7 +1557,7 @@ export const ja = {
   "runCommand.confirm.outputs": "新しいファイルの書き出し先",
   "runCommand.confirm.create": "（新しく作成）",
   "runCommand.confirm.missing":
-    "このフォルダがありません。フォルダを作るか、commands.jsonの出力先を直してください。",
+    "このフォルダがないか、同じ名前のファイルがあります。フォルダを作るか、commands.jsonの出力先を直してください。",
   "runCommand.confirm.more": "ほか{count}件",
   "runCommand.confirm.planned":
     "ファイル名は予定です。書き出しが終わるまでに同じ名前のファイルができると、番号が変わります。",

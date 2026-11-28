@@ -144,7 +144,7 @@ describe("the guide's example commands with the bundled ffmpeg", () => {
       resolvePath: async ({ fileId }) => (fileId === 1 ? clip : photo),
       bundledPath: (p) => (p === "{ffmpeg}" ? FFMPEG : FFPROBE),
       externalPrograms: false,
-      onChange: (job) => events.push(job),
+      onChange: (changed) => events.push(...changed),
     });
     const ids = commands.map(
       (c) =>

@@ -176,7 +176,8 @@ The event channels are listed in `EVENT_CHANNELS` in `shared/ipc/channelNames.ts
   [Custom CSS](#custom-css)).
 - `css-themes:changed` — a `.css` file in the CSS themes folder was added,
   changed or removed (see [CSS theme files](#css-theme-files)).
-- `command:job` — a command job was queued, started, or ended (see
+- `command:jobs` — command jobs were queued, started, made progress, or ended;
+  the ones that changed in one turn come together (see
   [Commands](#commands)).
 - `commands:changed` — `commands.json` was saved, deleted, or had a built-in
   command copied into it (see [Commands](#commands)).
@@ -647,6 +648,11 @@ reaching the program.
   file is unknown or a file is of a kind the command does not apply to; a file
   that cannot be resolved when its turn comes fails on its own. Quitting and
   removing a workspace cancel the jobs they touch and wait for the running one.
+  A workspace being removed takes no new job until its removal is over
+  (`cancelWorkspace` … `releaseWorkspace`), since its files stay reachable
+  while the rest of the removal runs. The jobs that change in one turn of the
+  event loop reach the renderer together, so queuing or cancelling thousands
+  is one `command:jobs` event.
   Jobs live in memory only; the last 100 finished ones are kept for
   `command_jobs`.
 - **Progress.** A job running the bundled ffmpeg on one file whose duration
@@ -668,7 +674,7 @@ reaching the program.
   which kinds of file it applies to, never what it runs, with the state of
   commands.json. The file menu and the
   selection bar offer the commands every target is a kind of. The status bar
-  (`CommandJobsStatus`) follows the `command:job` events into the
+  (`CommandJobsStatus`) follows the `command:jobs` events into the
   `command_jobs` cache, lists the jobs, stops one (`command_cancel`) and shows
   a done job's new file in the file manager (`command_job_reveal`, which takes
   a job id: the path is the one the job wrote).
@@ -696,7 +702,10 @@ reaching the program.
   planned in it with the functions the run uses (`output.ts`), counting the
   files there and the earlier files of the same run; a missing folder disables
   **Run**. The names are a plan: the final one is picked when the file is
-  done. A command without `{output:…}` shows its program instead.
+  done. A command without `{output:…}` shows its program instead. The preview
+  carries the reading of `commands.json` it was worked out from (`revision`),
+  and `command_run` is refused for another, so an edit while the dialog is
+  open cannot run something other than what it showed.
 - **Programs outside the app.** `externalCommandPrograms: false` in
   `startApp()`'s options limits commands to the bundled programs, for a build
   that cannot start others.

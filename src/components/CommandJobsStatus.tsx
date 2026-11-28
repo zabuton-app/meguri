@@ -2,7 +2,7 @@
 // the running one has got, #746), and a popover listing them, where a job can be stopped, its new file shown in the folder,
 // or its program's output read when it failed. Absent until a command has run.
 //
-// It also owns the command:job and commands:changed events
+// It also owns the command:jobs and commands:changed events
 // (useCommandJobsEvents, useCommandsEvents), so the status bar, mounted for
 // the app's whole life, is where they are followed. While jobs are left, one
 // toast follows them: how many, the running file and how far it has got.
@@ -48,10 +48,12 @@ export function CommandJobsStatus() {
   const jobs = useCommandJobs();
   // What ended since the queue was last empty, for the toast when it is again.
   const ended = useRef({ done: 0, failed: 0 });
-  const onJob = useCallback(
-    (job: CommandJob, all: CommandJob[]) => {
-      if (job.state === "done") ended.current.done += 1;
-      if (job.state === "failed") ended.current.failed += 1;
+  const onJobs = useCallback(
+    (changed: CommandJob[], all: CommandJob[]) => {
+      for (const job of changed) {
+        if (job.state === "done") ended.current.done += 1;
+        if (job.state === "failed") ended.current.failed += 1;
+      }
       if (all.some((j) => !isJobOver(j))) {
         showProgressToast(t, all);
         return;
@@ -69,7 +71,7 @@ export function CommandJobsStatus() {
     },
     [t],
   );
-  useCommandJobsEvents(onJob);
+  useCommandJobsEvents(onJobs);
   useCommandsEvents();
 
   if (jobs.length === 0) return null;
@@ -244,7 +246,7 @@ function JobRow({ job, t }: { job: CommandJob; t: TFunc }) {
               <summary className="cursor-pointer text-muted">
                 {t("commandJobs.output")}
               </summary>
-              <pre className="mt-1 max-h-40 select-text overflow-auto whitespace-pre-wrap rounded-control bg-overlay p-2 font-mono text-[10px] text-fg">
+              <pre className="mt-1 max-h-40 select-text overflow-auto whitespace-pre-wrap rounded-control bg-overlay p-2 font-mono text-2xs text-fg">
                 {job.output}
               </pre>
             </details>

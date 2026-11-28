@@ -1,7 +1,7 @@
 // Commands (#713) in the renderer: the list to offer, running one on files
 // after a confirmation, and the jobs it queued. Main owns the jobs; the
 // renderer reads them once
-// (command_jobs) and then follows the command:job events, which
+// (command_jobs) and then follows the command:jobs events, which
 // useCommandJobsEvents (mounted once, by the status bar) writes into the cache.
 import { createElement, useCallback, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -12,7 +12,7 @@ import { api, events } from "@/ipc/client";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { FileRow } from "@/ipc/types";
 import { bulkTargets } from "@/lib/bulkEdit";
-import { commandName, mergeJob } from "@/lib/commands";
+import { commandName, mergeJobs } from "@/lib/commands";
 import type { CommandInfo, CommandJob, CommandsState } from "@shared/commands";
 
 const COMMANDS_KEY = ["commands_list"] as const;
@@ -47,23 +47,23 @@ export function useCommandJobs(): CommandJob[] {
   );
 }
 
-/** Follows the command:job events into the cache; `onJob` sees each one,
- *  with the jobs as they are after it. Mount once. */
+/** Follows the command:jobs events into the cache; `onJobs` sees each one,
+ *  the jobs that changed and all of them as they are after it. Mount once. */
 export function useCommandJobsEvents(
-  onJob: (job: CommandJob, jobs: CommandJob[]) => void,
+  onJobs: (changed: CommandJob[], jobs: CommandJob[]) => void,
 ): void {
   const qc = useQueryClient();
   useEffect(
     () =>
-      events.onCommandJob((job) => {
-        const jobs = mergeJob(
+      events.onCommandJobs((changed) => {
+        const jobs = mergeJobs(
           qc.getQueryData<CommandJob[]>(JOBS_KEY) ?? [],
-          job,
+          changed,
         );
         qc.setQueryData<CommandJob[]>(JOBS_KEY, jobs);
-        onJob(job, jobs);
+        onJobs(changed, jobs);
       }),
-    [qc, onJob],
+    [qc, onJobs],
   );
 }
 
@@ -107,7 +107,7 @@ export function useRunCommand(): (
           });
           if (!ok) return;
           // The status bar's toast follows the jobs from here.
-          await api.commandRun(input);
+          await api.commandRun({ ...input, revision: preview.revision });
         } catch (e) {
           toast.error(
             t("runCommand.failed", {

@@ -12,6 +12,8 @@ import {
 
 export class CommandRegistry {
   private user: UserCommands;
+  /** Goes up each time the file is read again. */
+  private revisionCount = 0;
 
   constructor(
     /** <userData>/commands.json. */
@@ -51,6 +53,26 @@ export class CommandRegistry {
 
   reload(): void {
     this.user = readUserCommands(this.file, this.options);
+    this.revisionCount += 1;
+  }
+
+  /** Which reading of the file the commands are from, for a confirmation
+   *  to name what it showed. */
+  get revision(): number {
+    return this.revisionCount;
+  }
+
+  /**
+   * Refuses a run confirmed against another reading of the file: what the
+   * user saw (where the files go, or which program starts) may no longer be
+   * what the command does. Read again even when the file did not change,
+   * which only asks for one more confirmation.
+   */
+  assertRevision(revision: number): void {
+    if (revision !== this.revisionCount)
+      throw new Error(
+        "commands.json changed after the confirmation; run the command again",
+      );
   }
 
   /** Reloads the file whenever it changes and calls `onChange` after.

@@ -614,7 +614,7 @@ export function startApp(options: AppOptions): void {
       ensureFileInsideRoot(coreById(ws, workspaceId), fileId),
     bundledPath: (program) => (program === "{ffmpeg}" ? FFMPEG : FFPROBE),
     externalPrograms: externalCommandPrograms,
-    onChange: (job) => emit("command:job", job),
+    onChange: (jobs) => emit("command:jobs", jobs),
   });
   const scans = new ScanManager({
     ws,

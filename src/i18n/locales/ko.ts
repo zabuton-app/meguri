@@ -1549,7 +1549,7 @@ export const ko: Catalog = {
   "runCommand.confirm.outputs": "새 파일을 쓸 위치",
   "runCommand.confirm.create": "(새로 만듦)",
   "runCommand.confirm.missing":
-    "이 폴더가 없습니다. 폴더를 만들거나 commands.json의 출력 위치를 고치세요.",
+    "이 폴더가 없거나 같은 이름의 파일이 있습니다. 폴더를 만들거나 commands.json의 출력 위치를 고치세요.",
   "runCommand.confirm.more": "외 {count}개",
   "runCommand.confirm.planned":
     "파일 이름은 예정입니다. 끝나기 전에 같은 이름의 파일이 생기면 번호가 바뀝니다.",
