@@ -82,7 +82,7 @@ export function useCommandsEvents(): void {
 
 /**
  * Runs a command on files once the user has confirmed where its new files
- * go, saying how many jobs it queued or why not. The confirmation shows what
+ * go, or says why it could not. The confirmation shows what
  * main works out (command_preview); a missing output folder stops it there.
  */
 export function useRunCommand(): (
@@ -106,8 +106,8 @@ export function useRunCommand(): (
               preview.outputs?.some((o) => o.state === "missing") ?? false,
           });
           if (!ok) return;
-          const { jobIds } = await api.commandRun(input);
-          toast.success(t("runCommand.queued", { count: jobIds.length }));
+          // The status bar's toast follows the jobs from here.
+          await api.commandRun(input);
         } catch (e) {
           toast.error(
             t("runCommand.failed", {

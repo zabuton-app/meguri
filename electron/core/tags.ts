@@ -321,12 +321,14 @@ export interface MediaFile {
   absPath: string;
   codec: string | null;
   kind: string;
+  /** Seconds, for video and audio; null when unknown. */
+  duration: number | null;
 }
 
 export function mediaFileOf(db: DB, fileId: number): MediaFile | null {
   const row = db
     .prepare(
-      "SELECT abs_path AS absPath, codec, kind FROM files WHERE id = ? AND deleted_at IS NULL",
+      "SELECT abs_path AS absPath, codec, kind, duration FROM files WHERE id = ? AND deleted_at IS NULL",
     )
     .get(fileId) as MediaFile | undefined;
   return row ?? null;

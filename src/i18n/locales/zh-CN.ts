@@ -1467,7 +1467,6 @@ export const zhCN: Catalog = {
   // 运行命令
   "runCommand.menu": "运行命令",
   "runCommand.none": "没有适用于这些文件的命令",
-  "runCommand.queued": "已加入 {count} 个任务",
   "runCommand.failed": "无法运行命令：{msg}",
   "settings.commands.file": "我的命令（commands.json）",
   "settings.commands.fileDesc":
@@ -1500,6 +1499,8 @@ export const zhCN: Catalog = {
   "runCommand.builtin.prores422": "转换为 ProRes 422（MOV）",
   "commandJobs.title": "命令运行状态",
   "commandJobs.busy": "命令：剩余 {count} 个",
+  "commandJobs.busyProgress": "命令：剩余 {count} 个 · {percent}%",
+  "commandJobs.percent": "{percent}%",
   "commandJobs.idle": "命令",
   "commandJobs.state.queued": "排队中",
   "commandJobs.state.running": "运行中",

@@ -2,7 +2,13 @@
 // then how many are left and a list where a job can be stopped, its new file
 // shown, or its program's output read.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { CommandJobsStatus } from "@/components/CommandJobsStatus";
 import type { QueryClient } from "@tanstack/react-query";
 import {
@@ -18,6 +24,11 @@ const mocks = vi.hoisted(() => ({
   commandJobReveal: vi.fn<(id: string) => Promise<void>>(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
+  toastLoading:
+    vi.fn<
+      (title: string, options: { description?: React.ReactNode }) => void
+    >(),
+  toastDismiss: vi.fn(),
 }));
 
 vi.mock("@/ipc/client", () => ({
@@ -38,7 +49,12 @@ vi.mock("@/ipc/client", () => ({
 }));
 
 vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
+  toast: {
+    success: mocks.toastSuccess,
+    error: mocks.toastError,
+    loading: mocks.toastLoading,
+    dismiss: mocks.toastDismiss,
+  },
 }));
 
 beforeEach(() => {
@@ -58,6 +74,7 @@ function job(id: string, over: Partial<CommandJob> = {}): CommandJob {
     error: null,
     output: null,
     outputName: null,
+    progress: null,
     ...over,
   };
 }
@@ -101,6 +118,23 @@ describe("CommandJobsStatus", () => {
     expect(mocks.commandCancel).toHaveBeenCalledWith("a");
   });
 
+  it("shows how far the running job has got, when that is known (#746)", async () => {
+    render();
+    await send(job("a", { state: "running", progress: 0.456 }));
+    await send(job("b"));
+    await waitFor(() =>
+      expect(trigger().textContent).toContain("Commands: 2 left · 45%"),
+    );
+    fireEvent.click(trigger());
+    const bar = await screen.findByRole("progressbar");
+    expect(bar.getAttribute("aria-valuenow")).toBe("45");
+    expect(screen.getAllByRole("progressbar")).toHaveLength(1);
+    await send(job("a", { state: "done", outputName: "a.mov" }));
+    await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
+    expect(trigger().textContent).toContain("Commands: 1 left");
+    expect(trigger().textContent).not.toContain("%");
+  });
+
   it("shows a done job's file and a failed job's output", async () => {
     mocks.jobs = [
       job("ok", { state: "done", outputName: "ok.mov" }),
@@ -129,7 +163,53 @@ describe("CommandJobsStatus", () => {
     await send(job("b", { state: "running" }));
     await send(job("b", { state: "failed", error: "x" }));
     expect(mocks.toastError).toHaveBeenCalledTimes(1);
-    expect(mocks.toastError).toHaveBeenCalledWith("1 command run failed");
+    expect(mocks.toastError).toHaveBeenCalledWith(
+      "1 command run failed",
+      expect.objectContaining({ id: "command-jobs", dismissible: true }),
+    );
     expect(mocks.toastSuccess).not.toHaveBeenCalled();
+  });
+
+  it("follows the queue in one toast that cannot be closed meanwhile", async () => {
+    render();
+    await send(job("a", { state: "running", progress: 0.5 }));
+    await send(job("b"));
+    const [title, options] = mocks.toastLoading.mock.calls.at(-1)!;
+    expect(title).toBe("Commands: 2 left · 50%");
+    expect(options).toMatchObject({
+      id: "command-jobs",
+      dismissible: false,
+      closeButton: false,
+    });
+    const shown = within(
+      renderWithProviders(<>{options.description}</>).container,
+    );
+    expect(shown.getByText("a.mp4")).toBeTruthy();
+    expect(shown.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(
+      "50",
+    );
+
+    await send(job("a", { state: "done", outputName: "a.mov" }));
+    await send(job("b", { state: "running" }));
+    expect(mocks.toastLoading.mock.calls.at(-1)![0]).toBe("Commands: 1 left");
+    await send(job("b", { state: "done", outputName: "b.mov" }));
+    // The same toast, now one that can be closed and goes by itself.
+    expect(mocks.toastSuccess).toHaveBeenCalledWith(
+      "2 command runs finished",
+      expect.objectContaining({
+        id: "command-jobs",
+        dismissible: true,
+        duration: undefined,
+      }),
+    );
+  });
+
+  it("takes the toast away when every job was cancelled", async () => {
+    render();
+    await send(job("a", { state: "running" }));
+    await send(job("a", { state: "cancelled" }));
+    expect(mocks.toastDismiss).toHaveBeenCalledWith("command-jobs");
+    expect(mocks.toastSuccess).not.toHaveBeenCalled();
+    expect(mocks.toastError).not.toHaveBeenCalled();
   });
 });

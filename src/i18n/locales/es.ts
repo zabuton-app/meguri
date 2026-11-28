@@ -1747,10 +1747,6 @@ export const es: Catalog = {
   // Ejecutar comandos
   "runCommand.menu": "Ejecutar comando",
   "runCommand.none": "Ningún comando se aplica a estos archivos",
-  "runCommand.queued": {
-    one: "{count} tarea en cola",
-    other: "{count} tareas en cola",
-  },
   "runCommand.failed": "No se pudo ejecutar el comando: {msg}",
   "settings.commands.file": "Mis comandos (commands.json)",
   "settings.commands.fileDesc":
@@ -1790,6 +1786,11 @@ export const es: Catalog = {
     one: "Comandos: queda {count}",
     other: "Comandos: quedan {count}",
   },
+  "commandJobs.busyProgress": {
+    one: "Comandos: queda {count} · {percent} %",
+    other: "Comandos: quedan {count} · {percent} %",
+  },
+  "commandJobs.percent": "{percent} %",
   "commandJobs.idle": "Comandos",
   "commandJobs.state.queued": "En cola",
   "commandJobs.state.running": "En curso",

@@ -603,7 +603,11 @@ export function startApp(options: AppOptions): void {
       const core = ws.byId(workspaceId);
       const file = core ? mediaFileOf(core.db, fileId) : null;
       return file
-        ? { kind: file.kind as Kind, name: path.basename(file.absPath) }
+        ? {
+            kind: file.kind as Kind,
+            name: path.basename(file.absPath),
+            duration: file.duration,
+          }
         : null;
     },
     resolvePath: ({ workspaceId, fileId }) =>

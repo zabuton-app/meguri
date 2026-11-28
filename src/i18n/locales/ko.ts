@@ -1528,7 +1528,6 @@ export const ko: Catalog = {
   // 명령 실행
   "runCommand.menu": "명령 실행",
   "runCommand.none": "선택한 파일에 쓸 수 있는 명령이 없습니다",
-  "runCommand.queued": "작업 {count}개를 추가했습니다",
   "runCommand.failed": "명령을 실행하지 못했습니다: {msg}",
   "settings.commands.file": "내 명령 (commands.json)",
   "settings.commands.fileDesc":
@@ -1562,6 +1561,8 @@ export const ko: Catalog = {
   "runCommand.builtin.prores422": "ProRes 422로 변환 (MOV)",
   "commandJobs.title": "명령 실행 상황",
   "commandJobs.busy": "명령 {count}개 남음",
+  "commandJobs.busyProgress": "명령 {count}개 남음 · {percent}%",
+  "commandJobs.percent": "{percent}%",
   "commandJobs.idle": "명령",
   "commandJobs.state.queued": "대기 중",
   "commandJobs.state.running": "실행 중",

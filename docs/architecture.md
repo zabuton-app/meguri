@@ -649,6 +649,17 @@ reaching the program.
   removing a workspace cancel the jobs they touch and wait for the running one.
   Jobs live in memory only; the last 100 finished ones are kept for
   `command_jobs`.
+- **Progress.** A job running the bundled ffmpeg on one file whose duration
+  the library knows reports how far it has got (`CommandJob.progress`, 0 to
+  1): Meguri puts `-progress pipe:1 -nostats` before the command's arguments,
+  unless they ask for `-progress` themselves, and divides `out_time_us` by the
+  duration (`electron/core/commands/progress.ts`). Stdout then carries only
+  those reports, so it is read for them instead of being kept for a failed
+  run's output. Reports reach the renderer at most every 500 ms. Another
+  program, an `all` command or an unknown duration shows only "running".
+  While jobs are left, the status bar and one toast follow them (a loading
+  toast, which cannot be closed or time out); when the queue runs dry, the
+  same toast says how it went and closes as any other.
 - **Built-in commands.** `electron/core/commands/builtins.ts` holds the
   commands Meguri ships, in the same format: audio to PCM with the video
   copied, DNxHR HQ and ProRes 422, each with PCM audio in MOV. The renderer

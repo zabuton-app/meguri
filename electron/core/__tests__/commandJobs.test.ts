@@ -48,6 +48,7 @@ interface Call {
   program: string;
   args: string[];
   signal: AbortSignal;
+  stdout?: (chunk: Buffer) => void;
   finish: (result: Partial<ProcessResult>) => void;
 }
 
@@ -73,11 +74,11 @@ function setup(over: Partial<CommandJobsDeps> = {}) {
       p === "{ffmpeg}" ? "/bundled/ffmpeg" : "/bundled/ffprobe",
     externalPrograms: true,
     onChange: (job) => events.push(job),
-    run: (program, args, { signal }) =>
+    run: (program, args, { signal, stdout }) =>
       new Promise((resolve) => {
         const finish = (result: Partial<ProcessResult>) =>
           resolve({ code: 0, signal: null, output: "", ...result });
-        calls.push({ program, args, signal, finish });
+        calls.push({ program, args, signal, stdout, finish });
         signal.addEventListener("abort", () =>
           finish({ code: null, signal: "SIGKILL" }),
         );
@@ -372,6 +373,59 @@ describe("CommandJobs output folder and preview (#745)", () => {
   });
 });
 
+describe("CommandJobs progress (#746)", () => {
+  const timed = (duration: number | null) =>
+    ({
+      describe: (t: CommandTarget) => ({
+        kind: t.fileId === 3 ? ("image" as const) : ("video" as const),
+        name: `${t.workspaceId}-${t.fileId}.mp4`,
+        duration,
+      }),
+    }) satisfies Partial<CommandJobsDeps>;
+
+  it("reports how far an ffmpeg run on a file of known duration has got", async () => {
+    const { jobs, calls, events } = setup(timed(10));
+    const [id] = jobs.enqueue("convert", [{ workspaceId: "w", fileId: 1 }]);
+    await until(() => calls.length === 1);
+    expect(calls[0].args.slice(0, 3)).toEqual([
+      "-progress",
+      "pipe:1",
+      "-nostats",
+    ]);
+    expect(state(jobs, id)?.progress).toBe(0);
+    calls[0].stdout!(Buffer.from("out_time_us=2500000\n"));
+    expect(state(jobs, id)?.progress).toBe(0.25);
+    // Reports closer together than the interval are not passed on.
+    calls[0].stdout!(Buffer.from("out_time_us=5000000\n"));
+    expect(state(jobs, id)?.progress).toBe(0.25);
+    fs.writeFileSync(calls[0].args.at(-1)!, "out");
+    calls[0].finish({});
+    await until(() => state(jobs, id)?.state === "done");
+    expect(state(jobs, id)?.progress).toBeNull();
+    expect(events.at(-1)?.progress).toBeNull();
+  });
+
+  it("reports none for a file of unknown duration", async () => {
+    const { jobs, calls } = setup(timed(null));
+    const [id] = jobs.enqueue("convert", [{ workspaceId: "w", fileId: 1 }]);
+    await until(() => calls.length === 1);
+    expect(calls[0].args[0]).toBe("-i");
+    expect(calls[0].stdout).toBeUndefined();
+    expect(state(jobs, id)?.progress).toBeNull();
+  });
+
+  it("reports none for an all command or another program", async () => {
+    const { jobs, calls } = setup(timed(10));
+    const [id] = jobs.enqueue("all", [
+      { workspaceId: "w", fileId: 1 },
+      { workspaceId: "w", fileId: 2 },
+    ]);
+    await until(() => calls.length === 1);
+    expect(calls[0].args).not.toContain("-progress");
+    expect(state(jobs, id)?.progress).toBeNull();
+  });
+});
+
 describe("CommandJobs with the bundled ffmpeg", () => {
   it("converts a file to a new one next to it", async () => {
     const { FFMPEG } = await import("../ffmpeg-paths.js");
@@ -456,7 +510,9 @@ describe("the built-in commands with the bundled ffmpeg", () => {
     const events: CommandJob[] = [];
     const jobs = new CommandJobs({
       command: (id) => BUILTIN_COMMANDS.find((c) => c.id === id),
-      describe: () => ({ kind: "video", name: "clip.mp4" }),
+      // A known duration, so the runs report progress (#746) as they would
+      // in the app.
+      describe: () => ({ kind: "video", name: "clip.mp4", duration: 0.5 }),
       resolvePath: async () => input,
       bundledPath: (p) => (p === "{ffmpeg}" ? FFMPEG : FFPROBE),
       externalPrograms: false,
@@ -472,6 +528,9 @@ describe("the built-in commands with the bundled ffmpeg", () => {
     );
     for (const id of ids) {
       expect(state(jobs, id)).toMatchObject({ state: "done", error: null });
+      expect(events.some((e) => e.id === id && (e.progress ?? 0) > 0)).toBe(
+        true,
+      );
       const out = jobs.outputPath(id)!;
       const audio = execFileSync(FFPROBE, [
         "-v",

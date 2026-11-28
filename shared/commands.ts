@@ -292,4 +292,8 @@ export interface CommandJob {
   output: string | null;
   /** The file name the new file got; null until a run that writes one is done. */
   outputName: string | null;
+  /** How far a running job has got, 0 to 1; null when that is not known
+   *  (another program than ffmpeg, an `all` command, a file of unknown
+   *  duration), or the job is not running. */
+  progress: number | null;
 }
