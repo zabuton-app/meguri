@@ -121,3 +121,14 @@ describe("command_run payload", () => {
     expect(extra.success && "program" in extra.data).toBe(false);
   });
 });
+
+describe("BUILTIN_COMMANDS", () => {
+  it("are valid commands with distinct ids", async () => {
+    const { BUILTIN_COMMANDS } = await import("../commands/builtins.js");
+    for (const builtIn of BUILTIN_COMMANDS) {
+      expect(CommandSchema.safeParse(builtIn).error?.issues ?? []).toEqual([]);
+    }
+    const ids = BUILTIN_COMMANDS.map((c) => c.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});

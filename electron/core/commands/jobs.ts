@@ -4,6 +4,7 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import {
+  KEPT_FINISHED_JOBS,
   isBundledProgram,
   outputExt,
   type Command,
@@ -16,9 +17,6 @@ import { MissingOutputError, pendingOutput } from "./output.js";
 import { runProcess, type ProcessResult } from "./process.js";
 
 const log = scopedLog("commands");
-
-/** Finished jobs kept for the renderer to list; older ones are forgotten. */
-export const KEPT_FINISHED_JOBS = 100;
 
 export interface CommandTarget {
   workspaceId: string;
@@ -52,6 +50,8 @@ interface Entry {
   job: CommandJob;
   command: Command;
   controller: AbortController;
+  /** Where the new file went, once a run that writes one is done. */
+  outputPath: string | null;
 }
 
 export class CommandJobs {
@@ -90,6 +90,7 @@ export class CommandJobs {
       const entry: Entry = {
         command,
         controller: new AbortController(),
+        outputPath: null,
         job: {
           id: randomUUID(),
           commandId: command.id,
@@ -112,6 +113,12 @@ export class CommandJobs {
   /** Every job kept, oldest first. */
   list(): CommandJob[] {
     return this.entries.map((entry) => snapshot(entry.job));
+  }
+
+  /** The file a finished job wrote, or null when it wrote none (or the job
+   *  is no longer kept). */
+  outputPath(jobId: string): string | null {
+    return this.entries.find((e) => e.job.id === jobId)?.outputPath ?? null;
   }
 
   /** Cancels a job that is queued or running; one already over stays as it
@@ -218,6 +225,7 @@ export class CommandJobs {
         return;
       }
       const written = output ? await output.finalize() : null;
+      entry.outputPath = written;
       this.update(entry, {
         state: "done",
         outputName: written ? path.basename(written) : null,

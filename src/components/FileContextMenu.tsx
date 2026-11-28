@@ -28,6 +28,7 @@ import {
   Info,
   Play,
   Star,
+  Terminal,
   Trash2,
   X,
 } from "lucide-react";
@@ -51,6 +52,7 @@ import {
   useFileActions,
   type FileActions,
 } from "@/hooks/useFileActions";
+import { useCommandList, useRunCommand } from "@/hooks/useCommands";
 import { useExcludeFolder } from "@/hooks/useExcludeFolder";
 import { useFolderPathActions } from "@/hooks/useFolderPathActions";
 import { useWatchLater } from "@/hooks/useWatchLater";
@@ -59,6 +61,7 @@ import type { FileRow } from "@/ipc/types";
 import { mediaSortId } from "@/lib/mediaSortId";
 import { mediaSrcOf } from "@/lib/mediaSrc";
 import { folderPathOf } from "@/lib/relPath";
+import { applicableCommands, commandName } from "@/lib/commands";
 import { showFolderInLibrary } from "@/lib/ui-events";
 import { copyImageToClipboard } from "@/routes/MediaDetail/utils";
 import { usePreferences } from "@/settings/PreferencesProvider";
@@ -298,6 +301,7 @@ function FileMenuBody({
         files={files}
         disabled={disabled}
       />
+      <CommandsSub t={t} targets={targets} disabled={disabled} />
       {single && (
         <>
           <ContextMenuSeparator />
@@ -535,6 +539,45 @@ function CollectionsSub({
         {/* Mounted only while the submenu is open: reading membership scans
             every collection's items (see useCollectionMembership). */}
         <CollectionItems t={t} targets={targets} files={files} />
+      </ContextMenuSubContent>
+    </ContextMenuSub>
+  );
+}
+
+function CommandsSub({
+  t,
+  targets,
+  disabled,
+}: {
+  t: TFunc;
+  targets: FileRow[];
+  disabled: boolean;
+}) {
+  const commands = applicableCommands(useCommandList(), targets);
+  const run = useRunCommand();
+  return (
+    <ContextMenuSub>
+      <ContextMenuSubTrigger disabled={disabled} data-testid="file-menu-run">
+        <Terminal />
+        <span className="flex-1">{t("runCommand.menu")}</span>
+      </ContextMenuSubTrigger>
+      <ContextMenuSubContent
+        onEscapeKeyDown={stopEscape}
+        className="max-h-80 min-w-44 overflow-y-auto"
+        onKeyDown={(e) => e.stopPropagation()}
+      >
+        {commands.length === 0 ? (
+          <ContextMenuItem disabled>{t("runCommand.none")}</ContextMenuItem>
+        ) : (
+          commands.map((command) => (
+            <ContextMenuItem
+              key={command.id}
+              onSelect={() => run(command, targets)}
+            >
+              {commandName(t, command)}
+            </ContextMenuItem>
+          ))
+        )}
       </ContextMenuSubContent>
     </ContextMenuSub>
   );

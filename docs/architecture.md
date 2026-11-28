@@ -647,6 +647,17 @@ reaching the program.
   removing a workspace cancel the jobs they touch and wait for the running one.
   Jobs live in memory only; the last 100 finished ones are kept for
   `command_jobs`.
+- **Built-in commands.** `electron/core/commands/builtins.ts` holds the
+  commands Meguri ships, in the same format: audio to PCM with the video
+  copied, DNxHR HQ and ProRes 422, each with PCM audio in MOV. The renderer
+  shows their names translated by id (`src/lib/commands.ts`).
+- **In the renderer.** `commands_list` gives what each command is called and
+  which kinds of file it applies to, never what it runs. The file menu and the
+  selection bar offer the commands every target is a kind of. The status bar
+  (`CommandJobsStatus`) follows the `command:job` events into the
+  `command_jobs` cache, lists the jobs, stops one (`command_cancel`) and shows
+  a done job's new file in the file manager (`command_job_reveal`, which takes
+  a job id: the path is the one the job wrote).
 - **Programs outside the app.** `externalCommandPrograms: false` in
   `startApp()`'s options limits commands to the bundled programs, for a build
   that cannot start others.

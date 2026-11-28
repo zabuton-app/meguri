@@ -20,11 +20,13 @@ vi.mock("@/ipc/client", () => ({
     appStatus: () => Promise.resolve(defaultAppStatus),
     workspaceStats: () =>
       Promise.resolve({ fileCount: 1234, lastScanAt: null }),
+    commandJobs: () => Promise.resolve([]),
   },
   events: {
     onScanProgress: listen,
     onScanDone: listen,
     onWorkspaceChanged: listen,
+    onCommandJob: listen,
   },
   ALL_ID: "__all__",
 }));
@@ -68,7 +70,8 @@ describe("StatusBar counts", () => {
   // replay, a quick unmount) must still take every listener down (#271).
   it("removes its event listeners when unmounted right after mounting", () => {
     const { unmount } = renderWithProviders(<StatusBar />);
-    expect(live.listeners).toBe(3);
+    // Scan progress, scan done, workspace changed, and the command jobs.
+    expect(live.listeners).toBe(4);
     unmount();
     expect(live.listeners).toBe(0);
   });

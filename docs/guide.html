@@ -133,8 +133,10 @@
   starting with a choice of language. Skip it with <kbd>Esc</kbd>, or replay
   it any time from <strong>Settings → App → Tutorial</strong>.</p>
   <div class="card tip">
-    <strong>Your files are safe.</strong> Meguri only ever <em>reads</em> the
-    folders you add. It never modifies, moves, or deletes your media files.
+    <strong>Your files are safe.</strong> Meguri <em>reads</em> the folders
+    you add. It never modifies, moves, or deletes your media files; the one
+    thing it writes there is the new file a command makes when you run one
+    (such as a conversion for editing software), next to the original.
     Everything it creates (thumbnails, tags, its database) is stored separately
     in its own app-data folder — see
     <a href="#data">Where your data lives</a>.
@@ -800,7 +802,10 @@
   same workspace. Just run a scan after reorganizing.</p>
   <h3>Does Meguri change my files in any way?</h3>
   <p>No. Meguri only reads the folders you add. Thumbnails and metadata are
-  stored in its own app-data folder, never next to your media.</p>
+  stored in its own app-data folder, never next to your media. The exception
+  is a command you run on a file, such as <strong>Convert audio to PCM
+  (MOV)</strong>: it writes a new file next to the original, leaves the
+  original as it was, and never overwrites an existing file.</p>
   <h3>How do I uninstall cleanly?</h3>
   <p>Uninstall the app as usual for your OS, then delete Meguri's app-data
   folder (see <a href="#data">Where your data lives</a>) if you also want to

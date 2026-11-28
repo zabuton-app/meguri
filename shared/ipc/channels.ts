@@ -4,7 +4,7 @@
 // Output is declared as TypeScript types rather than Zod schemas because the
 // renderer trusts data coming from main (no runtime check needed).
 import { z } from "zod";
-import type { CommandJob } from "../commands.js";
+import type { CommandInfo, CommandJob } from "../commands.js";
 import type { DownloadOriginEntry } from "../downloadOrigin.js";
 import type { SubtitleCue } from "../embeddedSubtitles.js";
 import type { PhotoDetailsResult } from "../photoInfo.js";
@@ -543,6 +543,9 @@ export const ChannelInputs = {
   }),
   command_cancel: z.object({ jobId: z.string().min(1).max(100) }),
   command_jobs: z.void(),
+  commands_list: z.void(),
+  // The file a finished job wrote, shown in the OS file manager.
+  command_job_reveal: z.object({ jobId: z.string().min(1).max(100) }),
   // A folder of the folder view, opened in the OS file manager.
   folder_open_in_file_manager: z.object({
     workspaceId: z.string().min(1).max(MAX_WORKSPACE_ID),
@@ -813,6 +816,8 @@ export interface ChannelOutputs {
   command_run: { jobIds: string[] };
   command_cancel: void;
   command_jobs: CommandJob[];
+  commands_list: CommandInfo[];
+  command_job_reveal: void;
   folder_open_in_file_manager: void;
   folder_copy_path: void;
   copy_file_path: void;

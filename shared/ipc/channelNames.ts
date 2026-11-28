@@ -143,6 +143,8 @@ export const INVOKE_CHANNELS = [
   "command_run",
   "command_cancel",
   "command_jobs",
+  "commands_list",
+  "command_job_reveal",
 ] as const;
 
 /**

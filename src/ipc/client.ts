@@ -250,6 +250,9 @@ export const api = {
     invoke("command_run", input),
   commandCancel: (jobId: string) => invoke("command_cancel", { jobId }),
   commandJobs: () => invoke("command_jobs"),
+  commandsList: () => invoke("commands_list"),
+  /** Show the file a finished job wrote in the OS file manager. */
+  commandJobReveal: (jobId: string) => invoke("command_job_reveal", { jobId }),
   /** Open a folder of the folder view in the OS file manager. */
   folderOpenInFileManager: (workspaceId: string, path: string) =>
     invoke("folder_open_in_file_manager", { workspaceId, path }),
