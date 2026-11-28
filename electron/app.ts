@@ -61,6 +61,10 @@ import { handleExtraFor, type HandleExtra } from "./core/ipcHandler.js";
 import { ScanManager } from "./scanManager.js";
 import { AutoTagWorkerClient } from "./core/autoTagDeriver.js";
 import { WorkspacePasses } from "./core/workspacePasses.js";
+import { CommandJobs } from "./core/commands/jobs.js";
+import { FFMPEG, FFPROBE } from "./core/ffmpeg-paths.js";
+import { coreById, ensureFileInsideRoot } from "./ipc/helpers.js";
+import { mediaFileOf } from "./core/tags.js";
 import { isAppUrl, setRendererIndex } from "./core/appUrl.js";
 import { restrictPermissions } from "./core/permissions.js";
 import {
@@ -71,6 +75,8 @@ import {
   extraChannelArgs,
   type ExtraChannels,
 } from "../shared/ipc/channelNames.js";
+import type { Command } from "../shared/commands.js";
+import type { Kind } from "./core/types.js";
 import type {
   LibraryMergeFailure,
   LibraryMergeProgress,
@@ -123,6 +129,12 @@ export interface AppOptions {
    * for updates; leave it out for an app that is not on the Store.
    */
   msStoreProductId?: string;
+  /**
+   * Whether commands may start programs outside the app (default true). A
+   * build that cannot (one packaged in a sandbox) sets false, and only the
+   * commands that run the bundled ffmpeg or ffprobe can run.
+   */
+  externalCommandPrograms?: boolean;
   /**
    * Prefix of the environment variables the main process reads, without the
    * trailing "_": `<prefix>_ROOT` (initial scan root), `<prefix>_DISABLE_TRAY`
@@ -579,6 +591,23 @@ export function startApp(options: AppOptions): void {
     path.join(__dirname, "autoTagWorker.js"),
   );
   const passes = new WorkspacePasses();
+  // No command is defined yet: the built-in ones come with #744.
+  const commandList: Command[] = [];
+  const commands = new CommandJobs({
+    command: (id) => commandList.find((command) => command.id === id),
+    describe: ({ workspaceId, fileId }) => {
+      const core = ws.byId(workspaceId);
+      const file = core ? mediaFileOf(core.db, fileId) : null;
+      return file
+        ? { kind: file.kind as Kind, name: path.basename(file.absPath) }
+        : null;
+    },
+    resolvePath: ({ workspaceId, fileId }) =>
+      ensureFileInsideRoot(coreById(ws, workspaceId), fileId),
+    bundledPath: (program) => (program === "{ffmpeg}" ? FFMPEG : FFPROBE),
+    externalPrograms: options.externalCommandPrograms ?? true,
+    onChange: (job) => emit("command:job", job),
+  });
   const scans = new ScanManager({
     ws,
     queryClient,
@@ -948,6 +977,7 @@ export function startApp(options: AppOptions): void {
       logos: options.logos,
       deriveAutoTags: autoTagWorker.derive,
       passes,
+      commands,
       retryLibraryMerge,
       libraryRestoredFrom: () => libraryRestoredFrom,
       crashReports: {
@@ -1033,7 +1063,7 @@ export function startApp(options: AppOptions): void {
   async function shutdown(): Promise<void> {
     stopIntake();
     await withTimeout(
-      Promise.all([scans.abortAll(), passes.abortAll()]),
+      Promise.all([scans.abortAll(), passes.abortAll(), commands.abortAll()]),
       SHUTDOWN_DRAIN_WAIT_MS,
     );
     autoTagWorker.dispose();
@@ -1077,6 +1107,7 @@ export function startApp(options: AppOptions): void {
     stopIntake();
     void scans.abortAll();
     void passes.abortAll();
+    void commands.abortAll();
     autoTagWorker.dispose();
     queryClient.terminateNow();
     finalizeQuit();

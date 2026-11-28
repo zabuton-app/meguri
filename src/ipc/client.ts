@@ -3,6 +3,7 @@
 // Channel signatures (input + output types) come from shared/ipc/channels.ts,
 // which is also what main validates against — so the renderer wrapper and the
 // main handler cannot drift apart.
+import type { CommandJob } from "@shared/commands";
 import type { ExclusionPattern } from "@shared/scanExclusions";
 import type {
   AboutInfo,
@@ -244,6 +245,11 @@ export const api = {
     invoke("open_folder", { id, workspaceId }),
   dragFiles: (targets: ChannelInput<"drag_files">) =>
     invoke("drag_files", targets),
+  /** Queue a command on files; resolves with the jobs it queued. */
+  commandRun: (input: ChannelInput<"command_run">) =>
+    invoke("command_run", input),
+  commandCancel: (jobId: string) => invoke("command_cancel", { jobId }),
+  commandJobs: () => invoke("command_jobs"),
   /** Open a folder of the folder view in the OS file manager. */
   folderOpenInFileManager: (workspaceId: string, path: string) =>
     invoke("folder_open_in_file_manager", { workspaceId, path }),
@@ -375,4 +381,6 @@ export const events = {
     bridge.on("custom-css:changed", (p) => cb(p as CustomCssChanged)),
   onWindowState: (cb: (s: WindowState) => void): Unlisten =>
     bridge.on("window:state", (p) => cb(p as WindowState)),
+  onCommandJob: (cb: (job: CommandJob) => void): Unlisten =>
+    bridge.on("command:job", (p) => cb(p as CommandJob)),
 };

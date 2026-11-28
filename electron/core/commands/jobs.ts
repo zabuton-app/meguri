@@ -1,0 +1,265 @@
+// The queue command runs go through. One run at a time across every
+// workspace: commands compete with thumbnail generation for the CPU, and one
+// at a time is also what keeps two runs from picking the same output name.
+import { randomUUID } from "node:crypto";
+import path from "node:path";
+import {
+  isBundledProgram,
+  outputExt,
+  type Command,
+  type CommandJob,
+} from "../../../shared/commands.js";
+import type { Kind } from "../types.js";
+import { scopedLog } from "../logger.js";
+import { expandArgs } from "./args.js";
+import { MissingOutputError, pendingOutput } from "./output.js";
+import { runProcess, type ProcessResult } from "./process.js";
+
+const log = scopedLog("commands");
+
+/** Finished jobs kept for the renderer to list; older ones are forgotten. */
+export const KEPT_FINISHED_JOBS = 100;
+
+export interface CommandTarget {
+  workspaceId: string;
+  fileId: number;
+}
+
+export interface CommandJobsDeps {
+  /** The command with this id, or undefined. */
+  command: (id: string) => Command | undefined;
+  /** The file's kind and name from its workspace, or null when the
+   *  workspace or the file is unknown. */
+  describe: (target: CommandTarget) => { kind: Kind; name: string } | null;
+  /** The file's absolute path, checked to be inside its workspace's root;
+   *  throws when it cannot be. Asked just before the run, since the file may
+   *  have gone (or its drive been unmounted) while the job waited. */
+  resolvePath: (target: CommandTarget) => Promise<string>;
+  /** The path of a bundled program ("{ffmpeg}"). */
+  bundledPath: (program: "{ffmpeg}" | "{ffprobe}") => string;
+  /** Whether commands may start programs outside the app; when false, only
+   *  commands running a bundled program run. */
+  externalPrograms: boolean;
+  /** Told each time a job changes. */
+  onChange: (job: CommandJob) => void;
+  /** Starts the program; runProcess, replaced in tests. */
+  run?: typeof runProcess;
+}
+
+export class CommandRequestError extends Error {}
+
+interface Entry {
+  job: CommandJob;
+  command: Command;
+  controller: AbortController;
+}
+
+export class CommandJobs {
+  /** Every job kept, oldest first. */
+  private readonly entries: Entry[] = [];
+  /** The run under way, to wait for when it is stopped. */
+  private current: { entry: Entry; done: Promise<void> } | null = null;
+  /** Quitting: nothing starts any more. */
+  private stopped = false;
+
+  constructor(private readonly deps: CommandJobsDeps) {}
+
+  /**
+   * Queues `commandId` on `targets`: one job per file for an `each` command,
+   * one for all of them for an `all` one. Refused as a whole when the command
+   * is unknown, a file is unknown, or a file is of a kind the command does not
+   * apply to, so a request never runs on only part of what was asked.
+   */
+  enqueue(commandId: string, targets: CommandTarget[]): string[] {
+    if (this.stopped) throw new CommandRequestError("the app is quitting");
+    const command = this.deps.command(commandId);
+    if (!command) throw new CommandRequestError("unknown command");
+    if (targets.length === 0) throw new CommandRequestError("no files");
+    const files = targets.map((target) => {
+      const file = this.deps.describe(target);
+      if (!file) throw new CommandRequestError("file not found");
+      if (!command.kinds.includes(file.kind))
+        throw new CommandRequestError(
+          `"${command.name}" does not apply to ${file.kind} files`,
+        );
+      return { ...target, name: file.name };
+    });
+    const groups =
+      command.run === "each" ? files.map((file) => [file]) : [files];
+    const ids = groups.map((group) => {
+      const entry: Entry = {
+        command,
+        controller: new AbortController(),
+        job: {
+          id: randomUUID(),
+          commandId: command.id,
+          commandName: command.name,
+          files: group,
+          state: "queued",
+          error: null,
+          output: null,
+          outputName: null,
+        },
+      };
+      this.entries.push(entry);
+      this.deps.onChange(snapshot(entry.job));
+      return entry.job.id;
+    });
+    this.pump();
+    return ids;
+  }
+
+  /** Every job kept, oldest first. */
+  list(): CommandJob[] {
+    return this.entries.map((entry) => snapshot(entry.job));
+  }
+
+  /** Cancels a job that is queued or running; one already over stays as it
+   *  ended. */
+  cancel(jobId: string): void {
+    const entry = this.entries.find((e) => e.job.id === jobId);
+    if (entry) this.cancelEntry(entry);
+  }
+
+  /**
+   * Cancels every job on a file of workspace `id`, and waits for the one
+   * running to have stopped: the workspace is being removed.
+   */
+  async cancelWorkspace(id: string): Promise<void> {
+    for (const entry of this.entries) {
+      if (onWorkspace(entry, id)) this.cancelEntry(entry);
+    }
+    // A run on another workspace goes on: the removal need not wait for it.
+    if (this.current && onWorkspace(this.current.entry, id))
+      await this.current.done;
+  }
+
+  /** On quit: cancels every job, and waits for the one running to have
+   *  stopped. */
+  async abortAll(): Promise<void> {
+    this.stopped = true;
+    for (const entry of this.entries) this.cancelEntry(entry);
+    await this.current?.done;
+  }
+
+  private cancelEntry(entry: Entry): void {
+    if (entry.job.state === "queued") {
+      this.update(entry, { state: "cancelled" });
+    } else if (entry.job.state === "running") {
+      // The run notices, stops the program and cleans up.
+      entry.controller.abort();
+    }
+  }
+
+  private update(entry: Entry, change: Partial<CommandJob>): void {
+    Object.assign(entry.job, change);
+    if (isOver(entry.job.state)) this.forgetOldJobs();
+    this.deps.onChange(snapshot(entry.job));
+  }
+
+  private forgetOldJobs(): void {
+    let over = this.entries.filter((e) => isOver(e.job.state)).length;
+    for (let i = 0; i < this.entries.length && over > KEPT_FINISHED_JOBS;) {
+      if (isOver(this.entries[i].job.state)) {
+        this.entries.splice(i, 1);
+        over -= 1;
+      } else {
+        i += 1;
+      }
+    }
+  }
+
+  private pump(): void {
+    if (this.current || this.stopped) return;
+    const next = this.entries.find((e) => e.job.state === "queued");
+    if (!next) return;
+    this.current = {
+      entry: next,
+      done: this.runEntry(next).finally(() => {
+        this.current = null;
+        this.pump();
+      }),
+    };
+  }
+
+  private async runEntry(entry: Entry): Promise<void> {
+    const { command, controller } = entry;
+    this.update(entry, { state: "running" });
+    const ext = outputExt(command);
+    let output: ReturnType<typeof pendingOutput> | null = null;
+    try {
+      const program = this.programPath(command.program);
+      const files = await Promise.all(
+        entry.job.files.map((file) => this.deps.resolvePath(file)),
+      );
+      if (controller.signal.aborted) {
+        this.update(entry, { state: "cancelled" });
+        return;
+      }
+      output = ext ? pendingOutput(files[0], ext) : null;
+      const args = expandArgs(command, { files, output: output?.tmp ?? null });
+      const run = this.deps.run ?? runProcess;
+      const result = await run(program, args, {
+        cwd: path.dirname(files[0]),
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) {
+        await output?.discard();
+        this.update(entry, { state: "cancelled" });
+        return;
+      }
+      if (result.code !== 0) {
+        await output?.discard();
+        this.update(entry, {
+          state: "failed",
+          error: exitDescription(result),
+          output: result.output,
+        });
+        return;
+      }
+      const written = output ? await output.finalize() : null;
+      this.update(entry, {
+        state: "done",
+        outputName: written ? path.basename(written) : null,
+      });
+    } catch (e) {
+      await output?.discard().catch(() => {});
+      const error =
+        e instanceof MissingOutputError ? e.message : startDescription(e);
+      log.warn(`"${command.name}" failed:`, e);
+      this.update(entry, { state: "failed", error });
+    }
+  }
+
+  private programPath(program: string): string {
+    if (isBundledProgram(program)) return this.deps.bundledPath(program);
+    if (!this.deps.externalPrograms)
+      throw new Error("this build cannot start programs outside the app");
+    return program;
+  }
+}
+
+function onWorkspace(entry: Entry, id: string): boolean {
+  return entry.job.files.some((file) => file.workspaceId === id);
+}
+
+function isOver(state: CommandJob["state"]): boolean {
+  return state === "done" || state === "failed" || state === "cancelled";
+}
+
+function snapshot(job: CommandJob): CommandJob {
+  return { ...job, files: job.files.map((file) => ({ ...file })) };
+}
+
+function exitDescription(result: ProcessResult): string {
+  return result.code === null
+    ? `the program was ended by ${result.signal}`
+    : `the program exited with code ${result.code}`;
+}
+
+function startDescription(e: unknown): string {
+  const code = (e as NodeJS.ErrnoException | null)?.code;
+  if (code === "ENOENT") return "the program or a file was not found";
+  if (code === "EACCES") return "permission denied";
+  return e instanceof Error ? e.message : String(e);
+}

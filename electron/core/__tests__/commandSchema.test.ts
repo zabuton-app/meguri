@@ -1,0 +1,123 @@
+// What a command definition may say (#743): the checks run when a command is
+// loaded, so a mistake fails there rather than reaching the program.
+import { describe, expect, it } from "vitest";
+import {
+  CommandSchema,
+  outputExt,
+  parseArg,
+  type Command,
+} from "../../../shared/commands.js";
+import { ChannelInputs } from "../../../shared/ipc/channels.js";
+
+function command(over: Partial<Command> = {}): Command {
+  return {
+    id: "c",
+    name: "C",
+    program: "{ffmpeg}",
+    args: ["-i", "{path}", "{output:.mov}"],
+    run: "each",
+    kinds: ["video"],
+    ...over,
+  };
+}
+
+function problems(over: Partial<Command>): string[] {
+  const parsed = CommandSchema.safeParse(command(over));
+  return parsed.success ? [] : parsed.error.issues.map((i) => i.message);
+}
+
+describe("parseArg", () => {
+  it("splits text and placeholders", () => {
+    expect(parseArg("-o={stem}{ext}")).toEqual([
+      { type: "text", text: "-o=" },
+      { type: "file", part: "stem" },
+      { type: "file", part: "ext" },
+    ]);
+    expect(parseArg("{output:.mov}")).toEqual([
+      { type: "output", ext: ".mov" },
+    ]);
+    expect(parseArg("{paths}")).toEqual([{ type: "paths" }]);
+  });
+
+  it("reads doubled braces as literal ones", () => {
+    expect(parseArg("{{a}}")).toEqual([{ type: "text", text: "{a}" }]);
+  });
+
+  it.each([
+    "{nope}",
+    "{path",
+    "a}",
+    "{output}",
+    "{output:mov}",
+    "{output:./x}",
+    "{path:x}",
+  ])("refuses %j", (arg) => {
+    expect(() => parseArg(arg)).toThrow();
+  });
+});
+
+describe("CommandSchema", () => {
+  it("accepts a valid command", () => {
+    expect(problems({})).toEqual([]);
+  });
+
+  it.each(["/usr/bin/x", "C:\\tools\\x.exe", "\\\\server\\x.exe", "{ffprobe}"])(
+    "accepts the program %j",
+    (program) => {
+      expect(problems({ program })).toEqual([]);
+    },
+  );
+
+  it.each(["ffmpeg", "./x", "{path}", "/bin/{name}"])(
+    "refuses the program %j",
+    (program) => {
+      expect(problems({ program })).not.toEqual([]);
+    },
+  );
+
+  it("keeps the file placeholders and {output} to each commands", () => {
+    expect(problems({ run: "all", args: ["{path}"] })).not.toEqual([]);
+    expect(problems({ run: "all", args: ["{output:.mov}"] })).not.toEqual([]);
+    expect(problems({ run: "all", args: ["-x", "{paths}"] })).toEqual([]);
+  });
+
+  it("keeps {paths} to all commands, as an argument of its own", () => {
+    expect(problems({ run: "each", args: ["{paths}"] })).not.toEqual([]);
+    expect(problems({ run: "all", args: ["-i={paths}"] })).not.toEqual([]);
+  });
+
+  it("allows one {output} at most", () => {
+    expect(problems({ args: ["{output:.mov}", "{output:.mp4}"] })).not.toEqual(
+      [],
+    );
+  });
+
+  it("names the argument a problem is in", () => {
+    const parsed = CommandSchema.safeParse(command({ args: ["-i", "{nope}"] }));
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues[0].path).toEqual(["args", 1]);
+  });
+});
+
+describe("outputExt", () => {
+  it("is the extension of {output}, or null", () => {
+    expect(outputExt(command())).toBe(".mov");
+    expect(outputExt(command({ args: ["{path}"] }))).toBeNull();
+  });
+});
+
+describe("command_run payload", () => {
+  it("takes a command id and file targets, nothing it would run", () => {
+    const ok = ChannelInputs.command_run.safeParse({
+      commandId: "c",
+      targets: [{ workspaceId: "w", fileIds: [1] }],
+    });
+    expect(ok.success).toBe(true);
+    const extra = ChannelInputs.command_run.safeParse({
+      commandId: "c",
+      targets: [{ workspaceId: "w", fileIds: [1] }],
+      program: "/bin/sh",
+    });
+    expect(extra.success && "program" in extra.data).toBe(false);
+  });
+});
