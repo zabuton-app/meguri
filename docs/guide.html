@@ -496,6 +496,98 @@
   started without a shell, so they are refused. Run a PowerShell script
   instead: <code>"program": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"</code>
   with <code>"args": ["-File", "C:\\scripts\\tool.ps1", "{path}"]</code>.</p>
+  <h3 id="command-examples">Examples</h3>
+  <p>Each one is a command to paste into the <code>commands</code> list (put a
+  comma between two of them). Change its <code>id</code> if you add a second
+  copy.</p>
+  <h4>With the bundled ffmpeg</h4>
+  <p>A still of the first frame, as PNG, into a <code>stills</code> folder next to each file.</p>
+  <pre><code data-command-example>{
+  "id": "still-png",
+  "name": "Save the first frame as PNG",
+  "program": "{ffmpeg}",
+  "args": ["-hide_banner", "-i", "{path}", "-frames:v", "1", "{output:.png}"],
+  "outputDir": "stills",
+  "run": "each",
+  "kinds": ["video"]
+}</code></pre>
+  <p>The audio alone, as WAV, which every editor reads.</p>
+  <pre><code data-command-example>{
+  "id": "audio-wav",
+  "name": "Extract the audio as WAV",
+  "program": "{ffmpeg}",
+  "args": ["-hide_banner", "-i", "{path}", "-vn", "-c:a", "pcm_s16le", "{output:.wav}"],
+  "run": "each",
+  "kinds": ["video", "audio"]
+}</code></pre>
+  <p>A smaller copy to send: 720p H.264 with AAC audio, into a <code>shared</code> folder.</p>
+  <pre><code data-command-example>{
+  "id": "share-720p",
+  "name": "Make a 720p copy to share",
+  "program": "{ffmpeg}",
+  "args": ["-hide_banner", "-i", "{path}", "-vf", "scale=-2:720", "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-c:a", "aac", "-b:a", "128k", "{output:.mp4}"],
+  "outputDir": "shared",
+  "run": "each",
+  "kinds": ["video"]
+}</code></pre>
+  <p>A clip turned a quarter clockwise (<code>transpose=2</code> turns it the other way); the audio is kept as it is.</p>
+  <pre><code data-command-example>{
+  "id": "rotate-cw",
+  "name": "Rotate 90° clockwise",
+  "program": "{ffmpeg}",
+  "args": ["-hide_banner", "-i", "{path}", "-vf", "transpose=1", "-c:v", "libx264", "-crf", "18", "-c:a", "copy", "{output:.mp4}"],
+  "run": "each",
+  "kinds": ["video"]
+}</code></pre>
+  <p>A photo at most 1920 pixels wide, as JPEG, into one folder for all of them. A full path must exist: create the folder first.</p>
+  <pre><code data-command-example>{
+  "id": "photo-1920",
+  "name": "Resize to 1920 px wide (JPEG)",
+  "program": "{ffmpeg}",
+  "args": ["-hide_banner", "-i", "{path}", "-vf", "scale='min(1920,iw)':-2", "-q:v", "3", "{output:.jpg}"],
+  "outputDir": "/home/you/Pictures/Resized",
+  "run": "each",
+  "kinds": ["image"]
+}</code></pre>
+  <h4>With other programs</h4>
+  <p>Change the program's path to where it is on your computer.</p>
+  <p><a href="https://handbrake.fr/docs/en/latest/cli/cli-options.html">HandBrakeCLI</a> with one of its presets.</p>
+  <pre><code data-command-example>{
+  "id": "handbrake-fast-1080p",
+  "name": "HandBrake: Fast 1080p30",
+  "program": "/usr/bin/HandBrakeCLI",
+  "args": ["-i", "{path}", "-o", "{output:.mp4}", "--preset", "Fast 1080p30"],
+  "outputDir": "converted",
+  "run": "each",
+  "kinds": ["video"]
+}</code></pre>
+  <p><a href="https://imagemagick.org/script/command-line-processing.php">ImageMagick</a>, making a photo at most 1600 pixels on its longer side (the <code>&gt;</code> leaves smaller ones as they are).</p>
+  <pre><code data-command-example>{
+  "id": "magick-1600",
+  "name": "ImageMagick: fit in 1600 px",
+  "program": "/usr/bin/magick",
+  "args": ["{path}", "-resize", "1600x1600&gt;", "{output:.jpg}"],
+  "run": "each",
+  "kinds": ["image"]
+}</code></pre>
+  <p>A script of your own, given every selected file at once (<code>"run": "all"</code>): a file with <code>#!/bin/sh</code> on its first line and made executable runs as it is. It writes what it likes, so Meguri shows its path before it runs.</p>
+  <pre><code data-command-example>{
+  "id": "my-script",
+  "name": "Send to my script",
+  "program": "/home/you/bin/collect",
+  "args": ["{paths}"],
+  "run": "all",
+  "kinds": ["video", "image", "audio"]
+}</code></pre>
+  <p>On Windows, a PowerShell script for each file. <code>-ExecutionPolicy Bypass</code> lets a script of your own run without changing the policy for the whole computer.</p>
+  <pre><code data-command-example>{
+  "id": "ps-script",
+  "name": "Run my PowerShell script",
+  "program": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+  "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "C:\\Users\\you\\scripts\\tool.ps1", "{path}"],
+  "run": "each",
+  "kinds": ["video"]
+}</code></pre>
   <p>A command of your own runs the program you name with your permissions,
   and that program can do whatever it does, including changing or deleting
   files. Only add commands you understand.</p>
