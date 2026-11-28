@@ -5,6 +5,7 @@ import type { IpcContext } from "./context.js";
 import { registerActivityHandlers } from "./activity.js";
 import { registerAutoTagHandlers } from "./autoTag.js";
 import { registerBookmarkHandlers } from "./bookmarks.js";
+import { registerCommandHandlers } from "./commands.js";
 import { registerCrashReportHandlers } from "./crashReports.js";
 import { registerCssThemeHandlers } from "./cssThemes.js";
 import { registerCustomCssHandlers } from "./customCss.js";
@@ -40,6 +41,7 @@ export function registerIpc(ctx: IpcContext): void {
   registerBookmarkHandlers(ctx);
   registerThumbHandlers(ctx);
   registerShellHandlers(ctx);
+  registerCommandHandlers(ctx);
   registerWindowHandlers(ctx);
   registerUpdateHandlers();
   registerCrashReportHandlers(ctx);

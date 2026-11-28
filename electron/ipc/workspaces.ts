@@ -73,8 +73,11 @@ export function registerWorkspaceHandlers(ctx: IpcContext): void {
       // nor a pass such as "Apply to existing files". Both are stopped and
       // waited for at once.
       const scanStopped = ctx.scans.abort(id);
+      // Its files are no longer Meguri's to run commands on.
+      const commandsStopped = ctx.commands.cancelWorkspace(id);
       await ctx.passes.holding(id, async () => {
         await scanStopped;
+        await commandsStopped;
         // A graph layout save must not write into the data dir as it is
         // deleted, nor bring it back after.
         await removeWorkspaceWithLayouts(dataDirForRoot(p), async () => {

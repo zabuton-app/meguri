@@ -5,6 +5,7 @@
 // shared by the groups live in helpers.ts.
 import type { BrowserWindow } from "electron";
 import type { DeriveAutoTags } from "../core/autoTagDeriver.js";
+import type { CommandJobs } from "../core/commands/jobs.js";
 import type { PositionWriter } from "../core/positionWriter.js";
 import type { QueryWorkerClient } from "../core/queryWorkerClient.js";
 import type { WorkspacePasses } from "../core/workspacePasses.js";
@@ -47,6 +48,9 @@ export interface IpcContext {
    * quitting can stop them and wait.
    */
   passes: WorkspacePasses;
+  /** The queue command runs go through; quitting and removing a workspace
+   *  stop its jobs. */
+  commands: CommandJobs;
   /** Merge the workspaces the last merge into the library could not, again,
    *  with the progress shown as at startup. */
   retryLibraryMerge: () => Promise<void>;

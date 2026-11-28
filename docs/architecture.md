@@ -176,6 +176,8 @@ The event channels are listed in `EVENT_CHANNELS` in `shared/ipc/channelNames.ts
   [Custom CSS](#custom-css)).
 - `css-themes:changed` — a `.css` file in the CSS themes folder was added,
   changed or removed (see [CSS theme files](#css-theme-files)).
+- `command:job` — a command job was queued, started, or ended (see
+  [Commands](#commands)).
 
 ### Adding a new IPC channel
 
@@ -232,8 +234,8 @@ lifecycle behavior:
   therefore `before-quit`, which advances `quitPhase`.
 - `before-quit` is a two-pass gate (Linux / Windows): the first pass calls
   `preventDefault()`, runs the async `shutdown()` (hide the window, stop the
-  local servers, abort scans and workspace passes, dispose the query and
-  auto-tagging workers), then closes every
+  local servers, abort scans, workspace passes and command jobs, dispose the
+  query and auto-tagging workers), then closes every
   workspace DB handle and re-enters `app.quit()`; the second pass lets the quit
   proceed. Repeated quit requests during the wait are absorbed, and the wait is
   bounded so a stuck teardown cannot keep the app alive. Once quitting, no scan
@@ -609,3 +611,42 @@ theme file picked from `<userData>/themes/*.css`.
 - `useCssThemeStyle()` writes the picked theme into
   `<style id="meguri-css-theme">`, inserted before `custom.css`'s element so
   that `custom.css` wins at equal specificity.
+
+## Commands
+
+A command runs a program on the selected files (#713). It is data, not code:
+`CommandSchema` in `shared/commands.ts` defines a name, a program (an absolute
+path, or `{ffmpeg}` / `{ffprobe}` for the bundled ones), an argument list with
+placeholders, whether it runs once per file (`each`) or once for all of them
+(`all`), and the kinds of file it applies to. The schema checks the
+placeholders when a command is loaded, so a typo fails there rather than
+reaching the program.
+
+- **Trust boundary.** The renderer names a command and the files
+  (`command_run` takes a command id and bulk targets); what runs is the main
+  process's own definition, and each path is resolved by `byId()` and checked
+  to be inside its root. Nothing the renderer sends becomes a program or an
+  argument.
+- **No shell.** `electron/core/commands/process.ts` starts the program with an
+  argument array, nothing on stdin (a prompt ends the run instead of hanging
+  it) and its own process group on POSIX. Cancelling stops the whole tree: the
+  group on POSIX, `taskkill /T` on Windows. The end of stdout and stderr is kept
+  for showing why a run failed.
+- **Output files.** `{output:.ext}` is a hidden temporary name next to the
+  original (`.clip.meguri-part-<random>.mov`), which scans skip like any name
+  starting with `.`. A run that succeeds moves it to the first free name
+  (`clip.mov`, `clip (1).mov`, …) through a hard link, which never replaces an
+  existing file; where hard links are not supported, a check and a rename. A
+  failed or cancelled run removes it. New files are not added to the library
+  until the next scan.
+- **Jobs.** `CommandJobs` (`electron/core/commands/jobs.ts`) runs one job at a
+  time across every workspace: one per file for `each`, one for the whole
+  selection for `all`. A request is refused as a whole when the command or a
+  file is unknown or a file is of a kind the command does not apply to; a file
+  that cannot be resolved when its turn comes fails on its own. Quitting and
+  removing a workspace cancel the jobs they touch and wait for the running one.
+  Jobs live in memory only; the last 100 finished ones are kept for
+  `command_jobs`.
+- **Programs outside the app.** `externalCommandPrograms: false` in
+  `startApp()`'s options limits commands to the bundled programs, for a build
+  that cannot start others.

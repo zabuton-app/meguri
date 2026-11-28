@@ -1,0 +1,335 @@
+// The command queue (#743): one run at a time, a request refused as a whole,
+// cancelling, removing a workspace and quitting, and what a run leaves behind.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { Command, CommandJob } from "../../../shared/commands.js";
+import {
+  CommandJobs,
+  CommandRequestError,
+  KEPT_FINISHED_JOBS,
+  type CommandJobsDeps,
+  type CommandTarget,
+} from "../commands/jobs.js";
+import type { ProcessResult } from "../commands/process.js";
+
+let dir = "";
+
+beforeEach(() => {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-command-jobs-"));
+});
+
+afterEach(() => {
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+const CONVERT: Command = {
+  id: "convert",
+  name: "Convert",
+  program: "{ffmpeg}",
+  args: ["-i", "{path}", "{output:.mov}"],
+  run: "each",
+  kinds: ["video"],
+};
+const ALL: Command = {
+  id: "all",
+  name: "All",
+  program: "/opt/tool",
+  args: ["{paths}"],
+  run: "all",
+  kinds: ["video", "image"],
+};
+
+interface Call {
+  program: string;
+  args: string[];
+  signal: AbortSignal;
+  finish: (result: Partial<ProcessResult>) => void;
+}
+
+/** A queue whose program runs are held until the test finishes them. */
+function setup(over: Partial<CommandJobsDeps> = {}) {
+  const calls: Call[] = [];
+  const events: CommandJob[] = [];
+  const kinds: Record<number, "video" | "image"> = {
+    1: "video",
+    2: "video",
+    3: "image",
+  };
+  const fileOf = (t: CommandTarget) =>
+    path.join(dir, `${t.workspaceId}-${t.fileId}.mp4`);
+  const jobs = new CommandJobs({
+    command: (id) => [CONVERT, ALL].find((c) => c.id === id),
+    describe: (t) =>
+      kinds[t.fileId]
+        ? { kind: kinds[t.fileId], name: path.basename(fileOf(t)) }
+        : null,
+    resolvePath: async (t) => fileOf(t),
+    bundledPath: (p) =>
+      p === "{ffmpeg}" ? "/bundled/ffmpeg" : "/bundled/ffprobe",
+    externalPrograms: true,
+    onChange: (job) => events.push(job),
+    run: (program, args, { signal }) =>
+      new Promise((resolve) => {
+        const finish = (result: Partial<ProcessResult>) =>
+          resolve({ code: 0, signal: null, output: "", ...result });
+        calls.push({ program, args, signal, finish });
+        signal.addEventListener("abort", () =>
+          finish({ code: null, signal: "SIGKILL" }),
+        );
+      }),
+    ...over,
+  });
+  return { jobs, calls, events };
+}
+
+async function until(check: () => boolean, ms = 1_000): Promise<void> {
+  const deadline = Date.now() + ms;
+  while (!check()) {
+    if (Date.now() > deadline) throw new Error("timed out");
+    await new Promise((r) => setTimeout(r, 1));
+  }
+}
+
+function state(jobs: CommandJobs, id: string) {
+  return jobs.list().find((j) => j.id === id);
+}
+
+describe("CommandJobs", () => {
+  it("runs an each command once per file, one at a time", async () => {
+    const { jobs, calls } = setup();
+    const ids = jobs.enqueue("convert", [
+      { workspaceId: "w", fileId: 1 },
+      { workspaceId: "w", fileId: 2 },
+    ]);
+    expect(ids).toHaveLength(2);
+    await until(() => calls.length === 1);
+    expect(calls[0].program).toBe("/bundled/ffmpeg");
+    expect(calls[0].args[1]).toBe(path.join(dir, "w-1.mp4"));
+    expect(state(jobs, ids[1])?.state).toBe("queued");
+    fs.writeFileSync(calls[0].args[2], "out");
+    calls[0].finish({});
+    await until(() => calls.length === 2);
+    expect(state(jobs, ids[0])).toMatchObject({
+      state: "done",
+      outputName: "w-1.mov",
+    });
+    expect(fs.existsSync(path.join(dir, "w-1.mov"))).toBe(true);
+  });
+
+  it("runs an all command once with every file", async () => {
+    const { jobs, calls } = setup();
+    const ids = jobs.enqueue("all", [
+      { workspaceId: "w", fileId: 1 },
+      { workspaceId: "v", fileId: 3 },
+    ]);
+    expect(ids).toHaveLength(1);
+    await until(() => calls.length === 1);
+    expect(calls[0].args).toEqual([
+      path.join(dir, "w-1.mp4"),
+      path.join(dir, "v-3.mp4"),
+    ]);
+  });
+
+  it("refuses a request as a whole", () => {
+    const { jobs, events } = setup();
+    expect(() =>
+      jobs.enqueue("nope", [{ workspaceId: "w", fileId: 1 }]),
+    ).toThrow(CommandRequestError);
+    expect(() =>
+      jobs.enqueue("convert", [
+        { workspaceId: "w", fileId: 1 },
+        { workspaceId: "w", fileId: 3 },
+      ]),
+    ).toThrow(/does not apply to image/);
+    expect(() =>
+      jobs.enqueue("convert", [{ workspaceId: "w", fileId: 9 }]),
+    ).toThrow(/not found/);
+    expect(events).toEqual([]);
+  });
+
+  it("fails a run, keeps its output and removes the partial file", async () => {
+    const { jobs, calls } = setup();
+    const [id] = jobs.enqueue("convert", [{ workspaceId: "w", fileId: 1 }]);
+    await until(() => calls.length === 1);
+    fs.writeFileSync(calls[0].args[2], "partial");
+    calls[0].finish({ code: 1, output: "Invalid data" });
+    await until(() => state(jobs, id)?.state === "failed");
+    expect(state(jobs, id)).toMatchObject({
+      error: "the program exited with code 1",
+      output: "Invalid data",
+    });
+    expect(fs.readdirSync(dir)).toEqual([]);
+  });
+
+  it("fails a run that wrote no output", async () => {
+    const { jobs, calls } = setup();
+    const [id] = jobs.enqueue("convert", [{ workspaceId: "w", fileId: 1 }]);
+    await until(() => calls.length === 1);
+    calls[0].finish({});
+    await until(() => state(jobs, id)?.state === "failed");
+    expect(state(jobs, id)?.error).toMatch(/did not write/);
+  });
+
+  it("fails one file that cannot be resolved and runs the others", async () => {
+    const { jobs, calls } = setup({
+      resolvePath: async (t) => {
+        if (t.fileId === 1) throw new Error("path is outside scan root");
+        return path.join(dir, "ok.mp4");
+      },
+    });
+    const [bad, good] = jobs.enqueue("convert", [
+      { workspaceId: "w", fileId: 1 },
+      { workspaceId: "w", fileId: 2 },
+    ]);
+    await until(() => calls.length === 1);
+    expect(state(jobs, bad)).toMatchObject({
+      state: "failed",
+      error: "path is outside scan root",
+    });
+    expect(state(jobs, good)?.state).toBe("running");
+  });
+
+  it("refuses programs outside the app when they are switched off", async () => {
+    const { jobs, calls } = setup({ externalPrograms: false });
+    const [external] = jobs.enqueue("all", [{ workspaceId: "w", fileId: 1 }]);
+    await until(() => state(jobs, external)?.state === "failed");
+    expect(calls).toEqual([]);
+    jobs.enqueue("convert", [{ workspaceId: "w", fileId: 1 }]);
+    await until(() => calls.length === 1);
+  });
+
+  it("cancels a queued job and a running one, removing the partial file", async () => {
+    const { jobs, calls } = setup();
+    const [first, second] = jobs.enqueue("convert", [
+      { workspaceId: "w", fileId: 1 },
+      { workspaceId: "w", fileId: 2 },
+    ]);
+    await until(() => calls.length === 1);
+    jobs.cancel(second);
+    expect(state(jobs, second)?.state).toBe("cancelled");
+    fs.writeFileSync(calls[0].args[2], "partial");
+    jobs.cancel(first);
+    await until(() => state(jobs, first)?.state === "cancelled");
+    expect(calls[0].signal.aborted).toBe(true);
+    expect(calls).toHaveLength(1);
+    expect(fs.readdirSync(dir)).toEqual([]);
+  });
+
+  it("stops the jobs of a workspace being removed and waits for them", async () => {
+    const { jobs, calls } = setup();
+    const [onW] = jobs.enqueue("convert", [{ workspaceId: "w", fileId: 1 }]);
+    const [onV] = jobs.enqueue("convert", [{ workspaceId: "v", fileId: 2 }]);
+    await until(() => calls.length === 1);
+    await jobs.cancelWorkspace("w");
+    expect(state(jobs, onW)?.state).toBe("cancelled");
+    await until(() => calls.length === 2);
+    expect(state(jobs, onV)?.state).toBe("running");
+  });
+
+  it("does not wait for a job on another workspace", async () => {
+    const { jobs, calls } = setup();
+    const [onV] = jobs.enqueue("convert", [{ workspaceId: "v", fileId: 1 }]);
+    const [onW] = jobs.enqueue("convert", [{ workspaceId: "w", fileId: 2 }]);
+    await until(() => calls.length === 1);
+    let removed = false;
+    void jobs.cancelWorkspace("w").then(() => (removed = true));
+    await until(() => removed);
+    expect(state(jobs, onW)?.state).toBe("cancelled");
+    expect(state(jobs, onV)?.state).toBe("running");
+  });
+
+  it("stops everything on quit and starts nothing after", async () => {
+    const { jobs, calls } = setup();
+    const ids = jobs.enqueue("convert", [
+      { workspaceId: "w", fileId: 1 },
+      { workspaceId: "w", fileId: 2 },
+    ]);
+    await until(() => calls.length === 1);
+    await jobs.abortAll();
+    expect(ids.map((id) => state(jobs, id)?.state)).toEqual([
+      "cancelled",
+      "cancelled",
+    ]);
+    expect(calls).toHaveLength(1);
+    expect(() =>
+      jobs.enqueue("convert", [{ workspaceId: "w", fileId: 1 }]),
+    ).toThrow();
+  });
+
+  it("tells each change and keeps a limited number of finished jobs", async () => {
+    const { jobs, calls, events } = setup();
+    const [id] = jobs.enqueue("convert", [{ workspaceId: "w", fileId: 1 }]);
+    await until(() => calls.length === 1);
+    expect(events.map((e) => e.state)).toEqual(["queued", "running"]);
+    expect(events[0].id).toBe(id);
+    calls[0].finish({ code: 2 });
+    await until(() => events.length === 3);
+    for (let i = 0; i < KEPT_FINISHED_JOBS + 5; i++) {
+      jobs.cancel(
+        jobs.enqueue("convert", [{ workspaceId: "w", fileId: 2 }])[0],
+      );
+    }
+    await until(() =>
+      jobs.list().every((j) => j.state !== "running" && j.state !== "queued"),
+    );
+    expect(jobs.list()).toHaveLength(KEPT_FINISHED_JOBS);
+    expect(jobs.list().some((j) => j.id === id)).toBe(false);
+  });
+});
+
+describe("CommandJobs with the bundled ffmpeg", () => {
+  it("converts a file to a new one next to it", async () => {
+    const { FFMPEG } = await import("../ffmpeg-paths.js");
+    const { execFileSync } = await import("node:child_process");
+    const input = path.join(dir, "tone.wav");
+    execFileSync(FFMPEG, [
+      "-hide_banner",
+      "-loglevel",
+      "error",
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=duration=0.2",
+      input,
+    ]);
+    const toPcm: Command = {
+      id: "pcm",
+      name: "PCM in MOV",
+      program: "{ffmpeg}",
+      args: [
+        "-hide_banner",
+        "-i",
+        "{path}",
+        "-c:a",
+        "pcm_s16le",
+        "{output:.mov}",
+      ],
+      run: "each",
+      kinds: ["audio"],
+    };
+    const events: CommandJob[] = [];
+    const jobs = new CommandJobs({
+      command: () => toPcm,
+      describe: () => ({ kind: "audio", name: "tone.wav" }),
+      resolvePath: async () => input,
+      bundledPath: () => FFMPEG,
+      externalPrograms: false,
+      onChange: (job) => events.push(job),
+    });
+    const [id] = jobs.enqueue("pcm", [{ workspaceId: "w", fileId: 1 }]);
+    await until(
+      () =>
+        events.some(
+          (e) => e.id === id && e.state !== "queued" && e.state !== "running",
+        ),
+      10_000,
+    );
+    expect(state(jobs, id)).toMatchObject({
+      state: "done",
+      outputName: "tone.mov",
+    });
+    expect(fs.readdirSync(dir).sort()).toEqual(["tone.mov", "tone.wav"]);
+  });
+});
