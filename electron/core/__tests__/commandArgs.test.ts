@@ -44,6 +44,16 @@ describe("expandArgs", () => {
     ).toEqual(["-i", FILE, "/media/.tmp.mov"]);
   });
 
+  it("keeps a whole-argument {name} starting with - from reading as an option", () => {
+    const dashed = path.join(path.sep, "media", "-y.mp4");
+    expect(
+      expandArgs(command(["{name}", "x={name}", "{path}"]), {
+        files: [dashed],
+        output: null,
+      }),
+    ).toEqual([`.${path.sep}-y.mp4`, "x=-y.mp4", dashed]);
+  });
+
   it("expands {paths} to one argument per file", () => {
     expect(
       expandArgs(command(["-a", "{paths}", "-z"], "all"), {

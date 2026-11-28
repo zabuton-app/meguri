@@ -41,6 +41,17 @@ export function expandArgs(command: Command, values: ArgValues): string[] {
       out.push(...values.files);
       continue;
     }
+    if (
+      segments.length === 1 &&
+      segments[0].type === "file" &&
+      segments[0].part === "name"
+    ) {
+      // A name starting with "-" would read as an option. The program runs in
+      // the file's folder (jobs.ts), so "./" names the same file.
+      const name = path.basename(values.files[0]);
+      out.push(name.startsWith("-") ? `.${path.sep}${name}` : name);
+      continue;
+    }
     let text = "";
     for (const segment of segments) {
       switch (segment.type) {
