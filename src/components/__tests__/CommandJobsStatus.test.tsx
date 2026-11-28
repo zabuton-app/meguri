@@ -19,7 +19,7 @@ import type { CommandJob } from "@shared/commands";
 
 const mocks = vi.hoisted(() => ({
   jobs: [] as unknown[],
-  onJob: null as ((job: unknown) => void) | null,
+  onJob: null as ((jobs: unknown[]) => void) | null,
   commandCancel: vi.fn<(id: string) => Promise<void>>(),
   commandJobReveal: vi.fn<(id: string) => Promise<void>>(),
   toastSuccess: vi.fn(),
@@ -38,7 +38,7 @@ vi.mock("@/ipc/client", () => ({
     commandJobReveal: (id: string) => mocks.commandJobReveal(id),
   },
   events: {
-    onCommandJob: (cb: (job: unknown) => void) => {
+    onCommandJobs: (cb: (jobs: unknown[]) => void) => {
       mocks.onJob = cb;
       return () => {
         mocks.onJob = null;
@@ -88,12 +88,12 @@ function render() {
 
 /** Sends an event once the first read of the jobs is in: main's answer is
  *  newer than any event that lands before it, so it replaces them. */
-async function send(j: CommandJob) {
+async function send(...changed: CommandJob[]) {
   await waitFor(() => {
     expect(mocks.onJob).not.toBeNull();
     expect(qc.getQueryState(["command_jobs"])?.status).toBe("success");
   });
-  act(() => mocks.onJob!(j));
+  act(() => mocks.onJob!(changed));
 }
 
 const trigger = () => screen.getByTestId("command-jobs-status");
@@ -201,6 +201,23 @@ describe("CommandJobsStatus", () => {
         dismissible: true,
         duration: undefined,
       }),
+    );
+  });
+
+  it("counts every job one event carries", async () => {
+    render();
+    await send(job("a", { state: "running" }), job("b"), job("c"));
+    await waitFor(() =>
+      expect(trigger().textContent).toContain("Commands: 3 left"),
+    );
+    await send(
+      job("a", { state: "done", outputName: "a.mov" }),
+      job("b", { state: "done", outputName: "b.mov" }),
+      job("c", { state: "failed", error: "x" }),
+    );
+    expect(mocks.toastError).toHaveBeenCalledWith(
+      "1 command run failed",
+      expect.objectContaining({ id: "command-jobs" }),
     );
   });
 

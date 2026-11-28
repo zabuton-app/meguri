@@ -45,12 +45,20 @@ export function isJobOver(job: CommandJob): boolean {
   );
 }
 
-/** `jobs` with `job` in place of the one with its id, or added at the end,
- *  forgetting the oldest finished ones past the number main keeps. */
-export function mergeJob(jobs: CommandJob[], job: CommandJob): CommandJob[] {
-  const index = jobs.findIndex((j) => j.id === job.id);
-  const next = index < 0 ? [...jobs, job] : jobs.slice();
-  if (index >= 0) next[index] = job;
+/** `jobs` with each of `changed` in place of the one with its id, or added
+ *  at the end, forgetting the oldest finished ones past the number main
+ *  keeps. In one pass, as one event can carry thousands of jobs. */
+export function mergeJobs(
+  jobs: CommandJob[],
+  changed: CommandJob[],
+): CommandJob[] {
+  const byId = new Map(changed.map((job) => [job.id, job]));
+  const next = jobs.map((job) => {
+    const update = byId.get(job.id);
+    if (update) byId.delete(job.id);
+    return update ?? job;
+  });
+  next.push(...byId.values());
   let over = next.filter(isJobOver).length - KEPT_FINISHED_JOBS;
   if (over <= 0) return next;
   return next.filter((j) => !(isJobOver(j) && over-- > 0));

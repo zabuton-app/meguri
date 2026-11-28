@@ -392,8 +392,9 @@ export const events = {
     bridge.on("custom-css:changed", (p) => cb(p as CustomCssChanged)),
   onWindowState: (cb: (s: WindowState) => void): Unlisten =>
     bridge.on("window:state", (p) => cb(p as WindowState)),
-  onCommandJob: (cb: (job: CommandJob) => void): Unlisten =>
-    bridge.on("command:job", (p) => cb(p as CommandJob)),
+  /** The jobs that changed, together: one event for a whole request. */
+  onCommandJobs: (cb: (jobs: CommandJob[]) => void): Unlisten =>
+    bridge.on("command:jobs", (p) => cb(p as CommandJob[])),
   onCommandsChanged: (cb: (state: CommandsState) => void): Unlisten =>
     bridge.on("commands:changed", (p) => cb(p as CommandsState)),
 };

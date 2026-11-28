@@ -149,15 +149,26 @@ describe("outputExt", () => {
 });
 
 describe("command_run payload", () => {
+  it("names the reading of commands.json it was confirmed against (#758)", () => {
+    expect(
+      ChannelInputs.command_run.safeParse({
+        commandId: "c",
+        targets: [{ workspaceId: "w", fileIds: [1] }],
+      }).success,
+    ).toBe(false);
+  });
+
   it("takes a command id and file targets, nothing it would run", () => {
     const ok = ChannelInputs.command_run.safeParse({
       commandId: "c",
       targets: [{ workspaceId: "w", fileIds: [1] }],
+      revision: 0,
     });
     expect(ok.success).toBe(true);
     const extra = ChannelInputs.command_run.safeParse({
       commandId: "c",
       targets: [{ workspaceId: "w", fileIds: [1] }],
+      revision: 0,
       program: "/bin/sh",
     });
     expect(extra.success && "program" in extra.data).toBe(false);

@@ -23,13 +23,16 @@ export function registerCommandHandlers(ctx: IpcContext): void {
   const { commandRegistry: registry } = ctx;
   registry.watch(() => ctx.emit("commands:changed", registry.state()));
 
-  handle("command_run", ({ commandId, targets }) => ({
-    jobIds: ctx.commands.enqueue(commandId, fileTargets(targets)),
-  }));
+  handle("command_run", ({ commandId, targets, revision }) => {
+    registry.assertRevision(revision);
+    return { jobIds: ctx.commands.enqueue(commandId, fileTargets(targets)) };
+  });
 
-  handle("command_preview", ({ commandId, targets }) =>
-    ctx.commands.preview(commandId, fileTargets(targets)),
-  );
+  handle("command_preview", async ({ commandId, targets }) => ({
+    // Before the preview is worked out, so a reload meanwhile is caught.
+    revision: registry.revision,
+    ...(await ctx.commands.preview(commandId, fileTargets(targets))),
+  }));
 
   handle("command_cancel", ({ jobId }) => {
     ctx.commands.cancel(jobId);
@@ -40,6 +43,8 @@ export function registerCommandHandlers(ctx: IpcContext): void {
   handle("commands_list", () => registry.state());
 
   // The path is the one the job itself wrote, never one the renderer sends.
+  // Not checked with ensureFileInsideRoot: an absolute outputDir may be
+  // outside every root, and the renderer cannot name another path here.
   handle("command_job_reveal", ({ jobId }) => {
     const output = ctx.commands.outputPath(jobId);
     if (!output) throw new Error("no output file");

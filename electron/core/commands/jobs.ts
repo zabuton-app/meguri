@@ -53,8 +53,10 @@ export interface CommandJobsDeps {
   /** Whether commands may start programs outside the app; when false, only
    *  commands running a bundled program run. */
   externalPrograms: boolean;
-  /** Told each time a job changes. */
-  onChange: (job: CommandJob) => void;
+  /** Told the jobs that changed, as they are now: once per turn of the event
+   *  loop at most, so queuing or cancelling thousands of jobs is one event,
+   *  not thousands for the renderer to merge and draw one by one. */
+  onChange: (jobs: CommandJob[]) => void;
   /** Starts the program; runProcess, replaced in tests. */
   run?: typeof runProcess;
 }
@@ -78,6 +80,9 @@ export class CommandJobs {
   private current: { entry: Entry; done: Promise<void> } | null = null;
   /** Quitting: nothing starts any more. */
   private stopped = false;
+  /** Workspaces being removed: no job on them is queued or started, from
+   *  cancelWorkspace until releaseWorkspace. */
+  private readonly closing = new Set<string>();
 
   constructor(private readonly deps: CommandJobsDeps) {}
 
@@ -113,7 +118,7 @@ export class CommandJobs {
         },
       };
       this.entries.push(entry);
-      this.deps.onChange(snapshot(entry.job));
+      this.changed(entry);
       return entry.job.id;
     });
     this.pump();
@@ -129,7 +134,7 @@ export class CommandJobs {
   async preview(
     commandId: string,
     targets: CommandTarget[],
-  ): Promise<CommandPreview> {
+  ): Promise<Omit<CommandPreview, "revision">> {
     const { command, files } = this.request(commandId, targets);
     const base = {
       commandId: command.id,
@@ -174,6 +179,8 @@ export class CommandJobs {
     const command = this.deps.command(commandId);
     if (!command) throw new CommandRequestError("unknown command");
     if (targets.length === 0) throw new CommandRequestError("no files");
+    if (targets.some((target) => this.closing.has(target.workspaceId)))
+      throw new CommandRequestError("the workspace is being removed");
     const durations: (number | null)[] = [];
     const files = targets.map((target) => {
       const file = this.deps.describe(target);
@@ -208,10 +215,14 @@ export class CommandJobs {
 
   /**
    * Cancels every job on a file of workspace `id`, and waits for the one
-   * running to have stopped: the workspace is being removed.
+   * running to have stopped: the workspace is being removed. Until
+   * releaseWorkspace, no job on it is queued or started, since its files stay
+   * reachable while the rest of the removal runs.
    */
   async cancelWorkspace(id: string): Promise<void> {
-    for (const entry of this.entries) {
+    this.closing.add(id);
+    // A copy: a cancel may forget an old job, which takes it out of entries.
+    for (const entry of [...this.entries]) {
       if (onWorkspace(entry, id)) this.cancelEntry(entry);
     }
     // A run on another workspace goes on: the removal need not wait for it.
@@ -219,11 +230,17 @@ export class CommandJobs {
       await this.current.done;
   }
 
+  /** The removal of workspace `id` is over: a workspace added again with
+   *  the same id takes jobs again. */
+  releaseWorkspace(id: string): void {
+    this.closing.delete(id);
+  }
+
   /** On quit: cancels every job, and waits for the one running to have
    *  stopped. */
   async abortAll(): Promise<void> {
     this.stopped = true;
-    for (const entry of this.entries) this.cancelEntry(entry);
+    for (const entry of [...this.entries]) this.cancelEntry(entry);
     await this.current?.done;
   }
 
@@ -240,7 +257,21 @@ export class CommandJobs {
     Object.assign(entry.job, change);
     if (entry.job.state !== "running") entry.job.progress = null;
     if (isOver(entry.job.state)) this.forgetOldJobs();
-    this.deps.onChange(snapshot(entry.job));
+    this.changed(entry);
+  }
+
+  /** Jobs changed in this turn, told together at its end. */
+  private readonly unsent = new Map<string, Entry>();
+
+  private changed(entry: Entry): void {
+    if (this.unsent.size === 0) queueMicrotask(() => this.send());
+    this.unsent.set(entry.job.id, entry);
+  }
+
+  private send(): void {
+    const jobs = [...this.unsent.values()].map((entry) => snapshot(entry.job));
+    this.unsent.clear();
+    if (jobs.length > 0) this.deps.onChange(jobs);
   }
 
   private forgetOldJobs(): void {
@@ -257,7 +288,13 @@ export class CommandJobs {
 
   private pump(): void {
     if (this.current || this.stopped) return;
-    const next = this.entries.find((e) => e.job.state === "queued");
+    let next: Entry | undefined;
+    while ((next = this.entries.find((e) => e.job.state === "queued"))) {
+      // Cancelled already by cancelWorkspace; this only keeps one that
+      // slipped through from starting on a workspace being removed.
+      if (![...this.closing].some((id) => onWorkspace(next!, id))) break;
+      this.update(next, { state: "cancelled" });
+    }
     if (!next) return;
     this.current = {
       entry: next,

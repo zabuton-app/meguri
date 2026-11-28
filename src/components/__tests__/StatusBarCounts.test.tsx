@@ -26,7 +26,7 @@ vi.mock("@/ipc/client", () => ({
     onScanProgress: listen,
     onScanDone: listen,
     onWorkspaceChanged: listen,
-    onCommandJob: listen,
+    onCommandJobs: listen,
     onCommandsChanged: listen,
   },
   ALL_ID: "__all__",

@@ -1776,7 +1776,7 @@ export const fr: Catalog = {
   "runCommand.confirm.outputs": "Les nouveaux fichiers vont dans",
   "runCommand.confirm.create": "(sera créé)",
   "runCommand.confirm.missing":
-    "Ce dossier n’existe pas. Créez-le, ou corrigez le dossier de sortie dans commands.json.",
+    "Ce dossier n’existe pas, ou un fichier porte son nom. Créez le dossier, ou corrigez le dossier de sortie dans commands.json.",
   "runCommand.confirm.more": {
     one: "et {count} autre",
     other: "et {count} autres",

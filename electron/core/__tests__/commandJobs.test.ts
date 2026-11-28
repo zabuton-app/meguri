@@ -56,6 +56,7 @@ interface Call {
 function setup(over: Partial<CommandJobsDeps> = {}) {
   const calls: Call[] = [];
   const events: CommandJob[] = [];
+  const batches: CommandJob[][] = [];
   const kinds: Record<number, "video" | "image"> = {
     1: "video",
     2: "video",
@@ -73,7 +74,10 @@ function setup(over: Partial<CommandJobsDeps> = {}) {
     bundledPath: (p) =>
       p === "{ffmpeg}" ? "/bundled/ffmpeg" : "/bundled/ffprobe",
     externalPrograms: true,
-    onChange: (job) => events.push(job),
+    onChange: (changed) => {
+      batches.push(changed);
+      events.push(...changed);
+    },
     run: (program, args, { signal, stdout }) =>
       new Promise((resolve) => {
         const finish = (result: Partial<ProcessResult>) =>
@@ -85,7 +89,7 @@ function setup(over: Partial<CommandJobsDeps> = {}) {
       }),
     ...over,
   });
-  return { jobs, calls, events };
+  return { jobs, calls, events, batches };
 }
 
 async function until(check: () => boolean, ms = 1_000): Promise<void> {
@@ -246,6 +250,70 @@ describe("CommandJobs", () => {
     expect(state(jobs, onV)?.state).toBe("running");
   });
 
+  it("stops every job of the workspace, even when finished ones are forgotten meanwhile", async () => {
+    const { jobs, calls } = setup();
+    // As many finished jobs as are kept, so each cancel forgets one.
+    for (let i = 0; i < KEPT_FINISHED_JOBS; i++) {
+      jobs.cancel(
+        jobs.enqueue("convert", [{ workspaceId: "v", fileId: 1 }])[0],
+      );
+    }
+    const [running] = jobs.enqueue("convert", [
+      { workspaceId: "w", fileId: 1 },
+    ]);
+    await until(() => calls.length === 1);
+    const queued = jobs.enqueue("convert", [
+      { workspaceId: "w", fileId: 1 },
+      { workspaceId: "w", fileId: 2 },
+      { workspaceId: "w", fileId: 1 },
+    ]);
+    await jobs.cancelWorkspace("w");
+    expect([running, ...queued].map((id) => state(jobs, id)?.state)).toEqual([
+      "cancelled",
+      "cancelled",
+      "cancelled",
+      "cancelled",
+    ]);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("refuses new jobs on a workspace being removed, until it is released", async () => {
+    const { jobs, calls } = setup();
+    await jobs.cancelWorkspace("w");
+    expect(() =>
+      jobs.enqueue("convert", [{ workspaceId: "w", fileId: 1 }]),
+    ).toThrow(CommandRequestError);
+    await expect(
+      jobs.preview("convert", [{ workspaceId: "w", fileId: 1 }]),
+    ).rejects.toBeInstanceOf(CommandRequestError);
+    // Another workspace goes on as before.
+    jobs.enqueue("convert", [{ workspaceId: "v", fileId: 1 }]);
+    await until(() => calls.length === 1);
+    // The same folder may be added again once the removal is over.
+    jobs.releaseWorkspace("w");
+    expect(
+      jobs.enqueue("convert", [{ workspaceId: "w", fileId: 1 }]),
+    ).toHaveLength(1);
+  });
+
+  it("tells the changes of one turn together, however many files (#758)", async () => {
+    const { jobs, calls, batches } = setup();
+    const ids = jobs.enqueue(
+      "convert",
+      [1, 2, 1, 2, 1].map((fileId) => ({ workspaceId: "w", fileId })),
+    );
+    await until(() => calls.length === 1);
+    expect(batches).toHaveLength(1);
+    expect(batches[0].map((j) => j.id)).toEqual(ids);
+    await jobs.cancelWorkspace("w");
+    await until(() =>
+      ids.every((id) => state(jobs, id)?.state === "cancelled"),
+    );
+    // The four still queued at once; the running one once its program has
+    // stopped.
+    expect(batches.slice(1).map((b) => b.length)).toEqual([4, 1]);
+  });
+
   it("stops everything on quit and starts nothing after", async () => {
     const { jobs, calls } = setup();
     const ids = jobs.enqueue("convert", [
@@ -268,10 +336,12 @@ describe("CommandJobs", () => {
     const { jobs, calls, events } = setup();
     const [id] = jobs.enqueue("convert", [{ workspaceId: "w", fileId: 1 }]);
     await until(() => calls.length === 1);
-    expect(events.map((e) => e.state)).toEqual(["queued", "running"]);
+    // Queued and started in the same turn: told once, as it is after both.
+    expect(events.map((e) => e.state)).toEqual(["running"]);
     expect(events[0].id).toBe(id);
     calls[0].finish({ code: 2 });
-    await until(() => events.length === 3);
+    await until(() => events.length === 2);
+    expect(events[1].state).toBe("failed");
     for (let i = 0; i < KEPT_FINISHED_JOBS + 5; i++) {
       jobs.cancel(
         jobs.enqueue("convert", [{ workspaceId: "w", fileId: 2 }])[0],
@@ -463,7 +533,7 @@ describe("CommandJobs with the bundled ffmpeg", () => {
       resolvePath: async () => input,
       bundledPath: () => FFMPEG,
       externalPrograms: false,
-      onChange: (job) => events.push(job),
+      onChange: (changed) => events.push(...changed),
     });
     const [id] = jobs.enqueue("pcm", [{ workspaceId: "w", fileId: 1 }]);
     await until(
@@ -516,7 +586,7 @@ describe("the built-in commands with the bundled ffmpeg", () => {
       resolvePath: async () => input,
       bundledPath: (p) => (p === "{ffmpeg}" ? FFMPEG : FFPROBE),
       externalPrograms: false,
-      onChange: (job) => events.push(job),
+      onChange: (changed) => events.push(...changed),
     });
     const ids = BUILTIN_COMMANDS.map(
       (c) => jobs.enqueue(c.id, [{ workspaceId: "w", fileId: 1 }])[0],

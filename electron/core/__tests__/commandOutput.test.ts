@@ -74,6 +74,17 @@ describe("pendingOutput", () => {
     expect(fs.existsSync(out.tmp)).toBe(false);
   });
 
+  it("keeps the new file when the temporary name cannot be removed after", async () => {
+    // An antivirus holding the file on Windows, say.
+    const ebusy = Object.assign(new Error("EBUSY"), { code: "EBUSY" });
+    vi.spyOn(fsp, "unlink").mockRejectedValueOnce(ebusy);
+    const out = pendingOutput(original, ".mov");
+    fs.writeFileSync(out.tmp, "new");
+    const final = await out.finalize();
+    expect(final).toBe(path.join(dir, "clip.mov"));
+    expect(fs.readFileSync(final, "utf8")).toBe("new");
+  });
+
   it("reports a program that wrote nothing", async () => {
     await expect(
       pendingOutput(original, ".mov").finalize(),
@@ -123,6 +134,15 @@ describe("output folder (#745)", () => {
     const file = path.join(dir, "taken");
     fs.writeFileSync(file, "");
     expect(await outputFolderState(file, file)).toBe("missing");
+  });
+
+  it("stops at a file where a relative folder would be made", async () => {
+    fs.writeFileSync(path.join(dir, "converted"), "");
+    const target = outputFolder(original, "converted");
+    expect(await outputFolderState(target, "converted")).toBe("missing");
+    await expect(
+      prepareOutputFolder(target, "converted"),
+    ).rejects.toBeInstanceOf(OutputFolderError);
   });
 
   it("writes the temporary and the final file into the folder", async () => {

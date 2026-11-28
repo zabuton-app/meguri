@@ -8,6 +8,7 @@
 import { randomBytes } from "node:crypto";
 import fsp from "node:fs/promises";
 import path from "node:path";
+import log from "../logger.js";
 
 /** No free name within this many tries is not a folder worth searching. */
 const MAX_NAME_TRIES = 10_000;
@@ -43,7 +44,8 @@ export function outputFolder(original: string, outputDir?: string): string {
 
 /**
  * Whether the output folder is there: "create" when it is not but will be
- * made, which only a relative outputDir is. An absolute one that is missing
+ * made, which only a relative outputDir is; "missing" also when something
+ * that is not a folder has its name. An absolute one that is missing
  * may be on a drive that is not mounted, where creating it would write onto
  * the mount point, the system disk.
  */
@@ -54,7 +56,8 @@ export async function outputFolderState(
   outputDir?: string,
 ): Promise<OutputFolderState> {
   try {
-    if ((await fsp.stat(dir)).isDirectory()) return "exists";
+    // Something else under that name: neither written into nor replaced.
+    return (await fsp.stat(dir)).isDirectory() ? "exists" : "missing";
   } catch (e) {
     if (errorCode(e) !== "ENOENT" && errorCode(e) !== "ENOTDIR") throw e;
   }
@@ -176,6 +179,12 @@ async function moveWithoutOverwrite(
     await fsp.rename(from, to);
     return true;
   }
-  await fsp.unlink(from);
+  try {
+    await fsp.unlink(from);
+  } catch (e) {
+    // The new file is there under its name; what is left is a second name
+    // for it, hidden, which scans skip.
+    log.warn("[commands] could not remove the temporary name", from, e);
+  }
   return true;
 }

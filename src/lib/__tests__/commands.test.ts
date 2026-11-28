@@ -5,7 +5,7 @@ import {
   applicableCommands,
   commandName,
   isJobOver,
-  mergeJob,
+  mergeJobs,
 } from "@/lib/commands";
 import {
   KEPT_FINISHED_JOBS,
@@ -67,26 +67,37 @@ describe("commandName", () => {
   });
 });
 
-describe("mergeJob", () => {
-  it("replaces a job by id and adds a new one at the end", () => {
+describe("mergeJobs", () => {
+  it("replaces jobs by id and adds new ones at the end, in their order", () => {
     const jobs = [job("a", "queued"), job("b", "queued")];
-    expect(mergeJob(jobs, job("a", "running")).map((j) => j.state)).toEqual([
+    expect(mergeJobs(jobs, [job("a", "running")]).map((j) => j.state)).toEqual([
       "running",
       "queued",
     ]);
-    expect(mergeJob(jobs, job("c", "queued")).map((j) => j.id)).toEqual([
-      "a",
-      "b",
-      "c",
-    ]);
+    expect(
+      mergeJobs(jobs, [
+        job("c", "queued"),
+        job("b", "done"),
+        job("d", "queued"),
+      ]).map((j) => `${j.id}:${j.state}`),
+    ).toEqual(["a:queued", "b:done", "c:queued", "d:queued"]);
   });
 
   it("forgets the oldest finished jobs past the number main keeps", () => {
     let jobs: CommandJob[] = [job("q", "queued")];
     for (let i = 0; i < KEPT_FINISHED_JOBS + 2; i++)
-      jobs = mergeJob(jobs, job(`d${i}`, "done"));
+      jobs = mergeJobs(jobs, [job(`d${i}`, "done")]);
     expect(jobs.filter(isJobOver)).toHaveLength(KEPT_FINISHED_JOBS);
     expect(jobs[0].id).toBe("q");
     expect(jobs.some((j) => j.id === "d0" || j.id === "d1")).toBe(false);
+  });
+
+  it("caps a batch past the number main keeps too", () => {
+    const many = Array.from({ length: KEPT_FINISHED_JOBS + 3 }, (_, i) =>
+      job(`d${i}`, "done"),
+    );
+    const jobs = mergeJobs([job("q", "queued")], many);
+    expect(jobs.filter(isJobOver)).toHaveLength(KEPT_FINISHED_JOBS);
+    expect(jobs.at(-1)?.id).toBe(`d${KEPT_FINISHED_JOBS + 2}`);
   });
 });

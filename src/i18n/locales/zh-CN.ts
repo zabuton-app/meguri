@@ -1488,7 +1488,7 @@ export const zhCN: Catalog = {
   "runCommand.confirm.outputs": "新文件的写入位置",
   "runCommand.confirm.create": "（将新建）",
   "runCommand.confirm.missing":
-    "此文件夹不存在。请创建它，或修改 commands.json 中的输出位置。",
+    "此文件夹不存在，或有同名文件。请创建文件夹，或修改 commands.json 中的输出位置。",
   "runCommand.confirm.more": "另有 {count} 个",
   "runCommand.confirm.planned":
     "文件名为预计名称：完成前若出现同名文件，编号会改变。",

@@ -540,6 +540,9 @@ export const ChannelInputs = {
   command_run: z.object({
     commandId: z.string().min(1).max(100),
     targets: BulkTargets,
+    // The commands.json reading the confirmation was made from
+    // (command_preview); a run from another is refused.
+    revision: z.number().int().nonnegative(),
   }),
   command_cancel: z.object({ jobId: z.string().min(1).max(100) }),
   command_jobs: z.void(),

@@ -266,6 +266,9 @@ export interface CommandPreview {
   /** The program, for a command that writes no `{output:…}`: what it creates
    *  or changes is up to it. */
   program: string | null;
+  /** The commands.json reading this was worked out from, for command_run
+   *  to name (added by the IPC handler). */
+  revision: number;
 }
 
 /** Finished jobs kept for listing; older ones are forgotten (in main and in
@@ -278,7 +281,8 @@ export type CommandJobState =
 /**
  * One run of a command: one file of an `each` command, or every file of an
  * `all` one. What the renderer is told, on `command_jobs` and in a
- * `command:job` event each time it changes.
+ * `command:jobs` event each time it changes (with the others that changed
+ * in the same turn).
  */
 export interface CommandJob {
   id: string;

@@ -1683,7 +1683,7 @@ export const en: Catalog = {
   "runCommand.confirm.outputs": "New files go to",
   "runCommand.confirm.create": "(will be created)",
   "runCommand.confirm.missing":
-    "This folder does not exist. Create it, or fix the output folder in commands.json.",
+    "This folder does not exist, or a file has its name. Create the folder, or fix the output folder in commands.json.",
   "runCommand.confirm.more": {
     one: "and {count} more",
     other: "and {count} more",
