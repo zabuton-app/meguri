@@ -1659,10 +1659,6 @@ export const en: Catalog = {
   // Running commands
   "runCommand.menu": "Run command",
   "runCommand.none": "No command applies to these files",
-  "runCommand.queued": {
-    one: "Queued {count} job",
-    other: "Queued {count} jobs",
-  },
   "runCommand.failed": "Could not run the command: {msg}",
   "settings.commands.file": "My commands (commands.json)",
   "settings.commands.fileDesc":

@@ -657,6 +657,9 @@ reaching the program.
   those reports, so it is read for them instead of being kept for a failed
   run's output. Reports reach the renderer at most every 500 ms. Another
   program, an `all` command or an unknown duration shows only "running".
+  While jobs are left, the status bar and one toast follow them (a loading
+  toast, which cannot be closed or time out); when the queue runs dry, the
+  same toast says how it went and closes as any other.
 - **Built-in commands.** `electron/core/commands/builtins.ts` holds the
   commands Meguri ships, in the same format: audio to PCM with the video
   copied, DNxHR HQ and ProRes 422, each with PCM audio in MOV. The renderer

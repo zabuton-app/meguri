@@ -4,9 +4,11 @@
 //
 // It also owns the command:job and commands:changed events
 // (useCommandJobsEvents, useCommandsEvents), so the status bar, mounted for
-// the app's whole life, is where they are followed. One toast
-// when the queue runs dry says how it went, rather than one per file of a
-// long selection.
+// the app's whole life, is where they are followed. While jobs are left, one
+// toast follows them: how many, the running file and how far it has got.
+// It cannot be closed meanwhile, so it is not mistaken for done; when the
+// queue runs dry the same toast turns into how it went, rather than one per
+// file of a long selection, and goes as any other.
 import { useCallback, useRef } from "react";
 import { CircleAlert, CircleCheck, Loader2, Terminal } from "lucide-react";
 import { toast } from "sonner";
@@ -30,6 +32,9 @@ import type { CommandJob, CommandJobState } from "@shared/commands";
  *  however many files were selected. */
 const QUEUED_SHOWN = 20;
 
+/** The one toast that follows the queue. */
+const TOAST_ID = "command-jobs";
+
 const STATE_KEY: Record<CommandJobState, TranslationKey> = {
   queued: "commandJobs.state.queued",
   running: "commandJobs.state.running",
@@ -47,13 +52,20 @@ export function CommandJobsStatus() {
     (job: CommandJob, all: CommandJob[]) => {
       if (job.state === "done") ended.current.done += 1;
       if (job.state === "failed") ended.current.failed += 1;
-      if (!isJobOver(job) || all.some((j) => !isJobOver(j))) return;
+      if (all.some((j) => !isJobOver(j))) {
+        showProgressToast(t, all);
+        return;
+      }
       const { done, failed } = ended.current;
       ended.current = { done: 0, failed: 0 };
+      // Back to a toast that can be closed and goes by itself.
+      const settle = { id: TOAST_ID, description: null, ...CLOSABLE };
       if (failed > 0)
-        toast.error(t("commandJobs.someFailed", { count: failed }));
+        toast.error(t("commandJobs.someFailed", { count: failed }), settle);
       else if (done > 0)
-        toast.success(t("commandJobs.allDone", { count: done }));
+        toast.success(t("commandJobs.allDone", { count: done }), settle);
+      // All cancelled: nothing to say, and nothing left to follow.
+      else toast.dismiss(TOAST_ID);
     },
     [t],
   );
@@ -119,11 +131,66 @@ export function CommandJobsStatus() {
   );
 }
 
+/** What the progress toast had changed, given back for the one saying how
+ *  the queue went. */
+const CLOSABLE = {
+  dismissible: true,
+  closeButton: undefined,
+  duration: undefined,
+} as const;
+
+/** Shows or updates the toast that follows the queue while jobs are left. */
+function showProgressToast(t: TFunc, jobs: CommandJob[]): void {
+  const active = jobs.filter((j) => !isJobOver(j)).length;
+  const running = jobs.find((j) => j.state === "running") ?? null;
+  const share = running?.progress ?? null;
+  const title =
+    share === null
+      ? t("commandJobs.busy", { count: active })
+      : t("commandJobs.busyProgress", {
+          count: active,
+          percent: percentOf(share),
+        });
+  // A loading toast has no close button, no swipe and no timer.
+  toast.loading(title, {
+    id: TOAST_ID,
+    dismissible: false,
+    closeButton: false,
+    description: running ? (
+      <span className="flex flex-col gap-1" data-testid="command-jobs-toast">
+        <span className="truncate">{jobFiles(t, running)}</span>
+        {share !== null && <ProgressBar share={share} label={title} />}
+      </span>
+    ) : null,
+  });
+}
+
+function jobFiles(t: TFunc, job: CommandJob): string {
+  return job.files.length === 1
+    ? job.files[0].name
+    : t("commandJobs.files", { count: job.files.length });
+}
+
+function ProgressBar({ share, label }: { share: number; label: string }) {
+  return (
+    <span
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={percentOf(share)}
+      aria-label={label}
+      className="block h-1 overflow-hidden rounded-full bg-overlay"
+    >
+      <span
+        className="block h-full bg-primary transition-[width]"
+        style={{ width: `${percentOf(share)}%` }}
+      />
+    </span>
+  );
+}
+
 function JobRow({ job, t }: { job: CommandJob; t: TFunc }) {
-  const files =
-    job.files.length === 1
-      ? job.files[0].name
-      : t("commandJobs.files", { count: job.files.length });
+  const files = jobFiles(t, job);
   const fail = (e: unknown) =>
     toast.error(e instanceof Error ? e.message : String(e));
   return (
@@ -144,18 +211,8 @@ function JobRow({ job, t }: { job: CommandJob; t: TFunc }) {
               ` · ${t("commandJobs.percent", { percent: percentOf(job.progress) })}`}
           </span>
           {job.progress !== null && (
-            <span
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={percentOf(job.progress)}
-              aria-label={files}
-              className="mt-1 block h-1 overflow-hidden rounded-full bg-overlay"
-            >
-              <span
-                className="block h-full bg-primary transition-[width]"
-                style={{ width: `${percentOf(job.progress)}%` }}
-              />
+            <span className="mt-1 block">
+              <ProgressBar share={job.progress} label={files} />
             </span>
           )}
         </span>

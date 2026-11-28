@@ -1747,10 +1747,6 @@ export const es: Catalog = {
   // Ejecutar comandos
   "runCommand.menu": "Ejecutar comando",
   "runCommand.none": "Ningún comando se aplica a estos archivos",
-  "runCommand.queued": {
-    one: "{count} tarea en cola",
-    other: "{count} tareas en cola",
-  },
   "runCommand.failed": "No se pudo ejecutar el comando: {msg}",
   "settings.commands.file": "Mis comandos (commands.json)",
   "settings.commands.fileDesc":

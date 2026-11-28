@@ -1467,7 +1467,6 @@ export const zhCN: Catalog = {
   // 运行命令
   "runCommand.menu": "运行命令",
   "runCommand.none": "没有适用于这些文件的命令",
-  "runCommand.queued": "已加入 {count} 个任务",
   "runCommand.failed": "无法运行命令：{msg}",
   "settings.commands.file": "我的命令（commands.json）",
   "settings.commands.fileDesc":

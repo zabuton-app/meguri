@@ -1535,7 +1535,6 @@ export const ja = {
   // コマンドの実行
   "runCommand.menu": "コマンドを実行",
   "runCommand.none": "選んだファイルに使えるコマンドはありません",
-  "runCommand.queued": "{count}件のジョブを追加しました",
   "runCommand.failed": "コマンドを実行できませんでした: {msg}",
   "settings.commands.file": "マイコマンド（commands.json）",
   "settings.commands.fileDesc":

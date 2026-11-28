@@ -1752,10 +1752,6 @@ export const fr: Catalog = {
   // Exécution des commandes
   "runCommand.menu": "Exécuter une commande",
   "runCommand.none": "Aucune commande ne s’applique à ces fichiers",
-  "runCommand.queued": {
-    one: "{count} tâche en file d’attente",
-    other: "{count} tâches en file d’attente",
-  },
   "runCommand.failed": "Impossible d’exécuter la commande : {msg}",
   "settings.commands.file": "Mes commandes (commands.json)",
   "settings.commands.fileDesc":
