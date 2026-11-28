@@ -52,6 +52,7 @@ export const fr: Catalog = {
   "settings.tabPlayback": "Lecture de liste",
   "settings.tabApp": "Application",
   "settings.tabAudio": "Audio",
+  "settings.tabCommands": "Commandes",
   "settings.language": "Langue",
   "settings.languageDesc": "Changer la langue d'affichage de l'interface.",
   "settings.noteTemplate": "Modèle de mémo",
@@ -1756,6 +1757,39 @@ export const fr: Catalog = {
     other: "{count} tâches en file d’attente",
   },
   "runCommand.failed": "Impossible d’exécuter la commande : {msg}",
+  "settings.commands.file": "Mes commandes (commands.json)",
+  "settings.commands.fileDesc":
+    "Les commandes écrites dans ce fichier apparaissent dans Exécuter une commande. Enregistrer le fichier les recharge.",
+  "settings.commands.reveal": "Afficher dans le dossier",
+  "settings.commands.open": "Ouvrir le fichier",
+  "settings.commands.own": "Mes commandes chargées",
+  "settings.commands.noOwn": "Aucune pour l’instant",
+  "settings.commands.builtIn": "Commandes intégrées",
+  "settings.commands.builtInDesc":
+    "Copiez-en une dans commands.json pour la modifier, par exemple son dossier de sortie.",
+  "settings.commands.copy": "Copier dans mes commandes",
+  "settings.commands.copyName": "{name} (copie)",
+  "settings.commands.copied": "Ajoutée à commands.json",
+  "settings.commands.fileProblem": "Impossible de lire commands.json : {msg}",
+  "settings.commands.problem": "Commande {n} ({id}) ignorée : {msg}",
+  "runCommand.confirm.message": {
+    one: "S’exécute sur {count} fichier.",
+    other: "S’exécute sur {count} fichiers.",
+  },
+  "runCommand.confirm.run": "Exécuter",
+  "runCommand.confirm.outputs": "Les nouveaux fichiers vont dans",
+  "runCommand.confirm.create": "(sera créé)",
+  "runCommand.confirm.missing":
+    "Ce dossier n’existe pas. Créez-le, ou corrigez le dossier de sortie dans commands.json.",
+  "runCommand.confirm.more": {
+    one: "et {count} autre",
+    other: "et {count} autres",
+  },
+  "runCommand.confirm.planned":
+    "Les noms sont prévus : un fichier du même nom apparu avant la fin change le numéro.",
+  "runCommand.confirm.noOutput":
+    "Cette commande peut créer ou modifier des fichiers d’elle-même, hors de {app}.",
+  "runCommand.confirm.program": "Programme lancé",
   "runCommand.builtin.pcmMov": "Convertir l’audio en PCM (MOV)",
   "runCommand.builtin.dnxhrHq": "Convertir en DNxHR HQ (MOV)",
   "runCommand.builtin.prores422": "Convertir en ProRes 422 (MOV)",

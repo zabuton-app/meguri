@@ -1,6 +1,6 @@
 // Where a command writes its `{output:…}` file. The program writes a hidden
-// temporary file next to the original, and only a run that succeeds moves it
-// to its real name, so:
+// temporary file in the output folder (next to the original, or the command's
+// outputDir), and only a run that succeeds moves it to its real name, so:
 // - an existing file is never overwritten (the program never sees its name);
 // - a failed or cancelled run leaves nothing half-written under a real name;
 // - a scan in the meantime skips it, as it skips every name starting with ".".
@@ -32,9 +32,98 @@ function errorCode(e: unknown): string | undefined {
   return (e as NodeJS.ErrnoException | null)?.code;
 }
 
-/** An output with extension `ext` (".mov") for the file at `original`. */
-export function pendingOutput(original: string, ext: string): PendingOutput {
-  const dir = path.dirname(original);
+export class OutputFolderError extends Error {}
+
+/** The folder `{output:…}` writes to for the file at `original`: its own
+ *  folder, or `outputDir`, absolute or relative to that folder. */
+export function outputFolder(original: string, outputDir?: string): string {
+  const own = path.dirname(original);
+  return outputDir === undefined ? own : path.resolve(own, outputDir);
+}
+
+/**
+ * Whether the output folder is there: "create" when it is not but will be
+ * made, which only a relative outputDir is. An absolute one that is missing
+ * may be on a drive that is not mounted, where creating it would write onto
+ * the mount point, the system disk.
+ */
+export type OutputFolderState = "exists" | "create" | "missing";
+
+export async function outputFolderState(
+  dir: string,
+  outputDir?: string,
+): Promise<OutputFolderState> {
+  try {
+    if ((await fsp.stat(dir)).isDirectory()) return "exists";
+  } catch (e) {
+    if (errorCode(e) !== "ENOENT" && errorCode(e) !== "ENOTDIR") throw e;
+  }
+  return outputDir !== undefined && !path.isAbsolute(outputDir)
+    ? "create"
+    : "missing";
+}
+
+/** Makes the output folder ready for a run: creates it when its state says
+ *  so, and refuses when it is missing. */
+export async function prepareOutputFolder(
+  dir: string,
+  outputDir?: string,
+): Promise<void> {
+  const state = await outputFolderState(dir, outputDir);
+  if (state === "missing")
+    throw new OutputFolderError(`the output folder does not exist: ${dir}`);
+  if (state === "create") await fsp.mkdir(dir, { recursive: true });
+}
+
+/** The name `finalize` tries `n`th: "clip.mov", "clip (1).mov", … */
+function candidateName(stem: string, ext: string, n: number): string {
+  return n === 0 ? `${stem}${ext}` : `${stem} (${n})${ext}`;
+}
+
+async function exists(file: string): Promise<boolean> {
+  try {
+    await fsp.lstat(file);
+    return true;
+  } catch (e) {
+    if (errorCode(e) === "ENOENT" || errorCode(e) === "ENOTDIR") return false;
+    throw e;
+  }
+}
+
+/**
+ * The names `finalize` would give the outputs of `originals`, run one after
+ * another into `dirs[i]`: the first free one, counting both the files there
+ * now and the names the earlier ones of the list take. A plan: a file that
+ * appears before a run finishes moves its number.
+ */
+export async function planOutputNames(
+  originals: string[],
+  dirs: string[],
+  ext: string,
+): Promise<string[]> {
+  const taken = new Set<string>();
+  const names: string[] = [];
+  for (const [i, original] of originals.entries()) {
+    const stem = path.parse(original).name;
+    let name: string | null = null;
+    for (let n = 0; n < MAX_NAME_TRIES && name === null; n++) {
+      const candidate = path.join(dirs[i], candidateName(stem, ext, n));
+      if (!taken.has(candidate) && !(await exists(candidate))) name = candidate;
+    }
+    if (name === null) throw new Error("no free name for the output file");
+    taken.add(name);
+    names.push(path.basename(name));
+  }
+  return names;
+}
+
+/** An output with extension `ext` (".mov") for the file at `original`,
+ *  written into `dir`, which must exist. */
+export function pendingOutput(
+  original: string,
+  ext: string,
+  dir: string = path.dirname(original),
+): PendingOutput {
   const stem = path.parse(original).name;
   const tmp = path.join(
     dir,
@@ -50,10 +139,7 @@ export function pendingOutput(original: string, ext: string): PendingOutput {
         throw e;
       }
       for (let n = 0; n < MAX_NAME_TRIES; n++) {
-        const target = path.join(
-          dir,
-          n === 0 ? `${stem}${ext}` : `${stem} (${n})${ext}`,
-        );
+        const target = path.join(dir, candidateName(stem, ext, n));
         if (await moveWithoutOverwrite(tmp, target)) return target;
       }
       throw new Error("no free name for the output file");

@@ -178,6 +178,8 @@ The event channels are listed in `EVENT_CHANNELS` in `shared/ipc/channelNames.ts
   changed or removed (see [CSS theme files](#css-theme-files)).
 - `command:job` — a command job was queued, started, or ended (see
   [Commands](#commands)).
+- `commands:changed` — `commands.json` was saved, deleted, or had a built-in
+  command copied into it (see [Commands](#commands)).
 
 ### Adding a new IPC channel
 
@@ -632,8 +634,8 @@ reaching the program.
   it) and its own process group on POSIX. Cancelling stops the whole tree: the
   group on POSIX, `taskkill /T` on Windows. The end of stdout and stderr is kept
   for showing why a run failed.
-- **Output files.** `{output:.ext}` is a hidden temporary name next to the
-  original (`.clip.meguri-part-<random>.mov`), which scans skip like any name
+- **Output files.** `{output:.ext}` is a hidden temporary name in the output
+  folder (next to the original unless the command has an `outputDir`) (`.clip.meguri-part-<random>.mov`), which scans skip like any name
   starting with `.`. A run that succeeds moves it to the first free name
   (`clip.mov`, `clip (1).mov`, …) through a hard link, which never replaces an
   existing file; where hard links are not supported, a check and a rename. A
@@ -652,12 +654,38 @@ reaching the program.
   copied, DNxHR HQ and ProRes 422, each with PCM audio in MOV. The renderer
   shows their names translated by id (`src/lib/commands.ts`).
 - **In the renderer.** `commands_list` gives what each command is called and
-  which kinds of file it applies to, never what it runs. The file menu and the
+  which kinds of file it applies to, never what it runs, with the state of
+  commands.json. The file menu and the
   selection bar offer the commands every target is a kind of. The status bar
   (`CommandJobsStatus`) follows the `command:job` events into the
   `command_jobs` cache, lists the jobs, stops one (`command_cancel`) and shows
   a done job's new file in the file manager (`command_job_reveal`, which takes
   a job id: the path is the one the job wrote).
+- **The user's commands.** `<userData>/commands.json` holds
+  `{ "commands": [...] }`, edited in the user's own editor
+  (`electron/core/commands/userCommands.ts`). `CommandRegistry`
+  (`registry.ts`) holds the built-in commands and the user's, and reads the
+  file again whenever it changes (`commands:changed` carries the new
+  `CommandsState`). A file that is not JSON gives no commands; a command that
+  fails a check, repeats an id or takes a `builtin.` one is skipped on its own,
+  with the reason shown in Settings → Commands. The schema is strict, so a
+  misspelled field is an error rather than left out. The renderer cannot write
+  the file: `command_copy_builtin` takes a built-in's id and a name, and main
+  appends that built-in's own definition. A queued job keeps the definition it
+  was queued with.
+- **Output folder.** A command's `outputDir` is where `{output:…}` writes:
+  absolute, or relative to the file's folder (no `~`, no placeholders, so a
+  file name never decides where a file goes). A missing relative folder is
+  created at the run; a missing absolute one refuses the run, since it may be
+  on a drive that is not mounted and creating it would write onto the mount
+  point. The temporary file is made in that folder, so the move to the final
+  name stays on one file system.
+- **Confirmation.** Every run is confirmed first (`useRunCommand`).
+  `command_preview` works out each output folder, its state and the names
+  planned in it with the functions the run uses (`output.ts`), counting the
+  files there and the earlier files of the same run; a missing folder disables
+  **Run**. The names are a plan: the final one is picked when the file is
+  done. A command without `{output:…}` shows its program instead.
 - **Programs outside the app.** `externalCommandPrograms: false` in
   `startApp()`'s options limits commands to the bundled programs, for a build
   that cannot start others.

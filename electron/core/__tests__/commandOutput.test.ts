@@ -5,7 +5,15 @@ import fsp from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MissingOutputError, pendingOutput } from "../commands/output.js";
+import {
+  MissingOutputError,
+  OutputFolderError,
+  outputFolder,
+  outputFolderState,
+  pendingOutput,
+  planOutputNames,
+  prepareOutputFolder,
+} from "../commands/output.js";
 
 let dir = "";
 let original = "";
@@ -78,5 +86,78 @@ describe("pendingOutput", () => {
     fs.writeFileSync(out.tmp, "partial");
     await out.discard();
     expect(fs.readdirSync(dir)).toEqual(["clip.mp4"]);
+  });
+});
+
+describe("output folder (#745)", () => {
+  it("is the original's folder, or outputDir from there or absolute", () => {
+    expect(outputFolder(original)).toBe(dir);
+    expect(outputFolder(original, "converted")).toBe(
+      path.join(dir, "converted"),
+    );
+    expect(outputFolder(original, "../out")).toBe(
+      path.join(path.dirname(dir), "out"),
+    );
+    const abs = path.join(os.tmpdir(), "elsewhere");
+    expect(outputFolder(original, abs)).toBe(abs);
+  });
+
+  it("creates a missing relative folder", async () => {
+    const target = outputFolder(original, "converted/sub");
+    expect(await outputFolderState(target, "converted/sub")).toBe("create");
+    await prepareOutputFolder(target, "converted/sub");
+    expect(fs.statSync(target).isDirectory()).toBe(true);
+    expect(await outputFolderState(target, "converted/sub")).toBe("exists");
+  });
+
+  it("refuses a missing absolute folder rather than creating it", async () => {
+    const abs = path.join(dir, "not-mounted", "Converted");
+    expect(await outputFolderState(abs, abs)).toBe("missing");
+    await expect(prepareOutputFolder(abs, abs)).rejects.toBeInstanceOf(
+      OutputFolderError,
+    );
+    expect(fs.existsSync(path.join(dir, "not-mounted"))).toBe(false);
+  });
+
+  it("refuses a file where the folder should be", async () => {
+    const file = path.join(dir, "taken");
+    fs.writeFileSync(file, "");
+    expect(await outputFolderState(file, file)).toBe("missing");
+  });
+
+  it("writes the temporary and the final file into the folder", async () => {
+    const target = path.join(dir, "converted");
+    fs.mkdirSync(target);
+    const out = pendingOutput(original, ".mov", target);
+    expect(path.dirname(out.tmp)).toBe(target);
+    fs.writeFileSync(out.tmp, "new");
+    expect(await out.finalize()).toBe(path.join(target, "clip.mov"));
+  });
+});
+
+describe("planOutputNames (#745)", () => {
+  it("skips names already there and names taken earlier in the run", async () => {
+    const other = path.join(dir, "b");
+    fs.mkdirSync(other);
+    const second = path.join(other, "clip.mp4");
+    fs.writeFileSync(path.join(dir, "clip.mov"), "");
+    expect(
+      await planOutputNames([original, second], [dir, dir], ".mov"),
+    ).toEqual(["clip (1).mov", "clip (2).mov"]);
+  });
+
+  it("plans each folder apart", async () => {
+    const a = path.join(dir, "a");
+    const b = path.join(dir, "b");
+    expect(await planOutputNames([original, original], [a, b], ".mov")).toEqual(
+      ["clip.mov", "clip.mov"],
+    );
+  });
+
+  it("names what finalize then gives", async () => {
+    const [planned] = await planOutputNames([original], [dir], ".mov");
+    const out = pendingOutput(original, ".mov");
+    fs.writeFileSync(out.tmp, "new");
+    expect(path.basename(await out.finalize())).toBe(planned);
   });
 });

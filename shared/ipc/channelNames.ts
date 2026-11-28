@@ -145,6 +145,10 @@ export const INVOKE_CHANNELS = [
   "command_jobs",
   "commands_list",
   "command_job_reveal",
+  "command_preview",
+  "commands_file_open",
+  "commands_file_reveal",
+  "command_copy_builtin",
 ] as const;
 
 /**
@@ -168,6 +172,7 @@ export const EVENT_CHANNELS = [
   "css-themes:changed",
   "window:state",
   "command:job",
+  "commands:changed",
 ] as const;
 
 export type PreloadInvokeChannel = (typeof PRELOAD_INVOKE_CHANNELS)[number];

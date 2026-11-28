@@ -52,6 +52,7 @@ export const en: Catalog = {
   "settings.tabPlayback": "Playlist playback",
   "settings.tabApp": "App",
   "settings.tabAudio": "Audio",
+  "settings.tabCommands": "Commands",
   "settings.language": "Language",
   "settings.languageDesc": "Switch the display language of the UI.",
   "settings.noteTemplate": "Note template",
@@ -1663,6 +1664,39 @@ export const en: Catalog = {
     other: "Queued {count} jobs",
   },
   "runCommand.failed": "Could not run the command: {msg}",
+  "settings.commands.file": "My commands (commands.json)",
+  "settings.commands.fileDesc":
+    "Commands you write in this file appear under Run command. Saving the file reloads them.",
+  "settings.commands.reveal": "Show in folder",
+  "settings.commands.open": "Open file",
+  "settings.commands.own": "My commands loaded",
+  "settings.commands.noOwn": "None yet",
+  "settings.commands.builtIn": "Built-in commands",
+  "settings.commands.builtInDesc":
+    "Copy one into commands.json to change it, such as where it writes.",
+  "settings.commands.copy": "Copy to my commands",
+  "settings.commands.copyName": "{name} (copy)",
+  "settings.commands.copied": "Added to commands.json",
+  "settings.commands.fileProblem": "Could not read commands.json: {msg}",
+  "settings.commands.problem": "Skipped command {n} ({id}): {msg}",
+  "runCommand.confirm.message": {
+    one: "Runs on {count} file.",
+    other: "Runs on {count} files.",
+  },
+  "runCommand.confirm.run": "Run",
+  "runCommand.confirm.outputs": "New files go to",
+  "runCommand.confirm.create": "(will be created)",
+  "runCommand.confirm.missing":
+    "This folder does not exist. Create it, or fix the output folder in commands.json.",
+  "runCommand.confirm.more": {
+    one: "and {count} more",
+    other: "and {count} more",
+  },
+  "runCommand.confirm.planned":
+    "The names are planned: a file of the same name that appears before the run finishes moves the number.",
+  "runCommand.confirm.noOutput":
+    "This command may create or change files on its own, outside {app}.",
+  "runCommand.confirm.program": "Program it runs",
   "runCommand.builtin.pcmMov": "Convert audio to PCM (MOV)",
   "runCommand.builtin.dnxhrHq": "Convert to DNxHR HQ (MOV)",
   "runCommand.builtin.prores422": "Convert to ProRes 422 (MOV)",

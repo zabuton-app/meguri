@@ -47,6 +47,11 @@
     background: var(--card); border: 1px solid var(--border);
     border-radius: 5px; padding: .05em .35em; font-size: .9em;
   }
+  pre {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: .75rem 1rem; overflow-x: auto;
+  }
+  pre code { background: none; border: none; padding: 0; }
   .card {
     background: var(--card); border: 1px solid var(--border);
     border-radius: 12px; padding: 1rem 1.25rem; margin: 1rem 0;
@@ -89,6 +94,7 @@
     <li><a href="#tags">Tags, ratings, and favorites</a></li>
     <li><a href="#auto-tag">Auto tagging</a></li>
     <li><a href="#bulk-edit">Editing several files at once</a></li>
+    <li><a href="#commands">Running commands</a></li>
     <li><a href="#compare">Comparing two images</a></li>
     <li><a href="#timeline">Timeline view</a></li>
     <li><a href="#graph">Graph view</a></li>
@@ -135,8 +141,9 @@
   <div class="card tip">
     <strong>Your files are safe.</strong> Meguri <em>reads</em> the folders
     you add. It never modifies, moves, or deletes your media files; the one
-    thing it writes there is the new file a command makes when you run one
-    (such as a conversion for editing software), next to the original.
+    thing it writes is the new file a command makes when you run one (such
+    as a conversion for editing software), next to the original or in the
+    folder the command names; see <a href="#commands">Running commands</a>.
     Everything it creates (thumbnails, tags, its database) is stored separately
     in its own app-data folder — see
     <a href="#data">Where your data lives</a>.
@@ -403,6 +410,92 @@
   </ul>
   <p>One edit covers up to 5,000 files. The × at the end of the bar leaves
   selection mode.</p>
+
+  <h2 id="commands">Running commands</h2>
+  <p>Right-click a file, or use the selection bar, and choose
+  <strong>Run command</strong> to run a program on the selected files. Only
+  the commands every selected file is a kind of are offered. Before anything
+  runs, a confirmation shows where the new files will be written and what
+  they will be called; <strong>Run</strong> starts them. The status bar
+  shows how many are left: click it to stop one, show a new file in its
+  folder, or read why one failed.</p>
+  <p>Meguri comes with conversions for editing software that does not read
+  what phones and cameras record (DaVinci Resolve on Linux does not decode
+  AAC audio): <strong>Convert audio to PCM (MOV)</strong>, which keeps the
+  video as it is, <strong>Convert to DNxHR HQ (MOV)</strong> and
+  <strong>Convert to ProRes 422 (MOV)</strong>. Each writes a new file next
+  to the original. An existing file is never overwritten: the new one is
+  called <code>clip (1).mov</code> and so on instead.</p>
+
+  <h3>Your own commands</h3>
+  <p>Write your own commands in <code>commands.json</code>:
+  <strong>Settings → Commands → Open file</strong> opens it (creating it
+  first) in your editor, and Meguri reloads it whenever you save. The same
+  page lists the commands it read and why it skipped any; a mistake in one
+  command skips only that one. <strong>Copy to my commands</strong> adds a
+  built-in command to the file, to change from there.</p>
+  <pre><code>{
+  "commands": [
+    {
+      "id": "gif",
+      "name": "Make a GIF",
+      "program": "{ffmpeg}",
+      "args": ["-i", "{path}", "-vf", "fps=10,scale=480:-1", "{output:.gif}"],
+      "outputDir": "converted",
+      "run": "each",
+      "kinds": ["video"]
+    }
+  ]
+}</code></pre>
+  <ul>
+    <li><code>id</code>: a name of your own for the command, used by no other
+    (not starting with <code>builtin.</code>). <code>name</code> is what the
+    menu shows.</li>
+    <li><code>program</code>: the full path of the program, such as
+    <code>/usr/bin/magick</code> or <code>C:\Tools\tool.exe</code>, or
+    <code>{ffmpeg}</code> / <code>{ffprobe}</code> for the ones Meguri comes
+    with. A bare name like <code>magick</code> is not looked up.</li>
+    <li><code>args</code>: the arguments, one string each. No shell is
+    involved, so a file name with spaces or quotes reaches the program as
+    one argument, as it is. The program starts in the file's folder.</li>
+    <li><code>run</code>: <code>"each"</code> runs the program once per file;
+    <code>"all"</code> runs it once with every selected file.</li>
+    <li><code>kinds</code>: which files it is offered for:
+    <code>"video"</code>, <code>"image"</code>, <code>"audio"</code>.</li>
+    <li><code>outputDir</code> (optional): where <code>{output:…}</code>
+    writes. A folder relative to the file's own (<code>"converted"</code>,
+    <code>"../out"</code>), which is created when it is missing, or a full
+    path, which must exist: on a drive that is not plugged in, the run is
+    refused rather than writing onto your system disk. Without it, the new
+    file goes next to the original.</li>
+  </ul>
+  <p>In <code>args</code>, these stand for the file:</p>
+  <ul>
+    <li><code>{path}</code>: its full path. <code>{dir}</code>: its folder.
+    <code>{name}</code>: its name (<code>clip.mp4</code>).
+    <code>{stem}</code>: its name without the extension (<code>clip</code>).
+    <code>{ext}</code>: the extension with its dot (<code>.mp4</code>). These
+    need <code>"run": "each"</code>.</li>
+    <li><code>{output:.mov}</code>: the new file, with that extension. Meguri
+    has the program write a hidden temporary file and gives it its name only
+    once the program succeeds, so a failed or stopped run leaves nothing
+    behind. One per command, with <code>"run": "each"</code>.</li>
+    <li><code>{paths}</code>: every selected file, one argument each, with
+    <code>"run": "all"</code>. It must be an argument of its own.</li>
+    <li><code>{{</code> and <code>}}</code>: a brace itself.</li>
+  </ul>
+  <p>A name that starts with <code>-</code> can be taken for an option by
+  the program. <code>{path}</code> is safe, as is <code>{name}</code> on its
+  own (Meguri puts <code>./</code> before it); <code>{stem}</code>, or
+  <code>{name}</code> inside a longer argument, is not. Where the program
+  allows it, put <code>--</code> before the file arguments.</p>
+  <p>On Windows, <code>.bat</code> and <code>.cmd</code> files cannot be
+  started without a shell, so they are refused. Run a PowerShell script
+  instead: <code>"program": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"</code>
+  with <code>"args": ["-File", "C:\\scripts\\tool.ps1", "{path}"]</code>.</p>
+  <p>A command of your own runs the program you name with your permissions,
+  and that program can do whatever it does, including changing or deleting
+  files. Only add commands you understand.</p>
 
   <h2 id="compare">Comparing two images</h2>
   <p>This feature is experimental, marked with a beaker: it may change or be
@@ -804,8 +897,10 @@
   <p>No. Meguri only reads the folders you add. Thumbnails and metadata are
   stored in its own app-data folder, never next to your media. The exception
   is a command you run on a file, such as <strong>Convert audio to PCM
-  (MOV)</strong>: it writes a new file next to the original, leaves the
-  original as it was, and never overwrites an existing file.</p>
+  (MOV)</strong>: it writes a new file next to the original (or in the
+  folder the command names), leaves the original as it was, and never
+  overwrites an existing file. A command you add yourself runs the program
+  you name, which can do whatever that program does.</p>
   <h3>How do I uninstall cleanly?</h3>
   <p>Uninstall the app as usual for your OS, then delete Meguri's app-data
   folder (see <a href="#data">Where your data lives</a>) if you also want to

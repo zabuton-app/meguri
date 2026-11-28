@@ -52,6 +52,7 @@ import { AboutSection } from "./AboutSection";
 import { CssThemeSection } from "./CssThemeSection";
 import { ThemeSection } from "./ThemeSection";
 import { CustomCssSection } from "./CustomCssSection";
+import { CommandsSection } from "./CommandsSection";
 import { FolderExclusionsSection } from "./FolderExclusionsSection";
 import { ScanExclusionsSection } from "./ScanExclusionsSection";
 import { NoteTemplateSection } from "./NoteTemplateSection";
@@ -140,6 +141,7 @@ type TabId =
   | "scan"
   | "playback"
   | "audio"
+  | "commands"
   | "app"
   | `extra-${string}`;
 
@@ -154,6 +156,7 @@ export default function Settings() {
       { id: "scan", label: t("settings.tabScan") },
       { id: "playback", label: t("settings.tabPlayback") },
       { id: "audio", label: t("settings.tabAudio") },
+      { id: "commands", label: t("settings.tabCommands") },
       { id: "app", label: t("settings.tabApp") },
       ...extraSections.map((section) => ({
         id: `extra-${section.id}` as const,
@@ -825,6 +828,8 @@ export default function Settings() {
               </section>
             </>
           )}
+
+          {tab === "commands" && <CommandsSection />}
 
           {tab === "app" && (
             <>

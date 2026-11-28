@@ -9,11 +9,19 @@ import {
   outputExt,
   type Command,
   type CommandJob,
+  type CommandPreview,
 } from "../../../shared/commands.js";
 import type { Kind } from "../types.js";
 import { scopedLog } from "../logger.js";
 import { expandArgs } from "./args.js";
-import { MissingOutputError, pendingOutput } from "./output.js";
+import {
+  MissingOutputError,
+  outputFolder,
+  outputFolderState,
+  pendingOutput,
+  planOutputNames,
+  prepareOutputFolder,
+} from "./output.js";
 import { runProcess, type ProcessResult } from "./process.js";
 
 const log = scopedLog("commands");
@@ -72,18 +80,7 @@ export class CommandJobs {
    */
   enqueue(commandId: string, targets: CommandTarget[]): string[] {
     if (this.stopped) throw new CommandRequestError("the app is quitting");
-    const command = this.deps.command(commandId);
-    if (!command) throw new CommandRequestError("unknown command");
-    if (targets.length === 0) throw new CommandRequestError("no files");
-    const files = targets.map((target) => {
-      const file = this.deps.describe(target);
-      if (!file) throw new CommandRequestError("file not found");
-      if (!command.kinds.includes(file.kind))
-        throw new CommandRequestError(
-          `"${command.name}" does not apply to ${file.kind} files`,
-        );
-      return { ...target, name: file.name };
-    });
+    const { command, files } = this.request(commandId, targets);
     const groups =
       command.run === "each" ? files.map((file) => [file]) : [files];
     const ids = groups.map((group) => {
@@ -108,6 +105,68 @@ export class CommandJobs {
     });
     this.pump();
     return ids;
+  }
+
+  /**
+   * What running `commandId` on `targets` would write, for the user to
+   * confirm first: each output folder, whether it is there, and the names
+   * planned in it. Worked out with the functions the run uses. Refused as
+   * enqueue would refuse it.
+   */
+  async preview(
+    commandId: string,
+    targets: CommandTarget[],
+  ): Promise<CommandPreview> {
+    const { command, files } = this.request(commandId, targets);
+    const base = {
+      commandId: command.id,
+      commandName: command.name,
+      files: files.length,
+    };
+    const ext = outputExt(command);
+    // Nothing Meguri writes: say what program runs instead.
+    if (!ext) return { ...base, outputs: null, program: command.program };
+    const paths = await Promise.all(
+      targets.map((target) => this.deps.resolvePath(target)),
+    );
+    const dirs = paths.map((file) => outputFolder(file, command.outputDir));
+    const names = await planOutputNames(paths, dirs, ext);
+    const outputs: NonNullable<CommandPreview["outputs"]> = [];
+    for (const [i, dir] of dirs.entries()) {
+      let group = outputs.find((o) => o.folder === dir);
+      if (!group) {
+        group = {
+          folder: dir,
+          state: await outputFolderState(dir, command.outputDir),
+          names: [],
+        };
+        outputs.push(group);
+      }
+      group.names.push(names[i]);
+    }
+    return { ...base, outputs, program: null };
+  }
+
+  /** The command and the named files of a request, or why it is refused:
+   *  the command or a file is unknown, or a file is of a kind the command
+   *  does not apply to. */
+  private request(
+    commandId: string,
+    targets: CommandTarget[],
+  ): { command: Command; files: CommandJob["files"] } {
+    const command = this.deps.command(commandId);
+    if (!command) throw new CommandRequestError("unknown command");
+    if (targets.length === 0) throw new CommandRequestError("no files");
+    const files = targets.map((target) => {
+      const file = this.deps.describe(target);
+      if (!file) throw new CommandRequestError("file not found");
+      if (!command.kinds.includes(file.kind))
+        throw new CommandRequestError(
+          `"${command.name}" does not apply to ${file.kind} files`,
+        );
+      return { ...target, name: file.name };
+    });
+    return { command, files };
   }
 
   /** Every job kept, oldest first. */
@@ -203,7 +262,11 @@ export class CommandJobs {
         this.update(entry, { state: "cancelled" });
         return;
       }
-      output = ext ? pendingOutput(files[0], ext) : null;
+      if (ext) {
+        const dir = outputFolder(files[0], command.outputDir);
+        await prepareOutputFolder(dir, command.outputDir);
+        output = pendingOutput(files[0], ext, dir);
+      }
       const args = expandArgs(command, { files, output: output?.tmp ?? null });
       const run = this.deps.run ?? runProcess;
       const result = await run(program, args, {

@@ -51,6 +51,7 @@ export const ja = {
   "settings.tabPlayback": "プレイリスト再生",
   "settings.tabApp": "アプリ",
   "settings.tabAudio": "オーディオ",
+  "settings.tabCommands": "コマンド",
   "settings.language": "言語",
   "settings.languageDesc": "UI の表示言語を切り替えます。",
   "settings.noteTemplate": "メモのテンプレート",
@@ -1536,6 +1537,34 @@ export const ja = {
   "runCommand.none": "選んだファイルに使えるコマンドはありません",
   "runCommand.queued": "{count}件のジョブを追加しました",
   "runCommand.failed": "コマンドを実行できませんでした: {msg}",
+  "settings.commands.file": "マイコマンド（commands.json）",
+  "settings.commands.fileDesc":
+    "このファイルに自分のコマンドを書くと、「コマンドを実行」に並びます。保存すると読み込み直します。",
+  "settings.commands.reveal": "フォルダで表示",
+  "settings.commands.open": "ファイルを開く",
+  "settings.commands.own": "読み込んだマイコマンド",
+  "settings.commands.noOwn": "まだありません",
+  "settings.commands.builtIn": "組み込みのコマンド",
+  "settings.commands.builtInDesc":
+    "コピーしてcommands.jsonに追加すると、出力先などを変えて使えます。",
+  "settings.commands.copy": "マイコマンドにコピー",
+  "settings.commands.copyName": "{name}（コピー）",
+  "settings.commands.copied": "commands.jsonに追加しました",
+  "settings.commands.fileProblem": "commands.jsonを読み込めませんでした: {msg}",
+  "settings.commands.problem":
+    "{n}番目のコマンド（{id}）を読み飛ばしました: {msg}",
+  "runCommand.confirm.message": "{count}件のファイルに実行します。",
+  "runCommand.confirm.run": "実行",
+  "runCommand.confirm.outputs": "新しいファイルの書き出し先",
+  "runCommand.confirm.create": "（新しく作成）",
+  "runCommand.confirm.missing":
+    "このフォルダがありません。フォルダを作るか、commands.jsonの出力先を直してください。",
+  "runCommand.confirm.more": "ほか{count}件",
+  "runCommand.confirm.planned":
+    "ファイル名は予定です。書き出しが終わるまでに同じ名前のファイルができると、番号が変わります。",
+  "runCommand.confirm.noOutput":
+    "このコマンドは、{app}を通さずにファイルを作ったり変えたりすることがあります。",
+  "runCommand.confirm.program": "実行するプログラム",
   "runCommand.builtin.pcmMov": "音声をPCMに変換（MOV）",
   "runCommand.builtin.dnxhrHq": "DNxHR HQに変換（MOV）",
   "runCommand.builtin.prores422": "ProRes 422に変換（MOV）",
