@@ -66,11 +66,22 @@ export async function outputFolderState(
   dir: string,
   outputDir?: string,
 ): Promise<OutputFolderState> {
-  try {
-    // Something else under that name: neither written into nor replaced.
-    return (await fsp.stat(dir)).isDirectory() ? "exists" : "missing";
-  } catch (e) {
-    if (errorCode(e) !== "ENOENT" && errorCode(e) !== "ENOTDIR") throw e;
+  // The folder itself, or the nearest part of its path that is there.
+  // Something else under that name, or a file part way down, can neither be
+  // written into nor created below.
+  let existing = dir;
+  for (;;) {
+    try {
+      const isFolder = (await fsp.stat(existing)).isDirectory();
+      if (!isFolder) return "missing";
+      if (existing === dir) return "exists";
+      break;
+    } catch (e) {
+      if (errorCode(e) !== "ENOENT" && errorCode(e) !== "ENOTDIR") throw e;
+    }
+    const up = path.dirname(existing);
+    if (up === existing) break;
+    existing = up;
   }
   return outputDir !== undefined && staysInside(outputDir)
     ? "create"
@@ -131,6 +142,36 @@ export async function planOutputNames(
   return names;
 }
 
+/** The names of the temporary files below; anything else, hidden or not, is
+ *  the user's. */
+const TEMPORARY_NAME = /^\.meguri-part-[0-9a-f]{12}\.[A-Za-z0-9]{1,16}$/;
+
+function temporaryName(ext: string): string {
+  return `.meguri-part-${randomBytes(6).toString("hex")}${ext}`;
+}
+
+/**
+ * Removes the temporary files an earlier run left in `dir`: one the app quit
+ * or crashed in the middle of, or one Windows still held when the run tried
+ * to remove it. Runs one at a time in one app, so any there when a run starts
+ * is a leftover. Hidden, so scans skip them and the user would not see them.
+ */
+export async function removeLeftovers(dir: string): Promise<void> {
+  let names: string[];
+  try {
+    names = await fsp.readdir(dir);
+  } catch (e) {
+    if (errorCode(e) === "ENOENT" || errorCode(e) === "ENOTDIR") return;
+    throw e;
+  }
+  for (const name of names) {
+    if (!TEMPORARY_NAME.test(name)) continue;
+    await fsp.rm(path.join(dir, name), { force: true }).catch((e: unknown) => {
+      log.warn("[commands] could not remove a leftover", name, e);
+    });
+  }
+}
+
 /** An output with extension `ext` (".mov") for the file at `original`,
  *  written into `dir`, which must exist. */
 export function pendingOutput(
@@ -139,10 +180,7 @@ export function pendingOutput(
   dir: string = path.dirname(original),
 ): PendingOutput {
   const stem = path.parse(original).name;
-  const tmp = path.join(
-    dir,
-    `.meguri-part-${randomBytes(6).toString("hex")}${ext}`,
-  );
+  const tmp = path.join(dir, temporaryName(ext));
   return {
     tmp,
     async finalize() {

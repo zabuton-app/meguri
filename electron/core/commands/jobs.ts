@@ -2,6 +2,7 @@
 // workspace: commands compete with thumbnail generation for the CPU, and one
 // at a time is also what keeps two runs from picking the same output name.
 import { randomUUID } from "node:crypto";
+import fs from "node:fs";
 import path from "node:path";
 import {
   KEPT_FINISHED_JOBS,
@@ -21,6 +22,7 @@ import {
   pendingOutput,
   planOutputNames,
   prepareOutputFolder,
+  removeLeftovers,
 } from "./output.js";
 import { runProcess, type ProcessResult } from "./process.js";
 import { FfmpegProgress, progressShare, withProgressArgs } from "./progress.js";
@@ -78,6 +80,8 @@ export class CommandJobs {
   private readonly entries: Entry[] = [];
   /** The run under way, to wait for when it is stopped. */
   private current: { entry: Entry; done: Promise<void> } | null = null;
+  /** The temporary file the run under way writes, if any. */
+  private currentTmp: string | null = null;
   /** Quitting: nothing starts any more. */
   private stopped = false;
   /** Workspaces being removed: no job on them is queued or started, from
@@ -236,6 +240,21 @@ export class CommandJobs {
     this.closing.delete(id);
   }
 
+  /**
+   * Removes the running job's temporary file now, for a quit that cannot
+   * wait for the run to clean up after itself (macOS, an OS log-off): the
+   * process would end first and leave it. On Windows the program may still
+   * hold it for a moment; the next run into that folder removes it then.
+   */
+  discardRunningOutput(): void {
+    if (!this.currentTmp) return;
+    try {
+      fs.rmSync(this.currentTmp, { force: true });
+    } catch (e) {
+      log.warn("[commands] could not remove the temporary file on quit", e);
+    }
+  }
+
   /** On quit: cancels every job, and waits for the one running to have
    *  stopped. */
   async abortAll(): Promise<void> {
@@ -300,6 +319,7 @@ export class CommandJobs {
       entry: next,
       done: this.runEntry(next).finally(() => {
         this.current = null;
+        this.currentTmp = null;
         this.pump();
       }),
     };
@@ -322,7 +342,9 @@ export class CommandJobs {
       if (ext) {
         const dir = outputFolder(files[0], command.outputDir);
         await prepareOutputFolder(dir, command.outputDir);
+        await removeLeftovers(dir);
         output = pendingOutput(files[0], ext, dir);
+        this.currentTmp = output.tmp;
       }
       let args = expandArgs(command, { files, output: output?.tmp ?? null });
       const progress = this.progressOf(entry, args);

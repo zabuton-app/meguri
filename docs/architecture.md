@@ -626,7 +626,8 @@ placeholders when a command is loaded, so a typo fails there rather than
 reaching the program.
 
 - **Trust boundary.** The renderer names a command and the files
-  (`command_run` takes a command id and bulk targets); what runs is the main
+  (`command_run` takes a command id and the files, one entry each in the
+  order they were picked); what runs is the main
   process's own definition, and each path is resolved by `byId()` and checked
   to be inside its root. Nothing the renderer sends becomes a program or an
   argument.

@@ -4,6 +4,11 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import path from "node:path";
 
+/** How long to wait for the program's output once it has exited. "close"
+ *  comes only when everything holding its stdout and stderr has let go, and a
+ *  helper a script left running in the background may never. */
+const EXIT_DRAIN_MS = 1_000;
+
 /** How much of what the program prints is kept, for showing why it failed. */
 export const OUTPUT_TAIL_BYTES = 64 * 1024;
 
@@ -88,11 +93,20 @@ export function runProcess(
       options.signal.removeEventListener("abort", stop);
       reject(e instanceof Error ? e : new Error(String(e)));
     });
-    child.once("close", (code, signal) => {
+    const finish = (code: number | null, signal: NodeJS.Signals | null) => {
       if (settled) return;
       settled = true;
       options.signal.removeEventListener("abort", stop);
       resolve({ code, signal, output: tail.toString() });
+    };
+    child.once("close", finish);
+    child.once("exit", (code, signal) => {
+      // Normally "close" follows at once, with the last of the output.
+      setTimeout(() => {
+        child.stdout?.destroy();
+        child.stderr?.destroy();
+        finish(code, signal);
+      }, EXIT_DRAIN_MS).unref();
     });
   });
 }
