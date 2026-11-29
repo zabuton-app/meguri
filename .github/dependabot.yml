@@ -20,6 +20,10 @@ updates:
     ignore:
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # sigma 4 replaces node programs and reducers; the graph view stays on
+      # sigma 3 until the move is planned (#764). Remove this then.
+      - dependency-name: "sigma"
+        update-types: ["version-update:semver-major"]
     labels: [dependencies, "area: deps"]
     # chore(deps) / chore(deps-dev), as the history already uses.
     commit-message:
