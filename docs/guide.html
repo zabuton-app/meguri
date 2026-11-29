@@ -429,6 +429,12 @@
   <strong>Convert to ProRes 422 (MOV)</strong>. Each writes a new file next
   to the original. An existing file is never overwritten: the new one is
   called <code>clip (1).mov</code> and so on instead.</p>
+  <p><strong>Convert audio to PCM (MOV)</strong> keeps the video as it is,
+  which suits H.264 and H.265, what phones and cameras record. A video that
+  is VP9 or AV1, as many downloaded from the web are, cannot go into a MOV
+  unchanged, so that command fails on it; use <strong>Convert to DNxHR HQ
+  (MOV)</strong> or <strong>Convert to ProRes 422 (MOV)</strong>, which
+  convert the video too.</p>
 
   <h3>Your own commands</h3>
   <p>Write your own commands in <code>commands.json</code>:
