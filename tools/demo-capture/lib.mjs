@@ -202,6 +202,21 @@ export async function seedTags(page) {
   await waitReady(page);
 }
 
+/**
+ * Pick the list's sort order by its label ("Name", "Size", …) in the filter
+ * bar's "More conditions" panel. The default order (Added) follows the scan,
+ * which differs from run to run, so a capture that shows a mix of kinds sorts
+ * by name to keep the same rows on screen.
+ */
+export async function setSort(page, label) {
+  await page.getByRole("button", { name: /^More conditions/ }).click();
+  const panel = page.getByRole("dialog", { name: "More conditions" });
+  await panel.getByRole("combobox").last().click();
+  await page.getByRole("option", { name: label, exact: true }).click();
+  await page.keyboard.press("Escape");
+  await sleep(1000);
+}
+
 /** Switch the base16 theme (persisted the same way the ThemeProvider does). */
 /**
  * Pick a CSS theme file from <userData>/themes (null for none). Takes effect

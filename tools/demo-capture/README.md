@@ -25,6 +25,9 @@ node tools/demo-capture/record-graph.mjs     # graph.gif, graph-2d.png / graph-3
 node tools/demo-capture/record-folders.mjs   # folders.gif, view-folders.png — folder view
 node tools/demo-capture/record-bulk-edit.mjs # bulk-edit.gif, bulk-edit.png — multi-select and bulk edit
 node tools/demo-capture/record-pet.mjs       # pet.gif — the pet
+node tools/demo-capture/record-filmstrip.mjs # filmstrip.gif, filmstrip.png — filmstrip view
+node tools/demo-capture/record-notes.mjs     # notes.gif, note.png — a file note started from the template
+node tools/demo-capture/record-search-directives.mjs # search-directives.gif / .png — directive completion
 node tools/demo-capture/shoot-gallery.mjs    # theme-*.png / view-list.png
 node tools/demo-capture/shoot-history.mjs    # history.png — play-history view
 node tools/demo-capture/shoot-peek.mjs       # side-peek.png — side peek
@@ -34,6 +37,7 @@ node tools/demo-capture/shoot-auto-tag.mjs   # auto-tag*.png, tags-cloud.png —
 node tools/demo-capture/shoot-css-themes.mjs # css-theme-*.png — the sample CSS themes, dark and light
 node tools/demo-capture/shoot-tour.mjs        # tour.png — the first-launch tour
 node tools/demo-capture/shoot-scan-exclusions.mjs # scan-exclusions-*.png — scan exclusions
+node tools/demo-capture/shoot-photo-details.mjs # photo-details.png — a photo's EXIF in the detail view
 node tools/demo-capture/shoot-social-preview.mjs # social-preview.png — the repository's social preview
 ```
 
@@ -48,10 +52,22 @@ those.
 `shoot-scan-exclusions.mjs` builds its own library too, with the clutter
 exclusions are for (`@eaDir` thumbnail folders, render caches, a private
 folder), under `/tmp/Pictures` so the path in the captures stays plain.
+`shoot-photo-details.mjs` copies three of the sample library's photos to
+`/tmp/Photos` and writes EXIF into them (a made-up camera and lens), since
+the sample's photos carry none.
+
+`record-filmstrip.mjs` sorts the list by name (`lib.mjs#setSort`), because
+the default order follows the scan and changes from run to run.
+`record-filmstrip.mjs`, `record-search-directives.mjs` and
+`record-notes.mjs` seed bookmarks, ratings and the note template through the
+app's IPC, as `seedTags` does for tags. They record a 1440×900 window at its
+own size rather than at the 800px default, so run them under a screen larger
+than that (`-screen 0 1920x1200x24`).
 
 To use your own media instead of the sample library (not for the graph,
-folder and bulk-edit captures, which act on the sample's folders, file names
-and tags, nor for the auto-tagging one, which makes its own):
+folder, bulk-edit, note and photo-details captures, which act on the sample's
+folders, file names and tags, nor for the auto-tagging one, which makes its
+own):
 
 ```bash
 MEGURI_DEMO_MEDIA=/path/to/media node tools/demo-capture/record-demo.mjs
