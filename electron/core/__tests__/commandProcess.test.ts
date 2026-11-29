@@ -124,6 +124,9 @@ describe("runProcess", () => {
       } catch {
         // Gone already.
       }
+      // It runs in the test's folder: on Windows the folder cannot be removed
+      // until the helper has really ended, which comes a moment after kill.
+      await waitFor(() => !alive(helperPid));
     }
   });
 
