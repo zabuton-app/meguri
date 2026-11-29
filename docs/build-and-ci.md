@@ -190,6 +190,11 @@ runs; Dependabot updates the SHA and the comment together. A version update
 must be a week old before it is proposed. Security updates are not held back or
 grouped: they arrive as soon as an advisory is published.
 
+`@types/node` follows the major of the Node.js that Electron bundles (check it
+with `ELECTRON_RUN_AS_NODE=1 npx electron -p process.versions.node`), since the
+main process runs there. Dependabot ignores its major updates; when Electron
+moves to a new Node.js major, raise `@types/node` in the same change.
+
 `allowScripts` in `package.json` names exact versions. A PR that updates one of
 those packages also needs its entry updated (`npm approve-scripts`), or npm 12
 skips the package's install script. CI's npm (the one bundled with Node 22) does
