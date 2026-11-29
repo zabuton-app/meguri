@@ -636,15 +636,21 @@ reaching the program.
   group on POSIX, `taskkill /T` on Windows. The end of stdout and stderr is kept
   for showing why a run failed.
 - **Output files.** `{output:.ext}` is a hidden temporary name in the output
-  folder (next to the original unless the command has an `outputDir`) (`.clip.meguri-part-<random>.mov`), which scans skip like any name
-  starting with `.`. A run that succeeds moves it to the first free name
+  folder (next to the original unless the command has an `outputDir`),
+  `.meguri-part-<random>.mov`, which scans skip like any name starting with
+  `.`. It leaves out the original's name, which with the marker could pass the
+  255-byte limit of a file name where the final name fits. A run that
+  succeeds moves it to the first free name
   (`clip.mov`, `clip (1).mov`, …) through a hard link, which never replaces an
   existing file; where hard links are not supported, a check and a rename. A
   failed or cancelled run removes it. New files are not added to the library
   until the next scan.
 - **Jobs.** `CommandJobs` (`electron/core/commands/jobs.ts`) runs one job at a
   time across every workspace: one per file for `each`, one for the whole
-  selection for `all`. A request is refused as a whole when the command or a
+  selection for `all`. `command_run` and `command_preview` take the files one
+  entry each, in the order picked, rather than grouped by workspace like the
+  bulk edits, so `{paths}` keeps that order across workspaces. A request is
+  refused as a whole when the command or a
   file is unknown or a file is of a kind the command does not apply to; a file
   that cannot be resolved when its turn comes fails on its own. Quitting and
   removing a workspace cancel the jobs they touch and wait for the running one.
@@ -683,7 +689,8 @@ reaching the program.
   (`electron/core/commands/userCommands.ts`). `CommandRegistry`
   (`registry.ts`) holds the built-in commands and the user's, and reads the
   file again whenever it changes (`commands:changed` carries the new
-  `CommandsState`). A file that is not JSON gives no commands; a command that
+  `CommandsState`). A leading byte order mark, which some Windows editors
+  write, is ignored. A file that is not JSON gives no commands; a command that
   fails a check, repeats an id or takes a `builtin.` one is skipped on its own,
   with the reason shown in Settings → Commands. The schema is strict, so a
   misspelled field is an error rather than left out. The renderer cannot write
@@ -692,11 +699,12 @@ reaching the program.
   was queued with.
 - **Output folder.** A command's `outputDir` is where `{output:…}` writes:
   absolute, or relative to the file's folder (no `~`, no placeholders, so a
-  file name never decides where a file goes). A missing relative folder is
-  created at the run; a missing absolute one refuses the run, since it may be
-  on a drive that is not mounted and creating it would write onto the mount
-  point. The temporary file is made in that folder, so the move to the final
-  name stays on one file system.
+  file name never decides where a file goes). A missing folder inside the
+  file's own is created at the run, since what it is made under exists. Any
+  other missing one refuses the run, absolute or relative with `..` climbing
+  out: it may be on a drive that is not mounted, and creating it would write
+  onto the mount point. The temporary file is made in that folder, so the move
+  to the final name stays on one file system.
 - **Confirmation.** Every run is confirmed first (`useRunCommand`).
   `command_preview` works out each output folder, its state and the names
   planned in it with the functions the run uses (`output.ts`), counting the
@@ -705,7 +713,9 @@ reaching the program.
   done. A command without `{output:…}` shows its program instead. The preview
   carries the reading of `commands.json` it was worked out from (`revision`),
   and `command_run` is refused for another, so an edit while the dialog is
-  open cannot run something other than what it showed.
+  open cannot run something other than what it showed. The revision goes up
+  only when a reading finds other commands, so the watcher reading the same
+  file again (after a copy, or an editor's save firing twice) refuses nothing.
 - **Programs outside the app.** `externalCommandPrograms: false` in
   `startApp()`'s options limits commands to the bundled programs, for a build
   that cannot start others.

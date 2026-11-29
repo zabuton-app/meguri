@@ -33,9 +33,18 @@ describe("pendingOutput", () => {
   it("writes to a hidden name next to the original that keeps the extension", () => {
     const out = pendingOutput(original, ".mov");
     expect(path.dirname(out.tmp)).toBe(dir);
-    expect(path.basename(out.tmp)).toMatch(
-      /^\.clip\.meguri-part-[0-9a-f]+\.mov$/,
-    );
+    expect(path.basename(out.tmp)).toMatch(/^\.meguri-part-[0-9a-f]+\.mov$/);
+  });
+
+  it("converts a file whose name is as long as the system allows (#758)", async () => {
+    // About 240 bytes in UTF-8: with the stem in it, the temporary name went
+    // past the 255-byte limit while the final name fits.
+    const stem = "あ".repeat(80);
+    const long = path.join(dir, `${stem}.mp4`);
+    fs.writeFileSync(long, "original");
+    const out = pendingOutput(long, ".mov");
+    fs.writeFileSync(out.tmp, "new");
+    expect(await out.finalize()).toBe(path.join(dir, `${stem}.mov`));
   });
 
   it("moves the written file to the real name", async () => {
@@ -119,6 +128,27 @@ describe("output folder (#745)", () => {
     await prepareOutputFolder(target, "converted/sub");
     expect(fs.statSync(target).isDirectory()).toBe(true);
     expect(await outputFolderState(target, "converted/sub")).toBe("exists");
+  });
+
+  it("refuses a missing relative folder that climbs out of the file's (#758)", async () => {
+    // It may reach a mount point as an absolute one may.
+    const climbs = path.join("..", path.basename(dir), "not-mounted", "out");
+    const target = outputFolder(original, climbs);
+    expect(await outputFolderState(target, climbs)).toBe("missing");
+    await expect(prepareOutputFolder(target, climbs)).rejects.toBeInstanceOf(
+      OutputFolderError,
+    );
+    expect(fs.existsSync(path.join(dir, "not-mounted"))).toBe(false);
+    // One that only looks like it climbs stays inside.
+    const inside = path.join("a", "..", "b");
+    expect(
+      await outputFolderState(outputFolder(original, inside), inside),
+    ).toBe("create");
+  });
+
+  it("uses a relative folder that climbs out when it is there", async () => {
+    const target = outputFolder(original, "..");
+    expect(await outputFolderState(target, "..")).toBe("exists");
   });
 
   it("refuses a missing absolute folder rather than creating it", async () => {

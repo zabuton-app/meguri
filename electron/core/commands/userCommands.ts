@@ -49,7 +49,7 @@ export function parseUserCommands(
 ): UserCommands {
   let data: unknown;
   try {
-    data = JSON.parse(text);
+    data = JSON.parse(withoutBom(text));
   } catch (e) {
     return { commands: [], problems: [fileProblem((e as Error).message)] };
   }
@@ -98,6 +98,12 @@ export function parseUserCommands(
     seen.add(command.id);
   });
   return { commands, problems };
+}
+
+/** `text` without a leading byte order mark, which Notepad's "UTF-8 with
+ *  BOM" and other Windows editors write and JSON.parse refuses. */
+function withoutBom(text: string): string {
+  return text.startsWith("\uFEFF") ? text.slice(1) : text;
 }
 
 function fileProblem(message: string): CommandFileProblem {
@@ -150,7 +156,7 @@ export function copyBuiltinCommand(
   const text = fs.readFileSync(file, "utf8");
   let data: { commands?: unknown };
   try {
-    data = JSON.parse(text) as { commands?: unknown };
+    data = JSON.parse(withoutBom(text)) as { commands?: unknown };
   } catch {
     throw new Error("commands.json is not valid JSON; fix it first");
   }

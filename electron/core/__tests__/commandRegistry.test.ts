@@ -57,4 +57,30 @@ describe("CommandRegistry", () => {
     expect(() => registry.assertRevision(confirmed)).toThrow(/changed/);
     expect(() => registry.assertRevision(registry.revision)).not.toThrow();
   });
+
+  it("keeps the revision when a reading finds the same commands", () => {
+    // Copying a built-in reloads at once, and the watcher then reloads the
+    // same file again: a confirmation in between must still hold.
+    write([{ ...BUILTIN, id: "mine", name: "Mine" }]);
+    const registry = new CommandRegistry(file, { externalPrograms: true }, [
+      BUILTIN,
+    ]);
+    const confirmed = registry.revision;
+    registry.reload();
+    expect(registry.revision).toBe(confirmed);
+    // Written again the same, its fields in another order.
+    write([
+      {
+        kinds: BUILTIN.kinds,
+        run: BUILTIN.run,
+        args: BUILTIN.args,
+        program: BUILTIN.program,
+        name: "Mine",
+        id: "mine",
+      },
+    ]);
+    registry.reload();
+    expect(registry.revision).toBe(confirmed);
+    expect(() => registry.assertRevision(confirmed)).not.toThrow();
+  });
 });

@@ -11,7 +11,6 @@ import { useConfirm } from "@/components/ConfirmDialog";
 import { api, events } from "@/ipc/client";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { FileRow } from "@/ipc/types";
-import { bulkTargets } from "@/lib/bulkEdit";
 import { commandName, mergeJobs } from "@/lib/commands";
 import type { CommandInfo, CommandJob, CommandsState } from "@shared/commands";
 
@@ -93,7 +92,15 @@ export function useRunCommand(): (
   const confirm = useConfirm();
   return useCallback(
     (command, rows) => {
-      const input = { commandId: command.id, targets: bulkTargets(rows) };
+      // One entry per file, in the order picked: an `all` command hands the
+      // files to its program in that order.
+      const input = {
+        commandId: command.id,
+        targets: rows.map((row) => ({
+          workspaceId: row.workspaceId,
+          fileId: row.id,
+        })),
+      };
       void (async () => {
         try {
           const preview = await api.commandPreview(input);

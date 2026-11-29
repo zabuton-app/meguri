@@ -50,6 +50,15 @@ afterEach(() => {
 });
 
 describe("parseUserCommands", () => {
+  it("reads a file saved with a byte order mark (#758)", () => {
+    // Notepad's "UTF-8 with BOM", and other Windows editors.
+    const text = `\uFEFF${JSON.stringify({ commands: [GIF] })}`;
+    expect(parseUserCommands(text, OPTIONS)).toEqual({
+      commands: [GIF],
+      problems: [],
+    });
+  });
+
   it("reads the commands in a commands list", () => {
     expect(parse({ commands: [GIF] })).toEqual({
       commands: [GIF],
@@ -145,6 +154,15 @@ describe("copyBuiltinCommand", () => {
       id: "pcm-mov",
       name: "PCM (copy)",
     });
+  });
+
+  it("copies into a file saved with a byte order mark (#758)", () => {
+    fs.writeFileSync(file, `\uFEFF${JSON.stringify({ commands: [GIF] })}`);
+    expect(copyBuiltinCommand(file, BUILTIN, "PCM")).toBe("pcm-mov");
+    expect(readUserCommands(file, OPTIONS).commands.map((c) => c.id)).toEqual([
+      "my.gif",
+      "pcm-mov",
+    ]);
   });
 
   it("creates the file when there is none", () => {

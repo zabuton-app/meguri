@@ -429,6 +429,12 @@
   <strong>Convert to ProRes 422 (MOV)</strong>. Each writes a new file next
   to the original. An existing file is never overwritten: the new one is
   called <code>clip (1).mov</code> and so on instead.</p>
+  <p><strong>Convert audio to PCM (MOV)</strong> keeps the video as it is,
+  which suits H.264 and H.265, what phones and cameras record. A video that
+  is VP9 or AV1, as many downloaded from the web are, cannot go into a MOV
+  unchanged, so that command fails on it; use <strong>Convert to DNxHR HQ
+  (MOV)</strong> or <strong>Convert to ProRes 422 (MOV)</strong>, which
+  convert the video too.</p>
 
   <h3>Your own commands</h3>
   <p>Write your own commands in <code>commands.json</code>:
@@ -466,11 +472,12 @@
     <li><code>kinds</code>: which files it is offered for:
     <code>"video"</code>, <code>"image"</code>, <code>"audio"</code>.</li>
     <li><code>outputDir</code> (optional): where <code>{output:…}</code>
-    writes. A folder relative to the file's own (<code>"converted"</code>,
-    <code>"../out"</code>), which is created when it is missing, or a full
-    path, which must exist: on a drive that is not plugged in, the run is
-    refused rather than writing onto your system disk. Without it, the new
-    file goes next to the original.</li>
+    writes. A folder inside the file's own (<code>"converted"</code>,
+    <code>"converted/small"</code>) is created when it is missing. A full
+    path, or a relative one that goes up with <code>..</code>
+    (<code>"../out"</code>), must exist: on a drive that is not plugged in,
+    the run is refused rather than writing onto your system disk. Without
+    it, the new file goes next to the original.</li>
   </ul>
   <p>In <code>args</code>, these stand for the file:</p>
   <ul>

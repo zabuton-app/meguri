@@ -8,6 +8,7 @@ import {
   type Command,
 } from "../../../shared/commands.js";
 import { ChannelInputs } from "../../../shared/ipc/channels.js";
+import { MAX_BULK_FILES } from "../../../shared/tags.js";
 
 function command(over: Partial<Command> = {}): Command {
   return {
@@ -153,7 +154,7 @@ describe("command_run payload", () => {
     expect(
       ChannelInputs.command_run.safeParse({
         commandId: "c",
-        targets: [{ workspaceId: "w", fileIds: [1] }],
+        targets: [{ workspaceId: "w", fileId: 1 }],
       }).success,
     ).toBe(false);
   });
@@ -161,17 +162,57 @@ describe("command_run payload", () => {
   it("takes a command id and file targets, nothing it would run", () => {
     const ok = ChannelInputs.command_run.safeParse({
       commandId: "c",
-      targets: [{ workspaceId: "w", fileIds: [1] }],
+      targets: [{ workspaceId: "w", fileId: 1 }],
       revision: 0,
     });
     expect(ok.success).toBe(true);
     const extra = ChannelInputs.command_run.safeParse({
       commandId: "c",
-      targets: [{ workspaceId: "w", fileIds: [1] }],
+      targets: [{ workspaceId: "w", fileId: 1 }],
       revision: 0,
       program: "/bin/sh",
     });
     expect(extra.success && "program" in extra.data).toBe(false);
+  });
+
+  it("keeps the files in the order they were picked, across workspaces (#758)", () => {
+    const targets = [
+      { workspaceId: "a", fileId: 1 },
+      { workspaceId: "b", fileId: 1 },
+      { workspaceId: "a", fileId: 2 },
+    ];
+    for (const channel of ["command_run", "command_preview"] as const) {
+      const parsed = ChannelInputs[channel].safeParse({
+        commandId: "c",
+        targets,
+        revision: 0,
+      });
+      expect(parsed.data?.targets).toEqual(targets);
+    }
+  });
+
+  it.each([
+    ["none", []],
+    [
+      "too many",
+      Array.from({ length: MAX_BULK_FILES + 1 }, (_, i) => ({
+        workspaceId: "w",
+        fileId: i + 1,
+      })),
+    ],
+    [
+      "a workspace id past its length",
+      [{ workspaceId: "w".repeat(1000), fileId: 1 }],
+    ],
+    ["an id that is not a file's", [{ workspaceId: "w", fileId: 0 }]],
+  ])("refuses %s", (_, targets) => {
+    expect(
+      ChannelInputs.command_run.safeParse({
+        commandId: "c",
+        targets,
+        revision: 0,
+      }).success,
+    ).toBe(false);
   });
 });
 

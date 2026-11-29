@@ -4,7 +4,9 @@
 // - an existing file is never overwritten (the program never sees its name);
 // - a failed or cancelled run leaves nothing half-written under a real name;
 // - a scan in the meantime skips it, as it skips every name starting with ".".
-// The temporary name keeps the extension, since ffmpeg picks the format from it.
+// The temporary name keeps the extension, since ffmpeg picks the format from it,
+// but not the original's name: a long name plus the marker would pass the
+// 255-byte limit of a file name where the final name fits.
 import { randomBytes } from "node:crypto";
 import fsp from "node:fs/promises";
 import path from "node:path";
@@ -44,12 +46,21 @@ export function outputFolder(original: string, outputDir?: string): string {
 
 /**
  * Whether the output folder is there: "create" when it is not but will be
- * made, which only a relative outputDir is; "missing" also when something
- * that is not a folder has its name. An absolute one that is missing
- * may be on a drive that is not mounted, where creating it would write onto
- * the mount point, the system disk.
+ * made, which only a relative outputDir inside the file's own folder is;
+ * "missing" also when something that is not a folder has its name. Any other
+ * that is missing may be on a drive that is not mounted, where creating it
+ * would write onto the mount point, the system disk: an absolute one, or a
+ * relative one that climbs out with "..".
  */
 export type OutputFolderState = "exists" | "create" | "missing";
+
+/** Whether `outputDir` stays inside the file's own folder, which exists, so
+ *  that creating what is missing below it cannot land on a mount point. */
+function staysInside(outputDir: string): boolean {
+  if (path.isAbsolute(outputDir)) return false;
+  const normal = path.normalize(outputDir);
+  return normal !== ".." && !normal.startsWith(`..${path.sep}`);
+}
 
 export async function outputFolderState(
   dir: string,
@@ -61,7 +72,7 @@ export async function outputFolderState(
   } catch (e) {
     if (errorCode(e) !== "ENOENT" && errorCode(e) !== "ENOTDIR") throw e;
   }
-  return outputDir !== undefined && !path.isAbsolute(outputDir)
+  return outputDir !== undefined && staysInside(outputDir)
     ? "create"
     : "missing";
 }
@@ -130,7 +141,7 @@ export function pendingOutput(
   const stem = path.parse(original).name;
   const tmp = path.join(
     dir,
-    `.${stem}.meguri-part-${randomBytes(6).toString("hex")}${ext}`,
+    `.meguri-part-${randomBytes(6).toString("hex")}${ext}`,
   );
   return {
     tmp,
