@@ -89,14 +89,17 @@
     <li><a href="#browsing">Browsing your library</a></li>
     <li><a href="#folders">Browsing by folder</a></li>
     <li><a href="#playing">Playing videos and viewing photos</a></li>
+    <li><a href="#photo-details">Photo details</a></li>
     <li><a href="#audio">Listening to audio</a></li>
     <li><a href="#search">Search and filters</a></li>
     <li><a href="#tags">Tags, ratings, and favorites</a></li>
+    <li><a href="#notes">File notes</a></li>
     <li><a href="#auto-tag">Auto tagging</a></li>
     <li><a href="#bulk-edit">Editing several files at once</a></li>
     <li><a href="#commands">Running commands</a></li>
     <li><a href="#compare">Comparing two images</a></li>
     <li><a href="#timeline">Timeline view</a></li>
+    <li><a href="#filmstrip">Filmstrip view</a></li>
     <li><a href="#graph">Graph view</a></li>
     <li><a href="#collections">Collections</a></li>
     <li><a href="#discovery">Discovery</a></li>
@@ -152,9 +155,9 @@
   <h2 id="browsing">Browsing your library</h2>
   <img class="shot" src="./assets/theme-solarized-light.png" alt="Meguri browsing a media library in grid view">
   <p>The main screen shows your library as an endless, scrollable wall of
-  thumbnails. Four layouts are available from the header, so you can switch
-  between visual browsing, a detail-oriented list, a walk through time, and a
-  map of how your files relate:</p>
+  thumbnails. Five layouts are available from the header, so you can switch
+  between visual browsing, a detail-oriented list, a walk through time, a look
+  along each file, and a map of how your files relate:</p>
   <ul>
     <li><strong>Grid</strong> — large thumbnails, best for visual scanning.</li>
     <li><strong>List</strong> — one row per file with its folder, tags,
@@ -162,6 +165,8 @@
     set in <strong>Settings → List thumbnail size</strong>.</li>
     <li><strong>Timeline</strong> — the library in date order, day by day;
     see <a href="#timeline">Timeline view</a>.</li>
+    <li><strong>Filmstrip</strong> — one row per file, laid out along its
+    length; see <a href="#filmstrip">Filmstrip view</a>.</li>
     <li><strong>Graph</strong> — files and their tags drawn as a network; see
     <a href="#graph">Graph view</a>.</li>
   </ul>
@@ -266,6 +271,32 @@
   affect only this visit to the detail player. Source files, exported stills,
   and saved thumbnails are unaffected.</p>
 
+  <h2 id="photo-details">Photo details</h2>
+  <img class="shot" src="./assets/photo-details.png" alt="A photo's detail view with its camera and lens tags, its capture date and exposure chips, and the Photo details section listing the camera's settings">
+  <p>Cameras and phones write down when and how each photo was taken, in its
+  EXIF. Meguri reads it when it scans a photo, so photos have a
+  <strong>capture date</strong>: they find their day in the
+  <a href="#timeline">timeline</a> and the contribution graph when set to
+  <strong>Captured</strong>, and the captured-date filter and sort include
+  them. Photos already in your library are read on the next scan.</p>
+  <p>Open a photo to see what its EXIF says:</p>
+  <ul>
+    <li>Below the note, chips show when the file was captured, in this
+    computer's time zone, along with the camera, the lens, the exposure
+    (<code>f/5.6 · 1/250s · ISO 200</code>) and the focal length — each
+    only when the photo gives it. The <strong>Captured</strong> chip shows
+    for videos with a recording date too.</li>
+    <li>The <strong>Photo details</strong> section lists the rest, like a
+    file's properties in your file manager: the local time where the photo
+    was taken (with its time zone), camera, lens, aperture, exposure time,
+    ISO, exposure bias, focal length, metering mode, flash, white balance,
+    exposure program, dimensions, software, author and copyright. Only the
+    fields the photo has are listed. Its location is not shown.</li>
+  </ul>
+  <p>The scan also gives each photo a <code>camera:</code> and a
+  <code>lens:</code> tag, so the Tags screen counts your photos by camera and
+  lens. Click one on a photo to find every photo taken with it.</p>
+
   <h2 id="audio">Listening to audio</h2>
   <img class="shot" src="./assets/audio.png" alt="A track playing in the bottom player bar while the library is browsed above it">
   <p>Music and other audio files (mp3, m4a, flac, ogg, opus, wav) sit in the
@@ -321,6 +352,70 @@
     saved as a <a href="#collections">smart collection</a>.
   </div>
 
+  <h3 id="search-directives">Search directives</h3>
+  <img class="shot" src="./assets/search-directives.gif" alt="Typing ext:mp4 and picking it from the extensions the library has, then picking rating: from the word ra and the condition 4 stars and up, which leaves two videos">
+  <p>Besides words, the search box takes <strong>directives</strong>: a
+  name, a colon and a value, which narrow the list by something other than
+  the file name. Each one becomes a badge like the filters do, and every
+  condition must match.</p>
+  <table>
+    <tr><th>Directive</th><th>Finds</th></tr>
+    <tr><td><code>tag:beach</code></td><td>Files with that tag, whether you
+    added it or the scan did (<code>tag:4k</code>). Quote a value with
+    spaces: <code>tag:"beach house"</code>.</td></tr>
+    <tr><td><code>ext:mp4</code></td><td>Files with that extension, with or
+    without the dot.</td></tr>
+    <tr><td><code>rating:&gt;=4</code></td><td>Files by rating:
+    <code>&gt;=</code>, <code>&gt;</code>, <code>&lt;=</code>,
+    <code>&lt;</code>, or a number alone for exactly that rating. A file
+    without a rating counts as 0, so <code>rating:0</code> finds the unrated
+    ones.</td></tr>
+    <tr><td><code>is:fav</code></td><td>Favorites.</td></tr>
+    <tr><td><code>size:&gt;1gb</code></td><td>Files by size, in
+    <code>b</code>, <code>kb</code>, <code>mb</code> or
+    <code>gb</code>.</td></tr>
+    <tr><td><code>duration:&lt;30s</code></td><td>Videos and audio by
+    length, in <code>s</code>, <code>m</code> or <code>h</code>, or as a
+    time (<code>duration:&gt;1:30</code>).</td></tr>
+    <tr><td><code>width:&gt;=1920</code>, <code>height:&gt;=1080</code></td>
+    <td>Files by their width or height in pixels.</td></tr>
+    <tr><td><code>note:pexels</code></td><td>Files whose
+    <a href="#notes">note</a> contains the text. Quote it when it has
+    spaces: <code>note:"cc0 licence"</code>.</td></tr>
+    <tr><td><code>has:note</code></td><td>Files that have a note.</td></tr>
+    <tr><td><code>hash:3fa9c1d2</code></td><td>Files whose content hash
+    starts with those characters (at least four), such as the copies of a
+    duplicate.</td></tr>
+  </table>
+  <p><code>size:</code>, <code>duration:</code>, <code>width:</code> and
+  <code>height:</code> compare with <code>&gt;</code>, <code>&gt;=</code>,
+  <code>&lt;</code> and <code>&lt;=</code> as <code>rating:</code> does, and
+  two of them make a range: <code>size:&gt;100mb size:&lt;1gb</code>. Put a
+  <code>-</code> in front of a directive or a word to leave out what it
+  matches: <code>-tag:screenshot</code>, <code>-ext:gif</code>,
+  <code>-has:note</code>, <code>-draft</code>.</p>
+  <p>You do not have to remember them: the command menu offers them as you
+  type.</p>
+  <ul>
+    <li>Type the start of one, such as <code>ra</code>, and
+    <code>rating:</code> is offered under <strong>Search conditions</strong>.
+    It sits below the row that searches for what you typed, so
+    <kbd>Enter</kbd> still searches; pick it with the arrow keys and
+    <kbd>Enter</kbd>, or click it, and type its value.</li>
+    <li>After the colon, the menu offers values, first so that
+    <kbd>Enter</kbd> takes the top one: <code>ext:</code> lists the
+    extensions in your library with how many files have each;
+    <code>rating:</code> offers conditions in words, such as <em>4 stars and
+    up</em> or <em>No rating</em>; <code>size:</code>,
+    <code>duration:</code>, <code>width:</code> and <code>height:</code>
+    offer a few common conditions, and once you type a number,
+    <code>size:</code> and <code>duration:</code> offer it with each unit;
+    <code>is:</code> and <code>has:</code> offer <code>fav</code> and
+    <code>note</code>.</li>
+    <li><code>ws:</code> and <code>col:</code>, typed alone, switch to a
+    workspace or open a collection.</li>
+  </ul>
+
   <h2 id="tags">Tags, ratings, and favorites</h2>
   <ul>
     <li><strong>Tags</strong> — add free-form tags in the detail view; the
@@ -354,6 +449,43 @@
   Switch to <strong>Cloud</strong> to see the tags sized by how many files
   carry them, and click one to search for it.</p>
   <img class="shot" src="./assets/tags-cloud.png" alt="The Tags screen as a cloud, each tag sized by how many files carry it">
+
+  <h2 id="notes">File notes</h2>
+  <img class="shot" src="./assets/notes.gif" alt="Adding a note to a photo: the note template's headings appear, and the source, the licence and where it was used are filled in under them">
+  <p>Some things worth keeping about a file are not tags: where it came from,
+  its licence, where you used it. Each file can carry a free-form
+  <strong>note</strong> for them, written in Markdown in its detail
+  view.</p>
+  <ul>
+    <li>Click <strong>Add a note</strong> under the tags and start writing.
+    The toolbar above the note adds headings, bold, italic, strikethrough,
+    inline code, bulleted and numbered lists, checklists, quotes and links,
+    and Markdown typed by hand works as well. A link opens in your
+    browser.</li>
+    <li>The note saves as you type; there is no save button, and the label
+    beside <strong>Note</strong> says when it is saved. Press <kbd>Esc</kbd>
+    to finish editing (the detail view stays open), and
+    <strong>Edit</strong> to change it later.</li>
+    <li>A long note is folded; <strong>Show all</strong> opens the rest. A
+    note holds up to 10,000 characters.</li>
+    <li>Like tags, a note sticks to the file's content, so it follows the
+    file when you rename or move it.</li>
+  </ul>
+  <p>Which Markdown a note keeps, and what it drops (such as tables and
+  images), is listed in
+  <a href="https://github.com/zabuton-app/meguri/blob/main/docs/note-markdown.md">Note
+  Markdown</a>.</p>
+  <img class="shot" src="./assets/note.png" alt="A finished note in a photo's detail view, with its source, licence and the places it was used under three headings">
+  <p>If your notes follow the same shape, write it once as the <strong>note
+  template</strong> in <strong>Settings → Library → Note template</strong>.
+  <strong>Add a note</strong> then starts each new note from the template,
+  with the cursor on its first empty line. A template left untouched is not
+  a note: close it without a change and nothing is saved. Changing the
+  template does not change notes already written.</p>
+  <p>To find files by their note, search for <code>note:</code> followed by
+  text in it (<code>note:pexels</code>), or for <code>has:note</code> to list
+  every file that has one; see <a href="#search-directives">Search
+  directives</a>.</p>
 
   <h2 id="auto-tag">Auto tagging</h2>
   <img class="shot" src="./assets/auto-tag.png" alt="The auto-tagging screen with the code-prefix rule open, listing the files it would tag">
@@ -667,9 +799,30 @@
     list.</li>
   </ul>
 
+  <h2 id="filmstrip">Filmstrip view</h2>
+  <img class="shot" src="./assets/filmstrip.gif" alt="Switching to the filmstrip view, scrolling past the videos' frames, the audio waveforms and the photos, then opening a video at one of its frames">
+  <p>The fourth layout in the header, <strong>Filmstrip</strong>, gives each
+  file a row laid out along its length, so you can see what a clip holds,
+  and where, without opening it. Each row starts with the file's name,
+  details and tags, as in the list.</p>
+  <ul>
+    <li><strong>Videos</strong> show frames taken at even intervals, each
+    with its time, and a bar under them that marks the video's
+    <a href="#bookmarks">scene bookmarks</a>.</li>
+    <li><strong>Audio</strong> shows the waveform of the whole track.</li>
+    <li><strong>Photos</strong> show their thumbnail, whole.</li>
+  </ul>
+  <p>Click a frame, a bookmark mark or a point on the waveform to open the
+  file at that moment and play from there. Click anywhere else in the row to
+  open the file paused, as in the list. Search, filters, sorting, selection
+  and the side peek work as they do in the list; there is no by-folder form.
+  The number of frames in a row is set in <strong>Settings → Filmstrip
+  frames</strong>.</p>
+  <img class="shot" src="./assets/filmstrip.png" alt="The filmstrip view: three videos as rows of frames with their bookmarks marked below, and audio tracks as waveforms">
+
   <h2 id="graph">Graph view</h2>
   <img class="shot" src="./assets/graph.gif" alt="The graph view — picking a tag from the search to light up its files, then orbiting the same graph in 3D">
-  <p>The fourth layout in the header draws your library as a
+  <p>The fifth layout in the header draws your library as a
   <strong>network</strong>: files and tags are dots, and a line joins a file
   to each of its tags. Files that share tags gather around them,
   so clusters and odd ones out are easy to spot. It follows the same search
