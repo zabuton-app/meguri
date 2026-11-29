@@ -1410,6 +1410,20 @@ parentPort.on("message", (m) => {
     client.dispose();
   });
 
+  it("reports a value the worker throws that is not an Error as an Error", async () => {
+    const client = new AutoTagWorkerClient(
+      workerFile(`parentPort.on("message", (m) => {
+  if (m.type === "derive") throw "boom";
+});`),
+    );
+    const err: unknown = await client.derive(engine, ["a.mp4"]).catch((e) => e);
+    expect(err).toBeInstanceOf(AutoTagUnavailableError);
+    const cause = (err as AutoTagUnavailableError).cause;
+    expect(cause).toBeInstanceOf(Error);
+    expect((cause as Error).message).toBe("boom");
+    client.dispose();
+  });
+
   it("returns what the worker derived", async () => {
     const client = new AutoTagWorkerClient(
       workerFile(

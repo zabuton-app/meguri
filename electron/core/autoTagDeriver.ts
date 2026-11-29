@@ -289,7 +289,13 @@ export class AutoTagWorkerClient {
       if (reply.type === "done") p.resolve(reply.tags);
       else p.reject(new Error(reply.error));
     });
-    worker.on("error", (err) => this.dropWorker(worker, err));
+    // A worker can throw a value that is not an Error.
+    worker.on("error", (err: unknown) =>
+      this.dropWorker(
+        worker,
+        err instanceof Error ? err : new Error(String(err)),
+      ),
+    );
     worker.on("exit", () =>
       this.dropWorker(worker, new Error("auto-tag worker exited")),
     );

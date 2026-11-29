@@ -15,6 +15,11 @@ updates:
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
+    # @types/node follows the Node.js major that Electron bundles (#763), so
+    # its major is raised by hand together with Electron, not to the latest.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     labels: [dependencies, "area: deps"]
     # chore(deps) / chore(deps-dev), as the history already uses.
     commit-message:
