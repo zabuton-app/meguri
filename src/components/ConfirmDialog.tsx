@@ -30,6 +30,9 @@ export interface ConfirmOptions {
   confirmText?: string;
   cancelText?: string;
   destructive?: boolean;
+  /** The confirm button is off (and Enter does nothing): the details say why
+   *  the action cannot go ahead. */
+  confirmDisabled?: boolean;
   /** Optional opt-in checkbox shown above the buttons (e.g. "also delete data"). */
   checkbox?: ConfirmCheckbox;
 }
@@ -127,6 +130,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
           focused.click();
           return;
         }
+        if (current.current?.confirmDisabled) return;
         close(true);
       }
     };
@@ -197,6 +201,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
                 ref={okRef}
                 size="sm"
                 variant={state.destructive ? "destructive" : "default"}
+                disabled={state.confirmDisabled}
                 onClick={() => close(true)}
               >
                 {state.confirmText ?? t("common.ok")}

@@ -28,6 +28,8 @@ const mocks = vi.hoisted(() => ({
   scanExclusionsAddFolder: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   folderOpenInFileManager: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   folderCopyPath: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+  commandRun: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+  commandPreview: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   onOpenFolder: vi.fn<(path: string) => void>(),
 }));
 
@@ -68,6 +70,26 @@ vi.mock("@/ipc/client", () => ({
     folderOpenInFileManager: (...args: unknown[]) =>
       mocks.folderOpenInFileManager(...args),
     folderCopyPath: (...args: unknown[]) => mocks.folderCopyPath(...args),
+    commandsList: vi.fn().mockResolvedValue({
+      file: "/data/commands.json",
+      problems: [],
+      commands: [
+        {
+          id: "builtin.pcm-mov",
+          name: "Convert audio to PCM (MOV)",
+          kinds: ["video"],
+          builtIn: true,
+        },
+        {
+          id: "mine",
+          name: "My script",
+          kinds: ["video", "image"],
+          builtIn: false,
+        },
+      ],
+    }),
+    commandRun: (...args: unknown[]) => mocks.commandRun(...args),
+    commandPreview: (...args: unknown[]) => mocks.commandPreview(...args),
   },
   ALL_ID: "__all__",
 }));
@@ -81,6 +103,7 @@ beforeEach(() => {
   mocks.scanExclusionsAddFolder.mockResolvedValue({ folders: [] });
   mocks.folderOpenInFileManager.mockResolvedValue(undefined);
   mocks.folderCopyPath.mockResolvedValue(undefined);
+  mocks.commandRun.mockResolvedValue({ jobIds: ["j"] });
 });
 
 afterEach(() => {
@@ -386,6 +409,115 @@ describe("FileContextMenu", () => {
         favorite: true,
       }),
     );
+  });
+
+  /** Picks the built-in PCM command from a card's menu. */
+  async function pickPcm(f: FileRow) {
+    renderView([f]);
+    fireEvent.contextMenu(screen.getByTestId(`card-${f.id}`));
+    fireEvent.click(item(/^run command/i));
+    const sub = await screen.findAllByRole("menu");
+    fireEvent.click(
+      await within(sub[sub.length - 1]).findByRole("menuitem", {
+        name: "Convert audio to PCM (MOV)",
+      }),
+    );
+  }
+
+  function preview(state: "exists" | "create" | "missing") {
+    return {
+      commandId: "builtin.pcm-mov",
+      commandName: "Convert audio to PCM (MOV)",
+      files: 1,
+      outputs: [{ folder: "/media/out", state, names: ["clip.mov"] }],
+      program: null,
+      revision: 7,
+    };
+  }
+
+  it("runs a command on the file once the user confirms where it writes", async () => {
+    const f = file(30);
+    mocks.commandPreview.mockResolvedValue(preview("create"));
+    mocks.commandRun.mockResolvedValue({ jobIds: ["j"] });
+    await pickPcm(f);
+    const dialog = await screen.findByRole("alertdialog");
+    // One entry per file, in the order picked (#758).
+    expect(mocks.commandPreview).toHaveBeenCalledWith({
+      commandId: "builtin.pcm-mov",
+      targets: [{ workspaceId: f.workspaceId, fileId: f.id }],
+    });
+    expect(dialog.textContent).toContain("/media/out");
+    expect(dialog.textContent).toContain("clip.mov");
+    expect(mocks.commandRun).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Run" }));
+    // Naming the reading of commands.json the confirmation was made from.
+    await waitFor(() =>
+      expect(mocks.commandRun).toHaveBeenCalledWith({
+        commandId: "builtin.pcm-mov",
+        targets: [{ workspaceId: f.workspaceId, fileId: f.id }],
+        revision: 7,
+      }),
+    );
+  });
+
+  it("runs nothing when the confirmation is cancelled", async () => {
+    mocks.commandPreview.mockResolvedValue(preview("exists"));
+    await pickPcm(file(30));
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(mocks.commandRun).not.toHaveBeenCalled();
+  });
+
+  it("cannot run when an output folder is missing", async () => {
+    mocks.commandPreview.mockResolvedValue(preview("missing"));
+    await pickPcm(file(30));
+    const dialog = await screen.findByRole("alertdialog");
+    const run = within(dialog).getByRole("button", { name: "Run" });
+    expect((run as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.keyDown(window, { key: "Enter" });
+    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    expect(mocks.commandRun).not.toHaveBeenCalled();
+  });
+
+  it("sends the files in the order they were picked, across workspaces (#758)", async () => {
+    const a = file(41, { workspaceId: "wa" });
+    const b = file(42, { workspaceId: "wb", relPath: "b.mp4" });
+    const c = file(43, { workspaceId: "wa", relPath: "c.mp4" });
+    mocks.commandPreview.mockResolvedValue(preview("exists"));
+    renderView([a, b, c], { selected: [a, b, c] });
+    fireEvent.contextMenu(screen.getByTestId("card-41"));
+    fireEvent.click(item(/^run command/i));
+    const sub = await screen.findAllByRole("menu");
+    fireEvent.click(
+      await within(sub[sub.length - 1]).findByRole("menuitem", {
+        name: "My script",
+      }),
+    );
+    await waitFor(() =>
+      expect(mocks.commandPreview).toHaveBeenCalledWith({
+        commandId: "mine",
+        targets: [
+          { workspaceId: "wa", fileId: 41 },
+          { workspaceId: "wb", fileId: 42 },
+          { workspaceId: "wa", fileId: 43 },
+        ],
+      }),
+    );
+  });
+
+  it("offers only the commands every selected file is a kind of", async () => {
+    const video = file(31);
+    const image = file(32, { kind: "image", relPath: "photos/a.jpg" });
+    renderView([video, image], { selected: [video, image] });
+    fireEvent.contextMenu(screen.getByTestId("card-31"));
+    fireEvent.click(item(/^run command/i));
+    const sub = await screen.findAllByRole("menu");
+    const last = sub[sub.length - 1];
+    expect(
+      await within(last).findByRole("menuitem", { name: "My script" }),
+    ).toBeTruthy();
+    expect(within(last).queryByRole("menuitem", { name: /PCM/ })).toBeNull();
   });
 
   it("acts on the clicked file alone when it is outside the selection", () => {

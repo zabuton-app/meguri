@@ -4,6 +4,7 @@
 // Output is declared as TypeScript types rather than Zod schemas because the
 // renderer trusts data coming from main (no runtime check needed).
 import { z } from "zod";
+import type { CommandJob, CommandPreview, CommandsState } from "../commands.js";
 import type { DownloadOriginEntry } from "../downloadOrigin.js";
 import type { SubtitleCue } from "../embeddedSubtitles.js";
 import type { PhotoDetailsResult } from "../photoInfo.js";
@@ -166,6 +167,33 @@ const BulkTargets = z
 
 /** The parsed shape, so both processes and the renderer name one type. */
 export type BulkTargets = z.infer<typeof BulkTargets>;
+
+/**
+ * The files a command runs on, one entry each, in the order they were picked:
+ * an `all` command hands them to its program in that order (`{paths}`), which
+ * BulkTargets, grouped by workspace, would lose across workspaces (#758). Gated
+ * on the raw value as BulkTargets is.
+ */
+const CommandTargets = z
+  .unknown()
+  .refine(
+    (raw) =>
+      !Array.isArray(raw) ||
+      (raw.length <= MAX_BULK_FILES && !hasOversizedWorkspaceId(raw)),
+    { message: `too many files (max ${MAX_BULK_FILES})` },
+  )
+  .pipe(
+    z
+      .array(
+        z.object({
+          workspaceId: z.string().min(1).max(MAX_WORKSPACE_ID),
+          fileId: z.number().int().positive(),
+        }),
+      )
+      .min(1),
+  );
+
+export type CommandTargets = z.infer<typeof CommandTargets>;
 
 /**
  * Whether the places beside the ids (placeOf) of a raw value fit: one a file,
@@ -534,6 +562,35 @@ export const ChannelInputs = {
   open_external: FileTarget,
   open_folder: FileTarget,
   drag_files: BulkTargets,
+  // Run a command on files (#713). Only its id crosses: what it runs is the
+  // main process's own definition, never something the renderer sends.
+  command_run: z.object({
+    commandId: z.string().min(1).max(100),
+    targets: CommandTargets,
+    // The commands.json reading the confirmation was made from
+    // (command_preview); a run from another is refused.
+    revision: z.number().int().nonnegative(),
+  }),
+  command_cancel: z.object({ jobId: z.string().min(1).max(100) }),
+  command_jobs: z.void(),
+  commands_list: z.void(),
+  // The file a finished job wrote, shown in the OS file manager.
+  command_job_reveal: z.object({ jobId: z.string().min(1).max(100) }),
+  // What a run would write, for the user to confirm first (#745).
+  command_preview: z.object({
+    commandId: z.string().min(1).max(100),
+    targets: CommandTargets,
+  }),
+  // commands.json, opened in the user's editor or shown in the file manager;
+  // created empty first when there is none.
+  commands_file_open: z.void(),
+  commands_file_reveal: z.void(),
+  // A built-in command copied into commands.json. Only its id and the name
+  // to give the copy cross: what the copy runs is the built-in's definition.
+  command_copy_builtin: z.object({
+    commandId: z.string().min(1).max(100),
+    name: z.string().min(1).max(200),
+  }),
   // A folder of the folder view, opened in the OS file manager.
   folder_open_in_file_manager: z.object({
     workspaceId: z.string().min(1).max(MAX_WORKSPACE_ID),
@@ -801,6 +858,15 @@ export interface ChannelOutputs {
   open_external: void;
   open_folder: void;
   drag_files: void;
+  command_run: { jobIds: string[] };
+  command_cancel: void;
+  command_jobs: CommandJob[];
+  commands_list: CommandsState;
+  command_job_reveal: void;
+  command_preview: CommandPreview;
+  commands_file_open: void;
+  commands_file_reveal: void;
+  command_copy_builtin: { id: string };
   folder_open_in_file_manager: void;
   folder_copy_path: void;
   copy_file_path: void;

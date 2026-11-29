@@ -10,12 +10,28 @@
 // on click (see src/lib/bulkEdit.ts for those rules).
 import { useState } from "react";
 import { useLocation } from "react-router";
-import { Clock, Columns2, Heart, StarOff, Tag, X } from "lucide-react";
+import {
+  Clock,
+  Columns2,
+  Heart,
+  StarOff,
+  Tag,
+  Terminal,
+  X,
+} from "lucide-react";
 import { useSelection } from "@/components/SelectionContext";
 import { BurstEffect } from "@/components/effects/BurstEffect";
 import { RatingStars } from "@/components/RatingStars";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useBulkEdit } from "@/hooks/useBulkEdit";
+import { useCommandList, useRunCommand } from "@/hooks/useCommands";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { applicableCommands, commandName } from "@/lib/commands";
 import { useWatchLater } from "@/hooks/useWatchLater";
 import { useI18n } from "@/i18n/I18nProvider";
 import { bulkFlagOf, bulkToggleTarget, uniformRating } from "@/lib/bulkEdit";
@@ -54,6 +70,8 @@ export function SelectionBar({ onEditTags, onCompare, onExit }: Props) {
   const detailOpen = useLocation().pathname.startsWith("/file/");
   const bulk = useBulkEdit(selection.rows, watchLaterMembership.id, detailOpen);
   const prefersReducedMotion = usePrefersReducedMotion();
+  const commandList = useCommandList();
+  const runCommand = useRunCommand();
   // One counter per toggle, bumped only inside its click handler — so a state
   // change arriving from elsewhere (another view's edit landing in the cache, a
   // selection that grew) can never fire the effect. seq=0 means "never pressed".
@@ -94,6 +112,7 @@ export function SelectionBar({ onEditTags, onCompare, onExit }: Props) {
   const busy = unavailable || bulk.pending;
   const limitTitle = t("select.bulkFileLimit", { max: MAX_BULK_FILES });
   const comparable = canCompare(selection);
+  const commands = applicableCommands(commandList, rows);
 
   return (
     <div
@@ -306,6 +325,39 @@ export function SelectionBar({ onEditTags, onCompare, onExit }: Props) {
       </button>
 
       <span className="h-6 w-px bg-border-strong" />
+
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          disabled={unavailable}
+          title={tooMany ? limitTitle : undefined}
+          className={ACTION_CLASS}
+          data-testid="selection-run-command"
+        >
+          <Terminal className="size-4" />
+          {t("runCommand.menu")}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="center"
+          side="top"
+          // The menu's keys are its own: Esc closes it rather than leaving
+          // selection mode, as in the file menu.
+          onKeyDown={(e) => e.stopPropagation()}
+          onEscapeKeyDown={(e) => e.stopPropagation()}
+        >
+          {commands.length === 0 ? (
+            <DropdownMenuItem disabled>{t("runCommand.none")}</DropdownMenuItem>
+          ) : (
+            commands.map((command) => (
+              <DropdownMenuItem
+                key={command.id}
+                onSelect={() => runCommand(command, rows)}
+              >
+                {commandName(t, command)}
+              </DropdownMenuItem>
+            ))
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       {/* Always shown, disabled until the selection is two images: the button
           is how the feature is found, and its title says what it needs. */}

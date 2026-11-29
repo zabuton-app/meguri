@@ -201,6 +201,10 @@ Or run from source — see [Setup and Launch](#setup-and-launch).
 - 📺 **Playlist playback** — play any list hands-off in a full-screen player,
   with shuffle, repeat, manual ordering, and timed images
   ([see above](#-playlist--press-play-and-let-it-run))
+- ⚙️ **Run commands** — convert clips for editing software (audio to PCM,
+  DNxHR HQ, ProRes 422) with the bundled ffmpeg, or run your own programs
+  from `commands.json`, from the file menu or the selection bar; the result
+  is a new file next to the original or in a folder you choose
 - ↗️ **Drag to other apps** — drag files (or the whole selection) from the
   grid or the list into other desktop apps
 - 📋 **Copy to clipboard** — copy any image to the clipboard from the detail
@@ -559,10 +563,14 @@ again.
 > Data stored here (tags, ratings, playback history, and other metadata) may
 > be lost when Meguri's internal data structures change between versions.
 >
-> Your media files themselves are never touched: Meguri only ever **reads**
-> the directories you register, and all of its own data stays under
-> `userData` above. Nothing Meguri does can destroy or modify your videos
-> and images.
+> Your media files themselves are never changed: Meguri only **reads** the
+> directories you register, and all of its own data stays under `userData`
+> above. The one time it writes a file is when you run a command on a file
+> (such as converting a clip for editing software): the result is a new file
+> next to the original or in the folder the command names, the original is
+> left as it was, and an existing file is never overwritten. A command you
+> add yourself runs the program you name in it, which can do whatever that
+> program does.
 
 ## Free, forever
 

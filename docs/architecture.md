@@ -176,6 +176,11 @@ The event channels are listed in `EVENT_CHANNELS` in `shared/ipc/channelNames.ts
   [Custom CSS](#custom-css)).
 - `css-themes:changed` — a `.css` file in the CSS themes folder was added,
   changed or removed (see [CSS theme files](#css-theme-files)).
+- `command:jobs` — command jobs were queued, started, made progress, or ended;
+  the ones that changed in one turn come together (see
+  [Commands](#commands)).
+- `commands:changed` — `commands.json` was saved, deleted, or had a built-in
+  command copied into it (see [Commands](#commands)).
 
 ### Adding a new IPC channel
 
@@ -232,8 +237,8 @@ lifecycle behavior:
   therefore `before-quit`, which advances `quitPhase`.
 - `before-quit` is a two-pass gate (Linux / Windows): the first pass calls
   `preventDefault()`, runs the async `shutdown()` (hide the window, stop the
-  local servers, abort scans and workspace passes, dispose the query and
-  auto-tagging workers), then closes every
+  local servers, abort scans, workspace passes and command jobs, dispose the
+  query and auto-tagging workers), then closes every
   workspace DB handle and re-enters `app.quit()`; the second pass lets the quit
   proceed. Repeated quit requests during the wait are absorbed, and the wait is
   bounded so a stuck teardown cannot keep the app alive. Once quitting, no scan
@@ -609,3 +614,109 @@ theme file picked from `<userData>/themes/*.css`.
 - `useCssThemeStyle()` writes the picked theme into
   `<style id="meguri-css-theme">`, inserted before `custom.css`'s element so
   that `custom.css` wins at equal specificity.
+
+## Commands
+
+A command runs a program on the selected files (#713). It is data, not code:
+`CommandSchema` in `shared/commands.ts` defines a name, a program (an absolute
+path, or `{ffmpeg}` / `{ffprobe}` for the bundled ones), an argument list with
+placeholders, whether it runs once per file (`each`) or once for all of them
+(`all`), and the kinds of file it applies to. The schema checks the
+placeholders when a command is loaded, so a typo fails there rather than
+reaching the program.
+
+- **Trust boundary.** The renderer names a command and the files
+  (`command_run` takes a command id and the files, one entry each in the
+  order they were picked); what runs is the main
+  process's own definition, and each path is resolved by `byId()` and checked
+  to be inside its root. Nothing the renderer sends becomes a program or an
+  argument.
+- **No shell.** `electron/core/commands/process.ts` starts the program with an
+  argument array, nothing on stdin (a prompt ends the run instead of hanging
+  it) and its own process group on POSIX. Cancelling stops the whole tree: the
+  group on POSIX, `taskkill /T` on Windows. The end of stdout and stderr is kept
+  for showing why a run failed.
+- **Output files.** `{output:.ext}` is a hidden temporary name in the output
+  folder (next to the original unless the command has an `outputDir`),
+  `.meguri-part-<random>.mov`, which scans skip like any name starting with
+  `.`. It leaves out the original's name, which with the marker could pass the
+  255-byte limit of a file name where the final name fits. A run that
+  succeeds moves it to the first free name
+  (`clip.mov`, `clip (1).mov`, …) through a hard link, which never replaces an
+  existing file; where hard links are not supported, a check and a rename. A
+  failed or cancelled run removes it. New files are not added to the library
+  until the next scan.
+- **Jobs.** `CommandJobs` (`electron/core/commands/jobs.ts`) runs one job at a
+  time across every workspace: one per file for `each`, one for the whole
+  selection for `all`. `command_run` and `command_preview` take the files one
+  entry each, in the order picked, rather than grouped by workspace like the
+  bulk edits, so `{paths}` keeps that order across workspaces. A request is
+  refused as a whole when the command or a
+  file is unknown or a file is of a kind the command does not apply to; a file
+  that cannot be resolved when its turn comes fails on its own. Quitting and
+  removing a workspace cancel the jobs they touch and wait for the running one.
+  A workspace being removed takes no new job until its removal is over
+  (`cancelWorkspace` … `releaseWorkspace`), since its files stay reachable
+  while the rest of the removal runs. The jobs that change in one turn of the
+  event loop reach the renderer together, so queuing or cancelling thousands
+  is one `command:jobs` event.
+  Jobs live in memory only; the last 100 finished ones are kept for
+  `command_jobs`.
+- **Progress.** A job running the bundled ffmpeg on one file whose duration
+  the library knows reports how far it has got (`CommandJob.progress`, 0 to
+  1): Meguri puts `-progress pipe:1 -nostats` before the command's arguments,
+  unless they ask for `-progress` themselves, and divides `out_time_us` by the
+  duration (`electron/core/commands/progress.ts`). Stdout then carries only
+  those reports, so it is read for them instead of being kept for a failed
+  run's output. Reports reach the renderer at most every 500 ms. Another
+  program, an `all` command or an unknown duration shows only "running".
+  While jobs are left, the status bar and one toast follow them (a loading
+  toast, which cannot be closed or time out); when the queue runs dry, the
+  same toast says how it went and closes as any other.
+- **Built-in commands.** `electron/core/commands/builtins.ts` holds the
+  commands Meguri ships, in the same format: audio to PCM with the video
+  copied, DNxHR HQ and ProRes 422, each with PCM audio in MOV. The renderer
+  shows their names translated by id (`src/lib/commands.ts`).
+- **In the renderer.** `commands_list` gives what each command is called and
+  which kinds of file it applies to, never what it runs, with the state of
+  commands.json. The file menu and the
+  selection bar offer the commands every target is a kind of. The status bar
+  (`CommandJobsStatus`) follows the `command:jobs` events into the
+  `command_jobs` cache, lists the jobs, stops one (`command_cancel`) and shows
+  a done job's new file in the file manager (`command_job_reveal`, which takes
+  a job id: the path is the one the job wrote).
+- **The user's commands.** `<userData>/commands.json` holds
+  `{ "commands": [...] }`, edited in the user's own editor
+  (`electron/core/commands/userCommands.ts`). `CommandRegistry`
+  (`registry.ts`) holds the built-in commands and the user's, and reads the
+  file again whenever it changes (`commands:changed` carries the new
+  `CommandsState`). A leading byte order mark, which some Windows editors
+  write, is ignored. A file that is not JSON gives no commands; a command that
+  fails a check, repeats an id or takes a `builtin.` one is skipped on its own,
+  with the reason shown in Settings → Commands. The schema is strict, so a
+  misspelled field is an error rather than left out. The renderer cannot write
+  the file: `command_copy_builtin` takes a built-in's id and a name, and main
+  appends that built-in's own definition. A queued job keeps the definition it
+  was queued with.
+- **Output folder.** A command's `outputDir` is where `{output:…}` writes:
+  absolute, or relative to the file's folder (no `~`, no placeholders, so a
+  file name never decides where a file goes). A missing folder inside the
+  file's own is created at the run, since what it is made under exists. Any
+  other missing one refuses the run, absolute or relative with `..` climbing
+  out: it may be on a drive that is not mounted, and creating it would write
+  onto the mount point. The temporary file is made in that folder, so the move
+  to the final name stays on one file system.
+- **Confirmation.** Every run is confirmed first (`useRunCommand`).
+  `command_preview` works out each output folder, its state and the names
+  planned in it with the functions the run uses (`output.ts`), counting the
+  files there and the earlier files of the same run; a missing folder disables
+  **Run**. The names are a plan: the final one is picked when the file is
+  done. A command without `{output:…}` shows its program instead. The preview
+  carries the reading of `commands.json` it was worked out from (`revision`),
+  and `command_run` is refused for another, so an edit while the dialog is
+  open cannot run something other than what it showed. The revision goes up
+  only when a reading finds other commands, so the watcher reading the same
+  file again (after a copy, or an editor's save firing twice) refuses nothing.
+- **Programs outside the app.** `externalCommandPrograms: false` in
+  `startApp()`'s options limits commands to the bundled programs, for a build
+  that cannot start others.

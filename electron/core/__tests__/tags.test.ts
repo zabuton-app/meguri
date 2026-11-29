@@ -39,12 +39,17 @@ describe("tags", () => {
     expect(count).toBe(1);
   });
 
-  it("mediaFileOf returns a live file's path, codec and kind", () => {
-    const id = insertFile(db, rootId, { relPath: "clip.mov", codec: "prores" });
+  it("mediaFileOf returns a live file's path, codec, kind and duration", () => {
+    const id = insertFile(db, rootId, {
+      relPath: "clip.mov",
+      codec: "prores",
+      duration: 12.5,
+    });
     expect(mediaFileOf(db, id)).toEqual({
       absPath: "/fake/root/clip.mov",
       codec: "prores",
       kind: "video",
+      duration: 12.5,
     });
   });
 

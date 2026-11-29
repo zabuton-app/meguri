@@ -52,6 +52,7 @@ export const en: Catalog = {
   "settings.tabPlayback": "Playlist playback",
   "settings.tabApp": "App",
   "settings.tabAudio": "Audio",
+  "settings.tabCommands": "Commands",
   "settings.language": "Language",
   "settings.languageDesc": "Switch the display language of the UI.",
   "settings.noteTemplate": "Note template",
@@ -1654,4 +1655,78 @@ export const en: Catalog = {
   "shortcuts.compareZoom": "Zoom the images in / out",
   "shortcuts.compareFit": "Fit the images",
   "shortcuts.compareBlink": "Flip A and B while blinking",
+
+  // Running commands
+  "runCommand.menu": "Run command",
+  "runCommand.none": "No command applies to these files",
+  "runCommand.failed": "Could not run the command: {msg}",
+  "settings.commands.file": "My commands (commands.json)",
+  "settings.commands.fileDesc":
+    "Commands you write in this file appear under Run command. Saving the file reloads them.",
+  "settings.commands.reveal": "Show in folder",
+  "settings.commands.open": "Open file",
+  "settings.commands.own": "My commands loaded",
+  "settings.commands.noOwn": "None yet",
+  "settings.commands.builtIn": "Built-in commands",
+  "settings.commands.builtInDesc":
+    "Copy one into commands.json to change it, such as where it writes.",
+  "settings.commands.copy": "Copy to my commands",
+  "settings.commands.copyName": "{name} (copy)",
+  "settings.commands.copied": "Added to commands.json",
+  "settings.commands.fileProblem": "Could not read commands.json: {msg}",
+  "settings.commands.problem": "Skipped command {n} ({id}): {msg}",
+  "runCommand.confirm.message": {
+    one: "Runs on {count} file.",
+    other: "Runs on {count} files.",
+  },
+  "runCommand.confirm.run": "Run",
+  "runCommand.confirm.outputs": "New files go to",
+  "runCommand.confirm.create": "(will be created)",
+  "runCommand.confirm.missing":
+    "This folder does not exist, or a file has its name. Create the folder, or fix the output folder in commands.json.",
+  "runCommand.confirm.more": {
+    one: "and {count} more",
+    other: "and {count} more",
+  },
+  "runCommand.confirm.planned":
+    "The names are planned: a file of the same name that appears before the run finishes moves the number.",
+  "runCommand.confirm.noOutput":
+    "This command may create or change files on its own, outside {app}.",
+  "runCommand.confirm.program": "Program it runs",
+  "runCommand.builtin.pcmMov": "Convert audio to PCM (MOV)",
+  "runCommand.builtin.dnxhrHq": "Convert to DNxHR HQ (MOV)",
+  "runCommand.builtin.prores422": "Convert to ProRes 422 (MOV)",
+  "commandJobs.title": "Command runs",
+  "commandJobs.busy": {
+    one: "Commands: {count} left",
+    other: "Commands: {count} left",
+  },
+  "commandJobs.busyProgress": {
+    one: "Commands: {count} left · {percent}%",
+    other: "Commands: {count} left · {percent}%",
+  },
+  "commandJobs.percent": "{percent}%",
+  "commandJobs.idle": "Commands",
+  "commandJobs.state.queued": "Queued",
+  "commandJobs.state.running": "Running",
+  "commandJobs.state.done": "Done",
+  "commandJobs.state.failed": "Failed",
+  "commandJobs.state.cancelled": "Stopped",
+  "commandJobs.cancel": "Stop",
+  "commandJobs.reveal": "Show in folder",
+  "commandJobs.output": "Output",
+  "commandJobs.wrote": "Wrote {name}",
+  "commandJobs.files": { one: "{count} file", other: "{count} files" },
+  "commandJobs.moreQueued": {
+    one: "{count} more queued",
+    other: "{count} more queued",
+  },
+  "commandJobs.allDone": {
+    one: "{count} command run finished",
+    other: "{count} command runs finished",
+  },
+  "commandJobs.someFailed": {
+    one: "{count} command run failed",
+    other: "{count} command runs failed",
+  },
 };

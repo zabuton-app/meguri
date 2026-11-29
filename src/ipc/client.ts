@@ -3,6 +3,7 @@
 // Channel signatures (input + output types) come from shared/ipc/channels.ts,
 // which is also what main validates against — so the renderer wrapper and the
 // main handler cannot drift apart.
+import type { CommandJob, CommandsState } from "@shared/commands";
 import type { ExclusionPattern } from "@shared/scanExclusions";
 import type {
   AboutInfo,
@@ -244,6 +245,22 @@ export const api = {
     invoke("open_folder", { id, workspaceId }),
   dragFiles: (targets: ChannelInput<"drag_files">) =>
     invoke("drag_files", targets),
+  /** Queue a command on files; resolves with the jobs it queued. */
+  commandRun: (input: ChannelInput<"command_run">) =>
+    invoke("command_run", input),
+  commandCancel: (jobId: string) => invoke("command_cancel", { jobId }),
+  commandJobs: () => invoke("command_jobs"),
+  commandsList: () => invoke("commands_list"),
+  /** Show the file a finished job wrote in the OS file manager. */
+  commandJobReveal: (jobId: string) => invoke("command_job_reveal", { jobId }),
+  /** What a run would write, for the user to confirm first. */
+  commandPreview: (input: ChannelInput<"command_preview">) =>
+    invoke("command_preview", input),
+  commandsFileOpen: () => invoke("commands_file_open"),
+  commandsFileReveal: () => invoke("commands_file_reveal"),
+  /** Copies a built-in command into commands.json under `name`. */
+  commandCopyBuiltin: (commandId: string, name: string) =>
+    invoke("command_copy_builtin", { commandId, name }),
   /** Open a folder of the folder view in the OS file manager. */
   folderOpenInFileManager: (workspaceId: string, path: string) =>
     invoke("folder_open_in_file_manager", { workspaceId, path }),
@@ -375,4 +392,9 @@ export const events = {
     bridge.on("custom-css:changed", (p) => cb(p as CustomCssChanged)),
   onWindowState: (cb: (s: WindowState) => void): Unlisten =>
     bridge.on("window:state", (p) => cb(p as WindowState)),
+  /** The jobs that changed, together: one event for a whole request. */
+  onCommandJobs: (cb: (jobs: CommandJob[]) => void): Unlisten =>
+    bridge.on("command:jobs", (p) => cb(p as CommandJob[])),
+  onCommandsChanged: (cb: (state: CommandsState) => void): Unlisten =>
+    bridge.on("commands:changed", (p) => cb(p as CommandsState)),
 };
