@@ -169,6 +169,33 @@ const BulkTargets = z
 export type BulkTargets = z.infer<typeof BulkTargets>;
 
 /**
+ * The files a command runs on, one entry each, in the order they were picked:
+ * an `all` command hands them to its program in that order (`{paths}`), which
+ * BulkTargets, grouped by workspace, would lose across workspaces (#758). Gated
+ * on the raw value as BulkTargets is.
+ */
+const CommandTargets = z
+  .unknown()
+  .refine(
+    (raw) =>
+      !Array.isArray(raw) ||
+      (raw.length <= MAX_BULK_FILES && !hasOversizedWorkspaceId(raw)),
+    { message: `too many files (max ${MAX_BULK_FILES})` },
+  )
+  .pipe(
+    z
+      .array(
+        z.object({
+          workspaceId: z.string().min(1).max(MAX_WORKSPACE_ID),
+          fileId: z.number().int().positive(),
+        }),
+      )
+      .min(1),
+  );
+
+export type CommandTargets = z.infer<typeof CommandTargets>;
+
+/**
  * Whether the places beside the ids (placeOf) of a raw value fit: one a file,
  * and no more characters than MAX_AUTO_TAG_PLACE_CHARS in all. Read on the
  * raw value with the rest of the gate, so neither 5,000 four-kilobyte places
@@ -539,7 +566,7 @@ export const ChannelInputs = {
   // main process's own definition, never something the renderer sends.
   command_run: z.object({
     commandId: z.string().min(1).max(100),
-    targets: BulkTargets,
+    targets: CommandTargets,
     // The commands.json reading the confirmation was made from
     // (command_preview); a run from another is refused.
     revision: z.number().int().nonnegative(),
@@ -552,7 +579,7 @@ export const ChannelInputs = {
   // What a run would write, for the user to confirm first (#745).
   command_preview: z.object({
     commandId: z.string().min(1).max(100),
-    targets: BulkTargets,
+    targets: CommandTargets,
   }),
   // commands.json, opened in the user's editor or shown in the file manager;
   // created empty first when there is none.

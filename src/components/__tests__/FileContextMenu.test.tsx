@@ -441,9 +441,10 @@ describe("FileContextMenu", () => {
     mocks.commandRun.mockResolvedValue({ jobIds: ["j"] });
     await pickPcm(f);
     const dialog = await screen.findByRole("alertdialog");
+    // One entry per file, in the order picked (#758).
     expect(mocks.commandPreview).toHaveBeenCalledWith({
       commandId: "builtin.pcm-mov",
-      targets: targets(f),
+      targets: [{ workspaceId: f.workspaceId, fileId: f.id }],
     });
     expect(dialog.textContent).toContain("/media/out");
     expect(dialog.textContent).toContain("clip.mov");
@@ -453,7 +454,7 @@ describe("FileContextMenu", () => {
     await waitFor(() =>
       expect(mocks.commandRun).toHaveBeenCalledWith({
         commandId: "builtin.pcm-mov",
-        targets: targets(f),
+        targets: [{ workspaceId: f.workspaceId, fileId: f.id }],
         revision: 7,
       }),
     );
@@ -477,6 +478,32 @@ describe("FileContextMenu", () => {
     fireEvent.keyDown(window, { key: "Enter" });
     expect(screen.getByRole("alertdialog")).toBeTruthy();
     expect(mocks.commandRun).not.toHaveBeenCalled();
+  });
+
+  it("sends the files in the order they were picked, across workspaces (#758)", async () => {
+    const a = file(41, { workspaceId: "wa" });
+    const b = file(42, { workspaceId: "wb", relPath: "b.mp4" });
+    const c = file(43, { workspaceId: "wa", relPath: "c.mp4" });
+    mocks.commandPreview.mockResolvedValue(preview("exists"));
+    renderView([a, b, c], { selected: [a, b, c] });
+    fireEvent.contextMenu(screen.getByTestId("card-41"));
+    fireEvent.click(item(/^run command/i));
+    const sub = await screen.findAllByRole("menu");
+    fireEvent.click(
+      await within(sub[sub.length - 1]).findByRole("menuitem", {
+        name: "My script",
+      }),
+    );
+    await waitFor(() =>
+      expect(mocks.commandPreview).toHaveBeenCalledWith({
+        commandId: "mine",
+        targets: [
+          { workspaceId: "wa", fileId: 41 },
+          { workspaceId: "wb", fileId: 42 },
+          { workspaceId: "wa", fileId: 43 },
+        ],
+      }),
+    );
   });
 
   it("offers only the commands every selected file is a kind of", async () => {

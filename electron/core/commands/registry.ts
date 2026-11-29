@@ -12,7 +12,7 @@ import {
 
 export class CommandRegistry {
   private user: UserCommands;
-  /** Goes up each time the file is read again. */
+  /** Goes up each time a reading of the file finds other commands. */
   private revisionCount = 0;
 
   constructor(
@@ -52,8 +52,12 @@ export class CommandRegistry {
   }
 
   reload(): void {
+    const before = JSON.stringify(this.user);
     this.user = readUserCommands(this.file, this.options);
-    this.revisionCount += 1;
+    // Only a change counts: copying a built-in reloads at once and the
+    // watcher reloads the same file again, and an editor's save can fire it
+    // more than once; none of those should refuse a run already confirmed.
+    if (JSON.stringify(this.user) !== before) this.revisionCount += 1;
   }
 
   /** Which reading of the file the commands are from, for a confirmation
@@ -65,8 +69,7 @@ export class CommandRegistry {
   /**
    * Refuses a run confirmed against another reading of the file: what the
    * user saw (where the files go, or which program starts) may no longer be
-   * what the command does. Read again even when the file did not change,
-   * which only asks for one more confirmation.
+   * what the command does.
    */
   assertRevision(revision: number): void {
     if (revision !== this.revisionCount)

@@ -466,11 +466,12 @@
     <li><code>kinds</code>: which files it is offered for:
     <code>"video"</code>, <code>"image"</code>, <code>"audio"</code>.</li>
     <li><code>outputDir</code> (optional): where <code>{output:…}</code>
-    writes. A folder relative to the file's own (<code>"converted"</code>,
-    <code>"../out"</code>), which is created when it is missing, or a full
-    path, which must exist: on a drive that is not plugged in, the run is
-    refused rather than writing onto your system disk. Without it, the new
-    file goes next to the original.</li>
+    writes. A folder inside the file's own (<code>"converted"</code>,
+    <code>"converted/small"</code>) is created when it is missing. A full
+    path, or a relative one that goes up with <code>..</code>
+    (<code>"../out"</code>), must exist: on a drive that is not plugged in,
+    the run is refused rather than writing onto your system disk. Without
+    it, the new file goes next to the original.</li>
   </ul>
   <p>In <code>args</code>, these stand for the file:</p>
   <ul>

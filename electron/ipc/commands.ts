@@ -8,14 +8,6 @@ import { handle } from "../core/ipcHandler.js";
 import type { IpcContext } from "./context.js";
 import { openDetached } from "./shell.js";
 
-function fileTargets(
-  targets: { workspaceId: string; fileIds: number[] }[],
-): { workspaceId: string; fileId: number }[] {
-  return targets.flatMap(({ workspaceId, fileIds }) =>
-    fileIds.map((fileId) => ({ workspaceId, fileId })),
-  );
-}
-
 // The commands.json watcher runs for the app's life and needs no teardown
 // (it dies with the process; emit is a no-op once the window is gone), as the
 // custom.css one in ./customCss.ts.
@@ -25,13 +17,13 @@ export function registerCommandHandlers(ctx: IpcContext): void {
 
   handle("command_run", ({ commandId, targets, revision }) => {
     registry.assertRevision(revision);
-    return { jobIds: ctx.commands.enqueue(commandId, fileTargets(targets)) };
+    return { jobIds: ctx.commands.enqueue(commandId, targets) };
   });
 
   handle("command_preview", async ({ commandId, targets }) => ({
     // Before the preview is worked out, so a reload meanwhile is caught.
     revision: registry.revision,
-    ...(await ctx.commands.preview(commandId, fileTargets(targets))),
+    ...(await ctx.commands.preview(commandId, targets)),
   }));
 
   handle("command_cancel", ({ jobId }) => {
