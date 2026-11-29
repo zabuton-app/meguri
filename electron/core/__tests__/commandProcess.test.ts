@@ -99,6 +99,34 @@ describe("runProcess", () => {
     await waitFor(() => !alive(childPid));
   });
 
+  it("ends when the program exits, though something it left holds its output (#758)", async () => {
+    const pidFile = path.join(dir, "helper.pid");
+    // A script that starts a helper in the background, sharing its stdout
+    // and stderr, and exits: "close" would wait for the helper.
+    const script = `
+      const { spawn } = require("node:child_process");
+      const helper = spawn(process.execPath, ["-e", "setTimeout(()=>{},20000)"], { stdio: "inherit", detached: true });
+      helper.unref();
+      require("node:fs").writeFileSync(${JSON.stringify(pidFile)}, String(helper.pid));
+      process.stdout.write("started");
+      process.exit(3);
+    `;
+    const started = Date.now();
+    const result = await run(script);
+    const helperPid = Number(fs.readFileSync(pidFile, "utf8"));
+    try {
+      expect(result.code).toBe(3);
+      expect(result.output).toContain("started");
+      expect(Date.now() - started).toBeLessThan(10_000);
+    } finally {
+      try {
+        process.kill(helperPid);
+      } catch {
+        // Gone already.
+      }
+    }
+  });
+
   it("does not start when already cancelled", async () => {
     const controller = new AbortController();
     controller.abort();

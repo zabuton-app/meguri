@@ -1117,6 +1117,9 @@ export function startApp(options: AppOptions): void {
     void scans.abortAll();
     void passes.abortAll();
     void commands.abortAll();
+    // abortAll stops the program at once, but its cleanup would run after the
+    // process is gone.
+    commands.discardRunningOutput();
     autoTagWorker.dispose();
     queryClient.terminateNow();
     finalizeQuit();

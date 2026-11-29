@@ -47,7 +47,11 @@ export function expandArgs(command: Command, values: ArgValues): string[] {
       segments[0].part === "name"
     ) {
       // A name starting with "-" would read as an option. The program runs in
-      // the file's folder (jobs.ts), so "./" names the same file.
+      // the file's folder (jobs.ts), so "./" names the same file. Only a
+      // whole-argument {name} is guarded: it can only be the file. {stem}, or
+      // {name} inside a longer argument, may be a value that is not a path
+      // ("--title", "{stem}"), which "./" would change; the guide says so and
+      // suggests "--" (#758).
       const name = path.basename(values.files[0]);
       out.push(name.startsWith("-") ? `.${path.sep}${name}` : name);
       continue;

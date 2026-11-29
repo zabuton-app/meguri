@@ -314,6 +314,38 @@ describe("CommandJobs", () => {
     expect(batches.slice(1).map((b) => b.length)).toEqual([4, 1]);
   });
 
+  it("removes the running job's temporary file at once when quitting cannot wait (#758)", async () => {
+    const { jobs, calls } = setup({
+      // A program that does not stop when asked, as one may not in the
+      // moment before the app exits.
+      run: (_program, args) =>
+        new Promise(() => {
+          calls.push({
+            program: "",
+            args,
+            signal: new AbortController().signal,
+            finish: () => {},
+          });
+        }),
+    });
+    jobs.enqueue("convert", [{ workspaceId: "w", fileId: 1 }]);
+    await until(() => calls.length === 1);
+    const tmp = calls[0].args[2];
+    fs.writeFileSync(tmp, "half");
+    void jobs.abortAll();
+    jobs.discardRunningOutput();
+    expect(fs.existsSync(tmp)).toBe(false);
+  });
+
+  it("clears what an earlier run left in the output folder before writing (#758)", async () => {
+    const { jobs, calls } = setup();
+    const left = path.join(dir, ".meguri-part-0123456789ab.mov");
+    fs.writeFileSync(left, "half");
+    jobs.enqueue("convert", [{ workspaceId: "w", fileId: 1 }]);
+    await until(() => calls.length === 1);
+    expect(fs.existsSync(left)).toBe(false);
+  });
+
   it("stops everything on quit and starts nothing after", async () => {
     const { jobs, calls } = setup();
     const ids = jobs.enqueue("convert", [

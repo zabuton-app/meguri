@@ -13,6 +13,7 @@ import {
   pendingOutput,
   planOutputNames,
   prepareOutputFolder,
+  removeLeftovers,
 } from "../commands/output.js";
 
 let dir = "";
@@ -175,6 +176,14 @@ describe("output folder (#745)", () => {
     ).rejects.toBeInstanceOf(OutputFolderError);
   });
 
+  it("stops at a file part way down a relative folder (#758)", async () => {
+    fs.writeFileSync(path.join(dir, "converted"), "");
+    const target = outputFolder(original, "converted/proxies");
+    expect(await outputFolderState(target, "converted/proxies")).toBe(
+      "missing",
+    );
+  });
+
   it("writes the temporary and the final file into the folder", async () => {
     const target = path.join(dir, "converted");
     fs.mkdirSync(target);
@@ -209,5 +218,23 @@ describe("planOutputNames (#745)", () => {
     const out = pendingOutput(original, ".mov");
     fs.writeFileSync(out.tmp, "new");
     expect(path.basename(await out.finalize())).toBe(planned);
+  });
+});
+
+describe("removeLeftovers (#758)", () => {
+  it("removes what an earlier run left, and nothing else", async () => {
+    const left = pendingOutput(original, ".mov");
+    fs.writeFileSync(left.tmp, "half");
+    const keep = [".meguri-part-notours.mov", ".hidden", "clip.mov"];
+    for (const name of keep) fs.writeFileSync(path.join(dir, name), "");
+    await removeLeftovers(dir);
+    expect(fs.existsSync(left.tmp)).toBe(false);
+    expect(fs.readdirSync(dir).sort()).toEqual([...keep, "clip.mp4"].sort());
+  });
+
+  it("leaves a folder that is not there alone", async () => {
+    await expect(
+      removeLeftovers(path.join(dir, "gone")),
+    ).resolves.toBeUndefined();
   });
 });
