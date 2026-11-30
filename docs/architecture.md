@@ -759,9 +759,15 @@ written only through `electron/remote/config.ts`.
   `{ workspaceId, input }` and runs the entry of that name in
   `REMOTE_CHANNELS` ([channels.ts](../electron/remote/channels.ts)). The
   workspace is the target: the handler opens it by ID, and an input that names
-  a different `workspaceId` is refused. `workspaces_list` is the exception: it
-  takes no workspace (a phone cannot know an ID before listing them), opens
-  none, and returns the shared ones. The output is parsed through the
+  a different `workspaceId` is refused. `workspaces_list` and `theme_get` are the
+  global channels: they take no workspace (a phone cannot know an ID before
+  listing them), open none, and `workspaces_list` returns the shared ones.
+  `theme_get` returns the desktop's last reported theme, or `null` before the
+  first report. The desktop renderer sends that report over the
+  `remote_theme_report` IPC channel ([remoteThemeReport.ts](../src/themes/remoteThemeReport.ts)):
+  the resolved `--c-*` colors read back from the computed style, plus the
+  appearance, re-sent when the theme changes. The main process only keeps the
+  latest one ([theme.ts](../electron/remote/theme.ts)). The output is parsed through the
   entry's output schema, which drops fields by omission, and then scanned for
   any workspace root path. A response that still holds one fails closed with
   `500` and is not sent. A channel not in the table is `404`.

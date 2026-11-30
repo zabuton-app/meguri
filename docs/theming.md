@@ -114,6 +114,11 @@ against each other.
 it is `--c-surface` with 12% of `--c-fg`. See
 [Parts of the UI](#parts-of-the-ui) for what it covers.
 
+A paired phone uses the resolved `--c-*` colors of the desktop: the built-in
+theme, a CSS theme and `custom.css` together. Part styles in `custom.css`
+(the `data-slot` rules) are not applied to the phone yet; that is issue
+[#781](https://github.com/zabuton-app/meguri/issues/781).
+
 ## Choosing what to override
 
 The built-in themes declare the variables on `html[data-theme="<id>"]`.
