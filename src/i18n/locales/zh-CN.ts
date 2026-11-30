@@ -1568,4 +1568,9 @@ export const zhCN: Catalog = {
   "phone.viewList": "列表",
   "phone.viewGrid": "网格",
   "phone.view": "视图",
+  "phone.colName": "名称",
+  "phone.colFolder": "文件夹",
+  "phone.colRating": "评分",
+  "phone.colDuration": "时长",
+  "phone.colSize": "大小",
 };

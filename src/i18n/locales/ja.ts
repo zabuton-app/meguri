@@ -1642,6 +1642,11 @@ export const ja = {
   "phone.viewList": "リスト",
   "phone.viewGrid": "グリッド",
   "phone.view": "表示",
+  "phone.colName": "名前",
+  "phone.colFolder": "フォルダー",
+  "phone.colRating": "レート",
+  "phone.colDuration": "長さ",
+  "phone.colSize": "サイズ",
 } as const;
 
 export type TranslationKey = keyof typeof ja;

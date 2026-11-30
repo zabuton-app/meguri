@@ -1872,4 +1872,9 @@ export const es: Catalog = {
   "phone.viewList": "Lista",
   "phone.viewGrid": "Cuadrícula",
   "phone.view": "Vista",
+  "phone.colName": "Nombre",
+  "phone.colFolder": "Carpeta",
+  "phone.colRating": "Valoración",
+  "phone.colDuration": "Duración",
+  "phone.colSize": "Tamaño",
 };

@@ -27,8 +27,12 @@ export function Loading() {
 
 export function WorkspacePicker({
   onSelect,
+  pickFirst = false,
 }: {
   onSelect: (id: string) => void;
+  /** Take the first shared workspace instead of asking (the tablet, whose
+   *  rail switches between them). */
+  pickFirst?: boolean;
 }) {
   const { t } = useI18n();
   const q = useQuery({
@@ -36,12 +40,12 @@ export function WorkspacePicker({
     queryFn: api.workspacesList,
     select: (d) => d.workspaces,
   });
-  const only = q.data?.length === 1 ? q.data[0].id : null;
-
   // One shared workspace is not a choice, so skip the picker.
+  const auto =
+    q.data?.length === 1 || (pickFirst && q.data?.length) ? q.data[0].id : null;
   useEffect(() => {
-    if (only) onSelect(only);
-  }, [only, onSelect]);
+    if (auto) onSelect(auto);
+  }, [auto, onSelect]);
 
   if (q.isError && !q.data)
     return (
@@ -49,7 +53,7 @@ export function WorkspacePicker({
         <LoadFailed onRetry={() => void q.refetch()} />
       </ScreenPanel>
     );
-  if (!q.data || only)
+  if (!q.data || auto)
     return (
       <ScreenPanel>
         <Loading />

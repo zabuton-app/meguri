@@ -1634,4 +1634,9 @@ export const ko: Catalog = {
   "phone.viewList": "목록",
   "phone.viewGrid": "그리드",
   "phone.view": "보기",
+  "phone.colName": "이름",
+  "phone.colFolder": "폴더",
+  "phone.colRating": "별점",
+  "phone.colDuration": "길이",
+  "phone.colSize": "크기",
 };

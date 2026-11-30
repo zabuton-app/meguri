@@ -13,8 +13,10 @@ import { PairPage } from "./PairPage";
 import { NotPaired } from "./NotPaired";
 import { LibraryPage } from "./LibraryPage";
 import { FileView } from "./FileView";
-import { ScreenPanel } from "./Frame";
+import { PANEL_SURFACE, ScreenPanel } from "./Frame";
 import { applyRemoteTheme, loadCachedTheme, useHostTheme } from "./theme";
+import { useWide } from "./useWide";
+import { WorkspaceRail } from "./WorkspaceRail";
 import { Loading, LoadFailed, WorkspacePicker } from "./WorkspacePicker";
 
 function openFromUrl(): number | null {
@@ -22,16 +24,28 @@ function openFromUrl(): number | null {
   return Number.isInteger(f) && f > 0 ? f : null;
 }
 
+// The open file's layers. The same elements at either width, with only their
+// classes changing, so rotating the tablet does not remount the player.
+// The phone page is a browser tab with no title bar to leave room for.
+/* eslint-disable no-restricted-syntax -- see above */
+const FILE_SCREEN = "fixed inset-0 z-10 overflow-y-auto bg-chrome text-fg";
+const FILE_BACKDROP = "fixed inset-0 z-10 bg-black/50";
+/* eslint-enable no-restricted-syntax */
+const FILE_PANEL = `${PANEL_SURFACE} fixed inset-6 overflow-y-auto text-fg`;
+
 // workspaces_list is not bound to the workspace, so the host never answers
 // 404 for it: a workspace that is no longer shared is just missing here.
 // Runs whichever view is shown.
 function Library({
   workspace,
   onSwitch,
+  onSelect,
 }: {
   workspace: string;
   onSwitch: () => void;
+  onSelect: (id: string) => void;
 }) {
+  const wide = useWide();
   const [openId, setOpenId] = useState(openFromUrl);
   const q = useQuery({
     queryKey: ["workspaces_list"],
@@ -89,13 +103,23 @@ function Library({
           label={current.label}
           onOpen={setOpenId}
           onSwitchWorkspace={(q.data?.length ?? 0) > 1 ? onSwitch : undefined}
+          rail={
+            <WorkspaceRail
+              workspaces={q.data ?? []}
+              current={workspace}
+              onSelect={onSelect}
+            />
+          }
         />
       </div>
       {openId !== null && (
-        // The phone page is a browser tab with no title bar to leave room for.
-        // eslint-disable-next-line no-restricted-syntax -- see above
-        <div className="fixed inset-0 z-10 overflow-y-auto bg-chrome text-fg">
-          <FileView workspaceId={workspace} fileId={openId} onBack={back} />
+        <div className={wide ? FILE_BACKDROP : FILE_SCREEN}>
+          <div
+            data-panel={wide || undefined}
+            className={wide ? FILE_PANEL : undefined}
+          >
+            <FileView workspaceId={workspace} fileId={openId} onBack={back} />
+          </div>
         </div>
       )}
     </>
@@ -119,6 +143,7 @@ export function App() {
   const [pairing, setPairing] = useState(location.pathname === "/pair");
   const [notPaired, setNotPaired] = useState(false);
   const [workspace, setWorkspace] = useState(selectedWorkspace.get());
+  const wide = useWide();
 
   const choose = useCallback((id: string | null) => {
     // A file id means nothing in another workspace. Not when there was none
@@ -179,8 +204,16 @@ export function App() {
       />
     );
   } else if (notPaired) view = <NotPaired />;
-  else if (!workspace) view = <WorkspacePicker onSelect={choose} />;
-  else view = <Library workspace={workspace} onSwitch={() => choose(null)} />;
+  else if (!workspace)
+    view = <WorkspacePicker onSelect={choose} pickFirst={wide} />;
+  else
+    view = (
+      <Library
+        workspace={workspace}
+        onSwitch={() => choose(null)}
+        onSelect={choose}
+      />
+    );
 
   return (
     <QueryClientProvider client={queryClient}>

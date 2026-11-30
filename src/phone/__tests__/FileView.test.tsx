@@ -42,6 +42,12 @@ const detail = (over: Record<string, unknown> = {}) => ({
 });
 
 beforeEach(() => {
+  // A phone: happy-dom's window is 1024 px, which is the tablet layout.
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
   localStorage.clear();
   selectedWorkspace.set("a");
   history.replaceState(null, "", "/?f=5");

@@ -4,19 +4,54 @@ import type { FileRow } from "@/ipc/types";
 import { formatDuration } from "@/lib/format";
 import { hasTimeline, kindIcon } from "@/lib/mediaKind";
 import { fileNameOf } from "@/lib/relPath";
+import { cn } from "@/lib/utils";
 import { hasThumbFile, thumbUrl } from "@/lib/thumbUrl";
 import { FileBadges } from "./FileBadges";
 import { Panel } from "./Frame";
 import { NoResults, type ResultsProps } from "./ResultList";
 import { RESULTS_PANEL, useResultsVirtualizer } from "./useResultsVirtualizer";
 
-const COLS = 3;
-const GAP = 3;
+const PHONE_COLS = 3;
+const PHONE_GAP = 3;
+// The tablet's grid: as many tiles as fit, each named underneath.
+const AUTO_MIN_TILE = 160;
+const AUTO_GAP = 10;
+const AUTO_PAD = 12;
+const NAME_H = 24;
 
-// Square tiles: a row is one tile wide plus the gap below it. The panel has
-// no padding, so its client width is the grid's width.
-const rowHeight = (width: number) =>
-  Math.max(0, (width - GAP * (COLS - 1)) / COLS) + GAP;
+interface Layout {
+  cols: number;
+  gap: number;
+  /** Padding on each side of the scroll element. */
+  pad: number;
+  /** The name line under each tile, or 0. */
+  nameH: number;
+}
+
+// width is the scroll element's client width.
+function layoutFor(columns: number | "auto", width: number): Layout {
+  if (columns !== "auto")
+    return { cols: columns, gap: PHONE_GAP, pad: 0, nameH: 0 };
+  const inner = width - 2 * AUTO_PAD;
+  return {
+    cols: Math.max(
+      1,
+      Math.floor((inner + AUTO_GAP) / (AUTO_MIN_TILE + AUTO_GAP)),
+    ),
+    gap: AUTO_GAP,
+    pad: AUTO_PAD,
+    nameH: NAME_H,
+  };
+}
+
+// Square tiles: a row is one tile wide, plus the name and the gap below it.
+function rowHeightFor(columns: number | "auto") {
+  return (width: number) => {
+    const { cols, gap, pad, nameH } = layoutFor(columns, width);
+    const tile = Math.max(0, (width - 2 * pad - gap * (cols - 1)) / cols);
+    return tile + nameH + gap;
+  };
+}
 
 export function ResultGrid({
   files,
@@ -24,48 +59,60 @@ export function ResultGrid({
   onOpen,
   onEndReached,
   resetKey,
-}: ResultsProps) {
+  columns = PHONE_COLS,
+}: ResultsProps & { columns?: number | "auto" }) {
   const { t } = useI18n();
-  const { scrollRef, virtualizer, items } = useResultsVirtualizer({
-    count: Math.ceil(files.length / COLS),
-    rowHeight,
+  const { scrollRef, virtualizer, items, width } = useResultsVirtualizer({
+    count: (w) => Math.ceil(files.length / layoutFor(columns, w).cols),
+    rowHeight: rowHeightFor(columns),
     onEndReached,
     resetKey,
   });
+  const { cols, gap, nameH } = layoutFor(columns, width);
 
-  return (
+  const body =
+    files.length === 0 ? (
+      <NoResults text={t("phone.noResults")} />
+    ) : (
+      <div
+        className="relative w-full"
+        style={{ height: virtualizer.getTotalSize() }}
+      >
+        {items.map((item) => (
+          <div
+            key={item.index}
+            className="absolute left-0 grid w-full"
+            style={{
+              top: item.start,
+              height: item.size - gap,
+              columnGap: gap,
+              gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+            }}
+          >
+            {files
+              .slice(item.index * cols, item.index * cols + cols)
+              .map((f) => (
+                <Tile
+                  key={f.id}
+                  file={f}
+                  workspaceId={workspaceId}
+                  onOpen={onOpen}
+                  named={nameH > 0}
+                />
+              ))}
+          </div>
+        ))}
+      </div>
+    );
+
+  // On the tablet the grid sits in the library panel, under its header.
+  return columns === "auto" ? (
+    <div ref={scrollRef} className={cn(RESULTS_PANEL, "px-3 pt-3")}>
+      {body}
+    </div>
+  ) : (
     <Panel as="main" ref={scrollRef} className={RESULTS_PANEL}>
-      {files.length === 0 ? (
-        <NoResults text={t("phone.noResults")} />
-      ) : (
-        <div
-          className="relative w-full"
-          style={{ height: virtualizer.getTotalSize() }}
-        >
-          {items.map((item) => (
-            <div
-              key={item.index}
-              className="absolute left-0 grid w-full grid-cols-3"
-              style={{
-                top: item.start,
-                height: item.size - GAP,
-                columnGap: GAP,
-              }}
-            >
-              {files
-                .slice(item.index * COLS, item.index * COLS + COLS)
-                .map((f) => (
-                  <Tile
-                    key={f.id}
-                    file={f}
-                    workspaceId={workspaceId}
-                    onOpen={onOpen}
-                  />
-                ))}
-            </div>
-          ))}
-        </div>
-      )}
+      {body}
     </Panel>
   );
 }
@@ -74,22 +121,20 @@ function Tile({
   file: f,
   workspaceId,
   onOpen,
+  named,
 }: {
   file: FileRow;
   workspaceId: string;
   onOpen: (id: number) => void;
+  /** The file name under the tile. */
+  named: boolean;
 }) {
   const src = hasThumbFile(f)
     ? thumbUrl(location.origin, workspaceId, f.id)
     : null;
   const name = fileNameOf(f.relPath);
-  return (
-    <button
-      type="button"
-      onClick={() => onOpen(f.id)}
-      aria-label={name}
-      className="relative flex overflow-hidden rounded-md bg-overlay"
-    >
+  const thumb = (
+    <>
       {src ? (
         <img
           src={src}
@@ -108,6 +153,33 @@ function Tile({
         rating={f.rating}
         duration={hasTimeline(f.kind) ? formatDuration(f.duration) : ""}
       />
+    </>
+  );
+  return named ? (
+    <button
+      type="button"
+      onClick={() => onOpen(f.id)}
+      aria-label={name}
+      className="flex min-w-0 flex-col text-left"
+    >
+      <span className="relative flex min-h-0 flex-1 overflow-hidden rounded-md bg-overlay">
+        {thumb}
+      </span>
+      <span
+        className="truncate text-[13px]"
+        style={{ height: NAME_H, lineHeight: `${NAME_H}px` }}
+      >
+        {name}
+      </span>
+    </button>
+  ) : (
+    <button
+      type="button"
+      onClick={() => onOpen(f.id)}
+      aria-label={name}
+      className="relative flex overflow-hidden rounded-md bg-overlay"
+    >
+      {thumb}
     </button>
   );
 }

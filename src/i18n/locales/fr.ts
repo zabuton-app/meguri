@@ -1881,4 +1881,9 @@ export const fr: Catalog = {
   "phone.viewList": "Liste",
   "phone.viewGrid": "Grille",
   "phone.view": "Affichage",
+  "phone.colName": "Nom",
+  "phone.colFolder": "Dossier",
+  "phone.colRating": "Note",
+  "phone.colDuration": "Durée",
+  "phone.colSize": "Taille",
 };

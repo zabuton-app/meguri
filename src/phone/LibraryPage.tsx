@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useFilesSearch } from "@/hooks/useFilesSearch";
 import { ChevronDown, Search } from "lucide-react";
@@ -7,8 +7,10 @@ import { NO_FILTERS, toSearchQuery, type LibraryFilters } from "./filters";
 import { Panel, PhoneFrame } from "./Frame";
 import { ResultGrid } from "./ResultGrid";
 import { ResultList } from "./ResultList";
+import { ResultTable } from "./ResultTable";
 import { RESULTS_PANEL } from "./useResultsVirtualizer";
 import { useViewMode } from "./viewMode";
+import { useWide } from "./useWide";
 import { Loading, LoadFailed } from "./WorkspacePicker";
 
 interface Props {
@@ -17,6 +19,8 @@ interface Props {
   onOpen: (fileId: number) => void;
   /** Given only when more than one workspace is shared. */
   onSwitchWorkspace?: () => void;
+  /** Beside the library on a tablet, which switches workspaces instead. */
+  rail: ReactNode;
 }
 
 const SEARCH_DEBOUNCE_MS = 250;
@@ -26,8 +30,10 @@ export function LibraryPage({
   label,
   onOpen,
   onSwitchWorkspace,
+  rail,
 }: Props) {
   const { t } = useI18n();
+  const wide = useWide();
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
   // Not per keystroke (nor per IME intermediate string): each change is a
@@ -38,7 +44,6 @@ export function LibraryPage({
   }, [text]);
   const [filters, setFilters] = useState<LibraryFilters>(NO_FILTERS);
   const [view, setView] = useViewMode();
-  const Results = view === "grid" ? ResultGrid : ResultList;
   const filter = toSearchQuery(q, filters);
   const search = useFilesSearch(
     workspaceId,
@@ -67,6 +72,60 @@ export function LibraryPage({
     onOpen(id);
   };
 
+  const searchField = (className: string) => (
+    <div className={`relative ${className}`.trim()}>
+      <Search
+        className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted"
+        aria-hidden
+      />
+      <input
+        type="search"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder={t("phone.searchPlaceholder")}
+        aria-label={t("phone.search")}
+        className="min-h-11 w-full rounded-xl bg-surface pr-3 pl-9"
+      />
+    </div>
+  );
+  const resultsProps = {
+    files,
+    workspaceId,
+    onOpen: open,
+    onEndReached,
+    resetKey: JSON.stringify(filter),
+  };
+  const status = search.isError ? (
+    <LoadFailed onRetry={() => void search.refetch()} />
+  ) : search.isPending ? (
+    <Loading />
+  ) : null;
+
+  if (wide)
+    return (
+      <PhoneFrame row>
+        {rail}
+        <Panel as="main" className="flex min-w-0 flex-1 flex-col">
+          <div className="flex shrink-0 flex-col gap-3 border-b border-border p-3">
+            <header className="flex items-center gap-3">
+              <h1 className="truncate text-lg font-semibold">{label}</h1>
+              {searchField("ml-auto w-full max-w-[520px]")}
+              <ViewToggle value={view} onChange={setView} />
+            </header>
+            <FilterBar value={filters} onChange={setFilters} />
+          </div>
+          {status ? (
+            <div className={`${RESULTS_PANEL} p-3`}>{status}</div>
+          ) : view === "grid" ? (
+            <ResultGrid {...resultsProps} columns="auto" />
+          ) : (
+            <ResultTable {...resultsProps} />
+          )}
+        </Panel>
+      </PhoneFrame>
+    );
+
+  const Results = view === "grid" ? ResultGrid : ResultList;
   return (
     <PhoneFrame>
       <Panel className="flex shrink-0 flex-col gap-3 p-3" as="div">
@@ -89,39 +148,16 @@ export function LibraryPage({
           )}
           <ViewToggle value={view} onChange={setView} />
         </header>
-        <div className="relative">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted"
-            aria-hidden
-          />
-          <input
-            type="search"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={t("phone.searchPlaceholder")}
-            aria-label={t("phone.search")}
-            className="min-h-11 w-full rounded-xl bg-surface pr-3 pl-9"
-          />
-        </div>
+        {searchField("")}
         <FilterBar value={filters} onChange={setFilters} />
       </Panel>
 
-      {search.isError || search.isPending ? (
+      {status ? (
         <Panel as="main" className={RESULTS_PANEL}>
-          {search.isError ? (
-            <LoadFailed onRetry={() => void search.refetch()} />
-          ) : (
-            <Loading />
-          )}
+          {status}
         </Panel>
       ) : (
-        <Results
-          files={files}
-          workspaceId={workspaceId}
-          onOpen={open}
-          onEndReached={onEndReached}
-          resetKey={JSON.stringify(filter)}
-        />
+        <Results {...resultsProps} />
       )}
     </PhoneFrame>
   );

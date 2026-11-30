@@ -65,6 +65,12 @@ const searches = () =>
     .map((c) => c.args.query);
 
 beforeEach(() => {
+  // A phone: happy-dom's window is 1024 px, which is the tablet layout.
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
   localStorage.clear();
   selectedWorkspace.set("a");
   history.replaceState(null, "", "/");

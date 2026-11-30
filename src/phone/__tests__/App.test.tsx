@@ -38,6 +38,12 @@ const ws = (id: string, label: string) => ({
 });
 
 beforeEach(() => {
+  // A phone: happy-dom's window is 1024 px, which is the tablet layout.
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
   // Importing ../bridge replaced window.api with the real bridge; code that
   // reads window.api at call time (the theme query) needs the stub back.
   (globalThis as unknown as { api: unknown }).api = {

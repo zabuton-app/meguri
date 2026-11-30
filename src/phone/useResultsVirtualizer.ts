@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { cn } from "@/lib/utils";
 import { THIN_SCROLL } from "./Frame";
@@ -23,7 +23,8 @@ export function useResultsVirtualizer({
   onEndReached,
   resetKey,
 }: {
-  count: number;
+  /** Rows, or rows for the scroll element's inner width. */
+  count: number | ((width: number) => number);
   /** Row height for the scroll element's inner width. */
   rowHeight: (width: number) => number;
   onEndReached: () => void;
@@ -37,8 +38,12 @@ export function useResultsVirtualizer({
   // panel is 0 wide. Rows sized for that would shrink the list, and the
   // browser would clamp the scroll position the page is meant to keep.
   const lastWidth = useRef(0);
+  // The width the rows were last sized for, for a grid that fits its columns
+  // to it: the count and the row heights then agree.
+  const [width, setWidth] = useState(0);
+  const rows = typeof count === "function" ? count(width) : count;
   const virtualizer = useVirtualizer({
-    count,
+    count: rows,
     getScrollElement: () => scrollEl.current,
     estimateSize: () => {
       const w = scrollEl.current?.clientWidth ?? 0;
@@ -50,20 +55,24 @@ export function useResultsVirtualizer({
 
   // estimateSize is not part of the cached layout, so a new width (the grid's
   // square tiles) needs the rows measured again.
-  const width = virtualizer.scrollRect?.width ?? 0;
+  const rectWidth = virtualizer.scrollRect?.width ?? 0;
   useEffect(() => {
-    if (width > 0) virtualizer.measure();
-  }, [virtualizer, width]);
+    if (rectWidth <= 0) return;
+    const w = scrollEl.current?.clientWidth ?? 0;
+    if (w > 0) lastWidth.current = w;
+    setWidth(lastWidth.current);
+    virtualizer.measure();
+  }, [virtualizer, rectWidth]);
 
   const items = virtualizer.getVirtualItems();
   const last = items.length > 0 ? items[items.length - 1].index : -1;
   useEffect(() => {
-    if (last >= 0 && last >= count - 1 - END_ROWS) onEndReached();
-  }, [last, count, onEndReached]);
+    if (last >= 0 && last >= rows - 1 - END_ROWS) onEndReached();
+  }, [last, rows, onEndReached]);
 
   useEffect(() => {
     virtualizer.scrollToOffset(0);
   }, [virtualizer, resetKey]);
 
-  return { scrollRef, virtualizer, items };
+  return { scrollRef, virtualizer, items, width };
 }

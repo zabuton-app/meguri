@@ -2,13 +2,25 @@ import type { ReactNode } from "react";
 
 // The page is the chrome color and the content sits in rounded panels, like
 // the desktop window.
-export function PhoneFrame({ children }: { children: ReactNode }) {
+export function PhoneFrame({
+  children,
+  row = false,
+}: {
+  children: ReactNode;
+  /** Side by side, as on a tablet. */
+  row?: boolean;
+}) {
   return (
-    <div className="flex h-dvh flex-col gap-2 overflow-hidden bg-chrome p-2 text-fg">
+    <div
+      className={`flex h-dvh gap-2 overflow-hidden bg-chrome p-2 text-fg ${row ? "flex-row" : "flex-col"}`}
+    >
       {children}
     </div>
   );
 }
+
+/** A panel's own look, for an element that cannot be a Panel. */
+export const PANEL_SURFACE = "rounded-panel border border-border bg-bg";
 
 export function Panel({
   children,
@@ -26,7 +38,7 @@ export function Panel({
     <Tag
       ref={ref}
       data-panel
-      className={`rounded-panel border border-border bg-bg ${className}`.trim()}
+      className={`${PANEL_SURFACE} ${className}`.trim()}
     >
       {children}
     </Tag>
