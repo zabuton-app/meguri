@@ -90,11 +90,29 @@ describe("phone App", () => {
     expect(selectedWorkspace.get()).toBe("a");
   });
 
-  it("a 404 from the host clears the workspace and returns to the picker", async () => {
+  it("a NotSharedError from workspaces_list (QueryCache path) returns to the picker", async () => {
     selectedWorkspace.set("gone");
     let calls = 0;
     stubApi(() => {
       if (calls++ === 0) throw new NotSharedError("Not shared");
+      return list(ws("a", "Videos"), ws("b", "Photos"));
+    });
+    render(<App />);
+    expect(await screen.findByRole("button", { name: "Photos" })).toBeTruthy();
+    expect(selectedWorkspace.get()).toBeNull();
+  });
+
+  it("a files_search that is no longer shared returns to the picker", async () => {
+    selectedWorkspace.set("a");
+    let shared = true;
+    stubApi((channel) => {
+      if (channel === "files_search") {
+        if (shared) {
+          shared = false;
+          throw new NotSharedError("Not shared");
+        }
+        return { items: [], nextCursor: null };
+      }
       return list(ws("a", "Videos"), ws("b", "Photos"));
     });
     render(<App />);

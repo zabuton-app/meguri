@@ -1629,6 +1629,10 @@ export const ja = {
   "phone.retry": "再試行",
   "phone.chooseWorkspace": "ワークスペースを選択",
   "phone.switchWorkspace": "ワークスペースを切り替え",
+  "phone.search": "検索",
+  "phone.searchPlaceholder": "ファイルを検索",
+  "phone.noResults": "見つかりませんでした。",
+  "phone.back": "戻る",
 } as const;
 
 export type TranslationKey = keyof typeof ja;

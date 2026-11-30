@@ -1621,4 +1621,8 @@ export const ko: Catalog = {
   "phone.retry": "다시 시도",
   "phone.chooseWorkspace": "워크스페이스 선택",
   "phone.switchWorkspace": "워크스페이스 전환",
+  "phone.search": "검색",
+  "phone.searchPlaceholder": "파일 검색",
+  "phone.noResults": "찾을 수 없습니다.",
+  "phone.back": "뒤로",
 };

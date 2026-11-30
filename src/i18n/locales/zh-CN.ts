@@ -1555,4 +1555,8 @@ export const zhCN: Catalog = {
   "phone.retry": "重试",
   "phone.chooseWorkspace": "选择工作区",
   "phone.switchWorkspace": "切换工作区",
+  "phone.search": "搜索",
+  "phone.searchPlaceholder": "搜索文件",
+  "phone.noResults": "没有找到。",
+  "phone.back": "返回",
 };

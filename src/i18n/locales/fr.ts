@@ -1868,4 +1868,8 @@ export const fr: Catalog = {
   "phone.retry": "Réessayer",
   "phone.chooseWorkspace": "Choisir un espace de travail",
   "phone.switchWorkspace": "Changer d'espace de travail",
+  "phone.search": "Rechercher",
+  "phone.searchPlaceholder": "Rechercher des fichiers",
+  "phone.noResults": "Aucun résultat.",
+  "phone.back": "Retour",
 };

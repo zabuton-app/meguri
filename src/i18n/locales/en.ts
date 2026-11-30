@@ -1773,4 +1773,8 @@ export const en: Catalog = {
   "phone.retry": "Retry",
   "phone.chooseWorkspace": "Choose a workspace",
   "phone.switchWorkspace": "Switch workspace",
+  "phone.search": "Search",
+  "phone.searchPlaceholder": "Search files",
+  "phone.noResults": "Nothing found.",
+  "phone.back": "Back",
 };

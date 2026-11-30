@@ -11,39 +11,78 @@ import { ThemeProvider } from "@/themes/ThemeProvider";
 import { NotPairedError, NotSharedError, selectedWorkspace } from "./bridge";
 import { PairPage } from "./PairPage";
 import { NotPaired } from "./NotPaired";
+import { LibraryPage } from "./LibraryPage";
 import { LoadFailed, WorkspacePicker } from "./WorkspacePicker";
 
-// Task 5 replaces this with the library view.
-function LibraryPlaceholder({ onSwitch }: { onSwitch: () => void }) {
+function openFromUrl(): number | null {
+  const f = Number(new URLSearchParams(location.search).get("f"));
+  return Number.isInteger(f) && f > 0 ? f : null;
+}
+
+// workspaces_list is not bound to the workspace, so the host never answers
+// 404 for it: a workspace that is no longer shared is just missing here.
+// Runs whichever view is shown.
+function Library({
+  workspace,
+  onSwitch,
+}: {
+  workspace: string;
+  onSwitch: () => void;
+}) {
   const { t } = useI18n();
+  const [openId, setOpenId] = useState(openFromUrl);
   const q = useQuery({
     queryKey: ["workspaces_list"],
     queryFn: api.workspacesList,
     select: (d) => d.workspaces,
   });
-  const current = q.data?.find((w) => w.id === selectedWorkspace.get());
+  const current = q.data?.find((w) => w.id === workspace);
 
-  // workspaces_list is not bound to the workspace, so the host never answers
-  // 404 for it: a workspace that is no longer shared is just missing here.
   useEffect(() => {
     if (q.data && !current) onSwitch();
   }, [q.data, current, onSwitch]);
 
+  // The phone's back button returns from a file to the grid.
+  useEffect(() => {
+    const onPop = () => setOpenId(openFromUrl());
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
   if (q.isError) return <LoadFailed onRetry={() => void q.refetch()} />;
   if (!current) return null;
+  const back = () => {
+    // Opened by a link, so there is no grid entry to go back to.
+    if ((history.state as { f?: number } | null)?.f) history.back();
+    else {
+      history.replaceState(null, "", location.pathname);
+      setOpenId(null);
+    }
+  };
   return (
-    <div className="flex flex-col items-start gap-3 p-4">
-      <h1 className="text-lg font-semibold">{current.label}</h1>
-      {(q.data?.length ?? 0) > 1 && (
-        <button
-          type="button"
-          onClick={onSwitch}
-          className="rounded border px-3 py-2"
-        >
-          {t("phone.switchWorkspace")}
-        </button>
+    <>
+      {/* Hidden, not unmounted, so the search and scroll position survive. */}
+      <div hidden={openId !== null}>
+        <LibraryPage
+          workspaceId={workspace}
+          label={current.label}
+          onOpen={setOpenId}
+          onSwitchWorkspace={(q.data?.length ?? 0) > 1 ? onSwitch : undefined}
+        />
+      </div>
+      {/* Task 6 renders FileView here. */}
+      {openId !== null && (
+        <div className="p-3">
+          <button
+            type="button"
+            onClick={back}
+            className="min-h-11 rounded border px-4"
+          >
+            {t("phone.back")}
+          </button>
+        </div>
       )}
-    </div>
+    </>
   );
 }
 
@@ -93,7 +132,7 @@ export function App() {
     );
   } else if (notPaired) view = <NotPaired />;
   else if (!workspace) view = <WorkspacePicker onSelect={choose} />;
-  else view = <LibraryPlaceholder onSwitch={() => choose(null)} />;
+  else view = <Library workspace={workspace} onSwitch={() => choose(null)} />;
 
   return (
     <QueryClientProvider client={queryClient}>

@@ -1,0 +1,155 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import type { SearchQuery } from "@/ipc/types";
+import { App } from "../App";
+import { selectedWorkspace } from "../bridge";
+
+interface Call {
+  channel: string;
+  args: { query: SearchQuery & { cursor?: number } };
+}
+const state = vi.hoisted(
+  (): { calls: Call[]; handler: (c: Call) => unknown } => ({
+    calls: [],
+    handler: () => undefined,
+  }),
+);
+vi.hoisted(() => {
+  (globalThis as unknown as { api: unknown }).api = {
+    invoke: async (channel: string, args: Call["args"]) => {
+      state.calls.push({ channel, args });
+      return state.handler({ channel, args });
+    },
+    on: () => () => {},
+  };
+});
+
+const row = (id: number, over: Record<string, unknown> = {}) => ({
+  id,
+  workspaceId: "a",
+  relPath: `dir/file${id}.mp4`,
+  kind: "video",
+  duration: 65,
+  thumbStatus: "done",
+  hasThumb: 1,
+  ...over,
+});
+const wsList = {
+  workspaces: [{ id: "a", path: "/p", label: "Videos", active: false }],
+  collections: [],
+};
+
+function stub(
+  pages: Record<number, { items: unknown[]; nextCursor: unknown }>,
+) {
+  state.handler = ({ channel, args }) => {
+    if (channel === "workspaces_list") return wsList;
+    if (channel === "files_search") {
+      const c = args.query.cursor ?? 0;
+      return pages[c] ?? { items: [], nextCursor: null };
+    }
+    return undefined;
+  };
+}
+
+const searches = () =>
+  state.calls
+    .filter((c) => c.channel === "files_search")
+    .map((c) => c.args.query);
+
+beforeEach(() => {
+  localStorage.clear();
+  selectedWorkspace.set("a");
+  history.replaceState(null, "", "/");
+  state.calls = [];
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("LibraryPage", () => {
+  it("shows thumbnails from the host's media route", async () => {
+    stub({ 0: { items: [row(7)], nextCursor: null } });
+    render(<App />);
+    const img = await screen.findByAltText<HTMLImageElement>("file7.mp4");
+    expect(img.src.startsWith(`${location.origin}/ws/a/thumb/7`)).toBe(true);
+    expect(img.getAttribute("loading")).toBe("lazy");
+    expect(screen.getByText("1:05")).toBeTruthy();
+  });
+
+  it("typing searches the workspace", async () => {
+    stub({ 0: { items: [row(1)], nextCursor: null } });
+    render(<App />);
+    await screen.findByAltText("file1.mp4");
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "cat" },
+    });
+    await waitFor(() =>
+      expect(searches().some((q) => q.q === "cat")).toBe(true),
+    );
+  });
+
+  it("the kind chips filter", async () => {
+    stub({ 0: { items: [row(1)], nextCursor: null } });
+    render(<App />);
+    await screen.findByAltText("file1.mp4");
+    fireEvent.click(screen.getByRole("button", { name: "Image" }));
+    await waitFor(() =>
+      expect(searches().some((q) => q.kinds?.[0] === "image")).toBe(true),
+    );
+    expect(
+      screen
+        .getByRole("button", { name: "Image" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+  });
+
+  it("shows an empty state", async () => {
+    stub({});
+    render(<App />);
+    expect(await screen.findByText("Nothing found.")).toBeTruthy();
+  });
+
+  it("the next page loads at the end of the grid", async () => {
+    let fire: (() => void) | undefined;
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(cb: (e: { isIntersecting: boolean }[]) => void) {
+          fire = () => cb([{ isIntersecting: true }]);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    stub({
+      0: { items: [row(1)], nextCursor: 1 },
+      1: { items: [row(2)], nextCursor: null },
+    });
+    render(<App />);
+    await screen.findByAltText("file1.mp4");
+    await waitFor(() => expect(fire).toBeDefined());
+    act(() => fire!());
+    expect(await screen.findByAltText("file2.mp4")).toBeTruthy();
+  });
+
+  it("tapping a thumbnail opens the file and the back button returns", async () => {
+    stub({ 0: { items: [row(5)], nextCursor: null } });
+    render(<App />);
+    fireEvent.click(await screen.findByAltText("file5.mp4"));
+    expect(location.search).toBe("?f=5");
+    const back = await screen.findByRole("button", { name: "Back" });
+    expect(back).toBeTruthy();
+    fireEvent.click(back);
+    await waitFor(() => expect(location.search).toBe(""));
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+  });
+});
