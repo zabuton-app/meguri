@@ -1599,7 +1599,7 @@ export const ja = {
   "settings.remoteNoAddress": "待ち受けられるアドレスがありません",
   "settings.remotePair": "スマホをペアリング",
   "settings.remotePairDesc":
-    "スマホは証明書について一度だけ警告します。続ける前にフィンガープリントが一致するか確認してください。あるアドレスでペアリングしたスマホは、そのアドレスでのみ使えます。",
+    "スマホは証明書について一度だけ警告します。スマホの警告にフィンガープリントが表示されている場合は、続ける前に一致するか確認してください。あるアドレスでペアリングしたスマホは、そのアドレスでのみ使えます。",
   "settings.remoteAddress": "アドレス",
   "settings.remoteQrAlt": "{address}のQRコード",
   "settings.remoteExpires": "あと{time}で失効します",
@@ -1634,6 +1634,8 @@ export const ja = {
   "phone.noResults": "見つかりませんでした。",
   "phone.back": "戻る",
   "phone.fileGone": "このファイルはもう存在しません。",
+  "phone.loading": "読み込み中…",
+  "phone.openLibrary": "ライブラリを開く",
 } as const;
 
 export type TranslationKey = keyof typeof ja;

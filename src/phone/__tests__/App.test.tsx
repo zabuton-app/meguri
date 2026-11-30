@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
 import { App } from "../App";
 import { NotPairedError, NotSharedError, selectedWorkspace } from "../bridge";
 
@@ -31,6 +38,7 @@ const ws = (id: string, label: string) => ({
 
 beforeEach(() => {
   localStorage.clear();
+  selectedWorkspace.set(null);
   history.replaceState(null, "", "/");
 });
 
@@ -147,5 +155,29 @@ describe("phone App", () => {
     stubApi(() => list());
     render(<App />);
     expect(await screen.findByText("Pair this phone")).toBeTruthy();
+  });
+
+  it("returning to the page rechecks the shared workspaces but not the files", async () => {
+    const calls: Record<string, number> = {};
+    stubApi((channel) => {
+      calls[channel] = (calls[channel] ?? 0) + 1;
+      if (channel === "files_search") return { items: [], nextCursor: null };
+      return list(ws("a", "Videos"));
+    });
+    render(<App />);
+    expect(await screen.findByText("Videos")).toBeTruthy();
+    await waitFor(() => expect(calls.files_search).toBe(1));
+    const listCalls = calls.workspaces_list;
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await waitFor(() => expect(calls.workspaces_list).toBe(listCalls + 1));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(calls.files_search).toBe(1);
+  });
+
+  it("a loading line shows while the workspaces load", async () => {
+    stubApi(() => new Promise(() => {}));
+    render(<App />);
+    expect(await screen.findByText("Loading…")).toBeTruthy();
   });
 });

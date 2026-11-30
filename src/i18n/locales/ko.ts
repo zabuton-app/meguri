@@ -1591,7 +1591,7 @@ export const ko: Catalog = {
   "settings.remoteNoAddress": "수신할 주소가 없습니다",
   "settings.remotePair": "휴대폰 페어링",
   "settings.remotePairDesc":
-    "휴대폰에서 인증서에 대한 경고가 한 번 표시됩니다. 계속하기 전에 지문이 일치하는지 확인하세요. 한 주소로 페어링한 휴대폰은 그 주소로만 사용할 수 있습니다.",
+    "휴대폰에서 인증서에 대한 경고가 한 번 표시됩니다. 휴대폰 경고에 지문이 표시되면 계속하기 전에 일치하는지 확인하세요. 한 주소로 페어링한 휴대폰은 그 주소로만 사용할 수 있습니다.",
   "settings.remoteAddress": "주소",
   "settings.remoteQrAlt": "{address}의 QR 코드",
   "settings.remoteExpires": "{time} 후 만료",
@@ -1626,4 +1626,6 @@ export const ko: Catalog = {
   "phone.noResults": "찾을 수 없습니다.",
   "phone.back": "뒤로",
   "phone.fileGone": "이 파일은 더 이상 존재하지 않습니다.",
+  "phone.loading": "불러오는 중…",
+  "phone.openLibrary": "라이브러리 열기",
 };

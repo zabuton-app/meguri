@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { createRemoteBridge, NotPairedError, NotSharedError } from "../bridge";
+import { en } from "@/i18n/locales/en";
+import {
+  createRemoteBridge,
+  NotPairedError,
+  NotSharedError,
+  selectedWorkspace,
+} from "../bridge";
 
 function setup(res: Response = Response.json({ ok: 1 })) {
   const fetch = vi.fn(async () => res);
@@ -68,5 +74,37 @@ describe("remote bridge", () => {
     await expect(
       bridge.addDroppedWorkspace(new File([], "a")),
     ).rejects.toThrow();
+  });
+
+  it("exposes the app's name for {app} in the strings", async () => {
+    const { bridge } = setup();
+    const { appName } =
+      await vi.importActual<typeof import("@/lib/appName")>("@/lib/appName");
+    (window as unknown as { api: unknown }).api = bridge;
+    try {
+      for (const key of ["phone.loadFailed", "phone.nothingShared"] as const) {
+        const text = (en[key] as string).replace("{app}", appName());
+        expect(text).toContain("Meguri");
+      }
+    } finally {
+      delete (window as unknown as { api?: unknown }).api;
+    }
+  });
+
+  it("the workspace sent follows the last choice, not localStorage", async () => {
+    selectedWorkspace.set("b");
+    localStorage.setItem("meguri-phone-workspace", "c");
+    const fetch = vi.fn(async () => Response.json({}));
+    // The page's own bridge reads selectedWorkspace.
+    const bridge = createRemoteBridge({
+      fetch,
+      origin: "https://x",
+      workspaceId: () => selectedWorkspace.get(),
+    });
+    await bridge.invoke("media_list");
+    const init = (fetch.mock.calls[0] as unknown as [string, RequestInit])[1];
+    const sent = JSON.parse(init.body as string) as { workspaceId: string };
+    expect(sent.workspaceId).toBe("b");
+    selectedWorkspace.set(null);
   });
 });

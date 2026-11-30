@@ -13,7 +13,7 @@ import { PairPage } from "./PairPage";
 import { NotPaired } from "./NotPaired";
 import { LibraryPage } from "./LibraryPage";
 import { FileView } from "./FileView";
-import { LoadFailed, WorkspacePicker } from "./WorkspacePicker";
+import { Loading, LoadFailed, WorkspacePicker } from "./WorkspacePicker";
 
 function openFromUrl(): number | null {
   const f = Number(new URLSearchParams(location.search).get("f"));
@@ -50,7 +50,7 @@ function Library({
   }, []);
 
   if (q.isError) return <LoadFailed onRetry={() => void q.refetch()} />;
-  if (!current) return null;
+  if (!current) return <Loading />;
   const back = () => {
     // Opened by a link, so there is no grid entry to go back to.
     if ((history.state as { f?: number } | null)?.f) history.back();
@@ -91,28 +91,32 @@ export function App() {
     setWorkspace(id);
   }, []);
 
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            refetchOnWindowFocus: true,
-            retry: (count, error) =>
-              !(
-                error instanceof NotPairedError ||
-                error instanceof NotSharedError
-              ) && count < 1,
-          },
+  const [queryClient] = useState(() => {
+    const client = new QueryClient({
+      defaultOptions: {
+        queries: {
+          refetchOnWindowFocus: false,
+          retry: (count, error) =>
+            !(
+              error instanceof NotPairedError || error instanceof NotSharedError
+            ) && count < 1,
         },
-        queryCache: new QueryCache({
-          onError: (error) => {
-            if (error instanceof NotPairedError) setNotPaired(true);
-            // The host no longer shares it: back to the picker.
-            else if (error instanceof NotSharedError) choose(null);
-          },
-        }),
+      },
+      queryCache: new QueryCache({
+        onError: (error) => {
+          if (error instanceof NotPairedError) setNotPaired(true);
+          // The host no longer shares it: back to the picker.
+          else if (error instanceof NotSharedError) choose(null);
+        },
       }),
-  );
+    });
+    // The one query worth rechecking on return to the page: it is how an
+    // unshared workspace shows up. Refetching every loaded grid page would not be.
+    client.setQueryDefaults(["workspaces_list"], {
+      refetchOnWindowFocus: true,
+    });
+    return client;
+  });
 
   let view;
   if (pairing) {

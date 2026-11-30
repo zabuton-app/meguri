@@ -1743,7 +1743,7 @@ export const en: Catalog = {
   "settings.remoteNoAddress": "No address to listen on",
   "settings.remotePair": "Pair a phone",
   "settings.remotePairDesc":
-    "Your phone will warn about the certificate once. Check that the fingerprint matches before continuing. A phone paired through one address works through that address only.",
+    "Your phone will warn about the certificate once. If the warning on your phone shows a fingerprint, check that it matches before continuing. A phone paired through one address works through that address only.",
   "settings.remoteAddress": "Address",
   "settings.remoteQrAlt": "QR code for {address}",
   "settings.remoteExpires": "Expires in {time}",
@@ -1778,4 +1778,6 @@ export const en: Catalog = {
   "phone.noResults": "Nothing found.",
   "phone.back": "Back",
   "phone.fileGone": "This file no longer exists.",
+  "phone.loading": "Loading…",
+  "phone.openLibrary": "Open your library",
 };

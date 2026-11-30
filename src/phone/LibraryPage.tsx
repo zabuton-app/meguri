@@ -6,7 +6,7 @@ import { formatDuration } from "@/lib/format";
 import { MEDIA_KINDS, hasTimeline, kindIcon, kindLabel } from "@/lib/mediaKind";
 import type { SearchQuery } from "@/ipc/types";
 import { cn } from "@/lib/utils";
-import { LoadFailed } from "./WorkspacePicker";
+import { Loading, LoadFailed } from "./WorkspacePicker";
 
 interface Props {
   workspaceId: string;
@@ -126,6 +126,8 @@ export function LibraryPage({
 
       {search.isError ? (
         <LoadFailed onRetry={() => void search.refetch()} />
+      ) : search.isPending ? (
+        <Loading />
       ) : search.isSuccess && files.length === 0 ? (
         <p className="p-4 text-center text-muted">{t("phone.noResults")}</p>
       ) : (

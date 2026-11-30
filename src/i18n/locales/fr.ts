@@ -1837,7 +1837,7 @@ export const fr: Catalog = {
   "settings.remoteNoAddress": "Aucune adresse à écouter",
   "settings.remotePair": "Associer un téléphone",
   "settings.remotePairDesc":
-    "Votre téléphone signalera le certificat une seule fois. Vérifiez que l'empreinte correspond avant de continuer. Un téléphone associé via une adresse ne fonctionne qu'avec cette adresse.",
+    "Votre téléphone signalera le certificat une seule fois. Si l'avertissement de votre téléphone affiche une empreinte, vérifiez qu'elle correspond avant de continuer. Un téléphone associé via une adresse ne fonctionne qu'avec cette adresse.",
   "settings.remoteAddress": "Adresse",
   "settings.remoteQrAlt": "Code QR pour {address}",
   "settings.remoteExpires": "Expire dans {time}",
@@ -1873,4 +1873,6 @@ export const fr: Catalog = {
   "phone.noResults": "Aucun résultat.",
   "phone.back": "Retour",
   "phone.fileGone": "Ce fichier n'existe plus.",
+  "phone.loading": "Chargement…",
+  "phone.openLibrary": "Ouvrir votre bibliothèque",
 };

@@ -12,8 +12,14 @@ export interface RemoteBridgeDeps {
   workspaceId: () => string | null;
 }
 
-export function createRemoteBridge(deps: RemoteBridgeDeps): Bridge {
+// appName and appGlyph are what the desktop preload hands down; the phone
+// has no main process to ask, so the shared code gets them from here.
+export function createRemoteBridge(
+  deps: RemoteBridgeDeps,
+): Bridge & { appName: string; appGlyph: string } {
   return {
+    appName: "Meguri",
+    appGlyph: "巡",
     async invoke<T = unknown>(channel: string, args?: unknown): Promise<T> {
       if (channel === "app_status") {
         // The phone has no scan root or init phase of its own.
@@ -50,15 +56,23 @@ export function createRemoteBridge(deps: RemoteBridgeDeps): Bridge {
 
 const WORKSPACE_KEY = "meguri-phone-workspace";
 
+// localStorage only seeds the value (and keeps it for the next visit): the
+// bridge and the UI read this one variable, so another tab's change cannot
+// make a request go to a workspace the screen is not showing.
+let current: string | null = (() => {
+  try {
+    return localStorage.getItem(WORKSPACE_KEY);
+  } catch {
+    return null;
+  }
+})();
+
 export const selectedWorkspace = {
   get(): string | null {
-    try {
-      return localStorage.getItem(WORKSPACE_KEY);
-    } catch {
-      return null;
-    }
+    return current;
   },
   set(id: string | null): void {
+    current = id;
     try {
       if (id === null) localStorage.removeItem(WORKSPACE_KEY);
       else localStorage.setItem(WORKSPACE_KEY, id);

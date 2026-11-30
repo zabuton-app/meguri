@@ -1828,7 +1828,7 @@ export const es: Catalog = {
   "settings.remoteNoAddress": "No hay ninguna dirección en la que escuchar",
   "settings.remotePair": "Vincular un teléfono",
   "settings.remotePairDesc":
-    "Tu teléfono avisará una vez sobre el certificado. Comprueba que la huella coincide antes de continuar. Un teléfono vinculado a través de una dirección solo funciona con esa dirección.",
+    "Tu teléfono avisará una vez sobre el certificado. Si la advertencia de tu teléfono muestra una huella, comprueba que coincide antes de continuar. Un teléfono vinculado a través de una dirección solo funciona con esa dirección.",
   "settings.remoteAddress": "Dirección",
   "settings.remoteQrAlt": "Código QR de {address}",
   "settings.remoteExpires": "Caduca en {time}",
@@ -1864,4 +1864,6 @@ export const es: Catalog = {
   "phone.noResults": "No se encontró nada.",
   "phone.back": "Atrás",
   "phone.fileGone": "Este archivo ya no existe.",
+  "phone.loading": "Cargando…",
+  "phone.openLibrary": "Abrir tu biblioteca",
 };

@@ -19,6 +19,11 @@ export function LoadFailed({ onRetry }: { onRetry: () => void }) {
   );
 }
 
+export function Loading() {
+  const { t } = useI18n();
+  return <p className="p-4 text-muted">{t("phone.loading")}</p>;
+}
+
 export function WorkspacePicker({
   onSelect,
 }: {
@@ -38,7 +43,7 @@ export function WorkspacePicker({
   }, [only, onSelect]);
 
   if (q.isError) return <LoadFailed onRetry={() => void q.refetch()} />;
-  if (!q.data || only) return null;
+  if (!q.data || only) return <Loading />;
   if (q.data.length === 0)
     return <p className="p-4">{t("phone.nothingShared")}</p>;
   return (

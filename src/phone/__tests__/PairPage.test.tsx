@@ -48,5 +48,10 @@ describe("PairPage", () => {
   it("a page without a secret explains what to do", () => {
     renderWithProviders(<PairPage onPaired={vi.fn()} />, { route: "" });
     expect(screen.getByText(/no longer valid/)).toBeTruthy();
+    expect(
+      screen
+        .getByRole("link", { name: "Open your library" })
+        .getAttribute("href"),
+    ).toBe("/");
   });
 });

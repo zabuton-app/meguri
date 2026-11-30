@@ -50,7 +50,13 @@ export function PairPage({ onPaired }: { onPaired: () => void }) {
     <div className="flex flex-col gap-4 p-4">
       <h1 className="text-lg font-semibold">{t("phone.pairTitle")}</h1>
       {expired ? (
-        <p role="alert">{t("phone.pairExpired")}</p>
+        <>
+          <p role="alert">{t("phone.pairExpired")}</p>
+          {/* For a phone that is already paired and just opened this address. */}
+          <a href="/" className="underline">
+            {t("phone.openLibrary")}
+          </a>
+        </>
       ) : (
         <>
           <label className="flex flex-col gap-1">
