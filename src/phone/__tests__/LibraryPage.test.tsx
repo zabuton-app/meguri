@@ -152,4 +152,78 @@ describe("LibraryPage", () => {
     await waitFor(() => expect(location.search).toBe(""));
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
   });
+
+  it("keeps the first item after more pages than the desktop cache holds", async () => {
+    let fire: (() => void) | undefined;
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(cb: (e: { isIntersecting: boolean }[]) => void) {
+          fire = () => cb([{ isIntersecting: true }]);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const pages: Record<number, { items: unknown[]; nextCursor: unknown }> = {};
+    for (let i = 0; i < 7; i++)
+      pages[i] = {
+        items: [row(i + 1)],
+        nextCursor: i < 6 ? i + 1 : null,
+      };
+    stub(pages);
+    render(<App />);
+    for (let i = 2; i <= 7; i++) {
+      await screen.findByAltText(`file${i - 1}.mp4`);
+      await waitFor(() => expect(fire).toBeDefined());
+      act(() => fire!());
+    }
+    await screen.findByAltText("file7.mp4");
+    expect(screen.getByAltText("file1.mp4")).toBeTruthy();
+  });
+
+  it("typing quickly sends one search with the final text", async () => {
+    stub({ 0: { items: [row(1)], nextCursor: null } });
+    render(<App />);
+    await screen.findByAltText("file1.mp4");
+    vi.useFakeTimers();
+    try {
+      const box = screen.getByRole("searchbox");
+      for (const v of ["c", "ca", "cat"])
+        fireEvent.change(box, { target: { value: v } });
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      expect(searches().some((q) => q.q)).toBe(false);
+      await act(() => vi.advanceTimersByTimeAsync(300));
+    } finally {
+      vi.useRealTimers();
+    }
+    await waitFor(() =>
+      expect(
+        searches()
+          .filter((q) => q.q)
+          .map((q) => q.q),
+      ).toEqual(["cat"]),
+    );
+  });
+
+  it("the phone's back button returns to the grid", async () => {
+    stub({ 0: { items: [row(5)], nextCursor: null } });
+    render(<App />);
+    fireEvent.click(await screen.findByAltText("file5.mp4"));
+    await screen.findByRole("button", { name: "Back" });
+    history.replaceState(null, "", "/");
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Back" })).toBeNull(),
+    );
+  });
+
+  it("a link with ?f= already in the URL opens that file", async () => {
+    history.replaceState(null, "", "/?f=5");
+    stub({ 0: { items: [row(5)], nextCursor: null } });
+    render(<App />);
+    expect(await screen.findByRole("button", { name: "Back" })).toBeTruthy();
+  });
 });

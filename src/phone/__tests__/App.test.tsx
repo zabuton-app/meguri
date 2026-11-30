@@ -120,6 +120,15 @@ describe("phone App", () => {
     expect(selectedWorkspace.get()).toBeNull();
   });
 
+  it("a file left open when the workspace is lost is not opened in the next one", async () => {
+    selectedWorkspace.set("gone");
+    history.replaceState(null, "", "/?f=5");
+    stubApi(() => list(ws("a", "Videos"), ws("b", "Photos")));
+    render(<App />);
+    expect(await screen.findByRole("button", { name: "Photos" })).toBeTruthy();
+    expect(location.search).toBe("");
+  });
+
   it("another error offers a retry", async () => {
     let calls = 0;
     stubApi(() => {

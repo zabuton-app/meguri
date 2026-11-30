@@ -16,6 +16,8 @@ interface Props {
   onSwitchWorkspace?: () => void;
 }
 
+const SEARCH_DEBOUNCE_MS = 250;
+
 const chip = "min-h-11 shrink-0 rounded-full border border-border px-4 text-sm";
 
 export function LibraryPage({
@@ -25,13 +27,28 @@ export function LibraryPage({
   onSwitchWorkspace,
 }: Props) {
   const { t } = useI18n();
+  const [text, setText] = useState("");
   const [q, setQ] = useState("");
+  // Not per keystroke (nor per IME intermediate string): each change is a
+  // round trip and a query on the host.
+  useEffect(() => {
+    const timer = setTimeout(() => setQ(text), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [text]);
   const [kind, setKind] = useState<string | null>(null);
   const filter: SearchQuery = {
     q: q || undefined,
     kinds: kind ? [kind] : undefined,
   };
-  const search = useFilesSearch(workspaceId, filter, true, undefined, true);
+  const search = useFilesSearch(
+    workspaceId,
+    filter,
+    true,
+    undefined,
+    true,
+    // The phone never pages backwards, so the cache keeps every page.
+    null,
+  );
   const files = search.data?.pages.flatMap((p) => p.items) ?? [];
 
   // Not while the previous text's rows stand in for the new one's: their
@@ -74,8 +91,8 @@ export function LibraryPage({
         )}
         <input
           type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
           placeholder={t("phone.searchPlaceholder")}
           aria-label={t("phone.search")}
           className="min-h-11 rounded border border-border bg-transparent px-3"

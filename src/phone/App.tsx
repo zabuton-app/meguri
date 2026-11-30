@@ -92,6 +92,10 @@ export function App() {
   const [workspace, setWorkspace] = useState(selectedWorkspace.get());
 
   const choose = useCallback((id: string | null) => {
+    // A file id means nothing in another workspace. Not when there was none
+    // before: a link opened on a fresh phone picks its workspace first.
+    if (selectedWorkspace.get() && location.search)
+      history.replaceState(null, "", location.pathname);
     selectedWorkspace.set(id);
     setWorkspace(id);
   }, []);
