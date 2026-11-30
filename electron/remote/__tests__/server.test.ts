@@ -505,6 +505,40 @@ describe("RemoteServer", () => {
     expect(opts.touchDevice).not.toHaveBeenCalled();
   });
 
+  it("a call unshared while its body is still arriving is 404", async () => {
+    await start();
+    const payload = JSON.stringify({
+      workspaceId: WS,
+      input: { query: {} },
+    });
+    const status = await new Promise<number>((resolve, reject) => {
+      const req = https.request(
+        {
+          host: "127.0.0.1",
+          port: cfg.port,
+          path: "/api/call/files_search",
+          method: "POST",
+          headers: callHeaders,
+          agent: false,
+          ca: hostCert.cert,
+          allowPartialTrustChain: true,
+          checkServerIdentity: () => undefined,
+        },
+        (res) => {
+          res.resume();
+          resolve(res.statusCode ?? 0);
+        },
+      );
+      req.on("error", reject);
+      req.write(payload.slice(0, 5));
+      setTimeout(() => {
+        cfg = { ...cfg, sharedWorkspaceIds: [] };
+        req.end(payload.slice(5));
+      }, 100);
+    });
+    expect(status).toBe(404);
+  });
+
   it("anything else is 404", async () => {
     await start();
     expect((await request("GET", "/", bearer)).status).toBe(404);

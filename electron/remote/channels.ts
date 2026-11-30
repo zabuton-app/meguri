@@ -57,7 +57,12 @@ export const REMOTE_CHANNELS = {
   files_search: {
     input: ChannelInputs.files_search,
     output: SearchResultSchema,
-    run: (core, id, input: z.infer<typeof ChannelInputs.files_search>, deps) =>
+    run: (
+      core: Core,
+      id,
+      input: z.infer<typeof ChannelInputs.files_search>,
+      deps,
+    ) =>
       deps.queryClient.run<SearchResult>({
         kind: "search",
         targets: queryTargets([{ id, core }]),
@@ -69,7 +74,7 @@ export const REMOTE_CHANNELS = {
     output: FileDetailSchema.omit({ absPath: true }).nullable(),
     // No recordAccess: the remote API never writes to a workspace DB.
     // The query layer leaves workspaceId to the IPC layer; the output schema needs it.
-    run: (core, id, input: z.infer<typeof ChannelInputs.file_get>) => {
+    run: (core: Core, id, input: z.infer<typeof ChannelInputs.file_get>) => {
       const file = q.fileDetail(core.db, input.id);
       return file && { ...scrubMeta(file), workspaceId: id };
     },

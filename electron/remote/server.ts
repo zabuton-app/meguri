@@ -207,11 +207,14 @@ export class RemoteServer {
       if (req.headers["x-meguri"] !== "1") return send(res, 403);
       const body = await readJson(req);
       if (typeof body === "number") return send(res, body);
+      // Read again: a slow body can outlast an unshare or turning off.
+      const fresh = this.o.config();
+      if (!fresh.enabled) return send(res, 503);
       const result = await callRemote(
         this.o.deps,
         call[1],
         body.value,
-        config.sharedWorkspaceIds,
+        fresh.sharedWorkspaceIds,
       );
       return result.status === 200
         ? sendJson(res, 200, result.body)
