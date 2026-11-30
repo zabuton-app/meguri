@@ -739,13 +739,16 @@ written only through `electron/remote/config.ts`.
   address is picked up without a restart. The certificate is self-signed,
   created on first use and kept ([cert.ts](../electron/remote/cert.ts)); its
   fingerprint is shown at pairing so a device can pin it.
-- **Request flow.** Each request goes through the same steps in order: the
-  peer address must be in an allowed range (`403`), the route must exist
-  (`404`), the device token must be valid (`401`), and for a workspace the
-  workspace must be shared (`404`). `POST /api/call/<channel>` also needs the
-  `X-Meguri: 1` header and a JSON body. Settings are read on every request, so
-  a revoke or unshare takes effect at once; revoking also destroys the
-  device's open sockets.
+- **Request flow.** Each request goes through the same steps in order: while
+  the feature is off every request is `503`; the peer address must be in an
+  allowed range (`403`). `GET /api/hello` and `POST /api/pair` need no token.
+  Every other route needs a valid device token (`401`). `POST /api/call/<channel>`
+  also needs the `X-Meguri: 1` header (`403`) and a JSON body. A channel not in
+  `REMOTE_CHANNELS`, or a workspace that is not shared, is `404`. Settings are
+  read on every request (a call reads them again once its body has arrived), so
+  a revoke, an unshare or turning the feature off takes effect at once;
+  revoking also destroys the device's open sockets. `lastSeenAt` is written at
+  most once a minute per device.
 - **Pairing and tokens.** `POST /api/pair` redeems the one-time secret from
   the QR code ([pairing.ts](../electron/remote/pairing.ts): one live secret,
   five minutes, ten wrong guesses) and answers with a device token in an
@@ -756,7 +759,9 @@ written only through `electron/remote/config.ts`.
   `{ workspaceId, input }` and runs the entry of that name in
   `REMOTE_CHANNELS` ([channels.ts](../electron/remote/channels.ts)). The
   workspace is the target: the handler opens it by ID, and an input that names
-  a different `workspaceId` is refused. The output is parsed through the
+  a different `workspaceId` is refused. `workspaces_list` is the exception: it
+  takes no workspace (a phone cannot know an ID before listing them), opens
+  none, and returns the shared ones. The output is parsed through the
   entry's output schema, which drops fields by omission, and then scanned for
   any workspace root path. A response that still holds one fails closed with
   `500` and is not sent. A channel not in the table is `404`.
