@@ -1,9 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Core } from "../../core/index.js";
 import { insertFile, newDb } from "../../core/__tests__/helpers.js";
-import { callRemote, REMOTE_CHANNELS, type RemoteDeps } from "../channels.js";
+import {
+  callRemote,
+  containsHostPath,
+  REMOTE_CHANNELS,
+  type RemoteDeps,
+} from "../channels.js";
 
 vi.mock("../../core/logger.js", () => ({
+  scopedLog: () => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn() }),
   default: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
 }));
 
@@ -151,5 +157,30 @@ describe("callRemote", () => {
       input: { id, workspaceId: "a" },
     });
     expect(r).toEqual({ status: 500 });
+  });
+
+  it("opens only the target workspace", async () => {
+    const byId = vi.spyOn(fx.deps.ws, "byId");
+    await call("workspaces_list", { workspaceId: "a" });
+    expect(byId).toHaveBeenCalledTimes(1);
+    expect(byId).toHaveBeenCalledWith("a");
+  });
+});
+
+describe("containsHostPath", () => {
+  it("does not flag a root that is only a segment of a relative path", () => {
+    expect(
+      containsHostPath({ relPath: "project/data/clip.mp4" }, ["/data"]),
+    ).toBe(false);
+    expect(containsHostPath("my/media-files", ["/media"])).toBe(false);
+  });
+
+  it("flags a root used as a path", () => {
+    expect(containsHostPath({ p: "/data/x.mp4" }, ["/data"])).toBe(true);
+    expect(containsHostPath("see /data/x", ["/data"])).toBe(true);
+    expect(containsHostPath('at "/data"', ["/data/"])).toBe(true);
+    expect(containsHostPath("C:\\Users\\a\\x.mp4", ["C:\\Users\\a"])).toBe(
+      true,
+    );
   });
 });

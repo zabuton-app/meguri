@@ -4,7 +4,7 @@
 // drops host-only keys (absPath), then scanned for any leaked host path.
 import type { ZodType } from "zod";
 import { z } from "zod";
-import type { Core } from "../core/index.js";
+import { Core } from "../core/index.js";
 import log from "../core/logger.js";
 import * as q from "../core/queries.js";
 import type { QueryWorkerClient } from "../core/queryWorkerClient.js";
@@ -86,6 +86,7 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const slashes = (s: string) => s.replaceAll("\\", "/");
 
 /** True when any string (or key) in `value` contains one of the host roots. */
@@ -93,11 +94,22 @@ export function containsHostPath(
   value: unknown,
   roots: readonly string[],
 ): boolean {
-  const needles = roots.filter((r) => r !== "").map(slashes);
+  // A root only counts as a path: at the start or after a character that cannot
+  // be part of one, and ending at a separator, a delimiter or the end. Plain
+  // substring matching would flag "project/data/clip.mp4" for a root of "/data".
+  const needles = roots
+    .map((r) => slashes(r).replace(/\/+$/, ""))
+    .filter((r) => r !== "")
+    .map(
+      (r) =>
+        new RegExp(
+          `(?:^|[\\s"'\`=(\\[{<,;:])${escapeRegExp(r)}(?:/|$|[\\s"'\`)\\]}>,;:])`,
+        ),
+    );
   const walk = (v: unknown): boolean => {
     if (typeof v === "string") {
       const s = slashes(v);
-      return needles.some((n) => s.includes(n));
+      return needles.some((n) => n.test(s));
     }
     if (Array.isArray(v)) return v.some(walk);
     if (isRecord(v))
@@ -111,8 +123,8 @@ function hostRoots(ws: RemoteDeps["ws"]): string[] {
   const roots: string[] = [];
   for (const w of ws.list()) {
     if (w.path) roots.push(w.path);
-    const root = ws.byId(w.id)?.root;
-    if (root) roots.push(root);
+    // Not ws.byId(): that would open (and migrate) every registered workspace.
+    if (w.path) roots.push(Core.resolveRoot(w.path));
   }
   return roots;
 }
