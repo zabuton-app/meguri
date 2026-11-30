@@ -17,7 +17,10 @@ vi.hoisted(() => {
           workspaces: [{ id: "a", path: "/p", label: "V", active: false }],
           collections: [],
         };
-      if (channel === "file_get") return state.file;
+      if (channel === "file_get") {
+        if (state.file instanceof Error) throw state.file;
+        return state.file;
+      }
       return { items: [], nextCursor: null };
     },
     on: () => () => {},
@@ -119,9 +122,19 @@ describe("FileView", () => {
   it("a file that no longer exists shows a message and a way back", async () => {
     state.file = null;
     render(<App />);
-    expect(await screen.findByText(/no longer exists/)).toBeTruthy();
+    expect(
+      (await screen.findByText(/no longer exists/)).closest("[data-panel]"),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(location.search).toBe("");
+  });
+
+  it("a file that cannot be loaded offers a retry in a panel", async () => {
+    state.file = new Error("HTTP 503");
+    render(<App />);
+    const alert = await screen.findByRole("alert", {}, { timeout: 3000 });
+    expect(alert.closest("[data-panel]")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
   });
 
   it("only reads the file", async () => {

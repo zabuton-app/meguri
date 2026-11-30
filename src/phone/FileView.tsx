@@ -43,7 +43,9 @@ export function FileView({ workspaceId, fileId, onBack, label }: Props) {
     return (
       <div className="flex flex-col gap-2 p-2">
         {back}
-        <LoadFailed onRetry={() => void q.refetch()} />
+        <Panel className="p-4">
+          <LoadFailed onRetry={() => void q.refetch()} />
+        </Panel>
       </div>
     );
   if (!file)
@@ -51,7 +53,9 @@ export function FileView({ workspaceId, fileId, onBack, label }: Props) {
       <div className="flex flex-col gap-2 p-2">
         {back}
         {q.isSuccess && (
-          <p className="p-4 text-center text-muted">{t("phone.fileGone")}</p>
+          <Panel className="p-4">
+            <p className="text-center text-muted">{t("phone.fileGone")}</p>
+          </Panel>
         )}
       </div>
     );
