@@ -12,6 +12,8 @@ export function applyRemoteTheme(
 ): void {
   for (const token of REMOTE_THEME_TOKENS)
     root.style.setProperty(`--c-${token}`, t.vars[token]);
+  // ThemeProvider paints <html> with its scheme's bg; the host's wins here.
+  root.style.backgroundColor = t.vars.bg;
   root.dataset.appearance = t.appearance;
 }
 

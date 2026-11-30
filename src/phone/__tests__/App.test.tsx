@@ -7,6 +7,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { focusManager } from "@tanstack/react-query";
+import { REMOTE_THEME_TOKENS } from "@shared/remoteTheme";
 import { App } from "../App";
 import { NotPairedError, NotSharedError, selectedWorkspace } from "../bridge";
 
@@ -198,6 +199,19 @@ describe("phone App", () => {
     stubApi(() => list());
     render(<App />);
     expect(await screen.findByText("Pair this phone")).toBeTruthy();
+  });
+
+  it("keeps the host's background on <html> after ThemeProvider paints", async () => {
+    const t = {
+      appearance: "dark",
+      vars: Object.fromEntries(REMOTE_THEME_TOKENS.map((k) => [k, "#123456"])),
+    };
+    localStorage.setItem("meguri-phone-theme", JSON.stringify(t));
+    document.documentElement.style.backgroundColor = "";
+    stubApi(() => list(ws("a", "Videos")));
+    render(<App />);
+    expect(await screen.findByText("Videos")).toBeTruthy();
+    expect(document.documentElement.style.backgroundColor).toBe("#123456");
   });
 
   it("does not ask for the theme while pairing", async () => {

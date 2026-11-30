@@ -43,6 +43,7 @@ describe("phone theme", () => {
     for (const t of REMOTE_THEME_TOKENS)
       expect(root.style.getPropertyValue(`--c-${t}`)).toBe("#abcdef");
     expect(root.dataset.appearance).toBe("light");
+    expect(root.style.backgroundColor).toBe("#abcdef");
   });
 
   it("ignores a cached value that fails validation", () => {

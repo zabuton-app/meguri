@@ -13,7 +13,7 @@ import { PairPage } from "./PairPage";
 import { NotPaired } from "./NotPaired";
 import { LibraryPage } from "./LibraryPage";
 import { FileView } from "./FileView";
-import { loadCachedTheme, useHostTheme } from "./theme";
+import { applyRemoteTheme, loadCachedTheme, useHostTheme } from "./theme";
 import { Loading, LoadFailed, WorkspacePicker } from "./WorkspacePicker";
 
 function openFromUrl(): number | null {
@@ -87,6 +87,13 @@ function HostTheme({ enabled }: { enabled: boolean }) {
 }
 
 export function App() {
+  // ThemeProvider's effect paints <html> with its scheme's bg after ours ran
+  // in main.tsx; a parent's effect runs after its children's, so redo it here.
+  useEffect(() => {
+    const cached = loadCachedTheme();
+    if (cached) applyRemoteTheme(cached);
+  }, []);
+
   const [pairing, setPairing] = useState(location.pathname === "/pair");
   const [notPaired, setNotPaired] = useState(false);
   const [workspace, setWorkspace] = useState(selectedWorkspace.get());
