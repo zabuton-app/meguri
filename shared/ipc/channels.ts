@@ -43,6 +43,8 @@ import {
   SmartCollectionSchema,
   AutoTagConfigSchema,
   ExclusionPatternSchema,
+  type RemoteAccessState,
+  type RemotePairing,
   TagRefSchema,
 } from "./schema.js";
 import {
@@ -699,6 +701,14 @@ export const ChannelInputs = {
   custom_css_get: z.void(),
   custom_css_set_enabled: z.object({ enabled: z.boolean() }),
   custom_css_open: z.void(),
+  remote_access_get: z.void(),
+  remote_access_set: z.object({
+    enabled: z.boolean().optional(),
+    port: z.number().int().min(1024).max(65535).optional(),
+    sharedWorkspaceIds: z.array(z.string().max(64)).max(1000).optional(),
+  }),
+  remote_pairing_start: z.void(),
+  remote_device_revoke: z.object({ id: z.string() }),
   css_themes_get: z.void(),
   // A plain file name inside the themes directory, or null for none. Main
   // also checks that it is one of the listed files before reading it.
@@ -937,6 +947,13 @@ export interface ChannelOutputs {
   custom_css_set_enabled: CustomCssState;
   // Creates the file from a template when it does not exist, then opens it.
   custom_css_open: void;
+  remote_access_get: RemoteAccessState;
+  // Saves, applies (binds or unbinds) and returns the state after.
+  remote_access_set: RemoteAccessState;
+  // Throws while the feature is off or nothing is listening.
+  remote_pairing_start: RemotePairing;
+  // Also cuts the device's open connections.
+  remote_device_revoke: RemoteAccessState;
   css_themes_get: CssThemesState;
   // Returns the state after the switch, so the renderer applies it at once.
   css_theme_select: CssThemesState;

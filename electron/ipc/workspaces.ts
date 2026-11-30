@@ -15,6 +15,7 @@ import {
   dataDirForRoot,
   droppedDirectory,
 } from "../core/paths.js";
+import { unshareWorkspace } from "../remote/config.js";
 import type { WorkspaceAddResult } from "../../shared/ipc/channels.js";
 import type { IpcContext } from "./context.js";
 import { bulkTargetCores } from "./helpers.js";
@@ -89,6 +90,9 @@ export function registerWorkspaceHandlers(ctx: IpcContext): void {
             await queryClient.closeWorkspace(id);
             ws.remove(p);
           });
+          // The ID is a hash of the folder, so adding it again would be
+          // shared again without the user's say.
+          unshareWorkspace(id);
         });
       } finally {
         // Gone, or still there if the removal failed: either way it is no

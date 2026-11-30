@@ -718,3 +718,41 @@ export const ExclusionPatternSchema = z.object({
   value: z.string().min(1).max(MAX_EXCLUSION_PATTERN),
 });
 export type ExclusionPattern = z.infer<typeof ExclusionPatternSchema>;
+
+/** The remote-access settings as the settings screen shows them. */
+export const RemoteAccessStateSchema = z.object({
+  enabled: z.boolean(),
+  port: z.number(),
+  sharedWorkspaceIds: z.array(z.string()),
+  /** One entry per address the host tried to bind; error is a code such as EADDRINUSE. */
+  listening: z.array(
+    z.object({ address: z.string(), error: z.string().nullable() }),
+  ),
+  /** The certificate's SHA-256 fingerprint; null until it was first enabled. */
+  fingerprint: z.string().nullable(),
+  devices: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      createdAt: z.number(),
+      lastSeenAt: z.number().nullable(),
+    }),
+  ),
+});
+export type RemoteAccessState = z.infer<typeof RemoteAccessStateSchema>;
+
+/** One pairing secret, as a link and QR code per address a phone can reach. */
+export const RemotePairingSchema = z.object({
+  expiresAt: z.number(),
+  fingerprint: z.string(),
+  codes: z.array(
+    z.object({
+      address: z.string(),
+      url: z.string(),
+      /** A data URL of the QR code for url. */
+      qr: z.string(),
+      tailscale: z.boolean(),
+    }),
+  ),
+});
+export type RemotePairing = z.infer<typeof RemotePairingSchema>;

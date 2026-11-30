@@ -327,6 +327,11 @@ export const api = {
   customCssSetEnabled: (enabled: boolean) =>
     invoke("custom_css_set_enabled", { enabled }),
   customCssOpen: () => invoke("custom_css_open"),
+  remoteAccessGet: () => invoke("remote_access_get"),
+  remoteAccessSet: (patch: ChannelInput<"remote_access_set">) =>
+    invoke("remote_access_set", patch),
+  remotePairingStart: () => invoke("remote_pairing_start"),
+  remoteDeviceRevoke: (id: string) => invoke("remote_device_revoke", { id }),
   /** Scan exclusions (#282); saving hides what the patterns cover at once. */
   scanExclusionsGet: () => invoke("scan_exclusions_get"),
   scanExclusionsSetPatterns: (patterns: ExclusionPattern[]) =>

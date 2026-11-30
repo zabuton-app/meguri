@@ -11,6 +11,8 @@ import type { PositionWriter } from "../core/positionWriter.js";
 import type { QueryWorkerClient } from "../core/queryWorkerClient.js";
 import type { WorkspacePasses } from "../core/workspacePasses.js";
 import type { Workspaces } from "../core/workspaces.js";
+import type { PairingCodes } from "../remote/pairing.js";
+import type { RemoteServer } from "../remote/server.js";
 import type { ScanManager } from "../scanManager.js";
 import type { LogoId } from "../../shared/ipc/schema.js";
 import type { LogoImages } from "../app.js";
@@ -49,6 +51,10 @@ export interface IpcContext {
    * quitting can stop them and wait.
    */
   passes: WorkspacePasses;
+  /** The remote-access host; apply() after a settings change. */
+  remote: RemoteServer;
+  /** The pairing secret, shared with the host that redeems it. */
+  pairing: PairingCodes;
   /** The queue command runs go through; quitting and removing a workspace
    *  stop its jobs. */
   commands: CommandJobs;

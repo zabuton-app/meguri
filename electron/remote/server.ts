@@ -59,6 +59,7 @@ export class RemoteServer {
   private readonly deviceSockets = new Map<string, Set<net.Socket>>();
   private certPromise: Promise<HostCert> | null = null;
   private port: number | null = null;
+  private certFingerprint: string | null = null;
   private timer: NodeJS.Timeout | null = null;
   // apply() and stop() run one at a time; the resync timer and the settings
   // screen can both call them.
@@ -83,6 +84,11 @@ export class RemoteServer {
     this.deviceSockets.delete(id);
   }
 
+  /** Null until a certificate has been loaded, i.e. until first enabled. */
+  fingerprint(): string | null {
+    return this.certFingerprint;
+  }
+
   status(): { address: string; error: string | null }[] {
     return [...this.listeners].map(([address, l]) => ({
       address,
@@ -105,6 +111,7 @@ export class RemoteServer {
       throw e;
     });
     const cert = await this.certPromise;
+    this.certFingerprint = cert.fingerprint;
     if (port !== this.port) {
       await Promise.all([...this.listeners.keys()].map((a) => this.unbind(a)));
       this.port = port;
