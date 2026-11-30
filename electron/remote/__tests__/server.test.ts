@@ -25,6 +25,7 @@ import { REMOTE_PROTOCOL } from "../protocol.js";
 import type { ListenAddress } from "../ranges.js";
 import { RemoteServer, type RemoteServerOptions } from "../server.js";
 import { TOUCH_INTERVAL_SECONDS } from "../config.js";
+import type { StaticFiles } from "../static.js";
 import { hashToken } from "../tokens.js";
 
 vi.mock("../../core/logger.js", () => {
@@ -371,9 +372,50 @@ describe("RemoteServer", () => {
     expect(bad.body).not.toContain("SECRET-INPUT");
   });
 
+  it("the phone page needs no token and carries the CSP", async () => {
+    const staticFiles: StaticFiles = {
+      get: (p) =>
+        p === "/pair"
+          ? { body: Buffer.from("<html>"), type: "text/html; charset=utf-8" }
+          : p === "/assets/a.js"
+            ? { body: Buffer.from("x"), type: "text/javascript" }
+            : null,
+    };
+    await start({ staticFiles: async () => staticFiles });
+    const page = await request("GET", "/pair");
+    expect(page.status).toBe(200);
+    expect(page.body).toBe("<html>");
+    expect(page.headers["content-security-policy"]).toBe(
+      "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+    );
+    expect(page.headers["x-content-type-options"]).toBe("nosniff");
+    expect(page.headers["cache-control"]).toBe("no-cache");
+    const asset = await request("GET", "/assets/a.js");
+    expect(asset.headers["cache-control"]).toBe("max-age=31536000, immutable");
+    expect(asset.headers["content-security-policy"]).toBeUndefined();
+    expect((await request("GET", "/missing")).status).toBe(404);
+    expect((await request("POST", "/pair")).status).toBe(404);
+  });
+
+  it("static files are 404 when none are configured", async () => {
+    await start();
+    expect((await request("GET", "/pair")).status).toBe(404);
+  });
+
+  it("static files still need an allowed address", async () => {
+    const staticFiles: StaticFiles = {
+      get: () => ({ body: Buffer.from("x"), type: "text/html" }),
+    };
+    await start({
+      staticFiles: async () => staticFiles,
+      isAllowed: () => false,
+    });
+    expect((await request("GET", "/pair")).status).toBe(403);
+  });
+
   it("media is relayed with Range", async () => {
     await start();
-    const r = await request("GET", `/media/${WS}/media/${fileId}`, {
+    const r = await request("GET", `/ws/${WS}/media/${fileId}`, {
       ...bearer,
       Range: "bytes=2-5",
     });
@@ -384,21 +426,21 @@ describe("RemoteServer", () => {
     expect(r.headers["x-content-type-options"]).toBe("nosniff");
     expect(r.headers["access-control-allow-origin"]).toBeUndefined();
 
-    const noToken = await request("GET", `/media/${WS}/media/${fileId}`);
+    const noToken = await request("GET", `/ws/${WS}/media/${fileId}`);
     expect(noToken.status).toBe(401);
   });
 
   it("media of a workspace that is not shared is 404", async () => {
     await start();
     cfg.sharedWorkspaceIds = [];
-    const r = await request("GET", `/media/${WS}/media/${fileId}`, bearer);
+    const r = await request("GET", `/ws/${WS}/media/${fileId}`, bearer);
     expect(r.status).toBe(404);
   });
 
   it("revoking a device destroys its open streams", async () => {
     const base = await slowUpstream();
     const { remote } = await start({ mediaBase: () => base });
-    const { res } = await open("GET", `/media/${WS}/media/${fileId}`, bearer);
+    const { res } = await open("GET", `/ws/${WS}/media/${fileId}`, bearer);
     expect(res.statusCode).toBe(200);
     const gone = closed(res);
     remote.dropDevice("dev1");
@@ -409,7 +451,7 @@ describe("RemoteServer", () => {
     const base = await slowUpstream();
     const { remote } = await start({ mediaBase: () => base });
     const { secret } = pairing.start();
-    const { res } = await open("GET", `/media/${WS}/media/${fileId}`, bearer);
+    const { res } = await open("GET", `/ws/${WS}/media/${fileId}`, bearer);
     const gone = closed(res);
     cfg.enabled = false;
     await remote.apply();

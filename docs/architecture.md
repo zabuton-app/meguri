@@ -765,12 +765,19 @@ written only through `electron/remote/config.ts`.
   entry's output schema, which drops fields by omission, and then scanned for
   any workspace root path. A response that still holds one fails closed with
   `500` and is not sent. A channel not in the table is `404`.
-- **Media.** `GET /media/<workspaceId>/<thumb|media|frame>/<fileId>` is
-  relayed to the local media server ([relay.ts](../electron/remote/relay.ts)),
+- **Media.** `GET /ws/<workspaceId>/<thumb|media|frame>/<fileId>` (the same path the
+  local media server uses, so the desktop URL helpers work with the host's
+  origin) is relayed to the local media server ([relay.ts](../electron/remote/relay.ts)),
   which stays on loopback. The relay adds the media token itself, forwards the
   query string (so `/media` takes what the media server takes) and the
   `Range` and revalidation headers, and drops hop-by-hop and CORS headers.
   It ends the upstream request when the phone goes away.
+- **Phone app.** `GET` of any other path is looked up in the phone build,
+  which [static.ts](../electron/remote/static.ts) reads into memory once
+  (`/` and `/pair` are `index.html`). It needs no token but still an allowed
+  address. Lookups are exact keys of that map, never a path joined onto a
+  directory. HTML carries a strict CSP; `/assets/*` is cached for a year.
+  Unknown paths are `404`.
 - **Protocol version.** `GET /api/hello` answers `REMOTE_PROTOCOL`
   ([protocol.ts](../electron/remote/protocol.ts)). A test hashes the JSON
   Schema of every remote channel's input and output and compares it with

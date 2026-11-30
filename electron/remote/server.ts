@@ -20,6 +20,7 @@ import {
   type ListenAddress,
 } from "./ranges.js";
 import { relayMedia } from "./relay.js";
+import type { StaticFiles } from "./static.js";
 import { findDevice, hashToken, newToken } from "./tokens.js";
 
 const log = scopedLog("remote");
@@ -30,9 +31,15 @@ const COOKIE_ATTRS =
   "HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=315360000";
 const MAX_NAME_LENGTH = 64;
 const CALL_ROUTE = /^\/api\/call\/([a-z_]+)$/;
-const MEDIA_ROUTE = /^\/media\/([0-9a-f]+)\/(thumb|media|frame)\/(\d+)$/;
+const MEDIA_ROUTE = /^\/ws\/([0-9a-f]+)\/(thumb|media|frame)\/(\d+)$/;
+
+// The phone page loads nothing from outside the host and cannot be framed.
+const PAGE_CSP =
+  "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
 
 export interface RemoteServerOptions {
+  /** The phone build. Without it every static route is 404. */
+  staticFiles?: () => Promise<StaticFiles>;
   cert: () => Promise<HostCert>;
   config: () => RemoteAccessConfig;
   deps: RemoteDeps;
@@ -59,6 +66,7 @@ export class RemoteServer {
   private readonly listeners = new Map<string, Listener>();
   private readonly deviceSockets = new Map<string, Set<net.Socket>>();
   private certPromise: Promise<HostCert> | null = null;
+  private staticPromise: Promise<StaticFiles> | null = null;
   private port: number | null = null;
   private certFingerprint: string | null = null;
   private timer: NodeJS.Timeout | null = null;
@@ -233,7 +241,34 @@ export class RemoteServer {
         this.o.mediaToken(),
       );
     }
+    if (req.method === "GET" && this.o.staticFiles)
+      return this.serveStatic(res, pathname);
     send(res, 404);
+  }
+
+  private async serveStatic(
+    res: http.ServerResponse,
+    pathname: string,
+  ): Promise<void> {
+    this.staticPromise ??= this.o.staticFiles!().catch((e: unknown) => {
+      this.staticPromise = null;
+      throw e;
+    });
+    const file = (await this.staticPromise).get(pathname);
+    if (!file) return send(res, 404);
+    const html = file.type.startsWith("text/html");
+    res.setHeader(
+      "Cache-Control",
+      pathname.startsWith("/assets/")
+        ? "max-age=31536000, immutable"
+        : "no-cache",
+    );
+    if (html) res.setHeader("Content-Security-Policy", PAGE_CSP);
+    res.writeHead(200, {
+      "Content-Type": file.type,
+      "Content-Length": file.body.length,
+    });
+    res.end(file.body);
   }
 
   private async pair(
