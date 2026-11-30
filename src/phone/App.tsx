@@ -74,8 +74,15 @@ function Library({
   };
   return (
     <>
-      {/* Hidden, not unmounted, so the search and scroll position survive. */}
-      <div hidden={openId !== null}>
+      {/* Kept mounted and laid out under the file, so the search and the
+          results' scroll position survive: a display: none scroll container
+          loses its position. Inert so focus and screen readers stay in the
+          file. */}
+      <div
+        data-library
+        inert={openId !== null}
+        aria-hidden={openId !== null || undefined}
+      >
         <LibraryPage
           key={workspace}
           workspaceId={workspace}
@@ -85,7 +92,11 @@ function Library({
         />
       </div>
       {openId !== null && (
-        <FileView workspaceId={workspace} fileId={openId} onBack={back} />
+        // The phone page is a browser tab with no title bar to leave room for.
+        // eslint-disable-next-line no-restricted-syntax -- see above
+        <div className="fixed inset-0 z-10 overflow-y-auto bg-chrome text-fg">
+          <FileView workspaceId={workspace} fileId={openId} onBack={back} />
+        </div>
       )}
     </>
   );

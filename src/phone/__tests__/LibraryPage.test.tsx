@@ -178,6 +178,30 @@ describe("LibraryPage", () => {
     );
   });
 
+  // A hidden (display: none) scroll container loses its scroll position, so
+  // the library stays laid out under the file and is only made inert.
+  it("keeps the list laid out and its position while a file is open", async () => {
+    stub({ 0: { items: [row(5)], nextCursor: null } });
+    render(<App />);
+    const thumb = await screen.findByAltText("file5.mp4");
+    const scroller = thumb.closest<HTMLElement>("main[data-panel]")!;
+    scroller.scrollTop = 300;
+    fireEvent.click(thumb);
+    await screen.findByRole("button", { name: "Back" });
+    const library = scroller.closest<HTMLElement>("[data-library]")!;
+    expect(library.hidden).toBe(false);
+    expect(library.hasAttribute("inert")).toBe(true);
+    expect(library.getAttribute("aria-hidden")).toBe("true");
+    expect(scroller.isConnected).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Back" })).toBeNull(),
+    );
+    expect(library.hasAttribute("inert")).toBe(false);
+    expect(library.hasAttribute("aria-hidden")).toBe(false);
+    expect(scroller.scrollTop).toBe(300);
+  });
+
   it("the phone's back button returns to the grid", async () => {
     stub({ 0: { items: [row(5)], nextCursor: null } });
     render(<App />);
