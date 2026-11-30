@@ -720,3 +720,82 @@ reaching the program.
 - **Programs outside the app.** `externalCommandPrograms: false` in
   `startApp()`'s options limits commands to the bundled programs, for a build
   that cannot start others.
+
+## Remote access
+
+An opt-in HTTPS server lets paired devices read the library of shared
+workspaces from another machine. It is **off by default** and read-only. This
+section covers the host; the phone page is a separate client. It lives in
+`electron/remote/`, started from `electron/app.ts`, with its settings handlers
+in `electron/ipc/remoteAccess.ts` and the Settings tab in
+`src/routes/Settings/RemoteAccessSection.tsx`. Settings are the `remoteAccess`
+part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `devices`),
+written only through `electron/remote/config.ts`.
+
+- **Listening.** `RemoteServer` ([server.ts](../electron/remote/server.ts))
+  binds one server per private or Tailscale address the host has, never a
+  wildcard ([ranges.ts](../electron/remote/ranges.ts)). One address failing
+  to bind leaves the others up. A timer re-reads the interface list, so a new
+  address is picked up without a restart. The certificate is self-signed,
+  created on first use and kept ([cert.ts](../electron/remote/cert.ts)); its
+  fingerprint is shown at pairing so a device can pin it.
+- **Request flow.** Each request goes through the same steps in order: the
+  peer address must be in an allowed range (`403`), the route must exist
+  (`404`), the device token must be valid (`401`), and for a workspace the
+  workspace must be shared (`404`). `POST /api/call/<channel>` also needs the
+  `X-Meguri: 1` header and a JSON body. Settings are read on every request, so
+  a revoke or unshare takes effect at once; revoking also destroys the
+  device's open sockets.
+- **Pairing and tokens.** `POST /api/pair` redeems the one-time secret from
+  the QR code ([pairing.ts](../electron/remote/pairing.ts): one live secret,
+  five minutes, ten wrong guesses) and answers with a device token in an
+  `HttpOnly` cookie. Only the token's hash is stored
+  ([tokens.ts](../electron/remote/tokens.ts)). The renderer never sees it
+  (`remote_access_get` leaves it out).
+- **Channels.** `POST /api/call/<channel>` takes
+  `{ workspaceId, input }` and runs the entry of that name in
+  `REMOTE_CHANNELS` ([channels.ts](../electron/remote/channels.ts)). The
+  workspace is the target: the handler opens it by ID, and an input that names
+  a different `workspaceId` is refused. The output is parsed through the
+  entry's output schema, which drops fields by omission, and then scanned for
+  any workspace root path. A response that still holds one fails closed with
+  `500` and is not sent. A channel not in the table is `404`.
+- **Media.** `GET /media/<workspaceId>/<thumb|media|frame>/<fileId>` is
+  relayed to the local media server ([relay.ts](../electron/remote/relay.ts)),
+  which stays on loopback. The relay adds the media token itself, forwards the
+  query string (so `/media` takes what the media server takes) and the
+  `Range` and revalidation headers, and drops hop-by-hop and CORS headers.
+  It ends the upstream request when the phone goes away.
+- **Protocol version.** `GET /api/hello` answers `REMOTE_PROTOCOL`
+  ([protocol.ts](../electron/remote/protocol.ts)). A test hashes the JSON
+  Schema of every remote channel's input and output and compares it with
+  `REMOTE_SCHEMA_HASH`, so the wire contract cannot change by accident.
+
+### Allowing a channel remotely
+
+A channel is unreachable from a device until it has an entry in
+`REMOTE_CHANNELS`. To add one:
+
+1. Add the entry with `input` and `output` schemas and `run`. Reuse the
+   channel's schema from `shared/ipc/` for the input. For the output, derive
+   from the shared schema and `omit()` every host-only field (a path, a
+   setting, anything the phone has no use for) rather than returning the
+   renderer's DTO as it is.
+2. If a field can hold a host path in a nested value (`meta.format.filename`
+   from ffprobe is one), copy it without that value in `run`. The path scan is
+   a last guard, not the way to clean a response.
+3. Run the tests. `protocol.test.ts` fails with the new hash. Bump
+   `REMOTE_PROTOCOL`, set `REMOTE_SCHEMA_HASH` to the hash it prints, and say
+   so in the pull request.
+
+What a remote channel must never do:
+
+- open a workspace other than its target (`byId()` for another ID, or
+  `list()` followed by opening each);
+- write to a workspace DB, including bookkeeping such as `recordAccess`;
+- return a host path, a file system listing, or anything that lets a device
+  name a path (it names a file by ID only).
+
+The Settings handlers (`remote_access_*`, `remote_pairing_start`,
+`remote_device_revoke`) are ordinary IPC channels for the renderer, not
+remote channels.
