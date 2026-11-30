@@ -77,7 +77,31 @@ export interface AppConfig {
   scanExclusions: ScanExclusions;
   /** The Markdown a new note starts from, "" for none (#345). */
   noteTemplate: string;
+  /** The remote-access host for paired phones (electron/remote/). */
+  remoteAccess: RemoteAccessConfig;
 }
+
+/** A paired phone. Only the SHA-256 of its token is stored. */
+export interface RemoteDevice {
+  id: string;
+  name: string;
+  tokenHash: string;
+  /** Unix seconds. */
+  createdAt: number;
+  /** Unix seconds, null until the device is first seen. */
+  lastSeenAt: number | null;
+}
+
+export interface RemoteAccessConfig {
+  /** Off until the user turns it on; nothing listens while it is off. */
+  enabled: boolean;
+  port: number;
+  /** Workspaces the remote API serves. */
+  sharedWorkspaceIds: string[];
+  devices: RemoteDevice[];
+}
+
+export const DEFAULT_REMOTE_PORT = 47823;
 
 export interface CustomCssConfig {
   /** Whether custom.css is applied. Off until the user turns it on. */
@@ -125,6 +149,7 @@ const FIELD_SET: Record<keyof AppConfig, true> = {
   cssTheme: true,
   scanExclusions: true,
   noteTemplate: true,
+  remoteAccess: true,
 };
 const FIELDS = Object.keys(FIELD_SET) as (keyof AppConfig)[];
 
@@ -174,6 +199,7 @@ function defaultConfig(): AppConfig {
     cssTheme: null,
     scanExclusions: emptyScanExclusions(),
     noteTemplate: "",
+    remoteAccess: parseRemoteAccess(undefined),
   };
 }
 
@@ -345,6 +371,7 @@ function parseConfig(c: Record<string, unknown>): AppConfig {
     cssTheme: parseCssTheme(c.cssTheme),
     scanExclusions: parseScanExclusions(c.scanExclusions),
     noteTemplate: parseNoteTemplate(c.noteTemplate),
+    remoteAccess: parseRemoteAccess(c.remoteAccess),
   };
 }
 
@@ -409,6 +436,53 @@ function parseNoteTemplate(value: unknown): string {
   return typeof value === "string" && value.length <= NOTE_MAX_MARKDOWN
     ? value
     : "";
+}
+
+function parseRemoteDevice(value: unknown): RemoteDevice | null {
+  if (typeof value !== "object" || value === null) return null;
+  const d = value as Record<string, unknown>;
+  if (
+    typeof d.id !== "string" ||
+    typeof d.name !== "string" ||
+    typeof d.tokenHash !== "string" ||
+    typeof d.createdAt !== "number" ||
+    !Number.isFinite(d.createdAt)
+  ) {
+    return null;
+  }
+  return {
+    id: d.id,
+    name: d.name,
+    tokenHash: d.tokenHash,
+    createdAt: d.createdAt,
+    lastSeenAt:
+      typeof d.lastSeenAt === "number" && Number.isFinite(d.lastSeenAt)
+        ? d.lastSeenAt
+        : null,
+  };
+}
+
+function parseRemoteAccess(value: unknown): RemoteAccessConfig {
+  const r =
+    typeof value === "object" && value !== null
+      ? (value as Record<string, unknown>)
+      : {};
+  return {
+    enabled: r.enabled === true,
+    port:
+      typeof r.port === "number" &&
+      Number.isInteger(r.port) &&
+      r.port >= 1024 &&
+      r.port <= 65535
+        ? r.port
+        : DEFAULT_REMOTE_PORT,
+    sharedWorkspaceIds: Array.isArray(r.sharedWorkspaceIds)
+      ? r.sharedWorkspaceIds.filter((x: unknown) => typeof x === "string")
+      : [],
+    devices: Array.isArray(r.devices)
+      ? r.devices.flatMap((d: unknown) => parseRemoteDevice(d) ?? [])
+      : [],
+  };
 }
 
 function parseCssTheme(value: unknown): string | null {

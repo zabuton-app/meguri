@@ -1,0 +1,118 @@
+// Settings of the remote-access host, kept with the other settings in the
+// library's app_settings.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { writeStoredSettings } from "../../core/__tests__/storedSettings.js";
+
+let userData = "";
+vi.mock("electron", () => ({ app: { getPath: () => userData } }));
+
+// appConfig keeps the library it opened for the session, so each test gets a
+// fresh copy of the modules.
+async function fresh() {
+  vi.resetModules();
+  const app = await import("../../core/appConfig.js");
+  const remote = await import("../config.js");
+  return { app, remote };
+}
+
+const device = (id: string, over: Record<string, unknown> = {}) => ({
+  id,
+  name: `phone ${id}`,
+  tokenHash: `hash-${id}`,
+  createdAt: 1000,
+  lastSeenAt: null,
+  ...over,
+});
+
+beforeEach(() => {
+  userData = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-remote-config-"));
+});
+
+afterEach(() => {
+  fs.rmSync(userData, { recursive: true, force: true });
+});
+
+describe("the remote access settings", () => {
+  it("defaults to off on port 47823 with nothing shared and no devices", async () => {
+    const { app } = await fresh();
+    expect(app.loadConfig().remoteAccess).toEqual({
+      enabled: false,
+      port: 47823,
+      sharedWorkspaceIds: [],
+      devices: [],
+    });
+    expect(app.DEFAULT_REMOTE_PORT).toBe(47823);
+  });
+
+  it("an invalid stored value falls back field by field", async () => {
+    writeStoredSettings(userData, {
+      remoteAccess: {
+        enabled: "yes",
+        port: 80,
+        sharedWorkspaceIds: ["a", 7, null, "b"],
+        devices: [device("ok"), { ...device("bad"), tokenHash: undefined }],
+      },
+    });
+    const { app } = await fresh();
+    expect(app.loadConfig().remoteAccess).toEqual({
+      enabled: false,
+      port: 47823,
+      sharedWorkspaceIds: ["a", "b"],
+      devices: [device("ok")],
+    });
+  });
+
+  it("setRemoteAccess keeps other owners' fields", async () => {
+    const { app, remote } = await fresh();
+    app.saveNoteTemplate("## Source");
+    const result = remote.setRemoteAccess({ enabled: true });
+    expect(result.enabled).toBe(true);
+    expect(app.loadConfig().remoteAccess.enabled).toBe(true);
+    expect(app.loadConfig().noteTemplate).toBe("## Source");
+  });
+
+  it("setRemoteAccess changes only the fields it is given", async () => {
+    const { app, remote } = await fresh();
+    remote.addDevice(device("a"));
+    remote.setRemoteAccess({ port: 50000, sharedWorkspaceIds: ["w"] });
+    expect(app.loadConfig().remoteAccess).toEqual({
+      enabled: false,
+      port: 50000,
+      sharedWorkspaceIds: ["w"],
+      devices: [device("a")],
+    });
+  });
+
+  it("touchDevice writes at most once a minute", async () => {
+    const { app, remote } = await fresh();
+    remote.addDevice(device("a"));
+    const seen = () => app.loadConfig().remoteAccess.devices[0].lastSeenAt;
+    remote.touchDevice("a", 5000);
+    expect(seen()).toBe(5000);
+    remote.touchDevice("a", 5030);
+    expect(seen()).toBe(5000);
+    remote.touchDevice("a", 5061);
+    expect(seen()).toBe(5061);
+  });
+
+  it("revokeDevice removes only that device and reports whether it existed", async () => {
+    const { app, remote } = await fresh();
+    remote.addDevice(device("a"));
+    remote.addDevice(device("b"));
+    expect(remote.revokeDevice("a")).toBe(true);
+    expect(app.loadConfig().remoteAccess.devices.map((d) => d.id)).toEqual([
+      "b",
+    ]);
+    expect(remote.revokeDevice("a")).toBe(false);
+  });
+
+  it("unshareWorkspace drops only that workspace", async () => {
+    const { app, remote } = await fresh();
+    remote.setRemoteAccess({ sharedWorkspaceIds: ["w1", "w2"] });
+    remote.unshareWorkspace("w1");
+    expect(app.loadConfig().remoteAccess.sharedWorkspaceIds).toEqual(["w2"]);
+  });
+});
