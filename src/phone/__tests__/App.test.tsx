@@ -74,7 +74,23 @@ describe("phone App", () => {
     expect(await screen.findByText(/This phone is not paired/)).toBeTruthy();
   });
 
-  it("a workspace that is no longer shared returns to the picker", async () => {
+  it("a remembered workspace the host stopped sharing returns to the picker", async () => {
+    selectedWorkspace.set("gone");
+    stubApi(() => ({ workspaces: [ws("a", "Videos"), ws("b", "Photos")] }));
+    render(<App />);
+    expect(await screen.findByRole("button", { name: "Photos" })).toBeTruthy();
+    expect(selectedWorkspace.get()).toBeNull();
+  });
+
+  it("a remembered workspace that was the only one left is replaced", async () => {
+    selectedWorkspace.set("gone");
+    stubApi(() => ({ workspaces: [ws("a", "Videos")] }));
+    render(<App />);
+    expect(await screen.findByText("Videos")).toBeTruthy();
+    expect(selectedWorkspace.get()).toBe("a");
+  });
+
+  it("a 404 from the host clears the workspace and returns to the picker", async () => {
     selectedWorkspace.set("gone");
     let calls = 0;
     stubApi(() => {

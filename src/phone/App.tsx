@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   QueryCache,
   QueryClient,
@@ -21,13 +21,20 @@ function LibraryPlaceholder({ onSwitch }: { onSwitch: () => void }) {
     queryFn: api.workspacesList,
     select: (d) => d.workspaces,
   });
+  const current = q.data?.find((w) => w.id === selectedWorkspace.get());
+
+  // workspaces_list is not bound to the workspace, so the host never answers
+  // 404 for it: a workspace that is no longer shared is just missing here.
+  useEffect(() => {
+    if (q.data && !current) onSwitch();
+  }, [q.data, current, onSwitch]);
+
   if (q.isError) return <LoadFailed onRetry={() => void q.refetch()} />;
-  if (!q.data) return null;
-  const current = q.data.find((w) => w.id === selectedWorkspace.get());
+  if (!current) return null;
   return (
     <div className="flex flex-col items-start gap-3 p-4">
-      <h1 className="text-lg font-semibold">{current?.label}</h1>
-      {q.data.length > 1 && (
+      <h1 className="text-lg font-semibold">{current.label}</h1>
+      {(q.data?.length ?? 0) > 1 && (
         <button
           type="button"
           onClick={onSwitch}
