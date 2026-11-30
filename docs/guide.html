@@ -106,6 +106,7 @@
     <li><a href="#workspaces">Workspaces</a></li>
     <li><a href="#scan-exclusions">Keeping files and folders out of scans</a></li>
     <li><a href="#tray">The tray icon and quitting</a></li>
+    <li><a href="#remote">Remote access from your phone</a></li>
     <li><a href="#appearance">Themes, language, and zoom</a></li>
     <li><a href="#data">Where your data lives</a></li>
     <li><a href="#faq">FAQ</a></li>
@@ -928,6 +929,34 @@
   <p>To exit completely, choose <strong>Quit</strong> from the tray icon's
   menu (on macOS, <kbd>Cmd</kbd>+<kbd>Q</kbd> also works).</p>
 
+  <h2 id="remote">Remote access from your phone</h2>
+  <p>Remote access lets your phone browse, search, and play your library over
+  your home network or Tailscale. It is <strong>off by default</strong>.</p>
+  <ol>
+    <li>Open <strong>Settings → Remote access</strong> and turn it on. Windows
+    may ask whether to allow Meguri through the firewall.</li>
+    <li>Under <strong>Shared workspaces</strong>, check the workspaces the
+    phone may see. Nothing is shared until you do.</li>
+    <li>Under <strong>Pair a phone</strong>, pick the address your phone can
+    reach and scan the QR code with it. The code is valid for five minutes and
+    works once.</li>
+    <li>The phone warns about the certificate, because Meguri made it itself.
+    Check that the fingerprint matches the one in the settings, then
+    continue.</li>
+  </ol>
+  <p>A paired phone sees everything about the files in the shared workspaces,
+  including notes, play history, tags, ratings, and photo locations, but no
+  file paths and nothing from other workspaces. It is read-only, and playing
+  something from the phone does not add to your play history. Meguri listens
+  only on private and Tailscale addresses, on port 47823 unless you change it
+  under <strong>Port</strong>.</p>
+  <p>A phone is paired through one address and works through that address
+  only; to use another, pair again. <strong>Paired devices</strong> lists each
+  phone with when it last connected. <strong>Revoke</strong> disconnects it
+  at once, and turning remote access off stops everything at once. Videos in
+  containers Meguri converts on the fly (mkv, avi, wmv, flv, ts) play from the
+  start on the phone, without seeking.</p>
+
   <h2 id="appearance">Themes, language, and zoom</h2>
   <ul>
     <li><strong>Themes</strong> — pick from base16 themes (gruvbox, solarized,
@@ -976,7 +1005,10 @@
   asks GitHub for the latest release; to turn off automatic checks, open
   <strong>Settings → App → Updates</strong> and turn off
   <strong>Check automatically</strong>. Your files are streamed to the app
-  window by a local server on your own machine.</p>
+  window by a local server on your own machine. If you turn on
+  <a href="#remote">remote access</a>, your paired phones can also reach the
+  workspaces you share; nothing goes to the Meguri project or anyone
+  else.</p>
   <div class="card">
     <strong>Note:</strong> tags, ratings, and history stored in the database
     may be lost when Meguri's internal data format changes between versions.
