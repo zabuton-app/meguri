@@ -1,0 +1,470 @@
+import fs from "node:fs";
+import http from "node:http";
+import https from "node:https";
+import net from "node:net";
+import os from "node:os";
+import path from "node:path";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import type { RemoteAccessConfig, RemoteDevice } from "../../core/appConfig.js";
+import type { Core } from "../../core/index.js";
+import { nowUnix } from "../../core/db.js";
+import { insertFile, newDb } from "../../core/__tests__/helpers.js";
+import { startServer } from "../../core/server.js";
+import { loadOrCreateCert, type HostCert } from "../cert.js";
+import type { RemoteDeps } from "../channels.js";
+import { PairingCodes } from "../pairing.js";
+import { REMOTE_PROTOCOL } from "../protocol.js";
+import type { ListenAddress } from "../ranges.js";
+import { RemoteServer, type RemoteServerOptions } from "../server.js";
+import { hashToken } from "../tokens.js";
+
+vi.mock("../../core/logger.js", () => {
+  const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn() };
+  return { scopedLog: () => log, default: log };
+});
+
+const WS = "abc123";
+const MEDIA_TOKEN = "media-token";
+const TOKEN = "device-token";
+
+let hostCert: HostCert;
+let certDir: string;
+let root: string;
+let mediaServer: http.Server;
+let mediaBase: string;
+let fileId: number;
+
+beforeAll(async () => {
+  certDir = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-remote-cert-"));
+  hostCert = await loadOrCreateCert(certDir);
+
+  root = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-remote-root-"));
+  const file = path.join(root, "a.mp4");
+  fs.writeFileSync(file, "0123456789");
+  const { db, rootId } = newDb();
+  fileId = insertFile(db, rootId, { relPath: "a.mp4", root, size: 10 });
+  const core = { db, root, dataDir: root } as unknown as Core;
+  ({ server: mediaServer } = await startServer(
+    (id) => (id === WS ? core : null),
+    MEDIA_TOKEN,
+  ));
+  const addr = mediaServer.address() as net.AddressInfo;
+  mediaBase = `http://127.0.0.1:${addr.port}`;
+});
+
+afterAll(async () => {
+  await new Promise((r) => mediaServer.close(r));
+  fs.rmSync(certDir, { recursive: true, force: true });
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+const LOCAL: ListenAddress = {
+  address: "127.0.0.1",
+  family: 4,
+  tailscale: false,
+  linkLocal: false,
+};
+
+let cfg: RemoteAccessConfig;
+let remote: RemoteServer | null = null;
+let pairing: PairingCodes;
+const cleanups: (() => Promise<void> | void)[] = [];
+
+afterEach(async () => {
+  await remote?.stop();
+  remote = null;
+  for (const c of cleanups.splice(0)) await c();
+});
+
+async function freePort(): Promise<number> {
+  const s = net.createServer();
+  await new Promise<void>((r) => s.listen(0, "127.0.0.1", r));
+  const { port } = s.address() as net.AddressInfo;
+  await new Promise((r) => s.close(r));
+  return port;
+}
+
+function device(): RemoteDevice {
+  return {
+    id: "dev1",
+    name: "Phone",
+    tokenHash: hashToken(TOKEN),
+    createdAt: 1,
+    lastSeenAt: null,
+  };
+}
+
+async function start(
+  over: Partial<RemoteServerOptions> & { enabled?: boolean } = {},
+) {
+  const { enabled = true, ...rest } = over;
+  cfg = {
+    enabled,
+    port: await freePort(),
+    sharedWorkspaceIds: [WS],
+    devices: [device()],
+  };
+  pairing = new PairingCodes();
+  const deps: RemoteDeps = {
+    ws: {
+      byId: (id) => (id === WS ? ({ root } as Core) : null),
+      list: () => [{ id: WS, path: root, label: "Videos", active: true }],
+    },
+    queryClient: { run: vi.fn() },
+    sharedIds: () => cfg.sharedWorkspaceIds,
+  };
+  const opts: RemoteServerOptions = {
+    cert: vi.fn(async () => hostCert),
+    config: () => cfg,
+    deps,
+    mediaBase: () => mediaBase,
+    mediaToken: () => MEDIA_TOKEN,
+    pairing,
+    addDevice: vi.fn((d: RemoteDevice) => {
+      cfg = { ...cfg, devices: [...cfg.devices, d] };
+    }),
+    touchDevice: vi.fn(),
+    addresses: () => [LOCAL],
+    isAllowed: () => true,
+    ...rest,
+  };
+  remote = new RemoteServer(opts);
+  await remote.apply();
+  return { opts, remote };
+}
+
+interface Reply {
+  status: number;
+  headers: http.IncomingHttpHeaders;
+  body: string;
+}
+
+function open(
+  method: string,
+  urlPath: string,
+  headers: Record<string, string> = {},
+  body?: string,
+  host = "127.0.0.1",
+): Promise<{ req: http.ClientRequest; res: http.IncomingMessage }> {
+  return new Promise((resolve, reject) => {
+    const req = https.request({
+      host,
+      port: cfg.port,
+      path: urlPath,
+      method,
+      headers,
+      agent: false,
+      ca: hostCert.cert,
+      // The certificate is not a CA; trust it as the whole chain.
+      allowPartialTrustChain: true,
+      // The certificate names no IP address; trust it by its fingerprint.
+      checkServerIdentity: (_host, peer) =>
+        peer.fingerprint256 === hostCert.fingerprint
+          ? undefined
+          : new Error("fingerprint mismatch"),
+    });
+    req.on("response", (res) => resolve({ req, res }));
+    req.on("error", reject);
+    req.end(body);
+  });
+}
+
+async function request(
+  method: string,
+  urlPath: string,
+  headers: Record<string, string> = {},
+  body?: string,
+  host?: string,
+): Promise<Reply> {
+  const { res } = await open(method, urlPath, headers, body, host);
+  const chunks: Buffer[] = [];
+  for await (const c of res) chunks.push(c as Buffer);
+  return {
+    status: res.statusCode ?? 0,
+    headers: res.headers,
+    body: Buffer.concat(chunks).toString(),
+  };
+}
+
+const bearer = { Authorization: `Bearer ${TOKEN}` };
+const callHeaders = {
+  ...bearer,
+  "X-Meguri": "1",
+  "Content-Type": "application/json",
+};
+const listBody = JSON.stringify({ workspaceId: WS });
+
+/** An upstream media server that sends a little and then never finishes. */
+async function slowUpstream(): Promise<string> {
+  const server = http.createServer((_req, res) => {
+    res.writeHead(200, { "Content-Type": "video/mp4" });
+    res.write("x");
+  });
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  cleanups.push(async () => {
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
+  });
+  return `http://127.0.0.1:${(server.address() as net.AddressInfo).port}`;
+}
+
+function closed(res: http.IncomingMessage): Promise<void> {
+  return new Promise((r) => res.socket.once("close", () => r()));
+}
+
+function refused(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const s = net.connect(port, "127.0.0.1");
+    s.once("connect", () => {
+      s.destroy();
+      resolve(false);
+    });
+    s.once("error", () => resolve(true));
+  });
+}
+
+describe("RemoteServer", () => {
+  it("nothing listens while disabled", async () => {
+    const { opts, remote } = await start({ enabled: false });
+    expect(remote.status()).toEqual([]);
+    expect(opts.cert).not.toHaveBeenCalled();
+    expect(await refused(cfg.port)).toBe(true);
+  });
+
+  it("hello answers the protocol without auth", async () => {
+    await start();
+    const r = await request("GET", "/api/hello");
+    expect(r.status).toBe(200);
+    expect(JSON.parse(r.body)).toEqual({ protocol: REMOTE_PROTOCOL });
+    expect(r.headers["cache-control"]).toBe("no-store");
+    expect(r.headers["x-content-type-options"]).toBe("nosniff");
+    expect(r.headers["access-control-allow-origin"]).toBeUndefined();
+  });
+
+  it("pairing sets a cookie that authenticates calls", async () => {
+    const { opts } = await start();
+    cfg.devices = [];
+    const { secret } = pairing.start();
+    const r = await request(
+      "POST",
+      "/api/pair",
+      { "Content-Type": "application/json" },
+      JSON.stringify({ secret, name: "  My phone  " }),
+    );
+    expect(r.status).toBe(200);
+    expect(JSON.parse(r.body)).toEqual({ ok: true });
+    const cookie = r.headers["set-cookie"]?.[0] ?? "";
+    const m =
+      /^meguri_token=([A-Za-z0-9_-]+); HttpOnly; Secure; SameSite=Strict; Path=\/; Max-Age=315360000$/.exec(
+        cookie,
+      );
+    expect(m).not.toBeNull();
+    const token = m![1];
+
+    expect(cfg.devices).toHaveLength(1);
+    const stored = cfg.devices[0];
+    expect(stored.name).toBe("My phone");
+    expect(stored.tokenHash).toBe(hashToken(token));
+    expect(JSON.stringify(stored)).not.toContain(token);
+
+    const call = await request(
+      "POST",
+      "/api/call/workspaces_list",
+      {
+        Cookie: `meguri_token=${token}`,
+        "X-Meguri": "1",
+        "Content-Type": "application/json",
+      },
+      listBody,
+    );
+    expect(call.status).toBe(200);
+    expect(JSON.parse(call.body)).toEqual({
+      workspaces: [{ id: WS, label: "Videos" }],
+    });
+    expect(opts.touchDevice).toHaveBeenCalledWith(
+      stored.id,
+      expect.any(Number),
+    );
+    const [, at] = vi.mocked(opts.touchDevice).mock.calls[0];
+    expect(Math.abs(at - nowUnix())).toBeLessThanOrEqual(2);
+  });
+
+  it("a wrong secret is 403 and the device list is unchanged", async () => {
+    const { opts } = await start();
+    pairing.start();
+    const before = cfg.devices;
+    const r = await request(
+      "POST",
+      "/api/pair",
+      { "Content-Type": "application/json" },
+      JSON.stringify({ secret: "wrong", name: "Phone" }),
+    );
+    expect(r.status).toBe(403);
+    expect(r.headers["set-cookie"]).toBeUndefined();
+    expect(cfg.devices).toBe(before);
+    expect(opts.addDevice).not.toHaveBeenCalled();
+  });
+
+  it("calls need the token and the X-Meguri header", async () => {
+    await start();
+    const noToken = await request(
+      "POST",
+      "/api/call/workspaces_list",
+      { "X-Meguri": "1", "Content-Type": "application/json" },
+      listBody,
+    );
+    expect(noToken.status).toBe(401);
+    const wrongToken = await request(
+      "POST",
+      "/api/call/workspaces_list",
+      { ...callHeaders, Authorization: "Bearer nope" },
+      listBody,
+    );
+    expect(wrongToken.status).toBe(401);
+    const noHeader = await request(
+      "POST",
+      "/api/call/workspaces_list",
+      { ...bearer, "Content-Type": "application/json" },
+      listBody,
+    );
+    expect(noHeader.status).toBe(403);
+    const ok = await request(
+      "POST",
+      "/api/call/workspaces_list",
+      callHeaders,
+      listBody,
+    );
+    expect(ok.status).toBe(200);
+  });
+
+  it("call bodies must be JSON and at most 1 MiB, and errors echo nothing", async () => {
+    await start();
+    const text = await request(
+      "POST",
+      "/api/call/workspaces_list",
+      { ...callHeaders, "Content-Type": "text/plain" },
+      listBody,
+    );
+    expect(text.status).toBe(415);
+    const big = await request(
+      "POST",
+      "/api/call/workspaces_list",
+      callHeaders,
+      JSON.stringify({ workspaceId: WS, pad: "x".repeat(1024 * 1024) }),
+    );
+    expect(big.status).toBe(413);
+    const bad = await request(
+      "POST",
+      "/api/call/workspaces_list",
+      callHeaders,
+      "{not json SECRET-INPUT",
+    );
+    expect(bad.status).toBe(400);
+    expect(bad.body).not.toContain("SECRET-INPUT");
+  });
+
+  it("media is relayed with Range", async () => {
+    await start();
+    const r = await request("GET", `/media/${WS}/media/${fileId}`, {
+      ...bearer,
+      Range: "bytes=2-5",
+    });
+    expect(r.status).toBe(206);
+    expect(r.headers["content-range"]).toBe("bytes 2-5/10");
+    expect(r.body).toBe("2345");
+    expect(r.headers["cache-control"]).not.toBe("no-store");
+    expect(r.headers["x-content-type-options"]).toBe("nosniff");
+    expect(r.headers["access-control-allow-origin"]).toBeUndefined();
+
+    const noToken = await request("GET", `/media/${WS}/media/${fileId}`);
+    expect(noToken.status).toBe(401);
+  });
+
+  it("media of a workspace that is not shared is 404", async () => {
+    await start();
+    cfg.sharedWorkspaceIds = [];
+    const r = await request("GET", `/media/${WS}/media/${fileId}`, bearer);
+    expect(r.status).toBe(404);
+  });
+
+  it("revoking a device destroys its open streams", async () => {
+    const base = await slowUpstream();
+    const { remote } = await start({ mediaBase: () => base });
+    const { res } = await open("GET", `/media/${WS}/media/${fileId}`, bearer);
+    expect(res.statusCode).toBe(200);
+    const gone = closed(res);
+    remote.dropDevice("dev1");
+    await gone;
+  });
+
+  it("turning off closes listeners and open streams", async () => {
+    const base = await slowUpstream();
+    const { remote } = await start({ mediaBase: () => base });
+    const { secret } = pairing.start();
+    const { res } = await open("GET", `/media/${WS}/media/${fileId}`, bearer);
+    const gone = closed(res);
+    cfg.enabled = false;
+    await remote.apply();
+    await gone;
+    expect(remote.status()).toEqual([]);
+    expect(await refused(cfg.port)).toBe(true);
+    expect(pairing.redeem(secret)).toBe(false);
+  });
+
+  it("a bind failure on one address leaves the others listening", async (ctx) => {
+    const blocker = net.createServer();
+    const bound = await new Promise<boolean>((resolve) => {
+      blocker.once("error", () => resolve(false));
+      blocker.listen(0, "127.0.0.2", () => resolve(true));
+    });
+    if (!bound) ctx.skip();
+    cleanups.push(() => new Promise((r) => blocker.close(() => r())));
+    const port = (blocker.address() as net.AddressInfo).port;
+
+    const second: ListenAddress = { ...LOCAL, address: "127.0.0.2" };
+    const { remote } = await start({ addresses: () => [LOCAL, second] });
+    // start() picked its own port; move to the blocked one.
+    cfg.port = port;
+    await remote.apply();
+    expect(remote.status()).toEqual([
+      { address: "127.0.0.1", error: null },
+      { address: "127.0.0.2", error: "EADDRINUSE" },
+    ]);
+    const r = await request("GET", "/api/hello");
+    expect(r.status).toBe(200);
+  });
+
+  it("a client outside the allowed ranges gets 403", async () => {
+    await start({ isAllowed: () => false });
+    const r = await request("GET", "/api/hello");
+    expect(r.status).toBe(403);
+  });
+
+  it("an address that appears later is bound on the next resync", async () => {
+    let list: ListenAddress[] = [];
+    const { remote } = await start({ addresses: () => list, resyncMs: 50 });
+    expect(remote.status()).toEqual([]);
+    list = [LOCAL];
+    await vi.waitFor(() =>
+      expect(remote.status()).toEqual([{ address: "127.0.0.1", error: null }]),
+    );
+    const r = await request("GET", "/api/hello");
+    expect(r.status).toBe(200);
+  });
+
+  it("anything else is 404", async () => {
+    await start();
+    expect((await request("GET", "/", bearer)).status).toBe(404);
+    expect((await request("GET", "/api/call/workspaces_list")).status).toBe(
+      404,
+    );
+  });
+});

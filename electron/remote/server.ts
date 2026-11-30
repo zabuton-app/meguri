@@ -1,0 +1,324 @@
+// The HTTPS listener paired phones reach. It binds only the private and
+// Tailscale addresses the host has (never a wildcard), one server per address,
+// so one address failing to bind leaves the others up. Settings are read on
+// every request, so a revoke or unshare applies without a restart.
+import crypto from "node:crypto";
+import http from "node:http";
+import https from "node:https";
+import type net from "node:net";
+import type { RemoteAccessConfig, RemoteDevice } from "../core/appConfig.js";
+import { nowUnix } from "../core/db.js";
+import { scopedLog } from "../core/logger.js";
+import type { HostCert } from "./cert.js";
+import { callRemote, type RemoteDeps } from "./channels.js";
+import type { PairingCodes } from "./pairing.js";
+import { REMOTE_PROTOCOL } from "./protocol.js";
+import {
+  isAllowedAddress,
+  listenAddresses,
+  type ListenAddress,
+} from "./ranges.js";
+import { relayMedia } from "./relay.js";
+import { findDevice, hashToken, newToken } from "./tokens.js";
+
+const log = scopedLog("remote");
+
+const MAX_BODY_BYTES = 1024 * 1024;
+const COOKIE = "meguri_token";
+const COOKIE_ATTRS =
+  "HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=315360000";
+const MAX_NAME_LENGTH = 64;
+const CALL_ROUTE = /^\/api\/call\/([a-z_]+)$/;
+const MEDIA_ROUTE = /^\/media\/([0-9a-f]+)\/(thumb|media|frame)\/(\d+)$/;
+
+export interface RemoteServerOptions {
+  cert: () => Promise<HostCert>;
+  config: () => RemoteAccessConfig;
+  deps: RemoteDeps;
+  mediaBase: () => string | null;
+  mediaToken: () => string;
+  pairing: PairingCodes;
+  addDevice: (d: RemoteDevice) => void;
+  touchDevice: (id: string, now: number) => void;
+  addresses?: () => ListenAddress[];
+  isAllowed?: (remote: string) => boolean;
+  resyncMs?: number;
+}
+
+interface Listener {
+  server: https.Server | null;
+  error: string | null;
+  sockets: Set<net.Socket>;
+}
+
+export class RemoteServer {
+  private readonly addresses: () => ListenAddress[];
+  private readonly isAllowed: (remote: string) => boolean;
+  private readonly resyncMs: number;
+  private readonly listeners = new Map<string, Listener>();
+  private readonly deviceSockets = new Map<string, Set<net.Socket>>();
+  private certPromise: Promise<HostCert> | null = null;
+  private port: number | null = null;
+  private timer: NodeJS.Timeout | null = null;
+  // apply() and stop() run one at a time; the resync timer and the settings
+  // screen can both call them.
+  private queue: Promise<void> = Promise.resolve();
+
+  constructor(private readonly o: RemoteServerOptions) {
+    this.addresses = o.addresses ?? listenAddresses;
+    this.isAllowed = o.isAllowed ?? isAllowedAddress;
+    this.resyncMs = o.resyncMs ?? 30_000;
+  }
+
+  apply(): Promise<void> {
+    return this.enqueue(() => this.doApply());
+  }
+
+  stop(): Promise<void> {
+    return this.enqueue(() => this.doStop());
+  }
+
+  dropDevice(id: string): void {
+    for (const socket of this.deviceSockets.get(id) ?? []) socket.destroy();
+    this.deviceSockets.delete(id);
+  }
+
+  status(): { address: string; error: string | null }[] {
+    return [...this.listeners].map(([address, l]) => ({
+      address,
+      error: l.error,
+    }));
+  }
+
+  private enqueue(task: () => Promise<void>): Promise<void> {
+    const run = this.queue.then(task);
+    this.queue = run.catch(() => {});
+    return run;
+  }
+
+  private async doApply(): Promise<void> {
+    const { enabled, port } = this.o.config();
+    if (!enabled) return this.doStop();
+    // Once per lifetime: concurrent first calls would race on the cert files.
+    this.certPromise ??= this.o.cert().catch((e: unknown) => {
+      this.certPromise = null;
+      throw e;
+    });
+    const cert = await this.certPromise;
+    if (port !== this.port) {
+      await Promise.all([...this.listeners.keys()].map((a) => this.unbind(a)));
+      this.port = port;
+    }
+    const wanted = new Set(this.addresses().map((a) => a.address));
+    const stale = [...this.listeners].filter(
+      ([address, l]) => !wanted.has(address) || l.server === null,
+    );
+    await Promise.all(stale.map(([address]) => this.unbind(address)));
+    await Promise.all(
+      [...wanted]
+        .filter((address) => !this.listeners.has(address))
+        .map((address) => this.bind(address, port, cert)),
+    );
+    if (!this.timer) {
+      this.timer = setInterval(() => {
+        this.apply().catch((e) => log.warn("resync failed:", e));
+      }, this.resyncMs);
+      this.timer.unref();
+    }
+  }
+
+  private async doStop(): Promise<void> {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+    this.o.pairing.clear();
+    await Promise.all([...this.listeners.keys()].map((a) => this.unbind(a)));
+    this.deviceSockets.clear();
+    this.port = null;
+  }
+
+  private bind(address: string, port: number, cert: HostCert): Promise<void> {
+    const server = https.createServer(
+      { key: cert.key, cert: cert.cert },
+      (req, res) => {
+        this.handle(req, res).catch(() => {
+          if (!res.headersSent) send(res, 500);
+          else res.destroy();
+        });
+      },
+    );
+    const listener: Listener = { server, error: null, sockets: new Set() };
+    this.listeners.set(address, listener);
+    server.on("connection", (socket: net.Socket) => {
+      listener.sockets.add(socket);
+      socket.on("close", () => listener.sockets.delete(socket));
+    });
+    return new Promise((resolve) => {
+      // Kept after listening too: an unhandled server error would take the
+      // whole app down.
+      server.on("error", (e: NodeJS.ErrnoException) => {
+        log.warn(`${address}:${port}:`, e.code);
+        if (server.listening) return;
+        listener.server = null;
+        listener.error = e.code ?? "ERROR";
+        resolve();
+      });
+      server.listen({ host: address, port }, () => resolve());
+    });
+  }
+
+  private async unbind(address: string): Promise<void> {
+    const listener = this.listeners.get(address);
+    this.listeners.delete(address);
+    if (!listener?.server) return;
+    const closed = new Promise<void>((r) => listener.server!.close(() => r()));
+    for (const socket of listener.sockets) socket.destroy();
+    await closed;
+  }
+
+  private async handle(
+    req: http.IncomingMessage,
+    res: http.ServerResponse,
+  ): Promise<void> {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cache-Control", "no-store");
+    if (!this.isAllowed(req.socket.remoteAddress ?? "")) return send(res, 403);
+
+    const config = this.o.config();
+    const { pathname, search } = new URL(req.url ?? "/", "https://host");
+    const call = CALL_ROUTE.exec(pathname);
+    const media = MEDIA_ROUTE.exec(pathname);
+
+    if (req.method === "GET" && pathname === "/api/hello")
+      return sendJson(res, 200, { protocol: REMOTE_PROTOCOL });
+    if (req.method === "POST" && pathname === "/api/pair")
+      return this.pair(req, res);
+    if (req.method === "POST" && call) {
+      if (!this.authenticate(req, config)) return send(res, 401);
+      if (req.headers["x-meguri"] !== "1") return send(res, 403);
+      const body = await readJson(req);
+      if (typeof body === "number") return send(res, body);
+      const result = await callRemote(this.o.deps, call[1], body.value);
+      return result.status === 200
+        ? sendJson(res, 200, result.body)
+        : send(res, result.status);
+    }
+    if (req.method === "GET" && media) {
+      if (!this.authenticate(req, config)) return send(res, 401);
+      const [, wsId, kind, fileId] = media;
+      if (!config.sharedWorkspaceIds.includes(wsId)) return send(res, 404);
+      const base = this.o.mediaBase();
+      if (!base) return send(res, 503);
+      return relayMedia(
+        req,
+        res,
+        `${base}/ws/${wsId}/${kind}/${fileId}${search}`,
+        this.o.mediaToken(),
+      );
+    }
+    send(res, 404);
+  }
+
+  private async pair(
+    req: http.IncomingMessage,
+    res: http.ServerResponse,
+  ): Promise<void> {
+    const body = await readJson(req);
+    if (typeof body === "number") return send(res, body);
+    const { secret, name } = (body.value ?? {}) as Record<string, unknown>;
+    const trimmed = typeof name === "string" ? name.trim() : "";
+    // Checked before redeeming, so a malformed request does not use up the code.
+    if (
+      typeof secret !== "string" ||
+      trimmed.length < 1 ||
+      trimmed.length > MAX_NAME_LENGTH
+    )
+      return send(res, 400);
+    if (!this.o.pairing.redeem(secret)) return send(res, 403);
+    const token = newToken();
+    this.o.addDevice({
+      id: crypto.randomUUID(),
+      name: trimmed,
+      tokenHash: hashToken(token),
+      createdAt: nowUnix(),
+      lastSeenAt: null,
+    });
+    res.setHeader("Set-Cookie", `${COOKIE}=${token}; ${COOKIE_ATTRS}`);
+    sendJson(res, 200, { ok: true });
+  }
+
+  /** Records the socket under the device, so revoking it can cut open streams. */
+  private authenticate(
+    req: http.IncomingMessage,
+    config: RemoteAccessConfig,
+  ): boolean {
+    const token = tokenOf(req);
+    const device = token ? findDevice(config.devices, token) : null;
+    if (!device) return false;
+    let sockets = this.deviceSockets.get(device.id);
+    if (!sockets) {
+      sockets = new Set();
+      this.deviceSockets.set(device.id, sockets);
+    }
+    const socket = req.socket;
+    if (!sockets.has(socket)) {
+      sockets.add(socket);
+      socket.once("close", () => sockets.delete(socket));
+    }
+    this.o.touchDevice(device.id, nowUnix());
+    return true;
+  }
+}
+
+function tokenOf(req: http.IncomingMessage): string | null {
+  const auth = req.headers.authorization;
+  if (auth?.startsWith("Bearer ")) return auth.slice("Bearer ".length);
+  for (const part of (req.headers.cookie ?? "").split(";")) {
+    const [key, ...rest] = part.trim().split("=");
+    if (key === COOKIE) return rest.join("=");
+  }
+  return null;
+}
+
+/** The parsed body, or the status to answer with. Never echoes the input. */
+async function readJson(
+  req: http.IncomingMessage,
+): Promise<{ value: unknown } | number> {
+  const type = (req.headers["content-type"] ?? "").split(";")[0].trim();
+  if (type.toLowerCase() !== "application/json") return 415;
+  if (Number(req.headers["content-length"] ?? 0) > MAX_BODY_BYTES) return 413;
+  const text = await new Promise<string | null>((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    const onData = (chunk: Buffer) => {
+      size += chunk.length;
+      if (size <= MAX_BODY_BYTES) return void chunks.push(chunk);
+      // Stop reading; send() closes the connection after the 413.
+      req.off("data", onData).pause();
+      resolve(null);
+    };
+    req.on("data", onData);
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", reject);
+  });
+  if (text === null) return 413;
+  try {
+    return { value: JSON.parse(text) };
+  } catch {
+    return 400;
+  }
+}
+
+function send(res: http.ServerResponse, status: number): void {
+  // An unread request body would otherwise be left on a reused connection.
+  if (!res.req.complete) res.setHeader("Connection", "close");
+  res.writeHead(status).end();
+}
+
+function sendJson(
+  res: http.ServerResponse,
+  status: number,
+  body: unknown,
+): void {
+  res.writeHead(status, { "Content-Type": "application/json" });
+  res.end(JSON.stringify(body));
+}
