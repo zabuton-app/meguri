@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/ipc/client";
 import { useI18n } from "@/i18n/I18nProvider";
-import { Panel, PhoneFrame, ScreenPanel } from "./Frame";
+import { Panel, PhoneFrame, SCREEN_SCROLL, ScreenPanel } from "./Frame";
 
 export function LoadFailed({ onRetry }: { onRetry: () => void }) {
   const { t } = useI18n();
@@ -69,7 +69,7 @@ export function WorkspacePicker({
     );
   return (
     <PhoneFrame>
-      <Panel className="flex flex-col gap-4 p-4">
+      <Panel className={`flex flex-col gap-4 p-4 ${SCREEN_SCROLL}`}>
         <h1 className="text-lg font-semibold">{t("phone.chooseWorkspace")}</h1>
         {q.data.map((w) => (
           <button

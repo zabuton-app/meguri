@@ -63,14 +63,19 @@ describe("simple screens", () => {
     expect(screen.getByRole("alert").closest("[data-panel]")).toBeTruthy();
     cleanup();
     renderWithProviders(<PairPage onPaired={vi.fn()} />, { route: "abc" });
-    expect(screen.getByRole("textbox").closest("[data-panel]")).toBeTruthy();
+    expect(
+      screen.getByRole("textbox").closest("[data-panel]")?.className,
+    ).toContain("overflow-y-auto");
     cleanup();
     renderWithProviders(
       <ScreenPanel>
         <Loading />
       </ScreenPanel>,
     );
-    expect(screen.getByText("Loading…").closest("[data-panel]")).toBeTruthy();
+    const panel = screen.getByText("Loading…").closest("[data-panel]");
+    expect(panel).toBeTruthy();
+    // A large font on a short landscape screen must not clip the content.
+    expect(panel?.className).toContain("overflow-y-auto");
     cleanup();
     renderWithProviders(
       <ScreenPanel>

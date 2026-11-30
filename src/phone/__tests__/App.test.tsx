@@ -81,6 +81,17 @@ describe("phone App", () => {
     ).toBeTruthy();
   });
 
+  it("the picker's panel scrolls when the list is taller than the screen", async () => {
+    // The frame is the viewport height and clips; the panel must scroll.
+    stubApi(() => list(ws("a", "Videos"), ws("b", "Photos")));
+    render(<App />);
+    const panel = (
+      await screen.findByRole("button", { name: "Photos" })
+    ).closest("[data-panel]");
+    expect(panel?.className).toContain("min-h-0");
+    expect(panel?.className).toContain("overflow-y-auto");
+  });
+
   it("nothing shared explains what to do", async () => {
     stubApi(() => list());
     render(<App />);

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
-import { Panel, PhoneFrame } from "./Frame";
+import { Panel, PhoneFrame, SCREEN_SCROLL } from "./Frame";
 
 const NAME_MAX = 64;
 
@@ -49,7 +49,7 @@ export function PairPage({ onPaired }: { onPaired: () => void }) {
 
   return (
     <PhoneFrame>
-      <Panel className="flex flex-col gap-4 p-4">
+      <Panel className={`flex flex-col gap-4 p-4 ${SCREEN_SCROLL}`}>
         <h1 className="text-lg font-semibold">{t("phone.pairTitle")}</h1>
         {expired ? (
           <>
