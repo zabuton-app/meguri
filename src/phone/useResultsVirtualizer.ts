@@ -34,9 +34,9 @@ export function useResultsVirtualizer({
   const scrollRef = useCallback((el: HTMLElement | null) => {
     scrollEl.current = el;
   }, []);
-  // The page is hidden (display: none) while a file is open, and a hidden
-  // panel is 0 wide. Rows sized for that would shrink the list, and the
-  // browser would clamp the scroll position the page is meant to keep.
+  // A scroll element can report 0 wide, as on its first layout. Rows sized
+  // for that would shrink the list, and the browser would clamp the scroll
+  // position the page is meant to keep, so the last width above 0 is kept.
   const lastWidth = useRef(0);
   // The width the rows were last sized for, for a grid that fits its columns
   // to it: the count and the row heights then agree.
