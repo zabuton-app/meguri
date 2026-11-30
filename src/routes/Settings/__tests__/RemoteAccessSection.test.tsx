@@ -47,7 +47,7 @@ const ON: RemoteAccessState = {
   ],
   fingerprint: "AB:CD",
   devices: [
-    { id: "d1", name: "Pixel", createdAt: 1_700_000_000_000, lastSeenAt: null },
+    { id: "d1", name: "Pixel", createdAt: 1_700_000_000, lastSeenAt: null },
   ],
 };
 
@@ -153,6 +153,61 @@ describe("RemoteAccessSection", () => {
     // Tailscale first.
     expect(qr.getAttribute("src")).toBe("data:image/png;base64,TS");
     expect(screen.getByText("AB:CD:EF")).toBeTruthy();
+  });
+
+  it("shows the stored Unix seconds as the right year", async () => {
+    remoteAccessGet.mockResolvedValue({
+      ...ON,
+      devices: [
+        ...ON.devices,
+        {
+          id: "d2",
+          name: "Galaxy",
+          createdAt: 1_700_000_000,
+          lastSeenAt: 1_700_100_000,
+        },
+      ],
+    });
+    renderWithProviders(<RemoteAccessSection />);
+    await screen.findByText("Galaxy");
+    const text = document.body.textContent ?? "";
+    expect(text).not.toContain("1970");
+    expect(text.match(/2023/g)).toHaveLength(3);
+  });
+
+  it("turning off and on again does not bring back the old QR", async () => {
+    remoteAccessGet.mockResolvedValue(ON);
+    remotePairingStart.mockResolvedValue({
+      expiresAt: Date.now() + 300_000,
+      fingerprint: "AB:CD:EF",
+      codes: [
+        {
+          address: "192.168.1.5",
+          url: "https://192.168.1.5:47823/#s",
+          qr: "data:image/png;base64,LAN",
+          tailscale: false,
+        },
+      ],
+    });
+    renderWithProviders(<RemoteAccessSection />);
+    const button = await screen.findByRole("button", { name: "Pair a phone" });
+    await waitFor(() =>
+      expect((button as HTMLButtonElement).disabled).toBe(false),
+    );
+    fireEvent.click(button);
+    await screen.findByRole("img", { name: /QR/ });
+
+    remoteAccessSet.mockResolvedValueOnce(OFF).mockResolvedValueOnce(ON);
+    const toggle = screen.getByRole("switch");
+    fireEvent.click(toggle);
+    await waitFor(() =>
+      expect(screen.queryByRole("img", { name: /QR/ })).toBeNull(),
+    );
+    fireEvent.click(toggle);
+    await waitFor(() =>
+      expect(toggle.getAttribute("aria-checked")).toBe("true"),
+    );
+    expect(screen.queryByRole("img", { name: /QR/ })).toBeNull();
   });
 
   it("reports a failed pairing and refetches", async () => {

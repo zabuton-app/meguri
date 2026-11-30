@@ -103,14 +103,21 @@ export function RemoteAccessSection() {
   const [started, setPairing] = useState<RemotePairing | null>(null);
   const [picked, setPicked] = useState(0);
   const [now, setNow] = useState(() => Date.now());
+  // The secret is tied to the listener it was made for, so a change of switch
+  // or port drops the code (set during render, not in an effect).
+  const listenerKey = `${enabled}:${data?.port}`;
+  const [seenKey, setSeenKey] = useState(listenerKey);
+  if (seenKey !== listenerKey) {
+    setSeenKey(listenerKey);
+    setPairing(null);
+  }
+  // Expired counts as gone, which also ends the interval below.
+  const pairing = started && started.expiresAt > now ? started : null;
   useEffect(() => {
-    if (!started) return;
+    if (!pairing) return;
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
-  }, [started]);
-  // Off, or expired: the secret is dead, so the code goes.
-  const pairing =
-    started && enabled && started.expiresAt > now ? started : null;
+  }, [pairing]);
 
   const startPairing = useCallback(() => {
     api
@@ -337,14 +344,14 @@ export function RemoteAccessSection() {
               <span className="truncate text-sm text-fg">{d.name}</span>
               <span className="text-xs text-muted">
                 {t("settings.remotePairedAt", {
-                  date: dateFormat.format(d.createdAt),
+                  date: dateFormat.format(d.createdAt * 1000),
                 })}
                 {" · "}
                 {t("settings.remoteLastSeen", {
                   date:
                     d.lastSeenAt === null
                       ? t("settings.remoteNever")
-                      : dateFormat.format(d.lastSeenAt),
+                      : dateFormat.format(d.lastSeenAt * 1000),
                 })}
               </span>
             </div>

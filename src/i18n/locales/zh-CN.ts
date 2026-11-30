@@ -1527,7 +1527,7 @@ export const zhCN: Catalog = {
   "settings.remoteNoAddress": "没有可监听的地址",
   "settings.remotePair": "配对手机",
   "settings.remotePairDesc":
-    "手机会就证书警告一次。继续之前请确认指纹一致。通过某个地址配对的手机只能通过该地址使用。",
+    "手机会提示一次证书警告。继续之前请确认指纹一致。通过某个地址配对的手机只能通过该地址使用。",
   "settings.remoteAddress": "地址",
   "settings.remoteQrAlt": "{address} 的二维码",
   "settings.remoteExpires": "{time} 后失效",
