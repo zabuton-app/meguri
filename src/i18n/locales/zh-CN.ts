@@ -1559,4 +1559,5 @@ export const zhCN: Catalog = {
   "phone.searchPlaceholder": "搜索文件",
   "phone.noResults": "没有找到。",
   "phone.back": "返回",
+  "phone.fileGone": "此文件已不存在。",
 };

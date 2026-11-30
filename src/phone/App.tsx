@@ -6,12 +6,13 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 import { api } from "@/ipc/client";
-import { I18nProvider, useI18n } from "@/i18n/I18nProvider";
+import { I18nProvider } from "@/i18n/I18nProvider";
 import { ThemeProvider } from "@/themes/ThemeProvider";
 import { NotPairedError, NotSharedError, selectedWorkspace } from "./bridge";
 import { PairPage } from "./PairPage";
 import { NotPaired } from "./NotPaired";
 import { LibraryPage } from "./LibraryPage";
+import { FileView } from "./FileView";
 import { LoadFailed, WorkspacePicker } from "./WorkspacePicker";
 
 function openFromUrl(): number | null {
@@ -29,7 +30,6 @@ function Library({
   workspace: string;
   onSwitch: () => void;
 }) {
-  const { t } = useI18n();
   const [openId, setOpenId] = useState(openFromUrl);
   const q = useQuery({
     queryKey: ["workspaces_list"],
@@ -70,17 +70,8 @@ function Library({
           onSwitchWorkspace={(q.data?.length ?? 0) > 1 ? onSwitch : undefined}
         />
       </div>
-      {/* Task 6 renders FileView here. */}
       {openId !== null && (
-        <div className="p-3">
-          <button
-            type="button"
-            onClick={back}
-            className="min-h-11 rounded border px-4"
-          >
-            {t("phone.back")}
-          </button>
-        </div>
+        <FileView workspaceId={workspace} fileId={openId} onBack={back} />
       )}
     </>
   );

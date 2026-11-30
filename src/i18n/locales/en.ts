@@ -1777,4 +1777,5 @@ export const en: Catalog = {
   "phone.searchPlaceholder": "Search files",
   "phone.noResults": "Nothing found.",
   "phone.back": "Back",
+  "phone.fileGone": "This file no longer exists.",
 };

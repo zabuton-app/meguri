@@ -1625,4 +1625,5 @@ export const ko: Catalog = {
   "phone.searchPlaceholder": "파일 검색",
   "phone.noResults": "찾을 수 없습니다.",
   "phone.back": "뒤로",
+  "phone.fileGone": "이 파일은 더 이상 존재하지 않습니다.",
 };

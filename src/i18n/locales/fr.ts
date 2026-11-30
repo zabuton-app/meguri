@@ -1872,4 +1872,5 @@ export const fr: Catalog = {
   "phone.searchPlaceholder": "Rechercher des fichiers",
   "phone.noResults": "Aucun résultat.",
   "phone.back": "Retour",
+  "phone.fileGone": "Ce fichier n'existe plus.",
 };

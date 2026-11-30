@@ -1,0 +1,101 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { mediaSrcOf } from "@/lib/mediaSrc";
+import { App } from "../App";
+import { selectedWorkspace } from "../bridge";
+
+const state = vi.hoisted((): { calls: string[]; file: unknown } => ({
+  calls: [],
+  file: null,
+}));
+vi.hoisted(() => {
+  (globalThis as unknown as { api: unknown }).api = {
+    invoke: async (channel: string) => {
+      state.calls.push(channel);
+      if (channel === "workspaces_list")
+        return {
+          workspaces: [{ id: "a", path: "/p", label: "V", active: false }],
+          collections: [],
+        };
+      if (channel === "file_get") return state.file;
+      return { items: [], nextCursor: null };
+    },
+    on: () => () => {},
+  };
+});
+
+const detail = (over: Record<string, unknown> = {}) => ({
+  id: 5,
+  workspaceId: "a",
+  relPath: "trips/2024/clip.mp4",
+  kind: "video",
+  ext: "mp4",
+  size: 2048,
+  width: 1920,
+  height: 1080,
+  duration: 65,
+  thumbStatus: "done",
+  hasThumb: 1,
+  tags: [{ id: 1, name: "beach", namespace: "", source: "user", score: null }],
+  note: "line one\n<b>line two</b>",
+  ...over,
+});
+
+beforeEach(() => {
+  localStorage.clear();
+  selectedWorkspace.set("a");
+  history.replaceState(null, "", "/?f=5");
+  state.calls = [];
+  state.file = detail();
+});
+afterEach(cleanup);
+
+describe("FileView", () => {
+  it("the player uses the desktop media URL", async () => {
+    const { container } = render(<App />);
+    await screen.findByText("clip.mp4");
+    const video = container.querySelector("video")!;
+    expect(video.getAttribute("src")).toBe(mediaSrcOf(location.origin, "a", 5));
+    expect(video.getAttribute("poster")).toBe(
+      `${location.origin}/ws/a/thumb/5`,
+    );
+    expect(video.hasAttribute("controls")).toBe(true);
+    expect(video.getAttribute("preload")).toBe("metadata");
+    expect(video.hasAttribute("autoplay")).toBe(false);
+  });
+
+  it("an image is shown full width", async () => {
+    state.file = detail({ kind: "image", relPath: "p.jpg", duration: null });
+    render(<App />);
+    const img = await screen.findByAltText<HTMLImageElement>("p.jpg");
+    expect(img.src).toBe(mediaSrcOf(location.origin, "a", 5));
+    expect(img.className).toContain("w-full");
+    expect(img.className).toContain("object-contain");
+  });
+
+  it("shows the name, tags and note", async () => {
+    render(<App />);
+    expect(await screen.findByText("clip.mp4")).toBeTruthy();
+    expect(screen.getByText("trips/2024")).toBeTruthy();
+    expect(screen.getByText("beach")).toBeTruthy();
+    // The note is text, never markup.
+    const note = screen.getByText(/line one/);
+    expect(note.textContent).toBe("line one\n<b>line two</b>");
+    expect(note.querySelector("b")).toBeNull();
+  });
+
+  it("a file that no longer exists shows a message and a way back", async () => {
+    state.file = null;
+    render(<App />);
+    expect(await screen.findByText(/no longer exists/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(location.search).toBe("");
+  });
+
+  it("only reads the file", async () => {
+    render(<App />);
+    await screen.findByText("clip.mp4");
+    const known = ["workspaces_list", "files_search", "file_get"];
+    expect(state.calls.filter((c) => !known.includes(c))).toEqual([]);
+  });
+});

@@ -1633,6 +1633,7 @@ export const ja = {
   "phone.searchPlaceholder": "ファイルを検索",
   "phone.noResults": "見つかりませんでした。",
   "phone.back": "戻る",
+  "phone.fileGone": "このファイルはもう存在しません。",
 } as const;
 
 export type TranslationKey = keyof typeof ja;
