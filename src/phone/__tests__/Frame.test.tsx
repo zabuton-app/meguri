@@ -7,7 +7,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { renderWithProviders } from "@/test/renderWithProviders";
-import { Panel } from "../Frame";
+import { Panel, ScreenPanel } from "../Frame";
 import { useWide } from "../useWide";
 import { NotPaired } from "../NotPaired";
 import { PairPage } from "../PairPage";
@@ -65,10 +65,29 @@ describe("simple screens", () => {
     renderWithProviders(<PairPage onPaired={vi.fn()} />, { route: "abc" });
     expect(screen.getByRole("textbox").closest("[data-panel]")).toBeTruthy();
     cleanup();
-    renderWithProviders(<Loading />);
+    renderWithProviders(
+      <ScreenPanel>
+        <Loading />
+      </ScreenPanel>,
+    );
     expect(screen.getByText("Loading…").closest("[data-panel]")).toBeTruthy();
     cleanup();
-    renderWithProviders(<LoadFailed onRetry={vi.fn()} />);
+    renderWithProviders(
+      <ScreenPanel>
+        <LoadFailed onRetry={vi.fn()} />
+      </ScreenPanel>,
+    );
     expect(screen.getByRole("alert").closest("[data-panel]")).toBeTruthy();
+  });
+
+  it("Loading and LoadFailed alone have no frame or panel", () => {
+    const { container } = renderWithProviders(
+      <>
+        <Loading />
+        <LoadFailed onRetry={vi.fn()} />
+      </>,
+    );
+    expect(container.querySelector("[data-panel]")).toBeNull();
+    expect(container.querySelector(".h-dvh")).toBeNull();
   });
 });

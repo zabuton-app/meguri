@@ -2,35 +2,27 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/ipc/client";
 import { useI18n } from "@/i18n/I18nProvider";
-import { Panel, PhoneFrame } from "./Frame";
+import { Panel, PhoneFrame, ScreenPanel } from "./Frame";
 
 export function LoadFailed({ onRetry }: { onRetry: () => void }) {
   const { t } = useI18n();
   return (
-    <PhoneFrame>
-      <Panel className="flex flex-col items-start gap-4 p-4">
-        <p role="alert">{t("phone.loadFailed")}</p>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="min-h-11 rounded-xl bg-primary px-3 text-primary-foreground"
-        >
-          {t("phone.retry")}
-        </button>
-      </Panel>
-    </PhoneFrame>
+    <div className="flex flex-col items-start gap-4">
+      <p role="alert">{t("phone.loadFailed")}</p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="min-h-11 rounded-xl bg-primary px-3 text-primary-foreground"
+      >
+        {t("phone.retry")}
+      </button>
+    </div>
   );
 }
 
 export function Loading() {
   const { t } = useI18n();
-  return (
-    <PhoneFrame>
-      <Panel className="p-4">
-        <p className="text-muted">{t("phone.loading")}</p>
-      </Panel>
-    </PhoneFrame>
-  );
+  return <p className="text-muted">{t("phone.loading")}</p>;
 }
 
 export function WorkspacePicker({
@@ -52,8 +44,17 @@ export function WorkspacePicker({
   }, [only, onSelect]);
 
   if (q.isError && !q.data)
-    return <LoadFailed onRetry={() => void q.refetch()} />;
-  if (!q.data || only) return <Loading />;
+    return (
+      <ScreenPanel>
+        <LoadFailed onRetry={() => void q.refetch()} />
+      </ScreenPanel>
+    );
+  if (!q.data || only)
+    return (
+      <ScreenPanel>
+        <Loading />
+      </ScreenPanel>
+    );
   if (q.data.length === 0)
     return (
       <PhoneFrame>

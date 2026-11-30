@@ -13,6 +13,7 @@ import { PairPage } from "./PairPage";
 import { NotPaired } from "./NotPaired";
 import { LibraryPage } from "./LibraryPage";
 import { FileView } from "./FileView";
+import { ScreenPanel } from "./Frame";
 import { applyRemoteTheme, loadCachedTheme, useHostTheme } from "./theme";
 import { Loading, LoadFailed, WorkspacePicker } from "./WorkspacePicker";
 
@@ -52,8 +53,17 @@ function Library({
 
   // A failed recheck (on return to the page) keeps what is on screen.
   if (q.isError && !q.data)
-    return <LoadFailed onRetry={() => void q.refetch()} />;
-  if (!current) return <Loading />;
+    return (
+      <ScreenPanel>
+        <LoadFailed onRetry={() => void q.refetch()} />
+      </ScreenPanel>
+    );
+  if (!current)
+    return (
+      <ScreenPanel>
+        <Loading />
+      </ScreenPanel>
+    );
   const back = () => {
     // Opened by a link, so there is no grid entry to go back to.
     if ((history.state as { f?: number } | null)?.f) history.back();

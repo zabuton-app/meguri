@@ -29,5 +29,14 @@ export function Panel({
   );
 }
 
+// A whole screen that is one panel.
+export function ScreenPanel({ children }: { children: ReactNode }) {
+  return (
+    <PhoneFrame>
+      <Panel className="flex flex-col items-start gap-4 p-4">{children}</Panel>
+    </PhoneFrame>
+  );
+}
+
 export const THIN_SCROLL =
   "[scrollbar-width:thin] [scrollbar-color:var(--color-border-strong)_transparent]";
