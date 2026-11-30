@@ -1,14 +1,13 @@
-import { createElement } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { FileRow } from "@/ipc/types";
 import { formatDuration } from "@/lib/format";
-import { hasTimeline, kindIcon } from "@/lib/mediaKind";
+import { hasTimeline } from "@/lib/mediaKind";
 import { fileNameOf } from "@/lib/relPath";
 import { cn } from "@/lib/utils";
-import { hasThumbFile, thumbUrl } from "@/lib/thumbUrl";
 import { FileBadges } from "./FileBadges";
 import { Panel } from "./Frame";
 import { NoResults, type ResultsProps } from "./ResultList";
+import { Thumb } from "./Thumb";
 import { RESULTS_PANEL, useResultsVirtualizer } from "./useResultsVirtualizer";
 
 const PHONE_COLS = 3;
@@ -129,31 +128,20 @@ function Tile({
   /** The file name under the tile. */
   named: boolean;
 }) {
-  const src = hasThumbFile(f)
-    ? thumbUrl(location.origin, workspaceId, f.id)
-    : null;
   const name = fileNameOf(f.relPath);
-  const thumb = (
-    <>
-      {src ? (
-        <img
-          src={src}
-          alt={name}
-          loading="lazy"
-          className="h-full w-full object-cover"
-        />
-      ) : (
-        createElement(kindIcon(f.kind), {
-          className: "m-auto h-8 w-8 text-muted",
-          "aria-hidden": true,
-        })
-      )}
+  const thumb = (className: string) => (
+    <Thumb
+      file={f}
+      workspaceId={workspaceId}
+      className={cn("rounded-md", className)}
+      iconClassName="h-8 w-8"
+    >
       <FileBadges
         favorite={f.favorite === 1}
         rating={f.rating}
         duration={hasTimeline(f.kind) ? formatDuration(f.duration) : ""}
       />
-    </>
+    </Thumb>
   );
   return named ? (
     <button
@@ -162,9 +150,7 @@ function Tile({
       aria-label={name}
       className="flex min-w-0 flex-col text-left"
     >
-      <span className="relative flex min-h-0 flex-1 overflow-hidden rounded-md bg-overlay">
-        {thumb}
-      </span>
+      {thumb("min-h-0 flex-1")}
       <span
         className="truncate text-[13px]"
         style={{ height: NAME_H, lineHeight: `${NAME_H}px` }}
@@ -177,9 +163,9 @@ function Tile({
       type="button"
       onClick={() => onOpen(f.id)}
       aria-label={name}
-      className="relative flex overflow-hidden rounded-md bg-overlay"
+      className="flex rounded-md"
     >
-      {thumb}
+      {thumb("min-w-0 flex-1")}
     </button>
   );
 }

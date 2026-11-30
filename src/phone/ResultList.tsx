@@ -1,13 +1,12 @@
-import { createElement } from "react";
 import { Heart, Star } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { FileRow } from "@/ipc/types";
 import { formatDuration, formatSize } from "@/lib/format";
-import { hasTimeline, kindIcon } from "@/lib/mediaKind";
+import { hasTimeline } from "@/lib/mediaKind";
 import { dirOf, fileNameOf } from "@/lib/relPath";
-import { hasThumbFile, thumbUrl } from "@/lib/thumbUrl";
 import { FileBadges } from "./FileBadges";
 import { Panel } from "./Frame";
+import { Thumb } from "./Thumb";
 import { RESULTS_PANEL, useResultsVirtualizer } from "./useResultsVirtualizer";
 
 export interface ResultsProps {
@@ -82,9 +81,6 @@ function ListRow({
   onOpen: (id: number) => void;
   top: number;
 }) {
-  const src = hasThumbFile(f)
-    ? thumbUrl(location.origin, workspaceId, f.id)
-    : null;
   const name = fileNameOf(f.relPath);
   const facts = [
     formatSize(f.size),
@@ -100,24 +96,16 @@ function ListRow({
       className="absolute left-0 flex w-full items-center gap-3 px-3 text-left"
       style={{ top, height: ROW_H }}
     >
-      <span className="relative flex h-[60px] w-24 shrink-0 overflow-hidden rounded-lg bg-overlay">
-        {src ? (
-          <img
-            src={src}
-            alt={name}
-            loading="lazy"
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          createElement(kindIcon(f.kind), {
-            className: "m-auto h-6 w-6 text-muted",
-            "aria-hidden": true,
-          })
-        )}
+      <Thumb
+        file={f}
+        workspaceId={workspaceId}
+        className="h-[60px] w-24 shrink-0 rounded-lg"
+        iconClassName="h-6 w-6"
+      >
         <FileBadges
           duration={hasTimeline(f.kind) ? formatDuration(f.duration) : ""}
         />
-      </span>
+      </Thumb>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-[15px]">{name}</span>
         <span className="truncate text-xs text-muted">{dirOf(f.relPath)}</span>

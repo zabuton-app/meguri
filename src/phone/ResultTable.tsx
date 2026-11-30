@@ -1,14 +1,13 @@
-import { createElement } from "react";
 import { Heart, Star } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { FileRow } from "@/ipc/types";
 import { formatDuration, formatSize } from "@/lib/format";
-import { hasTimeline, kindIcon } from "@/lib/mediaKind";
+import { hasTimeline } from "@/lib/mediaKind";
 import { dirOf, fileNameOf } from "@/lib/relPath";
-import { hasThumbFile, thumbUrl } from "@/lib/thumbUrl";
 import { cn } from "@/lib/utils";
 import { THIN_SCROLL } from "./Frame";
 import { NoResults, type ResultsProps } from "./ResultList";
+import { Thumb } from "./Thumb";
 import { RESULTS_PANEL, useResultsVirtualizer } from "./useResultsVirtualizer";
 
 const ROW_H = 56;
@@ -105,9 +104,6 @@ function TableRow({
   onOpen: (id: number) => void;
   top: number;
 }) {
-  const src = hasThumbFile(f)
-    ? thumbUrl(location.origin, workspaceId, f.id)
-    : null;
   const name = fileNameOf(f.relPath);
   const duration = hasTimeline(f.kind) ? formatDuration(f.duration) : "";
   return (
@@ -127,21 +123,12 @@ function TableRow({
           aria-label={name}
           className="flex min-h-11 w-full min-w-0 items-center gap-3 text-left"
         >
-          <span className="relative flex h-11 w-[72px] shrink-0 overflow-hidden rounded-md bg-overlay">
-            {src ? (
-              <img
-                src={src}
-                alt={name}
-                loading="lazy"
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              createElement(kindIcon(f.kind), {
-                className: "m-auto h-5 w-5 text-muted",
-                "aria-hidden": true,
-              })
-            )}
-          </span>
+          <Thumb
+            file={f}
+            workspaceId={workspaceId}
+            className="h-11 w-[72px] shrink-0 rounded-md"
+            iconClassName="h-5 w-5"
+          />
           <span className="truncate">{name}</span>
           {f.favorite ? (
             <Heart
