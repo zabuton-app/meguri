@@ -8,7 +8,7 @@ import {
 } from "../core/appConfig.js";
 
 /** lastSeenAt moves on at most this often, so a busy phone is not a write per request. */
-const TOUCH_INTERVAL_SECONDS = 60;
+export const TOUCH_INTERVAL_SECONDS = 60;
 
 function updateRemote(
   change: (r: RemoteAccessConfig) => RemoteAccessConfig,

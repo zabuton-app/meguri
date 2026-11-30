@@ -24,6 +24,7 @@ import { PairingCodes } from "../pairing.js";
 import { REMOTE_PROTOCOL } from "../protocol.js";
 import type { ListenAddress } from "../ranges.js";
 import { RemoteServer, type RemoteServerOptions } from "../server.js";
+import { TOUCH_INTERVAL_SECONDS } from "../config.js";
 import { hashToken } from "../tokens.js";
 
 vi.mock("../../core/logger.js", () => {
@@ -119,7 +120,6 @@ async function start(
       list: () => [{ id: WS, path: root, label: "Videos", active: true }],
     },
     queryClient: { run: vi.fn() },
-    sharedIds: () => cfg.sharedWorkspaceIds,
   };
   const opts: RemoteServerOptions = {
     cert: vi.fn(async () => hostCert),
@@ -458,6 +458,51 @@ describe("RemoteServer", () => {
     );
     const r = await request("GET", "/api/hello");
     expect(r.status).toBe(200);
+  });
+
+  it("touchDevice is skipped for a device seen moments ago", async () => {
+    const { opts } = await start();
+    cfg = {
+      ...cfg,
+      devices: [{ ...cfg.devices[0], lastSeenAt: nowUnix() - 10 }],
+    };
+    const r = await request(
+      "POST",
+      "/api/call/workspaces_list",
+      callHeaders,
+      "{}",
+    );
+    expect(r.status).toBe(200);
+    expect(opts.touchDevice).not.toHaveBeenCalled();
+    cfg = {
+      ...cfg,
+      devices: [
+        {
+          ...cfg.devices[0],
+          lastSeenAt: nowUnix() - TOUCH_INTERVAL_SECONDS,
+        },
+      ],
+    };
+    await request("POST", "/api/call/workspaces_list", callHeaders, "{}");
+    expect(opts.touchDevice).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers 503 and nothing else while off, even if still listening", async () => {
+    const { opts } = await start();
+    cfg = { ...cfg, enabled: false };
+    for (const [method, url] of [
+      ["GET", "/api/hello"],
+      ["POST", "/api/call/workspaces_list"],
+    ] as const) {
+      const r = await request(
+        method,
+        url,
+        callHeaders,
+        method === "POST" ? "{}" : undefined,
+      );
+      expect(r.status).toBe(503);
+    }
+    expect(opts.touchDevice).not.toHaveBeenCalled();
   });
 
   it("anything else is 404", async () => {

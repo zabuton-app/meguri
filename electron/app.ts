@@ -974,7 +974,6 @@ export function startApp(options: AppOptions): void {
       deps: {
         ws,
         queryClient,
-        sharedIds: () => loadConfig().remoteAccess.sharedWorkspaceIds,
       },
       mediaBase: mediaOrigin,
       mediaToken: () => mediaToken,

@@ -21,7 +21,6 @@ import {
 export interface RemoteDeps {
   ws: Pick<Workspaces, "byId" | "list">;
   queryClient: Pick<QueryWorkerClient, "run">;
-  sharedIds: () => readonly string[];
 }
 
 export type CallResult =
@@ -30,7 +29,15 @@ export type CallResult =
 interface RemoteChannel {
   input: ZodType;
   output: ZodType;
-  run(core: Core, workspaceId: string, input: never, deps: RemoteDeps): unknown;
+  /** Not bound to a workspace: no workspaceId is needed and none is opened. */
+  global?: true;
+  run(
+    core: Core | null,
+    workspaceId: string,
+    input: never,
+    deps: RemoteDeps,
+    shared: readonly string[],
+  ): unknown;
 }
 
 export const REMOTE_CHANNELS = {
@@ -41,12 +48,11 @@ export const REMOTE_CHANNELS = {
         WorkspaceInfoSchema.omit({ path: true, active: true }),
       ),
     }),
-    run: (_core, _id, _input, deps) => {
-      const shared = new Set(deps.sharedIds());
-      return {
-        workspaces: deps.ws.list().filter((w) => shared.has(w.id)),
-      };
-    },
+    // A phone cannot know a workspace ID before it has listed them.
+    global: true,
+    run: (_core, _id, _input, deps, shared) => ({
+      workspaces: deps.ws.list().filter((w) => shared.includes(w.id)),
+    }),
   },
   files_search: {
     input: ChannelInputs.files_search,
@@ -136,17 +142,20 @@ export async function callRemote(
   deps: RemoteDeps,
   channel: string,
   body: unknown,
+  shared: readonly string[],
 ): Promise<CallResult> {
-  if (!isRecord(body) || typeof body.workspaceId !== "string")
-    return { status: 400 };
-  const workspaceId = body.workspaceId;
+  if (!isRecord(body)) return { status: 400 };
   if (!isChannel(channel)) return { status: 404 };
-  const core = deps.sharedIds().includes(workspaceId)
-    ? deps.ws.byId(workspaceId)
-    : null;
-  if (!core) return { status: 404 };
-
   const entry: RemoteChannel = REMOTE_CHANNELS[channel];
+  let workspaceId = "";
+  let core: Core | null = null;
+  if (!entry.global) {
+    if (typeof body.workspaceId !== "string") return { status: 400 };
+    workspaceId = body.workspaceId;
+    core = shared.includes(workspaceId) ? deps.ws.byId(workspaceId) : null;
+    if (!core) return { status: 404 };
+  }
+
   const parsed = entry.input.safeParse(body.input);
   if (!parsed.success) return { status: 400 };
   const input: unknown = parsed.data;
@@ -158,7 +167,13 @@ export async function callRemote(
     return { status: 404 };
 
   try {
-    const raw = await entry.run(core, workspaceId, input as never, deps);
+    const raw = await entry.run(
+      core,
+      workspaceId,
+      input as never,
+      deps,
+      shared,
+    );
     const out = entry.output.parse(raw);
     if (containsHostPath(out, hostRoots(deps.ws))) {
       log.error(`remote: host path in response to ${channel}`);

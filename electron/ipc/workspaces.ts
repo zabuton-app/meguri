@@ -70,6 +70,10 @@ export function registerWorkspaceHandlers(ctx: IpcContext): void {
   const removeWorkspace = async (id: string): Promise<void> => {
     const p = ws.pathOf(id);
     if (p) {
+      // First, so a remote call cannot open it while it is being deleted. The
+      // ID is a hash of the folder, so adding it again would otherwise be
+      // shared again without the user's say.
+      unshareWorkspace(id);
       // Nothing may write into its database as it is closed: neither a scan
       // nor a pass such as "Apply to existing files". Both are stopped and
       // waited for at once.
@@ -90,9 +94,6 @@ export function registerWorkspaceHandlers(ctx: IpcContext): void {
             await queryClient.closeWorkspace(id);
             ws.remove(p);
           });
-          // The ID is a hash of the folder, so adding it again would be
-          // shared again without the user's say.
-          unshareWorkspace(id);
         });
       } finally {
         // Gone, or still there if the removal failed: either way it is no

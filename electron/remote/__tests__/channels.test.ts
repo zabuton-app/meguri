@@ -33,17 +33,18 @@ function setup() {
       ],
     },
     queryClient: { run } as unknown as RemoteDeps["queryClient"],
-    sharedIds: () => ["a"],
   };
   return { db, rootId, run, deps };
 }
 
 beforeEach(() => {
   fx = setup();
+  shared = ["a"];
 });
 
+let shared: readonly string[] = ["a"];
 const call = (channel: string, body: unknown) =>
-  callRemote(fx.deps, channel, body);
+  callRemote(fx.deps, channel, body, shared);
 
 describe("callRemote", () => {
   it("an unknown channel is 404", async () => {
@@ -161,9 +162,33 @@ describe("callRemote", () => {
 
   it("opens only the target workspace", async () => {
     const byId = vi.spyOn(fx.deps.ws, "byId");
-    await call("workspaces_list", { workspaceId: "a" });
+    await call("file_get", { workspaceId: "a", input: { id: 1 } });
     expect(byId).toHaveBeenCalledTimes(1);
     expect(byId).toHaveBeenCalledWith("a");
+  });
+
+  it("workspaces_list needs no workspaceId and opens nothing", async () => {
+    const byId = vi.spyOn(fx.deps.ws, "byId");
+    const r = await call("workspaces_list", {});
+    expect(r).toEqual({
+      status: 200,
+      body: { workspaces: [{ id: "a", label: "A" }] },
+    });
+    // A workspaceId, if sent, is ignored.
+    await call("workspaces_list", { workspaceId: "nope" });
+    expect(byId).not.toHaveBeenCalled();
+  });
+
+  it("uses the shared IDs it is given", async () => {
+    shared = ["b"];
+    expect(
+      await call("file_get", { workspaceId: "a", input: { id: 1 } }),
+    ).toEqual({ status: 404 });
+    const r = await call("workspaces_list", {});
+    expect(r).toEqual({
+      status: 200,
+      body: { workspaces: [{ id: "b", label: "B" }] },
+    });
   });
 });
 

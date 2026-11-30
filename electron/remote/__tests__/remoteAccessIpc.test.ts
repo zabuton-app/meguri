@@ -79,7 +79,7 @@ describe("remote access IPC handlers", () => {
       path.join(__dirname, "../../ipc/workspaces.ts"),
       "utf8",
     );
-    expect(src).toMatch(/ws\.remove\(p\);[\s\S]*unshareWorkspace\(id\)/);
+    expect(src).toMatch(/unshareWorkspace\(id\);[\s\S]*ws\.remove\(p\)/);
   });
 
   it("pairing codes skip link-local and bracket IPv6", async () => {

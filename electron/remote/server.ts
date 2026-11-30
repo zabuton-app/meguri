@@ -11,6 +11,7 @@ import { nowUnix } from "../core/db.js";
 import { scopedLog } from "../core/logger.js";
 import type { HostCert } from "./cert.js";
 import { callRemote, type RemoteDeps } from "./channels.js";
+import { TOUCH_INTERVAL_SECONDS } from "./config.js";
 import type { PairingCodes } from "./pairing.js";
 import { REMOTE_PROTOCOL } from "./protocol.js";
 import {
@@ -190,7 +191,9 @@ export class RemoteServer {
     res.setHeader("Cache-Control", "no-store");
     if (!this.isAllowed(req.socket.remoteAddress ?? "")) return send(res, 403);
 
+    // The stop is queued, so a listener can outlive "off" for a moment.
     const config = this.o.config();
+    if (!config.enabled) return send(res, 503);
     const { pathname, search } = new URL(req.url ?? "/", "https://host");
     const call = CALL_ROUTE.exec(pathname);
     const media = MEDIA_ROUTE.exec(pathname);
@@ -204,7 +207,12 @@ export class RemoteServer {
       if (req.headers["x-meguri"] !== "1") return send(res, 403);
       const body = await readJson(req);
       if (typeof body === "number") return send(res, body);
-      const result = await callRemote(this.o.deps, call[1], body.value);
+      const result = await callRemote(
+        this.o.deps,
+        call[1],
+        body.value,
+        config.sharedWorkspaceIds,
+      );
       return result.status === 200
         ? sendJson(res, 200, result.body)
         : send(res, result.status);
@@ -271,7 +279,13 @@ export class RemoteServer {
       sockets.add(socket);
       socket.once("close", () => sockets.delete(socket));
     }
-    this.o.touchDevice(device.id, nowUnix());
+    // The same interval touchDevice applies, checked here to skip its write.
+    const now = nowUnix();
+    if (
+      device.lastSeenAt === null ||
+      now - device.lastSeenAt >= TOUCH_INTERVAL_SECONDS
+    )
+      this.o.touchDevice(device.id, now);
     return true;
   }
 }
