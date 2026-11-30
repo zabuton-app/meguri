@@ -624,8 +624,8 @@ a device of your own.
   ratings, and photo locations (EXIF), and nothing else: no absolute paths,
   no settings, nothing from other workspaces. It cannot change anything.
   Connections are HTTPS with a certificate Meguri made itself, so the phone
-  warns once; compare the fingerprint in the settings with the one the
-  phone shows. The settings list each device with when it last connected,
+  warns once; if your phone's warning shows a fingerprint, compare it with the one in
+  the settings. The settings list each device with when it last connected,
   and you can revoke it. Nothing goes through a server of ours.
 - **Works offline.** All features work without an internet connection. The
   network is used in two cases only: the optional update check, and remote

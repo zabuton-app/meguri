@@ -71,6 +71,7 @@ out/main/queryWorker.js
 out/main/autoTagWorker.js
 out/preload/preload.js      CommonJS
 out/renderer/index.html
+out/phone/index.html        the phone web app (not needed by startApp() itself)
 ```
 
 A project that keeps this repository in a subdirectory gets the same layout
@@ -141,7 +142,7 @@ the jsdom worker does not start under Electron's experimental loader.
 
 ## Packaging
 
-`npm run dist` runs `electron-vite build` then `electron-builder`. The builder's
+`npm run dist` runs `npm run build` (which includes the phone build) then `electron-builder`. The builder's
 `asarUnpack` includes better-sqlite3 and @zabuton-app/ffmpeg-binaries; code
 that uses ffmpeg paths must apply the
 `app.asar` → `app.asar.unpacked` substitution (see
