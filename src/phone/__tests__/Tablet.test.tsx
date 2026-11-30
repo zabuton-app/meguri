@@ -199,4 +199,29 @@ describe("ResultTable", () => {
     expect(within(rows[2]).getAllByRole("cell")[3].textContent).toBe("1:05");
     expect(rows[2].querySelector("svg.lucide-heart")).toBeTruthy();
   });
+
+  it("names the favorite and the rating to assistive technology", () => {
+    render(
+      <I18nProvider>
+        <ResultTable
+          files={[file(1, { rating: 4, favorite: 1 }), file(2)]}
+          workspaceId="a"
+          onOpen={() => {}}
+          onEndReached={() => {}}
+          resetKey="{}"
+        />
+      </I18nProvider>,
+    );
+    expect(
+      screen.getByRole("button", { name: "file1.mp4, Favorites" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "file2.mp4" })).toBeTruthy();
+    const rows = within(screen.getByRole("table")).getAllByRole("row");
+    expect(
+      within(rows[1]).getAllByRole("cell")[2].getAttribute("aria-label"),
+    ).toBe("Rate 4");
+    expect(
+      within(rows[2]).getAllByRole("cell")[2].getAttribute("aria-label"),
+    ).toBeNull();
+  });
 });

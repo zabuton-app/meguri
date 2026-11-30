@@ -81,7 +81,16 @@ function ListRow({
   onOpen: (id: number) => void;
   top: number;
 }) {
+  const { t } = useI18n();
   const name = fileNameOf(f.relPath);
+  // The stars and the heart are drawn aria-hidden; the label says them.
+  const label = [
+    name,
+    f.favorite ? t("phone.favorites") : "",
+    f.rating > 0 ? t("phone.rating", { n: f.rating }) : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
   const facts = [
     formatSize(f.size),
     f.kind === "image" && f.width && f.height ? `${f.width}×${f.height}` : "",
@@ -92,7 +101,7 @@ function ListRow({
     <button
       type="button"
       onClick={() => onOpen(f.id)}
-      aria-label={name}
+      aria-label={label}
       className="absolute left-0 flex w-full items-center gap-3 px-3 text-left"
       style={{ top, height: ROW_H }}
     >

@@ -74,7 +74,7 @@ describe("ResultList", () => {
 
   it("shows stars and the heart for a rated favorite", () => {
     render(list(props({ files: [file(1, { rating: 3, favorite: 1 })] })));
-    const row = screen.getByRole("button", { name: "file1.mp4" });
+    const row = screen.getByRole("button", { name: /^file1\.mp4/ });
     expect(row.textContent).toContain("dir/sub");
     expect(row.textContent).toContain("2.0 MB");
     const stars = row.querySelectorAll("svg.lucide-star");
@@ -84,6 +84,13 @@ describe("ResultList", () => {
     );
     expect(filled).toHaveLength(3);
     expect(row.querySelector("svg.lucide-heart")).not.toBeNull();
+  });
+
+  it("names the favorite and the rating to assistive technology", () => {
+    render(list(props({ files: [file(1, { rating: 3, favorite: 1 })] })));
+    expect(
+      screen.getByRole("button", { name: "file1.mp4, Favorites, Rate 3" }),
+    ).toBeTruthy();
   });
 
   it("has no heart for a file that is not a favorite", () => {

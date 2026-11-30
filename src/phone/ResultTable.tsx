@@ -104,6 +104,7 @@ function TableRow({
   onOpen: (id: number) => void;
   top: number;
 }) {
+  const { t } = useI18n();
   const name = fileNameOf(f.relPath);
   const duration = hasTimeline(f.kind) ? formatDuration(f.duration) : "";
   return (
@@ -120,7 +121,7 @@ function TableRow({
       <span role="cell" className="min-w-0">
         <button
           type="button"
-          aria-label={name}
+          aria-label={f.favorite ? `${name}, ${t("phone.favorites")}` : name}
           className="flex min-h-11 w-full min-w-0 items-center gap-3 text-left"
         >
           <Thumb
@@ -142,7 +143,13 @@ function TableRow({
       <span role="cell" className="truncate text-muted">
         {dirOf(f.relPath)}
       </span>
-      <span role="cell" className={cn("flex text-warn", RATING_W)}>
+      <span
+        role="cell"
+        aria-label={
+          f.rating > 0 ? t("phone.rating", { n: f.rating }) : undefined
+        }
+        className={cn("flex text-warn", RATING_W)}
+      >
         {[1, 2, 3, 4, 5].map((n) => (
           <Star
             key={n}
