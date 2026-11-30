@@ -24,6 +24,31 @@ describe("isThemeColor", () => {
       expect(isThemeColor(v)).toBe(true);
   });
 
+  // Strings Chromium 156 returned from getComputedStyle(probe).color.
+  it("accepts what Chromium reports for modern colors", () => {
+    for (const v of [
+      "oklch(0.647882 0.0000322345 none)",
+      "oklab(0.5 1.00000e-7 0)",
+      "color(srgb-linear 0.5 -6.85395e-9 0.5)",
+      "color(srgb 0.1 0.2 0.3 / 0.5)",
+      "lab(50 20 -30)",
+      "lch(60 50 250)",
+      "lch(60 50 250 / 0.4)",
+      "color(display-p3 1 0 0)",
+      "color(a98-rgb 0.2 0.3 0.4)",
+      "color(prophoto-rgb 0.2 0.3 0.4)",
+      "color(rec2020 0.2 0.3 0.4)",
+      "color(xyz 0.2 0.3 0.4)",
+      "color(xyz-d50 0.2 0.3 0.4)",
+      "color(xyz-d65 0.2 0.3 0.4 / 0.25)",
+      "oklab(0.5 1.5E+2 -2e-3)",
+      "#abc",
+      "#abcd",
+      "#aabbccdd",
+    ])
+      expect(isThemeColor(v), v).toBe(true);
+  });
+
   it("rejects anything that is not a plain color", () => {
     for (const v of [
       "red",
@@ -33,8 +58,16 @@ describe("isThemeColor", () => {
       "expression(1)",
       "",
       "x".repeat(65),
+      "#abcde",
+      "#abcdeff",
+      "color(foo 1 2 3)",
+      "color(srgb, var(--x))",
+      "lab(1 2 3);color:red",
+      "lch(url(x))",
+      "oklch(1 2 nonex)",
+      "rgb(1 2 3) red",
     ])
-      expect(isThemeColor(v)).toBe(false);
+      expect(isThemeColor(v), v).toBe(false);
   });
 });
 

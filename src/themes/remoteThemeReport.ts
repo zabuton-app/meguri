@@ -4,21 +4,43 @@
 import { useEffect } from "react";
 import { api } from "@/ipc/client";
 import { RemoteThemeSchema, type RemoteTheme } from "../../shared/ipc/schema";
-import { REMOTE_THEME_TOKENS } from "../../shared/remoteTheme";
+import { REMOTE_THEME_TOKENS, isThemeColor } from "../../shared/remoteTheme";
 
 const DEBOUNCE_MS = 200;
 
+// The probe's parent color. A token whose value is not a color is invalid at
+// computed-value time, so the probe inherits; reading this back means "not a
+// color" rather than whatever the page's text color happens to be.
+const SENTINEL = "rgb(1, 2, 3)";
+
+// The report is re-read on every theme mutation; say the same thing once.
+let lastWarning = "";
+
 /** The resolved colors, or null when any token does not resolve to a color. */
 export function readResolvedTheme(doc: Document): RemoteTheme | null {
+  const wrapper = doc.createElement("span");
+  wrapper.style.display = "none";
+  wrapper.style.color = SENTINEL;
   const probe = doc.createElement("span");
-  probe.style.display = "none";
-  doc.body.appendChild(probe);
+  wrapper.appendChild(probe);
+  doc.body.appendChild(wrapper);
   try {
     const vars: Record<string, string> = {};
     for (const token of REMOTE_THEME_TOKENS) {
       // Themes may leave --c-chrome unset; --color-chrome always resolves.
-      probe.style.color = `var(${token === "chrome" ? "--color-chrome" : `--c-${token}`})`;
-      vars[token] = getComputedStyle(probe).color;
+      const name = token === "chrome" ? "--color-chrome" : `--c-${token}`;
+      probe.style.color = `var(${name})`;
+      const value = getComputedStyle(probe).color;
+      if (value === SENTINEL || !isThemeColor(value)) {
+        const declared = getComputedStyle(doc.documentElement)
+          .getPropertyValue(name)
+          .trim();
+        const warning = `Theme not sent to phones: ${name} is "${value === SENTINEL ? declared : value}", which is not a supported color`;
+        if (warning !== lastWarning) console.warn(warning);
+        lastWarning = warning;
+        return null;
+      }
+      vars[token] = value;
     }
     const appearance = doc.documentElement.dataset.appearance;
     const parsed = RemoteThemeSchema.safeParse({
@@ -28,7 +50,7 @@ export function readResolvedTheme(doc: Document): RemoteTheme | null {
     });
     return parsed.success ? parsed.data : null;
   } finally {
-    probe.remove();
+    wrapper.remove();
   }
 }
 

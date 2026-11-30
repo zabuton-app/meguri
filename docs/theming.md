@@ -118,6 +118,10 @@ A paired phone uses the resolved `--c-*` colors of the desktop: the built-in
 theme, a CSS theme and `custom.css` together. Part styles in `custom.css`
 (the `data-slot` rules) are not applied to the phone yet; that is issue
 [#781](https://github.com/zabuton-app/meguri/issues/781).
+Every token must resolve to a color (hex, `rgb()`, `hsl()`, `lab()`,
+`lch()`, `oklab()`, `oklch()`, `color()` or `color-mix()`); if one does not,
+the phone keeps its previous colors and the desktop's developer console says
+which token failed.
 
 ## Choosing what to override
 

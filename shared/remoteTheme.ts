@@ -30,10 +30,21 @@ export type RemoteThemeToken = (typeof REMOTE_THEME_TOKENS)[number];
 
 const MAX_COLOR_LENGTH = 64;
 
-// What getComputedStyle returns for a color: hex, rgb()/hsl() and the modern
-// functional forms. No names, var(), url() or anything with a semicolon.
-const COLOR =
-  /^(#[0-9a-f]{3,8}|(rgba?|hsla?|oklch|oklab)\([0-9.,%\s/+-]+\)|color\(srgb[0-9.,%\s/+-]+\))$/i;
+// What getComputedStyle returns for a color: hex, and a closed set of color
+// functions whose arguments are numbers (with exponents, as Chromium writes
+// tiny values), percentages, `/ alpha` and the keyword `none` (a powerless
+// hue). No names, var(), url(), nested parentheses or semicolons.
+const ARGS = String.raw`(?:[0-9.,%\s/+eE-]|none)+`;
+const COLOR_SPACES =
+  "srgb|srgb-linear|display-p3|a98-rgb|prophoto-rgb|rec2020|xyz|xyz-d50|xyz-d65";
+const COLOR = new RegExp(
+  "^(?:" +
+    "#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})" +
+    `|(?:rgba?|hsla?|lab|lch|oklab|oklch)\\(${ARGS}\\)` +
+    `|color\\((?:${COLOR_SPACES})\\s${ARGS}\\)` +
+    ")$",
+  "i",
+);
 
 export function isThemeColor(v: string): boolean {
   return v.length >= 1 && v.length <= MAX_COLOR_LENGTH && COLOR.test(v);

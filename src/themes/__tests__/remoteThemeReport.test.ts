@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
-import { useRemoteThemeReport } from "../remoteThemeReport";
+import { readResolvedTheme, useRemoteThemeReport } from "../remoteThemeReport";
 import { REMOTE_THEME_TOKENS } from "../../../shared/remoteTheme";
 import type { RemoteTheme } from "../../../shared/ipc/schema";
 
@@ -58,5 +58,44 @@ describe("useRemoteThemeReport", () => {
     renderHook(() => useRemoteThemeReport(() => null, send));
     await settle();
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe("readResolvedTheme", () => {
+  const root = document.documentElement;
+  const names = REMOTE_THEME_TOKENS.map((t) =>
+    t === "chrome" ? "--color-chrome" : `--c-${t}`,
+  );
+  beforeEach(() => {
+    for (const n of names) root.style.setProperty(n, "#101010");
+    root.dataset.appearance = "dark";
+    document.body.style.color = "#eeeeee";
+  });
+  afterEach(() => {
+    root.removeAttribute("style");
+    delete root.dataset.appearance;
+    document.body.removeAttribute("style");
+    vi.restoreAllMocks();
+  });
+
+  it("reads every token", () => {
+    expect(readResolvedTheme(document)?.vars.bg).toBe("#101010");
+  });
+
+  it("rejects a token that is not a color instead of reading the inherited one", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    root.style.setProperty("--c-bg", "10px");
+    expect(readResolvedTheme(document)).toBeNull();
+    expect(String(warn.mock.calls[0])).toContain('--c-bg is "10px"');
+  });
+
+  it("names the failing token and value once when it rejects", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    root.style.setProperty("--c-primary", "red");
+    expect(readResolvedTheme(document)).toBeNull();
+    expect(readResolvedTheme(document)).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0])).toContain("primary");
+    expect(String(warn.mock.calls[0])).toContain("red");
   });
 });
