@@ -103,6 +103,17 @@ function rendererEntry(entry: string): Plugin {
   };
 }
 
+/** The renderer's `@/` and `@shared/` aliases; the phone build reuses them. */
+export const rendererAlias = {
+  "@": fromRepo("src"),
+  "@shared": fromRepo("shared"),
+};
+
+/** The React and Tailwind plugins the desktop renderer and the phone build share. */
+export function uiPlugins(): Plugin[] {
+  return [react(), tailwindcss()];
+}
+
 export interface AppBuildOptions {
   /** The entry point that calls startApp(); becomes out/main/main.js. */
   mainEntry: string;
@@ -162,13 +173,10 @@ export function appBuildConfig(options: AppBuildOptions): UserConfig {
         ...(options.rendererEntry
           ? [rendererEntry(options.rendererEntry)]
           : []),
-        react(),
-        tailwindcss(),
+        ...uiPlugins(),
         devServerCsp(),
       ],
-      resolve: {
-        alias: { "@": fromRepo("src"), "@shared": fromRepo("shared") },
-      },
+      resolve: { alias: rendererAlias },
       build: {
         // Absolute, because a relative outDir is resolved against `root`.
         outDir: resolve("out/renderer"),

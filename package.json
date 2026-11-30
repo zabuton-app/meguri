@@ -19,7 +19,8 @@
   "main": "out/main/main.js",
   "scripts": {
     "dev": "node scripts/run-electron-vite.mjs dev",
-    "build": "electron-vite build",
+    "build": "electron-vite build && npm run build:phone",
+    "build:phone": "vite build -c vite.phone.config.ts",
     "preview": "node scripts/run-electron-vite.mjs preview",
     "start": "node scripts/run-electron-vite.mjs preview",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p electron/tsconfig.json && tsc --noEmit -p e2e/tsconfig.json",
@@ -34,7 +35,7 @@
     "test:e2e:headless": "npm run build && MEGURI_FORCE_X11=1 MEGURI_E2E_XVFB=1 playwright test",
     "test:e2e:install": "playwright install --with-deps",
     "postinstall": "electron-builder install-app-deps",
-    "dist": "electron-vite build && electron-builder",
+    "dist": "npm run build && electron-builder",
     "install:local": "node scripts/install-local.mjs",
     "build:wasm": "node scripts/build-wasm.mjs",
     "pet:preview": "vite tools/pet-preview"

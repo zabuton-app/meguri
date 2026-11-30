@@ -8,7 +8,8 @@ test setup, packaging, continuous integration, and Docker-based development.
 ```bash
 npm install        # postinstall prepares the native dependencies
 npm run dev        # development mode (electron-vite dev)
-npm run build      # build main / preload / renderer into out/
+npm run build      # build main / preload / renderer into out/, then the phone app
+npm run build:phone # build only the phone web app into out/phone/
 npm run preview    # launch the built app (= npm start)
 npm run dist       # produce distributables (electron-builder)
 npm run typecheck  # tsc --noEmit over both src and electron
@@ -46,6 +47,18 @@ The settings are in `appBuildConfig()` (`electron.vite.shared.ts`);
   entry in `electron.vite.shared.ts`.
 - TypeScript uses separate tsconfigs for `src` and `electron`, both `strict` with
   `noUnusedLocals` / `noUnusedParameters`.
+
+### Phone build
+
+`vite.phone.config.ts` builds the phone web app that the remote-access host
+serves (`phone.html` and `src/phone/`) into `out/phone/`, with `index.html` as
+the entry. It is a separate Vite build that reuses the renderer's `@/` and
+`@shared/` aliases and the React and Tailwind plugins, but not its entry, its
+`public/` scripts or its CSP; it emits no source maps. `npm run build` and
+`npm run dist` run it after electron-vite, and `electron/app.ts` loads
+`out/phone` (next to `out/renderer`) when the first phone request arrives.
+`npm run dev` does not build it: run `npm run build:phone` once to have the
+host serve the phone app during development.
 
 ### Building from another project
 

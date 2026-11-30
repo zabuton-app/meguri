@@ -59,6 +59,7 @@ import { loadOrCreateCert } from "./remote/cert.js";
 import { addDevice, touchDevice } from "./remote/config.js";
 import { PairingCodes } from "./remote/pairing.js";
 import { RemoteServer } from "./remote/server.js";
+import { loadStaticFiles } from "./remote/static.js";
 import { registerIpc, type IpcContext } from "./ipc/index.js";
 import { forwardWindowState, titleBarOptions } from "./ipc/window.js";
 import { handleExtraFor, type HandleExtra } from "./core/ipcHandler.js";
@@ -977,6 +978,8 @@ export function startApp(options: AppOptions): void {
       },
       mediaBase: mediaOrigin,
       mediaToken: () => mediaToken,
+      // The phone web app (npm run build:phone), read once on first use.
+      staticFiles: () => loadStaticFiles(path.join(__dirname, "../phone")),
       pairing,
       addDevice,
       touchDevice,
