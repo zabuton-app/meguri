@@ -13,6 +13,7 @@ import { PairPage } from "./PairPage";
 import { NotPaired } from "./NotPaired";
 import { LibraryPage } from "./LibraryPage";
 import { FileView } from "./FileView";
+import { loadCachedTheme, useHostTheme } from "./theme";
 import { Loading, LoadFailed, WorkspacePicker } from "./WorkspacePicker";
 
 function openFromUrl(): number | null {
@@ -79,6 +80,12 @@ function Library({
   );
 }
 
+// Under the providers, since the query needs the client.
+function HostTheme({ enabled }: { enabled: boolean }) {
+  useHostTheme(enabled);
+  return null;
+}
+
 export function App() {
   const [pairing, setPairing] = useState(location.pathname === "/pair");
   const [notPaired, setNotPaired] = useState(false);
@@ -124,6 +131,13 @@ export function App() {
     return client;
   });
 
+  // The same scheme family as the host's appearance until its colors arrive.
+  const [initialTheme] = useState(() =>
+    loadCachedTheme()?.appearance === "light"
+      ? "gruvbox-light"
+      : "gruvbox-dark",
+  );
+
   let view;
   if (pairing) {
     view = (
@@ -141,7 +155,8 @@ export function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
+      <ThemeProvider initialTheme={initialTheme}>
+        <HostTheme enabled={!pairing && !notPaired} />
         <I18nProvider>{view}</I18nProvider>
       </ThemeProvider>
     </QueryClientProvider>

@@ -37,6 +37,12 @@ const ws = (id: string, label: string) => ({
 });
 
 beforeEach(() => {
+  // Importing ../bridge replaced window.api with the real bridge; code that
+  // reads window.api at call time (the theme query) needs the stub back.
+  (globalThis as unknown as { api: unknown }).api = {
+    invoke: async (channel: string) => state.handler(channel),
+    on: () => () => {},
+  };
   localStorage.clear();
   selectedWorkspace.set(null);
   history.replaceState(null, "", "/");
@@ -175,7 +181,8 @@ describe("phone App", () => {
 
   it("another error offers a retry", async () => {
     let calls = 0;
-    stubApi(() => {
+    stubApi((channel) => {
+      if (channel === "theme_get") return null;
       if (calls++ < 2) throw new Error("HTTP 503");
       return list(ws("a", "Videos"));
     });
@@ -191,6 +198,30 @@ describe("phone App", () => {
     stubApi(() => list());
     render(<App />);
     expect(await screen.findByText("Pair this phone")).toBeTruthy();
+  });
+
+  it("does not ask for the theme while pairing", async () => {
+    history.replaceState(null, "", "/pair#abc");
+    const calls: string[] = [];
+    stubApi((channel) => {
+      calls.push(channel);
+      return list();
+    });
+    render(<App />);
+    expect(await screen.findByText("Pair this phone")).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(calls).not.toContain("theme_get");
+  });
+
+  it("asks for the theme once paired", async () => {
+    const calls: string[] = [];
+    stubApi((channel) => {
+      calls.push(channel);
+      return list(ws("a", "Videos"));
+    });
+    render(<App />);
+    expect(await screen.findByText("Videos")).toBeTruthy();
+    await waitFor(() => expect(calls).toContain("theme_get"));
   });
 
   it("returning to the page rechecks the shared workspaces but not the files", async () => {
