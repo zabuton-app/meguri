@@ -1844,4 +1844,10 @@ export const es: Catalog = {
     "¿Revocar «{name}»? Se desconectará de inmediato.",
   "settings.remoteError":
     "No se pudo cambiar la configuración del acceso remoto",
+  "phone.pairTitle": "Vincular este teléfono",
+  "phone.pairName": "Nombre del dispositivo",
+  "phone.pairButton": "Vincular",
+  "phone.pairExpired":
+    "Este código de vinculación ya no es válido. Muestra un código QR nuevo en tu PC y escanéalo de nuevo.",
+  "phone.pairFailed": "No se pudo vincular. Inténtalo de nuevo.",
 };

@@ -1541,4 +1541,9 @@ export const zhCN: Catalog = {
   "settings.remoteRevokeTitle": "撤销设备",
   "settings.remoteRevokeMessage": "撤销“{name}”？它会立即断开连接。",
   "settings.remoteError": "无法更改远程访问设置",
+  "phone.pairTitle": "配对此手机",
+  "phone.pairName": "设备名称",
+  "phone.pairButton": "配对",
+  "phone.pairExpired": "此配对码已失效。请在电脑上重新显示二维码并再次扫描。",
+  "phone.pairFailed": "配对失败，请重试。",
 };

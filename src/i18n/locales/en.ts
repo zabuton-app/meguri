@@ -1758,4 +1758,10 @@ export const en: Catalog = {
   "settings.remoteRevokeMessage":
     'Revoke "{name}"? It will be disconnected right away.',
   "settings.remoteError": "Could not change the remote access settings",
+  "phone.pairTitle": "Pair this phone",
+  "phone.pairName": "Device name",
+  "phone.pairButton": "Pair",
+  "phone.pairExpired":
+    "This pairing code is no longer valid. Show a new QR code on your PC and scan it again.",
+  "phone.pairFailed": "Could not pair. Please try again.",
 };

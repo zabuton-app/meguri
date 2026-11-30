@@ -1614,6 +1614,12 @@ export const ja = {
   "settings.remoteRevokeMessage":
     "「{name}」のペアリングを解除しますか？この端末はすぐに接続できなくなります。",
   "settings.remoteError": "リモートアクセスの設定を変更できませんでした",
+  "phone.pairTitle": "このスマホをペアリング",
+  "phone.pairName": "端末の名前",
+  "phone.pairButton": "ペアリング",
+  "phone.pairExpired":
+    "このペアリングコードは使えません。PCでQRコードを表示し直して、もう一度読み取ってください。",
+  "phone.pairFailed": "ペアリングできませんでした。もう一度お試しください。",
 } as const;
 
 export type TranslationKey = keyof typeof ja;

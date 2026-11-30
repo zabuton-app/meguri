@@ -1606,4 +1606,10 @@ export const ko: Catalog = {
   "settings.remoteRevokeMessage":
     '"{name}" 기기를 해제할까요? 바로 연결이 끊어집니다.',
   "settings.remoteError": "원격 접속 설정을 변경하지 못했습니다",
+  "phone.pairTitle": "이 휴대폰 페어링",
+  "phone.pairName": "기기 이름",
+  "phone.pairButton": "페어링",
+  "phone.pairExpired":
+    "이 페어링 코드는 더 이상 유효하지 않습니다. PC에서 새 QR 코드를 표시한 뒤 다시 스캔하세요.",
+  "phone.pairFailed": "페어링하지 못했습니다. 다시 시도하세요.",
 };

@@ -32,7 +32,7 @@ import type {
   AutoTagEditTarget,
 } from "@shared/autoTag";
 
-interface Bridge {
+export interface Bridge {
   invoke<T = unknown>(channel: string, args?: unknown): Promise<T>;
   on(channel: string, cb: (payload: unknown) => void): () => void;
   addDroppedWorkspace(file: File): Promise<unknown>;

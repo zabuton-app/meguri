@@ -1853,4 +1853,10 @@ export const fr: Catalog = {
     "Révoquer « {name} » ? Il sera déconnecté immédiatement.",
   "settings.remoteError":
     "Impossible de modifier les réglages de l'accès à distance",
+  "phone.pairTitle": "Associer ce téléphone",
+  "phone.pairName": "Nom de l'appareil",
+  "phone.pairButton": "Associer",
+  "phone.pairExpired":
+    "Ce code d'association n'est plus valide. Affichez un nouveau code QR sur votre PC et scannez-le à nouveau.",
+  "phone.pairFailed": "Association impossible. Veuillez réessayer.",
 };
