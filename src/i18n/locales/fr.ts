@@ -1876,6 +1876,7 @@ export const fr: Catalog = {
   "phone.loading": "Chargement…",
   "phone.openLibrary": "Ouvrir votre bibliothèque",
   "phone.favorites": "Favoris",
+  "phone.rating": "Note {n}",
   "phone.ratingFilter": "Filtrer par note",
   "phone.ratingAtLeast": "{n} étoiles ou plus",
   "phone.viewList": "Liste",

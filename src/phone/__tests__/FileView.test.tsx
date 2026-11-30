@@ -90,6 +90,32 @@ describe("FileView", () => {
     expect(note.querySelector("b")).toBeNull();
   });
 
+  it("shows the rating and favorite read-only", async () => {
+    state.file = detail({ favorite: 1, rating: 4 });
+    render(<App />);
+    await screen.findByText("clip.mp4");
+    expect(screen.getByRole("img", { name: "Favorites" })).toBeTruthy();
+    const stars = screen.getByRole("img", { name: "Rate 4" });
+    expect(stars.textContent).toBe("★★★★☆");
+    // Only the way back is a control.
+    expect(
+      screen.getAllByRole("button").map((b) => b.getAttribute("aria-label")),
+    ).toEqual(["Back"]);
+  });
+
+  it("renders the media, info and tags panels", async () => {
+    const { container } = render(<App />);
+    await screen.findByText("clip.mp4");
+    const layer = container.querySelector("video")!.closest("[data-panel]")!;
+    expect(layer.className).toContain("overflow-hidden");
+    expect(screen.getByText("clip.mp4").closest("[data-panel]")).not.toBe(
+      layer,
+    );
+    const tags = screen.getByText("beach").closest("[data-panel]")!;
+    expect(tags.textContent).toContain("line one");
+    expect(screen.getAllByText("V")[0]).toBeTruthy();
+  });
+
   it("a file that no longer exists shows a message and a way back", async () => {
     state.file = null;
     render(<App />);

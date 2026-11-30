@@ -1637,6 +1637,7 @@ export const ja = {
   "phone.loading": "読み込み中…",
   "phone.openLibrary": "ライブラリを開く",
   "phone.favorites": "お気に入り",
+  "phone.rating": "レート {n}",
   "phone.ratingFilter": "レートで絞り込み",
   "phone.ratingAtLeast": "★{n}以上",
   "phone.viewList": "リスト",

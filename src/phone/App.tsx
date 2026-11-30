@@ -118,7 +118,12 @@ function Library({
             data-panel={wide || undefined}
             className={wide ? FILE_PANEL : undefined}
           >
-            <FileView workspaceId={workspace} fileId={openId} onBack={back} />
+            <FileView
+              workspaceId={workspace}
+              fileId={openId}
+              onBack={back}
+              label={current.label}
+            />
           </div>
         </div>
       )}

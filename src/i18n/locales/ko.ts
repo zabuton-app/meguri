@@ -1629,6 +1629,7 @@ export const ko: Catalog = {
   "phone.loading": "불러오는 중…",
   "phone.openLibrary": "라이브러리 열기",
   "phone.favorites": "즐겨찾기",
+  "phone.rating": "평점 {n}",
   "phone.ratingFilter": "별점으로 필터",
   "phone.ratingAtLeast": "★{n} 이상",
   "phone.viewList": "목록",
