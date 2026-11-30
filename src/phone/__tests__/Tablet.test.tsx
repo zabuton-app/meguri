@@ -262,7 +262,7 @@ describe("ResultTable", () => {
     const rows = within(screen.getByRole("table")).getAllByRole("row");
     expect(
       within(rows[1]).getAllByRole("cell")[2].getAttribute("aria-label"),
-    ).toBe("Rate 4");
+    ).toBe("Rated 4 of 5");
     expect(
       within(rows[2]).getAllByRole("cell")[2].getAttribute("aria-label"),
     ).toBeNull();

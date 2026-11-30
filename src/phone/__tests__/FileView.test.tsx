@@ -98,7 +98,7 @@ describe("FileView", () => {
     render(<App />);
     await screen.findByText("clip.mp4");
     expect(screen.getByRole("img", { name: "Favorites" })).toBeTruthy();
-    const stars = screen.getByRole("img", { name: "Rate 4" });
+    const stars = screen.getByRole("img", { name: "Rated 4 of 5" });
     expect(stars.textContent).toBe("★★★★☆");
     // Only the way back is a control.
     expect(

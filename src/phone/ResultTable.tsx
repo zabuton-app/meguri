@@ -146,7 +146,7 @@ function TableRow({
       <span
         role="cell"
         aria-label={
-          f.rating > 0 ? t("phone.rating", { n: f.rating }) : undefined
+          f.rating > 0 ? t("rating.value", { n: f.rating }) : undefined
         }
         className={cn("flex text-warn", RATING_W)}
       >

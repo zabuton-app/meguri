@@ -89,7 +89,9 @@ describe("ResultList", () => {
   it("names the favorite and the rating to assistive technology", () => {
     render(list(props({ files: [file(1, { rating: 3, favorite: 1 })] })));
     expect(
-      screen.getByRole("button", { name: "file1.mp4, Favorites, Rate 3" }),
+      screen.getByRole("button", {
+        name: "file1.mp4, Favorites, Rated 3 of 5",
+      }),
     ).toBeTruthy();
   });
 

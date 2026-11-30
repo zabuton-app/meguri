@@ -118,7 +118,7 @@ export function FileView({ workspaceId, fileId, onBack, label }: Props) {
             {file.rating > 0 && (
               <span
                 role="img"
-                aria-label={t("phone.rating", { n: file.rating })}
+                aria-label={t("rating.value", { n: file.rating })}
                 className="text-base text-warn"
               >
                 {"★".repeat(file.rating)}

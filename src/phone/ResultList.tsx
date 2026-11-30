@@ -87,7 +87,7 @@ function ListRow({
   const label = [
     name,
     f.favorite ? t("phone.favorites") : "",
-    f.rating > 0 ? t("phone.rating", { n: f.rating }) : "",
+    f.rating > 0 ? t("rating.value", { n: f.rating }) : "",
   ]
     .filter(Boolean)
     .join(", ");
