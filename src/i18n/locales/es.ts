@@ -51,6 +51,7 @@ export const es: Catalog = {
   "settings.tabLibrary": "Biblioteca",
   "settings.tabPlayback": "Reproducción de listas",
   "settings.tabApp": "Aplicación",
+  "settings.tabRemote": "Acceso remoto",
   "settings.tabAudio": "Audio",
   "settings.tabCommands": "Comandos",
   "settings.language": "Idioma",
@@ -1814,4 +1815,33 @@ export const es: Catalog = {
     one: "Falló {count} ejecución",
     other: "Fallaron {count} ejecuciones",
   },
+  "settings.remote": "Acceso remoto",
+  "settings.remoteDesc":
+    "Los dispositivos que vincules pueden leer los espacios de trabajo que compartas, a través de tu red local o de Tailscale. No se envía nada al proyecto {app} ni a nadie más.",
+  "settings.remoteFirewall":
+    "Windows puede preguntar si permites que {app} atraviese el cortafuegos.",
+  "settings.remoteShared": "Espacios de trabajo compartidos",
+  "settings.remoteSharedDesc":
+    "Solo los espacios marcados aquí son visibles para los dispositivos vinculados.",
+  "settings.remotePort": "Puerto",
+  "settings.remotePortDesc": "De {min} a {max}. Se guarda al salir del campo.",
+  "settings.remoteNoAddress": "No hay ninguna dirección en la que escuchar",
+  "settings.remotePair": "Vincular un teléfono",
+  "settings.remotePairDesc":
+    "Tu teléfono avisará una vez sobre el certificado. Comprueba que la huella coincide antes de continuar. Un teléfono vinculado a través de una dirección solo funciona con esa dirección.",
+  "settings.remoteAddress": "Dirección",
+  "settings.remoteQrAlt": "Código QR de {address}",
+  "settings.remoteExpires": "Caduca en {time}",
+  "settings.remoteFingerprint": "Huella",
+  "settings.remoteDevices": "Dispositivos vinculados",
+  "settings.remoteNoDevices": "No hay dispositivos vinculados",
+  "settings.remotePairedAt": "Vinculado el {date}",
+  "settings.remoteLastSeen": "Última conexión: {date}",
+  "settings.remoteNever": "Nunca",
+  "settings.remoteRevoke": "Revocar",
+  "settings.remoteRevokeTitle": "Revocar dispositivo",
+  "settings.remoteRevokeMessage":
+    "¿Revocar «{name}»? Se desconectará de inmediato.",
+  "settings.remoteError":
+    "No se pudo cambiar la configuración del acceso remoto",
 };

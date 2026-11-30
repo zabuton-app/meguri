@@ -50,6 +50,7 @@ export const ja = {
   "settings.tabLibrary": "ライブラリ表示",
   "settings.tabPlayback": "プレイリスト再生",
   "settings.tabApp": "アプリ",
+  "settings.tabRemote": "リモートアクセス",
   "settings.tabAudio": "オーディオ",
   "settings.tabCommands": "コマンド",
   "settings.language": "言語",
@@ -1585,6 +1586,34 @@ export const ja = {
   "commandJobs.moreQueued": "ほかに{count}件が待機中",
   "commandJobs.allDone": "{count}件のコマンドが完了しました",
   "commandJobs.someFailed": "{count}件のコマンドが失敗しました",
+  "settings.remote": "リモートアクセス",
+  "settings.remoteDesc":
+    "ペアリングした端末から、共有したワークスペースをローカルネットワークまたはTailscale経由で読める。{app}のプロジェクトや第三者には何も送信しない。",
+  "settings.remoteFirewall":
+    "Windowsがファイアウォールの許可を求めることがある。",
+  "settings.remoteShared": "共有するワークスペース",
+  "settings.remoteSharedDesc":
+    "チェックしたワークスペースだけが端末から見える。",
+  "settings.remotePort": "ポート",
+  "settings.remotePortDesc": "{min}〜{max}。フォーカスを外すと保存される。",
+  "settings.remoteNoAddress": "待ち受けられるアドレスがない",
+  "settings.remotePair": "スマホをペアリング",
+  "settings.remotePairDesc":
+    "スマホは証明書について一度だけ警告する。続ける前にフィンガープリントが一致するか確認すること。あるアドレスでペアリングしたスマホは、そのアドレスでのみ使える。",
+  "settings.remoteAddress": "アドレス",
+  "settings.remoteQrAlt": "{address}のQRコード",
+  "settings.remoteExpires": "あと{time}で失効",
+  "settings.remoteFingerprint": "フィンガープリント",
+  "settings.remoteDevices": "ペアリング済みの端末",
+  "settings.remoteNoDevices": "ペアリング済みの端末はない",
+  "settings.remotePairedAt": "ペアリング: {date}",
+  "settings.remoteLastSeen": "最終接続: {date}",
+  "settings.remoteNever": "なし",
+  "settings.remoteRevoke": "解除",
+  "settings.remoteRevokeTitle": "端末のペアリングを解除",
+  "settings.remoteRevokeMessage":
+    "「{name}」のペアリングを解除する？この端末はすぐに接続できなくなる。",
+  "settings.remoteError": "リモートアクセスの設定を変更できなかった",
 } as const;
 
 export type TranslationKey = keyof typeof ja;

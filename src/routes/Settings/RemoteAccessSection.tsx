@@ -1,0 +1,365 @@
+// Settings: remote access. The switch starts the host server; the rest (shared
+// workspaces, port, pairing, paired devices) only means something while it is
+// on. The state comes from main and is polled, since an address can come or go
+// (a Tailscale link, a cable) while the tab is open.
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { QrCode } from "lucide-react";
+import { toast } from "sonner";
+import { useConfirm } from "@/components/ConfirmDialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { useI18n } from "@/i18n/I18nProvider";
+import { api } from "@/ipc/client";
+import { platform } from "@/lib/platform";
+import { ALL_ID } from "@shared/workspaceIds";
+import type { RemotePairing } from "@shared/ipc/schema";
+
+const QUERY_KEY = ["remote_access"];
+const POLL_MS = 5000;
+const PORT_MIN = 1024;
+const PORT_MAX = 65535;
+
+function countdown(ms: number): string {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const s = String(total % 60).padStart(2, "0");
+  return `${Math.floor(total / 60)}:${s}`;
+}
+
+export function RemoteAccessSection() {
+  const { t, lang } = useI18n();
+  const qc = useQueryClient();
+  const confirm = useConfirm();
+  const state = useQuery({
+    queryKey: QUERY_KEY,
+    queryFn: api.remoteAccessGet,
+    refetchInterval: POLL_MS,
+  });
+  const workspaces = useQuery({
+    queryKey: ["workspaces_list"],
+    queryFn: api.workspacesList,
+  });
+  const data = state.data;
+  const enabled = data?.enabled ?? false;
+
+  // A failed change leaves the screen showing what main really has.
+  const onError = useCallback(() => {
+    toast.error(t("settings.remoteError"));
+    void qc.invalidateQueries({ queryKey: QUERY_KEY });
+  }, [qc, t]);
+  const save = useMutation({
+    mutationFn: api.remoteAccessSet,
+    onSuccess: (next) => qc.setQueryData(QUERY_KEY, next),
+    onError,
+  });
+  const revoke = useMutation({
+    mutationFn: api.remoteDeviceRevoke,
+    onSuccess: (next) => qc.setQueryData(QUERY_KEY, next),
+    onError,
+  });
+
+  // The text being typed; null shows the saved port, so a refetch or a
+  // rejected entry needs no syncing.
+  const [portDraft, setPortDraft] = useState<string | null>(null);
+
+  const commitPort = useCallback(() => {
+    if (!data) return;
+    const port = Number(portDraft);
+    setPortDraft(null);
+    if (
+      portDraft === null ||
+      !Number.isInteger(port) ||
+      port < PORT_MIN ||
+      port > PORT_MAX ||
+      port === data.port
+    )
+      return;
+    save.mutate({ port });
+  }, [data, portDraft, save]);
+
+  const toggleShared = useCallback(
+    (id: string, on: boolean) => {
+      if (!data) return;
+      const rest = data.sharedWorkspaceIds.filter((x) => x !== id);
+      save.mutate({ sharedWorkspaceIds: on ? [...rest, id] : rest });
+    },
+    [data, save],
+  );
+
+  const shareable = useMemo(
+    () => (workspaces.data?.workspaces ?? []).filter((w) => w.id !== ALL_ID),
+    [workspaces.data],
+  );
+
+  // Pairing: the codes are held here only; they are never persisted.
+  const [started, setPairing] = useState<RemotePairing | null>(null);
+  const [picked, setPicked] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!started) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [started]);
+  // Off, or expired: the secret is dead, so the code goes.
+  const pairing =
+    started && enabled && started.expiresAt > now ? started : null;
+
+  const startPairing = useCallback(() => {
+    api
+      .remotePairingStart()
+      .then((next) => {
+        // Tailscale first: it works away from home, the LAN address does not.
+        const codes = [...next.codes].sort(
+          (a, b) => Number(b.tailscale) - Number(a.tailscale),
+        );
+        setPicked(0);
+        setNow(Date.now());
+        setPairing({ ...next, codes });
+      })
+      .catch(onError);
+  }, [onError]);
+
+  const dateFormat = useMemo(
+    () =>
+      new Intl.DateTimeFormat(lang, {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }),
+    [lang],
+  );
+
+  const askRevoke = useCallback(
+    async (id: string, name: string) => {
+      const ok = await confirm({
+        title: t("settings.remoteRevokeTitle"),
+        message: t("settings.remoteRevokeMessage", { name }),
+        confirmText: t("settings.remoteRevoke"),
+        destructive: true,
+      });
+      if (ok) revoke.mutate(id);
+    },
+    [confirm, revoke, t],
+  );
+
+  const code = pairing?.codes[picked] ?? pairing?.codes[0];
+  const disabled = !enabled || !data;
+
+  return (
+    <>
+      <section className="flex flex-col gap-1 border-b border-border py-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-col">
+            <label
+              htmlFor="remote-access-enabled"
+              className="cursor-pointer text-sm font-semibold text-bright-fg"
+            >
+              {t("settings.remote")}
+            </label>
+            <span className="text-xs text-muted">
+              {t("settings.remoteDesc")}
+            </span>
+          </div>
+          <Switch
+            id="remote-access-enabled"
+            checked={enabled}
+            onCheckedChange={(next) => save.mutate({ enabled: next })}
+            disabled={!data || save.isPending}
+          />
+        </div>
+        {platform() === "win32" && (
+          <span className="text-xs text-muted">
+            {t("settings.remoteFirewall")}
+          </span>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-2 border-b border-border py-3">
+        <div className="flex flex-col">
+          <span className="text-sm font-semibold text-bright-fg">
+            {t("settings.remoteShared")}
+          </span>
+          <span className="text-xs text-muted">
+            {t("settings.remoteSharedDesc")}
+          </span>
+        </div>
+        {shareable.map((w) => (
+          <label
+            key={w.id}
+            className="flex cursor-pointer items-center gap-2 text-sm text-fg"
+          >
+            <input
+              type="checkbox"
+              className="size-3.5 accent-primary"
+              checked={data?.sharedWorkspaceIds.includes(w.id) ?? false}
+              disabled={disabled || save.isPending}
+              onChange={(e) => toggleShared(w.id, e.target.checked)}
+            />
+            {w.emoji ? `${w.emoji} ${w.label}` : w.label}
+          </label>
+        ))}
+      </section>
+
+      <section className="flex flex-col gap-2 border-b border-border py-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-col">
+            <label
+              htmlFor="remote-access-port"
+              className="text-sm font-semibold text-bright-fg"
+            >
+              {t("settings.remotePort")}
+            </label>
+            <span className="text-xs text-muted">
+              {t("settings.remotePortDesc", { min: PORT_MIN, max: PORT_MAX })}
+            </span>
+          </div>
+          <Input
+            id="remote-access-port"
+            type="number"
+            min={PORT_MIN}
+            max={PORT_MAX}
+            className="w-24 font-mono"
+            value={portDraft ?? String(data?.port ?? "")}
+            disabled={disabled}
+            onChange={(e) => setPortDraft(e.target.value)}
+            onBlur={commitPort}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.currentTarget.blur();
+            }}
+          />
+        </div>
+        {enabled && (
+          <ul className="flex flex-col gap-1">
+            {(data?.listening ?? []).map((l) => (
+              <li
+                key={l.address}
+                className="flex select-text items-center gap-2 font-mono text-xs"
+              >
+                <span className="text-fg">{l.address}</span>
+                {l.error && <span className="text-error">{l.error}</span>}
+              </li>
+            ))}
+            {data?.listening.length === 0 && (
+              <li className="text-xs text-muted">
+                {t("settings.remoteNoAddress")}
+              </li>
+            )}
+          </ul>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3 border-b border-border py-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-col">
+            <span className="text-sm font-semibold text-bright-fg">
+              {t("settings.remotePair")}
+            </span>
+            <span className="text-xs text-muted">
+              {t("settings.remotePairDesc")}
+            </span>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            className="shrink-0 gap-1.5"
+            disabled={disabled}
+            onClick={startPairing}
+          >
+            <QrCode className="size-4" />
+            {t("settings.remotePair")}
+          </Button>
+        </div>
+        {pairing && code && (
+          <div className="flex flex-col items-start gap-2">
+            {pairing.codes.length > 1 && (
+              <Select
+                value={String(picked)}
+                onValueChange={(v) => setPicked(Number(v))}
+              >
+                <SelectTrigger
+                  className="w-full"
+                  aria-label={t("settings.remoteAddress")}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {pairing.codes.map((c, i) => (
+                    <SelectItem key={c.address} value={String(i)}>
+                      {c.tailscale ? `${c.address} (Tailscale)` : c.address}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            {/* White behind the code: a QR needs a light quiet zone in dark themes. */}
+            <img
+              src={code.qr}
+              alt={t("settings.remoteQrAlt", { address: code.address })}
+              className="size-48 rounded-control bg-white p-2"
+            />
+            <span className="text-xs text-muted">
+              {t("settings.remoteExpires", {
+                time: countdown(pairing.expiresAt - now),
+              })}
+            </span>
+            <span className="flex flex-col text-xs text-muted">
+              {t("settings.remoteFingerprint")}
+              <span className="select-text break-all font-mono text-fg">
+                {pairing.fingerprint}
+              </span>
+            </span>
+          </div>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-2 border-b border-border py-3">
+        <span className="text-sm font-semibold text-bright-fg">
+          {t("settings.remoteDevices")}
+        </span>
+        {data?.devices.length === 0 && (
+          <span className="text-xs text-muted">
+            {t("settings.remoteNoDevices")}
+          </span>
+        )}
+        {data?.devices.map((d) => (
+          <div
+            key={d.id}
+            className="flex items-center justify-between gap-3 rounded-card border border-border bg-bg px-3 py-2"
+          >
+            <div className="flex min-w-0 flex-col">
+              <span className="truncate text-sm text-fg">{d.name}</span>
+              <span className="text-xs text-muted">
+                {t("settings.remotePairedAt", {
+                  date: dateFormat.format(d.createdAt),
+                })}
+                {" · "}
+                {t("settings.remoteLastSeen", {
+                  date:
+                    d.lastSeenAt === null
+                      ? t("settings.remoteNever")
+                      : dateFormat.format(d.lastSeenAt),
+                })}
+              </span>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="shrink-0"
+              disabled={disabled}
+              onClick={() => void askRevoke(d.id, d.name)}
+            >
+              {t("settings.remoteRevoke")}
+            </Button>
+          </div>
+        ))}
+      </section>
+    </>
+  );
+}

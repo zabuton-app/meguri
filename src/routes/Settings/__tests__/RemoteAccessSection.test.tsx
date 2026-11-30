@@ -1,0 +1,187 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import type { RemoteAccessState, RemotePairing } from "@shared/ipc/schema";
+import { renderWithProviders } from "@/test/renderWithProviders";
+
+const remoteAccessGet = vi.fn<() => Promise<RemoteAccessState>>();
+const remoteAccessSet =
+  vi.fn<(patch: Partial<RemoteAccessState>) => Promise<RemoteAccessState>>();
+const remotePairingStart = vi.fn<() => Promise<RemotePairing>>();
+const remoteDeviceRevoke = vi.fn<(id: string) => Promise<RemoteAccessState>>();
+const toastError = vi.fn<(message: string) => void>();
+vi.mock("@/ipc/client", () => ({
+  api: {
+    remoteAccessGet: () => remoteAccessGet(),
+    remoteAccessSet: (patch: Partial<RemoteAccessState>) =>
+      remoteAccessSet(patch),
+    remotePairingStart: () => remotePairingStart(),
+    remoteDeviceRevoke: (id: string) => remoteDeviceRevoke(id),
+    workspacesList: () =>
+      Promise.resolve({
+        workspaces: [
+          { id: "ws-a", path: "/a", label: "Alpha", active: true, emoji: "🎬" },
+          { id: "ws-b", path: "/b", label: "Beta", active: false },
+        ],
+      }),
+  },
+}));
+vi.mock("sonner", () => ({ toast: { error: (m: string) => toastError(m) } }));
+
+const { RemoteAccessSection } =
+  await import("@/routes/Settings/RemoteAccessSection");
+
+const OFF: RemoteAccessState = {
+  enabled: false,
+  port: 47823,
+  sharedWorkspaceIds: [],
+  listening: [],
+  fingerprint: null,
+  devices: [],
+};
+const ON: RemoteAccessState = {
+  ...OFF,
+  enabled: true,
+  listening: [
+    { address: "192.168.1.5", error: null },
+    { address: "100.64.0.9", error: "EADDRINUSE" },
+  ],
+  fingerprint: "AB:CD",
+  devices: [
+    { id: "d1", name: "Pixel", createdAt: 1_700_000_000_000, lastSeenAt: null },
+  ],
+};
+
+beforeEach(() => {
+  for (const fn of [
+    remoteAccessGet,
+    remoteAccessSet,
+    remotePairingStart,
+    remoteDeviceRevoke,
+    toastError,
+  ])
+    fn.mockReset();
+  remoteAccessGet.mockResolvedValue(OFF);
+});
+
+describe("RemoteAccessSection", () => {
+  it("shows the statement and the switch off by default", async () => {
+    renderWithProviders(<RemoteAccessSection />);
+    expect(
+      await screen.findByText(/Nothing is sent to the Meguri project/),
+    ).toBeTruthy();
+    const toggle = screen.getByRole("switch");
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    // Everything else waits for the switch.
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: "Pair a phone" })
+        .disabled,
+    ).toBe(true);
+  });
+
+  it("turning on calls remoteAccessSet({ enabled: true })", async () => {
+    remoteAccessSet.mockResolvedValue(ON);
+    renderWithProviders(<RemoteAccessSection />);
+    const toggle = await screen.findByRole("switch");
+    await waitFor(() => expect(toggle.hasAttribute("disabled")).toBe(false));
+    fireEvent.click(toggle);
+    await waitFor(() =>
+      expect(remoteAccessSet).toHaveBeenCalledWith({ enabled: true }),
+    );
+  });
+
+  it("checking a workspace saves the shared list", async () => {
+    remoteAccessGet.mockResolvedValue(ON);
+    remoteAccessSet.mockResolvedValue({ ...ON, sharedWorkspaceIds: ["ws-b"] });
+    renderWithProviders(<RemoteAccessSection />);
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Beta/ }));
+    await waitFor(() =>
+      expect(remoteAccessSet).toHaveBeenCalledWith({
+        sharedWorkspaceIds: ["ws-b"],
+      }),
+    );
+  });
+
+  it("saves the port on blur", async () => {
+    remoteAccessGet.mockResolvedValue(ON);
+    remoteAccessSet.mockResolvedValue({ ...ON, port: 50000 });
+    renderWithProviders(<RemoteAccessSection />);
+    const input = await screen.findByRole("spinbutton");
+    await waitFor(() =>
+      expect((input as HTMLInputElement).value).toBe("47823"),
+    );
+    fireEvent.change(input, { target: { value: "50000" } });
+    fireEvent.blur(input);
+    await waitFor(() =>
+      expect(remoteAccessSet).toHaveBeenCalledWith({ port: 50000 }),
+    );
+  });
+
+  it("lists the addresses with their errors", async () => {
+    remoteAccessGet.mockResolvedValue(ON);
+    renderWithProviders(<RemoteAccessSection />);
+    expect(await screen.findByText("192.168.1.5")).toBeTruthy();
+    expect(screen.getByText(/EADDRINUSE/)).toBeTruthy();
+  });
+
+  it("Pair a phone shows the QR and the fingerprint", async () => {
+    remoteAccessGet.mockResolvedValue(ON);
+    remotePairingStart.mockResolvedValue({
+      expiresAt: Date.now() + 300_000,
+      fingerprint: "AB:CD:EF",
+      codes: [
+        {
+          address: "192.168.1.5",
+          url: "https://192.168.1.5:47823/#s",
+          qr: "data:image/png;base64,LAN",
+          tailscale: false,
+        },
+        {
+          address: "100.64.0.9",
+          url: "https://100.64.0.9:47823/#s",
+          qr: "data:image/png;base64,TS",
+          tailscale: true,
+        },
+      ],
+    });
+    renderWithProviders(<RemoteAccessSection />);
+    const button = await screen.findByRole("button", { name: "Pair a phone" });
+    await waitFor(() =>
+      expect((button as HTMLButtonElement).disabled).toBe(false),
+    );
+    fireEvent.click(button);
+    const qr = await screen.findByRole("img", { name: /QR/ });
+    // Tailscale first.
+    expect(qr.getAttribute("src")).toBe("data:image/png;base64,TS");
+    expect(screen.getByText("AB:CD:EF")).toBeTruthy();
+  });
+
+  it("reports a failed pairing and refetches", async () => {
+    remoteAccessGet.mockResolvedValue(ON);
+    remotePairingStart.mockRejectedValue(new Error("nothing is listening"));
+    renderWithProviders(<RemoteAccessSection />);
+    const button = await screen.findByRole("button", { name: "Pair a phone" });
+    await waitFor(() =>
+      expect((button as HTMLButtonElement).disabled).toBe(false),
+    );
+    const before = remoteAccessGet.mock.calls.length;
+    fireEvent.click(button);
+    await waitFor(() => expect(toastError).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(remoteAccessGet.mock.calls.length).toBeGreaterThan(before),
+    );
+  });
+
+  it("Revoke asks first, then calls remoteDeviceRevoke", async () => {
+    remoteAccessGet.mockResolvedValue(ON);
+    remoteDeviceRevoke.mockResolvedValue({ ...ON, devices: [] });
+    renderWithProviders(<RemoteAccessSection />);
+    expect(await screen.findByText("Pixel")).toBeTruthy();
+    expect(screen.getByText(/Never/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Revoke" }));
+    expect(remoteDeviceRevoke).not.toHaveBeenCalled();
+    await screen.findByText(/disconnected right away/);
+    const buttons = screen.getAllByRole("button", { name: "Revoke" });
+    fireEvent.click(buttons[buttons.length - 1]);
+    await waitFor(() => expect(remoteDeviceRevoke).toHaveBeenCalledWith("d1"));
+  });
+});

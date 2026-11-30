@@ -51,6 +51,7 @@ export const fr: Catalog = {
   "settings.tabLibrary": "Bibliothèque",
   "settings.tabPlayback": "Lecture de liste",
   "settings.tabApp": "Application",
+  "settings.tabRemote": "Accès à distance",
   "settings.tabAudio": "Audio",
   "settings.tabCommands": "Commandes",
   "settings.language": "Langue",
@@ -1822,4 +1823,34 @@ export const fr: Catalog = {
     one: "{count} exécution a échoué",
     other: "{count} exécutions ont échoué",
   },
+  "settings.remote": "Accès à distance",
+  "settings.remoteDesc":
+    "Les appareils que vous associez peuvent lire les espaces de travail que vous partagez, via votre réseau local ou Tailscale. Rien n'est envoyé au projet {app} ni à qui que ce soit d'autre.",
+  "settings.remoteFirewall":
+    "Windows peut demander s'il faut autoriser {app} à traverser le pare-feu.",
+  "settings.remoteShared": "Espaces de travail partagés",
+  "settings.remoteSharedDesc":
+    "Seuls les espaces cochés ici sont visibles par les appareils associés.",
+  "settings.remotePort": "Port",
+  "settings.remotePortDesc":
+    "De {min} à {max}. Enregistré en quittant le champ.",
+  "settings.remoteNoAddress": "Aucune adresse à écouter",
+  "settings.remotePair": "Associer un téléphone",
+  "settings.remotePairDesc":
+    "Votre téléphone signalera le certificat une seule fois. Vérifiez que l'empreinte correspond avant de continuer. Un téléphone associé via une adresse ne fonctionne qu'avec cette adresse.",
+  "settings.remoteAddress": "Adresse",
+  "settings.remoteQrAlt": "Code QR pour {address}",
+  "settings.remoteExpires": "Expire dans {time}",
+  "settings.remoteFingerprint": "Empreinte",
+  "settings.remoteDevices": "Appareils associés",
+  "settings.remoteNoDevices": "Aucun appareil associé",
+  "settings.remotePairedAt": "Associé le {date}",
+  "settings.remoteLastSeen": "Dernière connexion : {date}",
+  "settings.remoteNever": "Jamais",
+  "settings.remoteRevoke": "Révoquer",
+  "settings.remoteRevokeTitle": "Révoquer l'appareil",
+  "settings.remoteRevokeMessage":
+    "Révoquer « {name} » ? Il sera déconnecté immédiatement.",
+  "settings.remoteError":
+    "Impossible de modifier les réglages de l'accès à distance",
 };

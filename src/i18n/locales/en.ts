@@ -51,6 +51,7 @@ export const en: Catalog = {
   "settings.tabLibrary": "Library",
   "settings.tabPlayback": "Playlist playback",
   "settings.tabApp": "App",
+  "settings.tabRemote": "Remote access",
   "settings.tabAudio": "Audio",
   "settings.tabCommands": "Commands",
   "settings.language": "Language",
@@ -1729,4 +1730,32 @@ export const en: Catalog = {
     one: "{count} command run failed",
     other: "{count} command runs failed",
   },
+  "settings.remote": "Remote access",
+  "settings.remoteDesc":
+    "Devices you pair can read the workspaces you share, over your local network or Tailscale. Nothing is sent to the {app} project or anyone else.",
+  "settings.remoteFirewall":
+    "Windows may ask whether to allow {app} through the firewall.",
+  "settings.remoteShared": "Shared workspaces",
+  "settings.remoteSharedDesc":
+    "Only the workspaces checked here are visible to paired devices.",
+  "settings.remotePort": "Port",
+  "settings.remotePortDesc": "{min} to {max}. Saved when you leave the field.",
+  "settings.remoteNoAddress": "No address to listen on",
+  "settings.remotePair": "Pair a phone",
+  "settings.remotePairDesc":
+    "Your phone will warn about the certificate once. Check that the fingerprint matches before continuing. A phone paired through one address works through that address only.",
+  "settings.remoteAddress": "Address",
+  "settings.remoteQrAlt": "QR code for {address}",
+  "settings.remoteExpires": "Expires in {time}",
+  "settings.remoteFingerprint": "Fingerprint",
+  "settings.remoteDevices": "Paired devices",
+  "settings.remoteNoDevices": "No paired devices",
+  "settings.remotePairedAt": "Paired {date}",
+  "settings.remoteLastSeen": "Last connected: {date}",
+  "settings.remoteNever": "Never",
+  "settings.remoteRevoke": "Revoke",
+  "settings.remoteRevokeTitle": "Revoke device",
+  "settings.remoteRevokeMessage":
+    'Revoke "{name}"? It will be disconnected right away.',
+  "settings.remoteError": "Could not change the remote access settings",
 };

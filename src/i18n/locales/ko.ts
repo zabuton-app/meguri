@@ -50,6 +50,7 @@ export const ko: Catalog = {
   "settings.tabLibrary": "라이브러리",
   "settings.tabPlayback": "재생 목록 재생",
   "settings.tabApp": "앱",
+  "settings.tabRemote": "원격 접속",
   "settings.tabAudio": "오디오",
   "settings.tabCommands": "명령",
   "settings.language": "언어",
@@ -1577,4 +1578,32 @@ export const ko: Catalog = {
   "commandJobs.moreQueued": "{count}개 더 대기 중",
   "commandJobs.allDone": "명령 {count}개가 완료되었습니다",
   "commandJobs.someFailed": "명령 {count}개가 실패했습니다",
+  "settings.remote": "원격 접속",
+  "settings.remoteDesc":
+    "페어링한 기기는 공유한 워크스페이스를 로컬 네트워크나 Tailscale을 통해 읽을 수 있습니다. {app} 프로젝트나 다른 누구에게도 아무것도 전송되지 않습니다.",
+  "settings.remoteFirewall":
+    "Windows가 {app}의 방화벽 통과를 허용할지 물을 수 있습니다.",
+  "settings.remoteShared": "공유할 워크스페이스",
+  "settings.remoteSharedDesc":
+    "여기에서 선택한 워크스페이스만 페어링한 기기에 표시됩니다.",
+  "settings.remotePort": "포트",
+  "settings.remotePortDesc": "{min}~{max}. 입력란을 벗어나면 저장됩니다.",
+  "settings.remoteNoAddress": "수신할 주소가 없습니다",
+  "settings.remotePair": "휴대폰 페어링",
+  "settings.remotePairDesc":
+    "휴대폰에서 인증서에 대한 경고가 한 번 표시됩니다. 계속하기 전에 지문이 일치하는지 확인하세요. 한 주소로 페어링한 휴대폰은 그 주소로만 사용할 수 있습니다.",
+  "settings.remoteAddress": "주소",
+  "settings.remoteQrAlt": "{address}의 QR 코드",
+  "settings.remoteExpires": "{time} 후 만료",
+  "settings.remoteFingerprint": "지문",
+  "settings.remoteDevices": "페어링한 기기",
+  "settings.remoteNoDevices": "페어링한 기기가 없습니다",
+  "settings.remotePairedAt": "페어링: {date}",
+  "settings.remoteLastSeen": "마지막 접속: {date}",
+  "settings.remoteNever": "없음",
+  "settings.remoteRevoke": "해제",
+  "settings.remoteRevokeTitle": "기기 해제",
+  "settings.remoteRevokeMessage":
+    '"{name}" 기기를 해제할까요? 바로 연결이 끊어집니다.',
+  "settings.remoteError": "원격 접속 설정을 변경하지 못했습니다",
 };
