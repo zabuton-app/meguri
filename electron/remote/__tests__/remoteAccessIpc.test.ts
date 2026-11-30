@@ -2,12 +2,20 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 let userData = "";
+// What handle() registered, so a test can call a channel as the renderer does.
+const ipcHandlers = vi.hoisted(
+  () => new Map<string, (event: unknown, raw: unknown) => unknown>(),
+);
 vi.mock("electron", () => ({
   app: { getPath: () => userData },
-  ipcMain: { handle: () => {} },
+  ipcMain: {
+    handle: (channel: string, fn: (event: unknown, raw: unknown) => unknown) =>
+      ipcHandlers.set(channel, fn),
+  },
 }));
 
 // appConfig keeps the library it opened for the session, so each test gets a
@@ -185,25 +193,33 @@ describe("remote access IPC handlers", () => {
   });
 
   it("remote_theme_report validates before the handler stores it", async () => {
-    const { ChannelInputs } = await import("../../../shared/ipc/channels.js");
+    const { ipc, pairing } = await fresh();
+    const { setRendererIndex } = await import("../../core/appUrl.js");
     const { REMOTE_THEME_TOKENS } =
       await import("../../../shared/remoteTheme.js");
     const { createRemoteThemeStore } = await import("../theme.js");
+    const index = path.join(userData, "renderer", "index.html");
+    setRendererIndex(index);
+    const store = createRemoteThemeStore();
+    ipc.registerRemoteAccessHandlers({
+      ...(makeDeps(pairing).deps as object),
+      remoteTheme: store,
+    } as never);
+    const report = (raw: unknown) =>
+      ipcHandlers.get("remote_theme_report")!(
+        { senderFrame: { url: pathToFileURL(index).href } },
+        raw,
+      );
     const vars = Object.fromEntries(
       REMOTE_THEME_TOKENS.map((t) => [t, "rgb(1, 2, 3)"]),
     );
-    const store = createRemoteThemeStore();
-    // handle() parses with this schema and only then calls store.set.
-    const report = (raw: unknown) => {
-      const parsed = ChannelInputs.remote_theme_report.safeParse(raw);
-      if (parsed.success) store.set(parsed.data);
-      return parsed.success;
-    };
-    expect(report({ appearance: "dark", vars })).toBe(true);
+
+    await report({ appearance: "dark", vars });
     const stored = store.get();
-    expect(
+    expect(stored).toEqual({ appearance: "dark", vars });
+    await expect(
       report({ appearance: "dark", vars: { ...vars, bg: "url(x)" } }),
-    ).toBe(false);
+    ).rejects.toThrow(/Invalid IPC payload/);
     expect(store.get()).toBe(stored);
   });
 });

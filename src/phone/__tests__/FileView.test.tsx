@@ -116,7 +116,9 @@ describe("FileView", () => {
     );
     const tags = screen.getByText("beach").closest("[data-panel]")!;
     expect(tags.textContent).toContain("line one");
-    expect(screen.getAllByText("V")[0]).toBeTruthy();
+    // The workspace name sits next to the way back, in the top bar.
+    const bar = screen.getByRole("button", { name: "Back" }).parentElement!;
+    expect(bar.textContent).toBe("V");
   });
 
   it("a file that no longer exists shows a message and a way back", async () => {
