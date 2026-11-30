@@ -13,6 +13,7 @@ import { StatusBar } from "@/components/StatusBar";
 import { LibraryMergeModal } from "@/components/LibraryMergeModal";
 import { CrashReportNotice } from "@/components/CrashReportNotice";
 import { useAppearanceAttribute } from "@/hooks/useAppearanceAttribute";
+import { useRemoteThemeReport } from "@/themes/remoteThemeReport";
 import { useContentZoom } from "@/hooks/useContentZoom";
 import { useCssThemeStyle } from "@/hooks/useCssThemes";
 import { useCustomCssStyle } from "@/hooks/useCustomCss";
@@ -32,6 +33,7 @@ export default function App({ router }: { router: AppRouter }) {
   useLibraryRestoreNotifier();
   useConfigProblemNotifier();
   useAppearanceAttribute();
+  useRemoteThemeReport();
   useCssThemeStyle();
   useCustomCssStyle();
   useEffect(() => markStartup("first render"), []);
