@@ -1,0 +1,161 @@
+// The only channels a paired phone can reach, and the scrubbing around them.
+// Each entry is read-only and bound to one shared workspace; anything not in
+// REMOTE_CHANNELS is unreachable. Outputs are re-parsed through a schema that
+// drops host-only keys (absPath), then scanned for any leaked host path.
+import type { ZodType } from "zod";
+import { z } from "zod";
+import type { Core } from "../core/index.js";
+import log from "../core/logger.js";
+import * as q from "../core/queries.js";
+import type { QueryWorkerClient } from "../core/queryWorkerClient.js";
+import type { Workspaces } from "../core/workspaces.js";
+import { queryTargets } from "../ipc/helpers.js";
+import { ChannelInputs } from "../../shared/ipc/channels.js";
+import {
+  FileDetailSchema,
+  SearchResultSchema,
+  WorkspaceInfoSchema,
+  type SearchResult,
+} from "../../shared/ipc/schema.js";
+
+export interface RemoteDeps {
+  ws: Pick<Workspaces, "byId" | "list">;
+  queryClient: Pick<QueryWorkerClient, "run">;
+  sharedIds: () => readonly string[];
+}
+
+export type CallResult =
+  { status: 200; body: unknown } | { status: 400 | 404 | 500 };
+
+interface RemoteChannel {
+  input: ZodType;
+  output: ZodType;
+  run(core: Core, workspaceId: string, input: never, deps: RemoteDeps): unknown;
+}
+
+export const REMOTE_CHANNELS = {
+  workspaces_list: {
+    input: ChannelInputs.workspaces_list,
+    output: z.object({
+      workspaces: z.array(
+        WorkspaceInfoSchema.omit({ path: true, active: true }),
+      ),
+    }),
+    run: (_core, _id, _input, deps) => {
+      const shared = new Set(deps.sharedIds());
+      return {
+        workspaces: deps.ws.list().filter((w) => shared.has(w.id)),
+      };
+    },
+  },
+  files_search: {
+    input: ChannelInputs.files_search,
+    output: SearchResultSchema,
+    run: (core, id, input: z.infer<typeof ChannelInputs.files_search>, deps) =>
+      deps.queryClient.run<SearchResult>({
+        kind: "search",
+        targets: queryTargets([{ id, core }]),
+        query: input.query,
+      }),
+  },
+  file_get: {
+    input: ChannelInputs.file_get,
+    output: FileDetailSchema.omit({ absPath: true }).nullable(),
+    // No recordAccess: the remote API never writes to a workspace DB.
+    // The query layer leaves workspaceId to the IPC layer; the output schema needs it.
+    run: (core, id, input: z.infer<typeof ChannelInputs.file_get>) => {
+      const file = q.fileDetail(core.db, input.id);
+      return file && { ...scrubMeta(file), workspaceId: id };
+    },
+  },
+} satisfies Record<string, RemoteChannel>;
+
+type RemoteName = keyof typeof REMOTE_CHANNELS;
+
+/** ffprobe's `format.filename` is the absolute host path; copy without it. */
+function scrubMeta<T extends { meta: unknown }>(file: T): T {
+  const meta = file.meta;
+  if (!isRecord(meta) || !isRecord(meta.format) || !("filename" in meta.format))
+    return file;
+  const format = { ...meta.format };
+  delete format.filename;
+  return { ...file, meta: { ...meta, format } };
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+const slashes = (s: string) => s.replaceAll("\\", "/");
+
+/** True when any string (or key) in `value` contains one of the host roots. */
+export function containsHostPath(
+  value: unknown,
+  roots: readonly string[],
+): boolean {
+  const needles = roots.filter((r) => r !== "").map(slashes);
+  const walk = (v: unknown): boolean => {
+    if (typeof v === "string") {
+      const s = slashes(v);
+      return needles.some((n) => s.includes(n));
+    }
+    if (Array.isArray(v)) return v.some(walk);
+    if (isRecord(v))
+      return Object.entries(v).some(([k, x]) => walk(k) || walk(x));
+    return false;
+  };
+  return walk(value);
+}
+
+function hostRoots(ws: RemoteDeps["ws"]): string[] {
+  const roots: string[] = [];
+  for (const w of ws.list()) {
+    if (w.path) roots.push(w.path);
+    const root = ws.byId(w.id)?.root;
+    if (root) roots.push(root);
+  }
+  return roots;
+}
+
+function isChannel(name: string): name is RemoteName {
+  return Object.hasOwn(REMOTE_CHANNELS, name);
+}
+
+export async function callRemote(
+  deps: RemoteDeps,
+  channel: string,
+  body: unknown,
+): Promise<CallResult> {
+  if (!isRecord(body) || typeof body.workspaceId !== "string")
+    return { status: 400 };
+  const workspaceId = body.workspaceId;
+  if (!isChannel(channel)) return { status: 404 };
+  const core = deps.sharedIds().includes(workspaceId)
+    ? deps.ws.byId(workspaceId)
+    : null;
+  if (!core) return { status: 404 };
+
+  const entry: RemoteChannel = REMOTE_CHANNELS[channel];
+  const parsed = entry.input.safeParse(body.input);
+  if (!parsed.success) return { status: 400 };
+  const input: unknown = parsed.data;
+  if (
+    isRecord(input) &&
+    "workspaceId" in input &&
+    input.workspaceId !== workspaceId
+  )
+    return { status: 404 };
+
+  try {
+    const raw = await entry.run(core, workspaceId, input as never, deps);
+    const out = entry.output.parse(raw);
+    if (containsHostPath(out, hostRoots(deps.ws))) {
+      log.error(`remote: host path in response to ${channel}`);
+      return { status: 500 };
+    }
+    return { status: 200, body: out };
+  } catch {
+    log.error(`remote: ${channel} failed`);
+    return { status: 500 };
+  }
+}
