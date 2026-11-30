@@ -226,4 +226,52 @@ describe("LibraryPage", () => {
     render(<App />);
     expect(await screen.findByRole("button", { name: "Back" })).toBeTruthy();
   });
+
+  it("the filters reach the search", async () => {
+    stub({ 0: { items: [row(1)], nextCursor: null } });
+    render(<App />);
+    await screen.findByAltText("file1.mp4");
+    fireEvent.click(screen.getByRole("button", { name: "Favorites" }));
+    fireEvent.click(screen.getByRole("button", { name: "4 stars or more" }));
+    await waitFor(() =>
+      expect(
+        searches().some((q) => q.favorite === true && q.ratingMin === 4),
+      ).toBe(true),
+    );
+  });
+
+  it("the view toggle switches and is remembered", async () => {
+    stub({ 0: { items: [row(1)], nextCursor: null } });
+    render(<App />);
+    await screen.findByAltText("file1.mp4");
+    expect(
+      screen.getByRole("button", { name: "List" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Grid" }));
+    expect(localStorage.getItem("meguri-phone-view")).toBe("grid");
+  });
+
+  it("switching workspace resets the filters", async () => {
+    const two = {
+      workspaces: [
+        { id: "a", path: "/p", label: "Videos", active: false },
+        { id: "b", path: "/q", label: "Music", active: false },
+      ],
+      collections: [],
+    };
+    stub({ 0: { items: [row(1)], nextCursor: null } });
+    const base = state.handler;
+    state.handler = (c) => (c.channel === "workspaces_list" ? two : base(c));
+    render(<App />);
+    await screen.findByAltText("file1.mp4");
+    fireEvent.click(screen.getByRole("button", { name: "Favorites" }));
+    fireEvent.click(screen.getByRole("button", { name: "Switch workspace" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Music/ }));
+    await screen.findByText("Music");
+    expect(
+      screen
+        .getByRole("button", { name: "Favorites" })
+        .getAttribute("aria-pressed"),
+    ).toBe("false");
+  });
 });

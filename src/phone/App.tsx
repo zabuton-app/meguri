@@ -77,6 +77,7 @@ function Library({
       {/* Hidden, not unmounted, so the search and scroll position survive. */}
       <div hidden={openId !== null}>
         <LibraryPage
+          key={workspace}
           workspaceId={workspace}
           label={current.label}
           onOpen={setOpenId}

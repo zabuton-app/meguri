@@ -1628,4 +1628,10 @@ export const ko: Catalog = {
   "phone.fileGone": "이 파일은 더 이상 존재하지 않습니다.",
   "phone.loading": "불러오는 중…",
   "phone.openLibrary": "라이브러리 열기",
+  "phone.favorites": "즐겨찾기",
+  "phone.ratingFilter": "별점으로 필터",
+  "phone.ratingAtLeast": "★{n} 이상",
+  "phone.viewList": "목록",
+  "phone.viewGrid": "그리드",
+  "phone.view": "보기",
 };

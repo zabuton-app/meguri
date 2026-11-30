@@ -1866,4 +1866,10 @@ export const es: Catalog = {
   "phone.fileGone": "Este archivo ya no existe.",
   "phone.loading": "Cargando…",
   "phone.openLibrary": "Abrir tu biblioteca",
+  "phone.favorites": "Favoritos",
+  "phone.ratingFilter": "Filtrar por valoración",
+  "phone.ratingAtLeast": "{n} estrellas o más",
+  "phone.viewList": "Lista",
+  "phone.viewGrid": "Cuadrícula",
+  "phone.view": "Vista",
 };

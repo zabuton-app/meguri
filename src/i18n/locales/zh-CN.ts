@@ -1562,4 +1562,10 @@ export const zhCN: Catalog = {
   "phone.fileGone": "此文件已不存在。",
   "phone.loading": "加载中…",
   "phone.openLibrary": "打开你的媒体库",
+  "phone.favorites": "收藏",
+  "phone.ratingFilter": "按评分筛选",
+  "phone.ratingAtLeast": "{n}星及以上",
+  "phone.viewList": "列表",
+  "phone.viewGrid": "网格",
+  "phone.view": "视图",
 };

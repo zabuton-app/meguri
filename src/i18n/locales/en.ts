@@ -1780,4 +1780,10 @@ export const en: Catalog = {
   "phone.fileGone": "This file no longer exists.",
   "phone.loading": "Loading…",
   "phone.openLibrary": "Open your library",
+  "phone.favorites": "Favorites",
+  "phone.ratingFilter": "Filter by rating",
+  "phone.ratingAtLeast": "{n} stars or more",
+  "phone.viewList": "List",
+  "phone.viewGrid": "Grid",
+  "phone.view": "View",
 };

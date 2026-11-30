@@ -1636,6 +1636,12 @@ export const ja = {
   "phone.fileGone": "このファイルはもう存在しません。",
   "phone.loading": "読み込み中…",
   "phone.openLibrary": "ライブラリを開く",
+  "phone.favorites": "お気に入り",
+  "phone.ratingFilter": "レートで絞り込み",
+  "phone.ratingAtLeast": "★{n}以上",
+  "phone.viewList": "リスト",
+  "phone.viewGrid": "グリッド",
+  "phone.view": "表示",
 } as const;
 
 export type TranslationKey = keyof typeof ja;

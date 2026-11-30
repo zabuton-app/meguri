@@ -1875,4 +1875,10 @@ export const fr: Catalog = {
   "phone.fileGone": "Ce fichier n'existe plus.",
   "phone.loading": "Chargement…",
   "phone.openLibrary": "Ouvrir votre bibliothèque",
+  "phone.favorites": "Favoris",
+  "phone.ratingFilter": "Filtrer par note",
+  "phone.ratingAtLeast": "{n} étoiles ou plus",
+  "phone.viewList": "Liste",
+  "phone.viewGrid": "Grille",
+  "phone.view": "Affichage",
 };
