@@ -65,6 +65,27 @@ function Library({
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
+  const back = useCallback(() => {
+    // Opened by a link, so there is no grid entry to go back to.
+    if ((history.state as { f?: number } | null)?.f) history.back();
+    else {
+      history.replaceState(null, "", location.pathname);
+      setOpenId(null);
+    }
+  }, []);
+
+  // On the tablet the file is a dialog over the library, so Escape closes it
+  // like the desktop's file details.
+  const overlay = wide && openId !== null;
+  useEffect(() => {
+    if (!overlay) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.repeat) back();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [overlay, back]);
+
   // A failed recheck (on return to the page) keeps what is on screen.
   if (q.isError && !q.data)
     return (
@@ -78,14 +99,6 @@ function Library({
         <Loading />
       </ScreenPanel>
     );
-  const back = () => {
-    // Opened by a link, so there is no grid entry to go back to.
-    if ((history.state as { f?: number } | null)?.f) history.back();
-    else {
-      history.replaceState(null, "", location.pathname);
-      setOpenId(null);
-    }
-  };
   return (
     <>
       {/* Kept mounted and laid out under the file, so the search and the
@@ -113,7 +126,13 @@ function Library({
         />
       </div>
       {openId !== null && (
-        <div className={wide ? FILE_BACKDROP : FILE_SCREEN}>
+        // A tap on the dimmed library closes the file, as on the desktop.
+        <div
+          className={wide ? FILE_BACKDROP : FILE_SCREEN}
+          onClick={(e) => {
+            if (wide && e.target === e.currentTarget) back();
+          }}
+        >
           <div
             data-panel={wide || undefined}
             className={wide ? FILE_PANEL : undefined}

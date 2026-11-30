@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { I18nProvider } from "@/i18n/I18nProvider";
 import type { FileRow } from "@/ipc/types";
 import { App } from "../App";
@@ -100,6 +107,42 @@ describe("tablet layout", () => {
     const rail = await screen.findByRole("navigation");
     await within(rail).findByRole("button", { name: "Videos" });
     expect(within(rail).getAllByRole("button")).toHaveLength(1);
+  });
+
+  it("closes the file overlay with Escape or a tap on the backdrop", async () => {
+    selectedWorkspace.set("a");
+    serve([ws("a", "Videos")], {
+      id: 7,
+      workspaceId: "a",
+      relPath: "trips/clip.mp4",
+      kind: "image",
+      ext: "jpg",
+      size: 2048,
+      width: 10,
+      height: 10,
+      duration: null,
+      thumbStatus: "done",
+      hasThumb: 1,
+      tags: [],
+      note: "",
+    });
+    history.replaceState(null, "", "/?f=7");
+    const { container } = render(<App />);
+    const name = await screen.findByText("clip.mp4");
+    // A tap inside the panel keeps it open.
+    fireEvent.click(name);
+    expect(name.isConnected).toBe(true);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByText("clip.mp4")).toBeNull();
+    expect(location.search).toBe("");
+
+    history.replaceState(null, "", "/?f=7");
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await screen.findByText("clip.mp4");
+    fireEvent.click(container.querySelector(".bg-black\\/50")!);
+    expect(screen.queryByText("clip.mp4")).toBeNull();
   });
 
   it("keeps an open file across a width change", async () => {
