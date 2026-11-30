@@ -1,14 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useFilesSearch } from "@/hooks/useFilesSearch";
-import { hasThumbFile, thumbUrl } from "@/lib/thumbUrl";
-import { formatDuration } from "@/lib/format";
-import { hasTimeline, kindIcon } from "@/lib/mediaKind";
 import { ChevronDown, Search } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { FilterBar, NO_FILTERS, ViewToggle, toSearchQuery } from "./FilterBar";
-import type { LibraryFilters } from "./FilterBar";
-import { Panel, PhoneFrame, THIN_SCROLL } from "./Frame";
+import { FilterBar, ViewToggle } from "./FilterBar";
+import { NO_FILTERS, toSearchQuery, type LibraryFilters } from "./filters";
+import { Panel, PhoneFrame } from "./Frame";
+import { ResultGrid } from "./ResultGrid";
+import { ResultList } from "./ResultList";
+import { RESULTS_PANEL } from "./useResultsVirtualizer";
 import { useViewMode } from "./viewMode";
 import { Loading, LoadFailed } from "./WorkspacePicker";
 
@@ -39,6 +38,7 @@ export function LibraryPage({
   }, [text]);
   const [filters, setFilters] = useState<LibraryFilters>(NO_FILTERS);
   const [view, setView] = useViewMode();
+  const Results = view === "grid" ? ResultGrid : ResultList;
   const filter = toSearchQuery(q, filters);
   const search = useFilesSearch(
     workspaceId,
@@ -58,16 +58,9 @@ export function LibraryPage({
     !search.isFetchingNextPage &&
     !search.isPlaceholderData;
   const fetchNext = search.fetchNextPage;
-  const end = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = end.current;
-    if (!el || !canPage || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) void fetchNext();
-    });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [canPage, fetchNext, files.length]);
+  const onEndReached = useCallback(() => {
+    if (canPage) void fetchNext();
+  }, [canPage, fetchNext]);
 
   const open = (id: number) => {
     history.pushState({ f: id }, "", `?f=${id}`);
@@ -113,54 +106,23 @@ export function LibraryPage({
         <FilterBar value={filters} onChange={setFilters} />
       </Panel>
 
-      <Panel
-        as="main"
-        className={cn("min-h-0 flex-1 overflow-y-auto p-1", THIN_SCROLL)}
-      >
-        {search.isError ? (
-          <LoadFailed onRetry={() => void search.refetch()} />
-        ) : search.isPending ? (
-          <Loading />
-        ) : search.isSuccess && files.length === 0 ? (
-          <p className="p-4 text-center text-muted">{t("phone.noResults")}</p>
-        ) : (
-          <div className="grid grid-cols-3 gap-1">
-            {files.map((f) => {
-              const Icon = kindIcon(f.kind);
-              const src = hasThumbFile(f)
-                ? thumbUrl(location.origin, workspaceId, f.id)
-                : null;
-              const name = f.relPath.split("/").pop() ?? f.relPath;
-              return (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => open(f.id)}
-                  aria-label={src ? undefined : name}
-                  className="relative aspect-square overflow-hidden bg-primary/5"
-                >
-                  {src ? (
-                    <img
-                      src={src}
-                      alt={name}
-                      loading="lazy"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <Icon className="m-auto h-8 w-8 text-muted" aria-hidden />
-                  )}
-                  {hasTimeline(f.kind) && f.duration ? (
-                    <span className="absolute right-1 bottom-1 rounded bg-black/70 px-1 text-xs text-white">
-                      {formatDuration(f.duration)}
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-        )}
-        <div ref={end} className="h-px" />
-      </Panel>
+      {search.isError || search.isPending ? (
+        <Panel as="main" className={RESULTS_PANEL}>
+          {search.isError ? (
+            <LoadFailed onRetry={() => void search.refetch()} />
+          ) : (
+            <Loading />
+          )}
+        </Panel>
+      ) : (
+        <Results
+          files={files}
+          workspaceId={workspaceId}
+          onOpen={open}
+          onEndReached={onEndReached}
+          resetKey={JSON.stringify(filter)}
+        />
+      )}
     </PhoneFrame>
   );
 }

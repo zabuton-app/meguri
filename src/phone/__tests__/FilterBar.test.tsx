@@ -2,13 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { renderHook, act } from "@testing-library/react";
 import { I18nProvider } from "@/i18n/I18nProvider";
-import {
-  FilterBar,
-  NO_FILTERS,
-  ViewToggle,
-  toSearchQuery,
-  type LibraryFilters,
-} from "../FilterBar";
+import { FilterBar, ViewToggle } from "../FilterBar";
+import { NO_FILTERS, toSearchQuery, type LibraryFilters } from "../filters";
 import { useViewMode } from "../viewMode";
 
 beforeEach(() => localStorage.clear());

@@ -118,26 +118,14 @@ describe("LibraryPage", () => {
     expect(await screen.findByText("Nothing found.")).toBeTruthy();
   });
 
-  it("the next page loads at the end of the grid", async () => {
-    let fire: (() => void) | undefined;
-    vi.stubGlobal(
-      "IntersectionObserver",
-      class {
-        constructor(cb: (e: { isIntersecting: boolean }[]) => void) {
-          fire = () => cb([{ isIntersecting: true }]);
-        }
-        observe() {}
-        disconnect() {}
-      },
-    );
+  // One row is already near the end of the list, so its page asks for the next.
+  it("the next page loads at the end of the list", async () => {
     stub({
       0: { items: [row(1)], nextCursor: 1 },
       1: { items: [row(2)], nextCursor: null },
     });
     render(<App />);
     await screen.findByAltText("file1.mp4");
-    await waitFor(() => expect(fire).toBeDefined());
-    act(() => fire!());
     expect(await screen.findByAltText("file2.mp4")).toBeTruthy();
   });
 
@@ -154,17 +142,6 @@ describe("LibraryPage", () => {
   });
 
   it("keeps the first item after more pages than the desktop cache holds", async () => {
-    let fire: (() => void) | undefined;
-    vi.stubGlobal(
-      "IntersectionObserver",
-      class {
-        constructor(cb: (e: { isIntersecting: boolean }[]) => void) {
-          fire = () => cb([{ isIntersecting: true }]);
-        }
-        observe() {}
-        disconnect() {}
-      },
-    );
     const pages: Record<number, { items: unknown[]; nextCursor: unknown }> = {};
     for (let i = 0; i < 7; i++)
       pages[i] = {
@@ -173,11 +150,6 @@ describe("LibraryPage", () => {
       };
     stub(pages);
     render(<App />);
-    for (let i = 2; i <= 7; i++) {
-      await screen.findByAltText(`file${i - 1}.mp4`);
-      await waitFor(() => expect(fire).toBeDefined());
-      act(() => fire!());
-    }
     await screen.findByAltText("file7.mp4");
     expect(screen.getByAltText("file1.mp4")).toBeTruthy();
   });

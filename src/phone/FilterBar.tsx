@@ -1,32 +1,10 @@
 import { Heart, LayoutGrid, List, Star } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { MEDIA_KINDS, kindLabel } from "@/lib/mediaKind";
-import type { SearchQuery } from "@/ipc/types";
 import { cn } from "@/lib/utils";
 import { THIN_SCROLL } from "./Frame";
+import type { LibraryFilters } from "./filters";
 import type { ViewMode } from "./viewMode";
-
-export interface LibraryFilters {
-  kind: string | null;
-  favorite: boolean;
-  /** 0 means no minimum. */
-  ratingMin: number;
-}
-
-export const NO_FILTERS: LibraryFilters = {
-  kind: null,
-  favorite: false,
-  ratingMin: 0,
-};
-
-export function toSearchQuery(q: string, f: LibraryFilters): SearchQuery {
-  const query: SearchQuery = {};
-  if (q) query.q = q;
-  if (f.kind) query.kinds = [f.kind];
-  if (f.favorite) query.favorite = true;
-  if (f.ratingMin > 0) query.ratingMin = f.ratingMin;
-  return query;
-}
 
 const chip = "min-h-11 shrink-0 rounded-full border border-border px-4 text-sm";
 

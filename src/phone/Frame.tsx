@@ -14,13 +14,17 @@ export function Panel({
   children,
   className = "",
   as: Tag = "section",
+  ref,
 }: {
   children: ReactNode;
   className?: string;
   as?: "section" | "main" | "div";
+  /** A callback, so one panel prop fits every tag it can render as. */
+  ref?: (el: HTMLElement | null) => void;
 }) {
   return (
     <Tag
+      ref={ref}
       data-panel
       className={`rounded-panel border border-border bg-bg ${className}`.trim()}
     >

@@ -1,0 +1,167 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { I18nProvider } from "@/i18n/I18nProvider";
+import type { FileRow } from "@/ipc/types";
+import { ResultList } from "../ResultList";
+import { ResultGrid } from "../ResultGrid";
+
+const file = (id: number, over: Partial<FileRow> = {}): FileRow => ({
+  id,
+  workspaceId: "a",
+  relPath: `dir/sub/file${id}.mp4`,
+  kind: "video",
+  ext: "mp4",
+  size: 2 * 1024 * 1024,
+  width: 1920,
+  height: 1080,
+  duration: 65,
+  rating: 0,
+  favorite: 0,
+  thumbStatus: "done",
+  hasThumb: 1,
+  capturedAt: null,
+  btime: null,
+  addedAt: 0,
+  lastAccessedAt: null,
+  resumePosition: null,
+  progress: null,
+  ...over,
+});
+const many = (n: number) => Array.from({ length: n }, (_, i) => file(i + 1));
+
+// The phone viewport: the virtualizer sizes its window from the scroll
+// element, which happy-dom does not lay out.
+beforeEach(() => {
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(360);
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(600);
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(360);
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+type Props = Parameters<typeof ResultList>[0];
+function props(over: Partial<Props> = {}): Props {
+  return {
+    files: many(3),
+    workspaceId: "a",
+    onOpen: () => {},
+    onEndReached: () => {},
+    resetKey: "{}",
+    ...over,
+  };
+}
+const list = (p: Props) => (
+  <I18nProvider>
+    <ResultList {...p} />
+  </I18nProvider>
+);
+const grid = (p: Props) => (
+  <I18nProvider>
+    <ResultGrid {...p} />
+  </I18nProvider>
+);
+
+describe("ResultList", () => {
+  it("renders a bounded number of rows for 2000 files", () => {
+    render(list(props({ files: many(2000) })));
+    const rows = screen.getAllByRole("button");
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.length).toBeLessThan(40);
+  });
+
+  it("shows stars and the heart for a rated favorite", () => {
+    render(list(props({ files: [file(1, { rating: 3, favorite: 1 })] })));
+    const row = screen.getByRole("button", { name: "file1.mp4" });
+    expect(row.textContent).toContain("dir/sub");
+    expect(row.textContent).toContain("2.0 MB");
+    const stars = row.querySelectorAll("svg.lucide-star");
+    expect(stars).toHaveLength(5);
+    const filled = [...stars].filter(
+      (s) => s.getAttribute("fill") === "currentColor",
+    );
+    expect(filled).toHaveLength(3);
+    expect(row.querySelector("svg.lucide-heart")).not.toBeNull();
+  });
+
+  it("has no heart for a file that is not a favorite", () => {
+    render(list(props({ files: [file(1)] })));
+    const row = screen.getByRole("button", { name: "file1.mp4" });
+    expect(row.querySelector("svg.lucide-heart")).toBeNull();
+  });
+
+  it("shows the size of an image", () => {
+    render(
+      list(
+        props({
+          files: [file(1, { kind: "image", relPath: "p.jpg", duration: null })],
+        }),
+      ),
+    );
+    const row = screen.getByRole("button", { name: "p.jpg" });
+    expect(row.textContent).toContain("1920×1080");
+  });
+
+  it("tapping a row opens the file", () => {
+    const onOpen = vi.fn();
+    render(list(props({ onOpen })));
+    act(() => screen.getByRole("button", { name: "file2.mp4" }).click());
+    expect(onOpen).toHaveBeenCalledWith(2);
+  });
+
+  it("calls onEndReached near the end", () => {
+    const onEndReached = vi.fn();
+    render(list(props({ files: many(10), onEndReached })));
+    expect(onEndReached).toHaveBeenCalled();
+  });
+
+  it("does not call onEndReached at the top of a long list", () => {
+    const onEndReached = vi.fn();
+    render(list(props({ files: many(2000), onEndReached })));
+    expect(onEndReached).not.toHaveBeenCalled();
+  });
+
+  it("scrolls to the top when resetKey changes", () => {
+    const p = props({ files: many(2000) });
+    const { container, rerender } = render(list(p));
+    const scroller = container.querySelector<HTMLElement>("[data-panel]")!;
+    scroller.scrollTop = 5000;
+    rerender(list({ ...p, resetKey: '{"q":"cat"}' }));
+    expect(scroller.scrollTop).toBe(0);
+  });
+
+  it("shows the no-results text for an empty list", () => {
+    render(list(props({ files: [] })));
+    expect(screen.getByText("Nothing found.")).toBeTruthy();
+  });
+});
+
+describe("ResultGrid", () => {
+  it("grid tile shows ★4 and the duration", () => {
+    render(grid(props({ files: [file(1, { rating: 4, favorite: 1 })] })));
+    const tile = screen.getByRole("button", { name: "file1.mp4" });
+    expect(tile.textContent).toContain("★4");
+    expect(tile.textContent).toContain("1:05");
+    expect(tile.querySelector("svg.lucide-heart")).not.toBeNull();
+  });
+
+  it("renders three tiles per row and a bounded number of rows", () => {
+    render(grid(props({ files: many(2000) })));
+    const tiles = screen.getAllByRole("button");
+    expect(tiles.length % 3).toBe(0);
+    expect(tiles.length).toBeLessThan(120);
+  });
+
+  it("calls onEndReached near the end", () => {
+    const onEndReached = vi.fn();
+    render(grid(props({ files: many(10), onEndReached })));
+    expect(onEndReached).toHaveBeenCalled();
+  });
+
+  it("shows the no-results text for an empty list", () => {
+    render(grid(props({ files: [] })));
+    expect(screen.getByText("Nothing found.")).toBeTruthy();
+  });
+});
