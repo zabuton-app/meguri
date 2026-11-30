@@ -175,6 +175,19 @@ describe("containsHostPath", () => {
     expect(containsHostPath("my/media-files", ["/media"])).toBe(false);
   });
 
+  it("treats any non-path character before a root as a boundary", () => {
+    for (const [v, root] of [
+      ["file:///data/x", "/data"],
+      ["file:///C:/Users/a/x", "C:/Users/a"],
+      ["\\\\?\\C:\\Users\\a\\x", "C:\\Users\\a"],
+      ["a|/data/x", "/data"],
+      ["?p=/data/x", "/data"],
+      ["x%/data/y", "/data"],
+    ] as const)
+      expect(containsHostPath(v, [root]), v).toBe(true);
+    expect(containsHostPath("über/data/x", ["/data"])).toBe(false);
+  });
+
   it("flags a root used as a path", () => {
     expect(containsHostPath({ p: "/data/x.mp4" }, ["/data"])).toBe(true);
     expect(containsHostPath("see /data/x", ["/data"])).toBe(true);

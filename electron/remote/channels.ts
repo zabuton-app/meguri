@@ -94,17 +94,16 @@ export function containsHostPath(
   value: unknown,
   roots: readonly string[],
 ): boolean {
-  // A root only counts as a path: at the start or after a character that cannot
-  // be part of one, and ending at a separator, a delimiter or the end. Plain
-  // substring matching would flag "project/data/clip.mp4" for a root of "/data".
+  // Fail closed: an occurrence is a leak unless the character before it continues
+  // a relative path segment ("project/data/clip.mp4" for a root of "/data").
+  // Anything else before it (start, "/", ":", "|", quotes, ...) is a boundary.
+  const segment = "\\p{L}\\p{N}._~-";
   const needles = roots
     .map((r) => slashes(r).replace(/\/+$/, ""))
     .filter((r) => r !== "")
     .map(
       (r) =>
-        new RegExp(
-          `(?:^|[\\s"'\`=(\\[{<,;:])${escapeRegExp(r)}(?:/|$|[\\s"'\`)\\]}>,;:])`,
-        ),
+        new RegExp(`(?<![${segment}])${escapeRegExp(r)}(?![${segment}])`, "u"),
     );
   const walk = (v: unknown): boolean => {
     if (typeof v === "string") {
