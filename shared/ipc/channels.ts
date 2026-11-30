@@ -45,6 +45,7 @@ import {
   ExclusionPatternSchema,
   type RemoteAccessState,
   type RemotePairing,
+  RemoteThemeSchema,
   TagRefSchema,
 } from "./schema.js";
 import {
@@ -709,6 +710,7 @@ export const ChannelInputs = {
   }),
   remote_pairing_start: z.void(),
   remote_device_revoke: z.object({ id: z.string() }),
+  remote_theme_report: RemoteThemeSchema,
   css_themes_get: z.void(),
   // A plain file name inside the themes directory, or null for none. Main
   // also checks that it is one of the listed files before reading it.
@@ -954,6 +956,8 @@ export interface ChannelOutputs {
   remote_pairing_start: RemotePairing;
   // Also cuts the device's open connections.
   remote_device_revoke: RemoteAccessState;
+  // The desktop's resolved theme colors; main keeps the last valid report for phones.
+  remote_theme_report: void;
   css_themes_get: CssThemesState;
   // Returns the state after the switch, so the renderer applies it at once.
   css_theme_select: CssThemesState;

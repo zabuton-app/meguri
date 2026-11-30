@@ -141,6 +141,7 @@ export const INVOKE_CHANNELS = [
   "remote_access_set",
   "remote_pairing_start",
   "remote_device_revoke",
+  "remote_theme_report",
   "css_themes_get",
   "css_theme_select",
   "css_themes_open_folder",

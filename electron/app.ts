@@ -59,6 +59,7 @@ import { loadOrCreateCert } from "./remote/cert.js";
 import { addDevice, touchDevice } from "./remote/config.js";
 import { PairingCodes } from "./remote/pairing.js";
 import { RemoteServer } from "./remote/server.js";
+import { createRemoteThemeStore } from "./remote/theme.js";
 import { loadStaticFiles } from "./remote/static.js";
 import { registerIpc, type IpcContext } from "./ipc/index.js";
 import { forwardWindowState, titleBarOptions } from "./ipc/window.js";
@@ -969,12 +970,14 @@ export function startApp(options: AppOptions): void {
     markStartup("media server");
 
     const pairing = new PairingCodes();
+    const remoteTheme = createRemoteThemeStore();
     remote = new RemoteServer({
       cert: () => loadOrCreateCert(baseDataDir()),
       config: () => loadConfig().remoteAccess,
       deps: {
         ws,
         queryClient,
+        theme: () => remoteTheme.get(),
       },
       mediaBase: mediaOrigin,
       mediaToken: () => mediaToken,
@@ -1005,6 +1008,7 @@ export function startApp(options: AppOptions): void {
       mediaBase: mediaOrigin,
       mediaToken: () => mediaToken,
       remote,
+      remoteTheme,
       pairing,
       isDevMode,
       emit,

@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { REMOTE_THEME_TOKENS } from "../../../shared/remoteTheme.js";
+import type { RemoteTheme } from "../../../shared/ipc/schema.js";
 import type { Core } from "../../core/index.js";
 import { insertFile, newDb } from "../../core/__tests__/helpers.js";
 import {
@@ -15,6 +17,7 @@ vi.mock("../../core/logger.js", () => ({
 
 const ROOT = "/fake/root";
 let fx: ReturnType<typeof setup>;
+let themeReport: RemoteTheme | null = null;
 
 function setup() {
   const { db, rootId } = newDb();
@@ -33,11 +36,13 @@ function setup() {
       ],
     },
     queryClient: { run } as unknown as RemoteDeps["queryClient"],
+    theme: () => themeReport,
   };
   return { db, rootId, run, deps };
 }
 
 beforeEach(() => {
+  themeReport = null;
   fx = setup();
   shared = ["a"];
 });
@@ -47,15 +52,33 @@ const call = (channel: string, body: unknown) =>
   callRemote(fx.deps, channel, body, shared);
 
 describe("callRemote", () => {
+  it("theme_get needs no workspaceId and returns the host's theme", async () => {
+    expect(await call("theme_get", {})).toEqual({
+      status: 200,
+      body: null,
+    });
+    themeReport = {
+      appearance: "light",
+      vars: Object.fromEntries(
+        REMOTE_THEME_TOKENS.map((t) => [t, "rgb(1, 2, 3)"]),
+      ) as RemoteTheme["vars"],
+    };
+    expect(await call("theme_get", {})).toEqual({
+      status: 200,
+      body: themeReport,
+    });
+  });
+
   it("an unknown channel is 404", async () => {
     for (const ch of ["workspace_remove", "open_folder", "__proto__"])
       expect(await call(ch, { workspaceId: "a" })).toEqual({ status: 404 });
   });
 
-  it("exposes exactly the three channels", () => {
+  it("exposes exactly the four channels", () => {
     expect(Object.keys(REMOTE_CHANNELS).sort()).toEqual([
       "file_get",
       "files_search",
+      "theme_get",
       "workspaces_list",
     ]);
   });

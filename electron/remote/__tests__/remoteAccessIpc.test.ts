@@ -29,6 +29,8 @@ const addr = (address: string, over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+const setTheme = vi.fn();
+
 function makeDeps(
   pairing: unknown,
   opts: {
@@ -50,6 +52,7 @@ function makeDeps(
       ws: { list: () => (opts.workspaces ?? []).map((id) => ({ id })) },
       remote,
       pairing,
+      theme: { set: setTheme },
       addresses: () => opts.addresses ?? [],
     } as never,
   };
@@ -179,5 +182,28 @@ describe("remote access IPC handlers", () => {
     expect(s.safeParse({ port: 65536 }).success).toBe(false);
     expect(s.safeParse({ port: 1.5 }).success).toBe(false);
     expect(s.safeParse({ port: 47823 }).success).toBe(true);
+  });
+
+  it("remote_theme_report validates before the handler stores it", async () => {
+    const { ChannelInputs } = await import("../../../shared/ipc/channels.js");
+    const { REMOTE_THEME_TOKENS } =
+      await import("../../../shared/remoteTheme.js");
+    const { createRemoteThemeStore } = await import("../theme.js");
+    const vars = Object.fromEntries(
+      REMOTE_THEME_TOKENS.map((t) => [t, "rgb(1, 2, 3)"]),
+    );
+    const store = createRemoteThemeStore();
+    // handle() parses with this schema and only then calls store.set.
+    const report = (raw: unknown) => {
+      const parsed = ChannelInputs.remote_theme_report.safeParse(raw);
+      if (parsed.success) store.set(parsed.data);
+      return parsed.success;
+    };
+    expect(report({ appearance: "dark", vars })).toBe(true);
+    const stored = store.get();
+    expect(
+      report({ appearance: "dark", vars: { ...vars, bg: "url(x)" } }),
+    ).toBe(false);
+    expect(store.get()).toBe(stored);
   });
 });

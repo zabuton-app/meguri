@@ -332,6 +332,8 @@ export const api = {
     invoke("remote_access_set", patch),
   remotePairingStart: () => invoke("remote_pairing_start"),
   remoteDeviceRevoke: (id: string) => invoke("remote_device_revoke", { id }),
+  remoteThemeReport: (theme: ChannelInput<"remote_theme_report">) =>
+    invoke("remote_theme_report", theme),
   /** Scan exclusions (#282); saving hides what the patterns cover at once. */
   scanExclusionsGet: () => invoke("scan_exclusions_get"),
   scanExclusionsSetPatterns: (patterns: ExclusionPattern[]) =>

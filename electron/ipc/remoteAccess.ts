@@ -2,6 +2,7 @@ import QRCode from "qrcode";
 import type {
   RemoteAccessState,
   RemotePairing,
+  RemoteTheme,
 } from "../../shared/ipc/schema.js";
 import { loadConfig } from "../core/appConfig.js";
 import { handle } from "../core/ipcHandler.js";
@@ -17,6 +18,7 @@ export interface RemoteIpcDeps {
   ws: Pick<Workspaces, "list">;
   remote: Pick<RemoteServer, "apply" | "dropDevice" | "status" | "fingerprint">;
   pairing: PairingCodes;
+  theme: { set(t: RemoteTheme): void };
   addresses?: () => ListenAddress[];
 }
 
@@ -109,9 +111,11 @@ export function registerRemoteAccessHandlers(ctx: IpcContext): void {
     ws: ctx.ws,
     remote: ctx.remote,
     pairing: ctx.pairing,
+    theme: ctx.remoteTheme,
   };
   handle("remote_access_get", () => remoteAccessState(deps));
   handle("remote_access_set", (patch) => remoteAccessSet(deps, patch));
   handle("remote_pairing_start", () => remotePairingStart(deps));
   handle("remote_device_revoke", ({ id }) => remoteDeviceRevoke(deps, id));
+  handle("remote_theme_report", (theme) => deps.theme.set(theme));
 }

@@ -13,6 +13,8 @@ import { queryTargets } from "../ipc/helpers.js";
 import { ChannelInputs } from "../../shared/ipc/channels.js";
 import {
   FileDetailSchema,
+  RemoteThemeSchema,
+  type RemoteTheme,
   SearchResultSchema,
   WorkspaceInfoSchema,
   type SearchResult,
@@ -21,6 +23,8 @@ import {
 export interface RemoteDeps {
   ws: Pick<Workspaces, "byId" | "list">;
   queryClient: Pick<QueryWorkerClient, "run">;
+  /** The last theme the desktop reported, or null before any report. */
+  theme: () => RemoteTheme | null;
 }
 
 export type CallResult =
@@ -53,6 +57,13 @@ export const REMOTE_CHANNELS = {
     run: (_core, _id, _input, deps, shared) => ({
       workspaces: deps.ws.list().filter((w) => shared.includes(w.id)),
     }),
+  },
+  theme_get: {
+    input: z.void(),
+    output: RemoteThemeSchema.nullable(),
+    // Colors only; a phone needs them before it has opened a workspace.
+    global: true,
+    run: (_core, _id, _input, deps) => deps.theme(),
   },
   files_search: {
     input: ChannelInputs.files_search,

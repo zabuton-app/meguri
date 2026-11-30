@@ -4,6 +4,7 @@
 // values can be used at runtime (e.g. for .parse() validation in main); the
 // inferred types satisfy the prior hand-written interfaces.
 import { z } from "zod";
+import { REMOTE_THEME_TOKENS, isThemeColor } from "../remoteTheme.js";
 import { MAX_TAG_NAME, MAX_TAG_REF_NAME } from "../tags.js";
 import {
   CASE_MODES,
@@ -740,6 +741,19 @@ export const RemoteAccessStateSchema = z.object({
   ),
 });
 export type RemoteAccessState = z.infer<typeof RemoteAccessStateSchema>;
+
+/**
+ * The desktop's resolved theme colors for the phone. Every token must be
+ * present and a plain color; a report that fails is rejected whole.
+ */
+export const RemoteThemeSchema = z.object({
+  appearance: z.enum(["light", "dark"]),
+  vars: z.record(
+    z.enum(REMOTE_THEME_TOKENS),
+    z.string().max(64).refine(isThemeColor),
+  ),
+});
+export type RemoteTheme = z.infer<typeof RemoteThemeSchema>;
 
 /** One pairing secret, as a link and QR code per address a phone can reach. */
 export const RemotePairingSchema = z.object({

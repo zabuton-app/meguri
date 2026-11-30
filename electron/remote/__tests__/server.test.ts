@@ -121,6 +121,7 @@ async function start(
       list: () => [{ id: WS, path: root, label: "Videos", active: true }],
     },
     queryClient: { run: vi.fn() },
+    theme: () => null,
   };
   const opts: RemoteServerOptions = {
     cert: vi.fn(async () => hostCert),
