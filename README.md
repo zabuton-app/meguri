@@ -7,7 +7,7 @@
 **Redefining what a media manager is supposed to be.**
 
 A local-first media library for your videos, photos, and audio — scan,
-browse, search, and play, all offline.
+browse, search, and play. No cloud, no account.
 
 [![Test](https://github.com/zabuton-app/meguri/actions/workflows/test.yml/badge.svg)](https://github.com/zabuton-app/meguri/actions/workflows/test.yml)
 [![Build](https://github.com/zabuton-app/meguri/actions/workflows/build.yml/badge.svg)](https://github.com/zabuton-app/meguri/actions/workflows/build.yml)

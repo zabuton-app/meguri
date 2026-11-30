@@ -41,30 +41,61 @@ mind yet. See [Labels](#labels) for what each label means.
 
 ## Network access
 
-Meguri works offline, and that is one of its defining traits (see
-[Privacy](README.md#privacy)). A feature that needs the network is not ruled
-out, but it has to meet all of the following. Please check an idea against
-them before you propose or build it.
+Meguri works offline by default, and that stays one of its defining traits
+(see [Privacy](README.md#privacy)). A feature that needs the network is
+welcome when it is worth it, but it has to meet all of the following and the
+zabuton series' [13 Network Features](https://github.com/zabuton-app/guidelines/blob/main/13-network.md).
+Please check an idea against them before you propose or build it.
 
-- **No user data leaves the machine.** File names, paths, tags, search
-  queries, playback history and anything derived from them are never sent.
-- **Off until the user turns it on.** The feature makes no request until the
-  user enables it, and the setting says what is sent and where.
-- **The renderer stays off the network.** Requests are made by the main
-  process. The renderer's Content Security Policy in
+These rules apply to every network feature, whether it makes requests to a
+service or accepts connections from the user's other devices.
+
+- **User data goes only where the user sends it.** It never goes to the
+  Meguri project or any third party. A request to a service sends no file
+  names, paths, tags, search queries, playback history or anything derived
+  from them. A feature that accepts connections sends only to devices the
+  user paired, and only what the user shared. No telemetry, analytics or
+  usage reporting.
+- **Off until the user turns it on.** The feature makes no request and
+  accepts no connection until the user enables it, and the setting says what
+  is sent and where.
+- **The renderer stays off the network.** Requests are made and connections
+  accepted by the main process. The renderer's Content Security Policy in
   [index.html](index.html) limits `connect-src` to the app itself and the
-  local media server on `127.0.0.1`; do not widen it.
-- **A response is untrusted input.** In an Electron app, a single XSS in the
-  renderer can reach the IPC that reads and edits local files. Validate what
-  comes back before it reaches the renderer or the database, and describe
-  this threat model in the issue. It has to be maintained for as long as the
-  feature exists, not just designed once.
+  local media server on `127.0.0.1`; do not widen it. Media from another
+  device must be relayed by the main process through that server, so the
+  policy still does not need widening.
+- **What arrives from the network is untrusted input.** In an Electron app, a
+  single XSS in the renderer can reach the IPC that reads and edits local
+  files. Validate a response or a request before it reaches the renderer or
+  the database, and describe this threat model in the issue. It has to be
+  maintained for as long as the feature exists, not just designed once.
 - **An offline alternative comes first.** When a local approach meets the
   same need, such as reading a sidecar file next to the media instead of
   querying an online service, use it.
 
 Opening a link in the user's browser, such as **Report on GitHub** in the crash
 report dialog, is not a request made by Meguri and is outside these rules.
+
+### Accepting connections from other devices
+
+A feature that lets the user's phone or another computer open the library
+also follows the chapter's
+[Accepting connections from other devices](https://github.com/zabuton-app/guidelines/blob/main/13-network.md#accepting-connections-from-other-devices)
+section. In short:
+
+- The user chooses which workspaces to share; none are shared by default.
+- It listens only on private addresses and Tailscale's ranges, unless the
+  user separately opts in to public addresses after a warning.
+- Pairing is a one-way grant: each paired device has its own credential, and
+  the host can list and revoke each one.
+- Every request is authenticated, and encrypted by default. Plain HTTP is
+  allowed only on a private LAN, after the user turns it on with a warning,
+  and never on public addresses.
+- It listens on a fixed port the user can change, and the settings show the
+  addresses and port it listens on.
+- Responses carry no absolute paths of the host, nothing from a workspace
+  that is not shared, and nothing read from another device.
 
 ### The update check
 
