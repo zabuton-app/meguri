@@ -1859,4 +1859,13 @@ export const fr: Catalog = {
   "phone.pairExpired":
     "Ce code d'association n'est plus valide. Affichez un nouveau code QR sur votre PC et scannez-le à nouveau.",
   "phone.pairFailed": "Association impossible. Veuillez réessayer.",
+  "phone.notPaired":
+    "Ce téléphone n'est pas associé. Sur votre PC, ouvrez Réglages → Accès à distance, affichez un code QR et scannez-le.",
+  "phone.nothingShared":
+    "Rien n'est partagé pour l'instant. Choisissez les espaces de travail à partager dans les réglages de {app} sur votre PC.",
+  "phone.loadFailed":
+    "Impossible de joindre {app} sur votre PC. Vérifiez que l'accès à distance est activé, puis réessayez.",
+  "phone.retry": "Réessayer",
+  "phone.chooseWorkspace": "Choisir un espace de travail",
+  "phone.switchWorkspace": "Changer d'espace de travail",
 };

@@ -1612,4 +1612,13 @@ export const ko: Catalog = {
   "phone.pairExpired":
     "이 페어링 코드는 더 이상 유효하지 않습니다. PC에서 새 QR 코드를 표시한 뒤 다시 스캔하세요.",
   "phone.pairFailed": "페어링하지 못했습니다. 다시 시도하세요.",
+  "phone.notPaired":
+    "이 휴대폰은 페어링되지 않았습니다. PC에서 설정 → 원격 접속을 열고 QR 코드를 표시해 스캔하세요.",
+  "phone.nothingShared":
+    "아직 공유된 항목이 없습니다. PC의 {app} 설정에서 공유할 워크스페이스를 선택하세요.",
+  "phone.loadFailed":
+    "PC의 {app}에 연결할 수 없습니다. 원격 접속이 켜져 있는지 확인하고 다시 시도하세요.",
+  "phone.retry": "다시 시도",
+  "phone.chooseWorkspace": "워크스페이스 선택",
+  "phone.switchWorkspace": "워크스페이스 전환",
 };

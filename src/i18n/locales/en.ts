@@ -1764,4 +1764,13 @@ export const en: Catalog = {
   "phone.pairExpired":
     "This pairing code is no longer valid. Show a new QR code on your PC and scan it again.",
   "phone.pairFailed": "Could not pair. Please try again.",
+  "phone.notPaired":
+    "This phone is not paired. On your PC, open Settings → Remote access, show a QR code and scan it.",
+  "phone.nothingShared":
+    "Nothing is shared yet. Choose workspaces to share in {app}'s settings on your PC.",
+  "phone.loadFailed":
+    "Couldn't reach {app} on your PC. Check that remote access is on and try again.",
+  "phone.retry": "Retry",
+  "phone.chooseWorkspace": "Choose a workspace",
+  "phone.switchWorkspace": "Switch workspace",
 };

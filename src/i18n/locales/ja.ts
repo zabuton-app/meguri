@@ -1620,6 +1620,15 @@ export const ja = {
   "phone.pairExpired":
     "このペアリングコードは使えません。PCでQRコードを表示し直して、もう一度読み取ってください。",
   "phone.pairFailed": "ペアリングできませんでした。もう一度お試しください。",
+  "phone.notPaired":
+    "このスマホはペアリングされていません。PCで「設定」→「リモートアクセス」を開き、QRコードを表示して読み取ってください。",
+  "phone.nothingShared":
+    "共有されているものはまだありません。PCの{app}の設定で、共有するワークスペースを選んでください。",
+  "phone.loadFailed":
+    "PCの{app}に接続できませんでした。リモートアクセスがオンになっているか確認して、もう一度お試しください。",
+  "phone.retry": "再試行",
+  "phone.chooseWorkspace": "ワークスペースを選択",
+  "phone.switchWorkspace": "ワークスペースを切り替え",
 } as const;
 
 export type TranslationKey = keyof typeof ja;

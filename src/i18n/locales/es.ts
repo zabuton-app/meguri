@@ -1850,4 +1850,13 @@ export const es: Catalog = {
   "phone.pairExpired":
     "Este código de vinculación ya no es válido. Muestra un código QR nuevo en tu PC y escanéalo de nuevo.",
   "phone.pairFailed": "No se pudo vincular. Inténtalo de nuevo.",
+  "phone.notPaired":
+    "Este teléfono no está emparejado. En tu PC, abre Ajustes → Acceso remoto, muestra un código QR y escanéalo.",
+  "phone.nothingShared":
+    "Todavía no se comparte nada. Elige los espacios de trabajo que quieres compartir en los ajustes de {app} en tu PC.",
+  "phone.loadFailed":
+    "No se pudo conectar con {app} en tu PC. Comprueba que el acceso remoto está activado e inténtalo de nuevo.",
+  "phone.retry": "Reintentar",
+  "phone.chooseWorkspace": "Elige un espacio de trabajo",
+  "phone.switchWorkspace": "Cambiar de espacio de trabajo",
 };

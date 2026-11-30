@@ -1546,4 +1546,13 @@ export const zhCN: Catalog = {
   "phone.pairButton": "配对",
   "phone.pairExpired": "此配对码已失效。请在电脑上重新显示二维码并再次扫描。",
   "phone.pairFailed": "配对失败，请重试。",
+  "phone.notPaired":
+    "此手机尚未配对。请在电脑上打开“设置”→“远程访问”，显示二维码并扫描。",
+  "phone.nothingShared":
+    "尚未共享任何内容。请在电脑上的 {app} 设置中选择要共享的工作区。",
+  "phone.loadFailed":
+    "无法连接到电脑上的 {app}。请确认已开启远程访问，然后重试。",
+  "phone.retry": "重试",
+  "phone.chooseWorkspace": "选择工作区",
+  "phone.switchWorkspace": "切换工作区",
 };

@@ -1,0 +1,108 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { App } from "../App";
+import { NotPairedError, NotSharedError, selectedWorkspace } from "../bridge";
+
+type Handler = (channel: string) => unknown;
+
+// src/ipc/client captures window.api when it is first imported, so the stub
+// is installed before that and forwards to a handler each test replaces.
+const state = vi.hoisted((): { handler: (channel: string) => unknown } => ({
+  handler: () => undefined,
+}));
+vi.hoisted(() => {
+  (globalThis as unknown as { api: unknown }).api = {
+    invoke: async (channel: string) => state.handler(channel),
+    on: () => () => {},
+  };
+});
+
+function stubApi(handler: Handler) {
+  state.handler = handler;
+}
+
+const list = (...workspaces: unknown[]) => ({ workspaces, collections: [] });
+const ws = (id: string, label: string) => ({
+  id,
+  path: `/p/${id}`,
+  label,
+  active: false,
+});
+
+beforeEach(() => {
+  localStorage.clear();
+  history.replaceState(null, "", "/");
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe("phone App", () => {
+  it("a single shared workspace opens without asking", async () => {
+    stubApi(() => list(ws("a", "Videos")));
+    render(<App />);
+    expect(await screen.findByText("Videos")).toBeTruthy();
+    expect(selectedWorkspace.get()).toBe("a");
+    expect(
+      screen.queryByRole("button", { name: "Switch workspace" }),
+    ).toBeNull();
+  });
+
+  it("several shared workspaces show the picker", async () => {
+    stubApi(() => list(ws("a", "Videos"), ws("b", "Photos")));
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Photos" }));
+    expect(selectedWorkspace.get()).toBe("b");
+    expect(
+      await screen.findByRole("button", { name: "Switch workspace" }),
+    ).toBeTruthy();
+  });
+
+  it("nothing shared explains what to do", async () => {
+    stubApi(() => list());
+    render(<App />);
+    expect(await screen.findByText(/Nothing is shared yet/)).toBeTruthy();
+  });
+
+  it("a 401 shows the not-paired screen", async () => {
+    stubApi(() => {
+      throw new NotPairedError("Not paired");
+    });
+    render(<App />);
+    expect(await screen.findByText(/This phone is not paired/)).toBeTruthy();
+  });
+
+  it("a workspace that is no longer shared returns to the picker", async () => {
+    selectedWorkspace.set("gone");
+    let calls = 0;
+    stubApi(() => {
+      if (calls++ === 0) throw new NotSharedError("Not shared");
+      return list(ws("a", "Videos"), ws("b", "Photos"));
+    });
+    render(<App />);
+    expect(await screen.findByRole("button", { name: "Photos" })).toBeTruthy();
+    expect(selectedWorkspace.get()).toBeNull();
+  });
+
+  it("another error offers a retry", async () => {
+    let calls = 0;
+    stubApi(() => {
+      if (calls++ < 2) throw new Error("HTTP 503");
+      return list(ws("a", "Videos"));
+    });
+    render(<App />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Retry" }, { timeout: 3000 }),
+    );
+    expect(await screen.findByText("Videos")).toBeTruthy();
+  });
+
+  it("/pair shows the pair page", async () => {
+    history.replaceState(null, "", "/pair#abc");
+    stubApi(() => list());
+    render(<App />);
+    expect(await screen.findByText("Pair this phone")).toBeTruthy();
+  });
+});
