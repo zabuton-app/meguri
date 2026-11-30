@@ -63,8 +63,8 @@ service or accepts connections from the user's other devices.
   accepted by the main process. The renderer's Content Security Policy in
   [index.html](index.html) limits `connect-src` to the app itself and the
   local media server on `127.0.0.1`; do not widen it. Media from another
-  device is relayed by the main process through a server on `127.0.0.1`, so
-  the policy still does not need widening.
+  device must be relayed by the main process through that server, so the
+  policy still does not need widening.
 - **What arrives from the network is untrusted input.** In an Electron app, a
   single XSS in the renderer can reach the IPC that reads and edits local
   files. Validate a response or a request before it reaches the renderer or
@@ -89,8 +89,9 @@ section. In short:
   user separately opts in to public addresses after a warning.
 - Pairing is a one-way grant: each paired device has its own credential, and
   the host can list and revoke each one.
-- Every request is authenticated and encrypted. Plain HTTP is allowed only on
-  a private LAN, after the user turns it on with a warning.
+- Every request is authenticated, and encrypted by default. Plain HTTP is
+  allowed only on a private LAN, after the user turns it on with a warning,
+  and never on public addresses.
 - It listens on a fixed port the user can change, and the settings show the
   addresses and port it listens on.
 - Responses carry no absolute paths of the host, nothing from a workspace
