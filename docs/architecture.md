@@ -802,9 +802,9 @@ A channel is unreachable from a device until it has an entry in
 2. If a field can hold a host path in a nested value (`meta.format.filename`
    from ffprobe is one), copy it without that value in `run`. The path scan is
    a last guard, not the way to clean a response.
-3. Run the tests. `protocol.test.ts` fails with the new hash. Bump
-   `REMOTE_PROTOCOL`, set `REMOTE_SCHEMA_HASH` to the hash it prints, and say
-   so in the pull request.
+3. Run the tests. `protocol.test.ts` fails with the new hash. Set
+   `REMOTE_SCHEMA_HASH` to the hash it prints, raise `REMOTE_PROTOCOL` if a
+   release has already shipped the old one, and say so in the pull request.
 
 What a remote channel must never do:
 
