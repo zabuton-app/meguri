@@ -71,6 +71,7 @@ export function SceneStrip({
       ref={list}
       role="list"
       aria-label={t("phone.scenes")}
+      data-no-swipe
       onPointerDown={hold}
       onTouchStart={hold}
       onWheel={hold}

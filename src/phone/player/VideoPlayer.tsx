@@ -48,6 +48,8 @@ export function VideoPlayer({
   return (
     <div
       ref={setEl}
+      // Fullscreen is for watching; a stray swipe must not change the file.
+      data-no-swipe={fs.active || undefined}
       style={
         fs.active ? { ...ON_BLACK, ...(fs.fallback && SAFE_AREA) } : undefined
       }

@@ -98,7 +98,7 @@ export function SeekBar({
   const half = frameAt ? 68 : 28;
 
   return (
-    <div className="w-full select-none">
+    <div data-no-swipe className="w-full select-none">
       <div
         ref={barRef}
         role="slider"

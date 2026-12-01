@@ -22,7 +22,7 @@ export function Controls({
   const { t } = useI18n();
   return (
     // The buttons line up with the bar's 44 px touch area, above its times.
-    <div className="flex items-start gap-2">
+    <div data-no-swipe className="flex items-start gap-2">
       <button
         type="button"
         aria-label={player.playing ? t("phone.pause") : t("phone.play")}
