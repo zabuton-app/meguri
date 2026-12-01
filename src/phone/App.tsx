@@ -6,8 +6,9 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 import { api } from "@/ipc/client";
-import { I18nProvider } from "@/i18n/I18nProvider";
+import { I18nProvider, useI18n } from "@/i18n/I18nProvider";
 import { ThemeProvider } from "@/themes/ThemeProvider";
+import { ALL_ID } from "@shared/workspaceIds";
 import { NotPairedError, NotSharedError, selectedWorkspace } from "./bridge";
 import { PairPage } from "./PairPage";
 import { NotPaired } from "./NotPaired";
@@ -51,6 +52,7 @@ function Library({
   onSwitch: () => void;
   onSelect: (id: string) => void;
 }) {
+  const { t } = useI18n();
   const wide = useWide();
   const [openId, setOpenId] = useState(openFromUrl);
   const q = useQuery({
@@ -59,6 +61,11 @@ function Library({
     select: (d) => d.workspaces,
   });
   const current = q.data?.find((w) => w.id === workspace);
+  // Under All the file's own workspace is the useful name.
+  const fileWorkspace =
+    openId && workspace === ALL_ID
+      ? q.data?.find((w) => w.id === openId.workspaceId)
+      : current;
 
   useEffect(() => {
     if (q.data && !current) onSwitch();
@@ -119,7 +126,7 @@ function Library({
         <LibraryPage
           key={workspace}
           workspaceId={workspace}
-          label={current.label}
+          label={workspace === ALL_ID ? t("workspace.all") : current.label}
           onOpen={setOpenId}
           onSwitchWorkspace={(q.data?.length ?? 0) > 1 ? onSwitch : undefined}
           rail={
@@ -147,7 +154,7 @@ function Library({
               workspaceId={openId.workspaceId}
               fileId={openId.id}
               onBack={back}
-              label={current.label}
+              label={(fileWorkspace ?? current).label}
             />
           </div>
         </div>

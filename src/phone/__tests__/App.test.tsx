@@ -15,12 +15,18 @@ type Handler = (channel: string) => unknown;
 
 // src/ipc/client captures window.api when it is first imported, so the stub
 // is installed before that and forwards to a handler each test replaces.
-const state = vi.hoisted((): { handler: (channel: string) => unknown } => ({
-  handler: () => undefined,
-}));
+const state = vi.hoisted(
+  (): {
+    handler: (channel: string) => unknown;
+    calls: { channel: string; args: unknown }[];
+  } => ({ handler: () => undefined, calls: [] }),
+);
 vi.hoisted(() => {
   (globalThis as unknown as { api: unknown }).api = {
-    invoke: async (channel: string) => state.handler(channel),
+    invoke: async (channel: string, args?: unknown) => {
+      state.calls.push({ channel, args });
+      return state.handler(channel);
+    },
     on: () => () => {},
   };
 });
@@ -47,9 +53,13 @@ beforeEach(() => {
   // Importing ../bridge replaced window.api with the real bridge; code that
   // reads window.api at call time (the theme query) needs the stub back.
   (globalThis as unknown as { api: unknown }).api = {
-    invoke: async (channel: string) => state.handler(channel),
+    invoke: async (channel: string, args?: unknown) => {
+      state.calls.push({ channel, args });
+      return state.handler(channel);
+    },
     on: () => () => {},
   };
+  state.calls = [];
   localStorage.clear();
   selectedWorkspace.set(null);
   history.replaceState(null, "", "/");
@@ -90,6 +100,89 @@ describe("phone App", () => {
     ).closest("[data-panel]");
     expect(panel?.className).toContain("min-h-0");
     expect(panel?.className).toContain("overflow-y-auto");
+  });
+
+  it("lists All first and searches with __all__", async () => {
+    stubApi(() => list(ws("__all__", "All"), ws("a", "Videos"), ws("b", "B")));
+    render(<App />);
+    const rows = await screen.findAllByRole("button");
+    expect(rows[0].textContent).toBe("All");
+    fireEvent.click(rows[0]);
+    // The bridge sends the selected workspace as the request's workspaceId.
+    expect(selectedWorkspace.get()).toBe("__all__");
+    await waitFor(() =>
+      expect(state.calls.some((c) => c.channel === "files_search")).toBe(true),
+    );
+  });
+
+  it("does not auto-select All", async () => {
+    stubApi(() => list(ws("__all__", "All"), ws("a", "Videos"), ws("b", "B")));
+    render(<App />);
+    await screen.findByText("Choose a workspace");
+    expect(selectedWorkspace.get()).toBeNull();
+  });
+
+  it("falls back to the picker when All is gone", async () => {
+    selectedWorkspace.set("__all__");
+    stubApi(() => list(ws("a", "Videos"), ws("b", "B")));
+    render(<App />);
+    await screen.findByText("Choose a workspace");
+    expect(selectedWorkspace.get()).toBeNull();
+  });
+
+  it("opens a row of All in its own workspace", async () => {
+    selectedWorkspace.set("__all__");
+    stubApi((channel) => {
+      if (channel === "workspaces_list")
+        return list(ws("__all__", "All"), ws("a", "Videos"), ws("b", "Beta"));
+      if (channel === "files_search")
+        return {
+          items: [
+            {
+              id: 5,
+              workspaceId: "b",
+              relPath: "dir/clip.mp4",
+              kind: "video",
+              duration: 65,
+              thumbStatus: "done",
+              hasThumb: 1,
+            },
+          ],
+          nextCursor: null,
+        };
+      if (channel === "file_get")
+        return {
+          id: 5,
+          workspaceId: "b",
+          relPath: "dir/clip.mp4",
+          kind: "image",
+          ext: "jpg",
+          size: 1,
+          width: 1,
+          height: 1,
+          duration: null,
+          thumbStatus: "done",
+          hasThumb: 1,
+          tags: [],
+          bookmarks: [],
+          note: "",
+        };
+      return undefined;
+    });
+    const { container } = render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: /clip\.mp4/ }));
+    await waitFor(() =>
+      expect(state.calls.find((c) => c.channel === "file_get")?.args).toEqual({
+        id: 5,
+        workspaceId: "b",
+      }),
+    );
+    // The file's top bar names its own workspace, not "All".
+    expect(await screen.findByText("Beta")).toBeTruthy();
+    expect(
+      container.querySelector('img[src*="/ws/b/"]') ??
+        container.querySelector('[src*="/ws/b/"]'),
+    ).toBeTruthy();
   });
 
   it("nothing shared explains what to do", async () => {

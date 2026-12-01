@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Star } from "lucide-react";
+import { ALL_ID } from "@shared/workspaceIds";
 import { api } from "@/ipc/client";
 import { useI18n } from "@/i18n/I18nProvider";
 import { Panel, PhoneFrame, SCREEN_SCROLL, ScreenPanel } from "./Frame";
@@ -78,8 +80,17 @@ export function WorkspacePicker({
             onClick={() => onSelect(w.id)}
             className="min-h-11 rounded-xl bg-surface px-3 text-left"
           >
-            {w.emoji ? `${w.emoji} ` : ""}
-            {w.label}
+            {w.id === ALL_ID ? (
+              <span className="flex items-center gap-2">
+                <Star className="size-4" aria-hidden />
+                {t("workspace.all")}
+              </span>
+            ) : (
+              <>
+                {w.emoji ? `${w.emoji} ` : ""}
+                {w.label}
+              </>
+            )}
           </button>
         ))}
       </Panel>

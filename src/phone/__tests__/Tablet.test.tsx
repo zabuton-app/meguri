@@ -94,6 +94,16 @@ describe("tablet layout", () => {
     expect(selectedWorkspace.get()).toBe("a");
   });
 
+  it("the rail shows All first", async () => {
+    serve([ws("__all__", "All"), ws("a", "Videos"), ws("b", "Photos")]);
+    render(<App />);
+    const rail = await screen.findByRole("navigation");
+    const tiles = await within(rail).findAllByRole("button");
+    expect(tiles[0].getAttribute("aria-label")).toBe("All");
+    expect(tiles[0].querySelector("svg.lucide-star")).toBeTruthy();
+    expect(tiles[0].getAttribute("aria-current")).toBe("true");
+  });
+
   it("shows nothingShared when nothing is shared", async () => {
     serve([]);
     render(<App />);

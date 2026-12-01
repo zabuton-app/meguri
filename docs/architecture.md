@@ -762,6 +762,11 @@ written only through `electron/remote/config.ts`.
   a different `workspaceId` is refused. `workspaces_list` and `theme_get` are the
   global channels: they take no workspace (a phone cannot know an ID before
   listing them), open none, and `workspaces_list` returns the shared ones.
+  The shared set comes from one function, `sharedIds`
+  ([shared.ts](../electron/remote/shared.ts)), which also covers "share all".
+  With two or more shared workspaces `workspaces_list` leads with an `ALL_ID`
+  entry, and `files_search` with that `workspaceId` merges the shared ones, each
+  row carrying its own `workspaceId`.
   `theme_get` returns the desktop's last reported theme, or `null` before the
   first report. The desktop renderer sends that report over the
   `remote_theme_report` IPC channel ([remoteThemeReport.ts](../src/themes/remoteThemeReport.ts)):
