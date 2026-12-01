@@ -98,4 +98,15 @@ describe("useFramePreview", () => {
     rerender({ url: null });
     expect(result.current).toBeNull();
   });
+
+  it("a new wanted url does not show the previous drag's last frame", () => {
+    const { result, rerender } = setup("A");
+    finish(0);
+    expect(result.current).toBe("A");
+    rerender({ url: null });
+    rerender({ url: "B" });
+    expect(result.current).toBeNull();
+    finish(1);
+    expect(result.current).toBe("B");
+  });
 });

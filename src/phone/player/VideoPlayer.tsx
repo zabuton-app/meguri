@@ -61,7 +61,7 @@ export function VideoPlayer({
         className={
           fs.active
             ? "min-h-0 w-full flex-1 bg-black object-contain"
-            : "w-full bg-black"
+            : "max-h-[60svh] w-full bg-black object-contain"
         }
       />
       <div className="px-3">

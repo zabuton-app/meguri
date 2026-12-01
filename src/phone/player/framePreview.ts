@@ -76,6 +76,10 @@ export function useFramePreview(wanted: string | null): string | null {
     }
   }, [wanted, loaded]);
 
-  if (wanted === null) return null;
+  if (wanted === null) {
+    // The next drag starts from the time alone, not from this drag's last frame.
+    if (shown !== null) setShown(null);
+    return null;
+  }
   return loaded.has(wanted) ? wanted : shown;
 }

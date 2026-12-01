@@ -128,6 +128,14 @@ describe("video player", () => {
     expect(el.querySelector('[role="slider"]')).toBeTruthy();
   });
 
+  it("limits the video height outside fullscreen only", async () => {
+    const video = await open();
+    expect(video.className).toContain("max-h-[60svh]");
+    expect(video.className).toContain("object-contain");
+    fireEvent.click(screen.getByRole("button", { name: "Fullscreen" }));
+    expect(video.className).not.toContain("max-h-[60svh]");
+  });
+
   it("without requestFullscreen the wrapper becomes a fixed layer", async () => {
     const video = await open();
     const wrapper = video.parentElement!;

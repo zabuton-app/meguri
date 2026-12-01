@@ -10,13 +10,24 @@ import { I18nProvider } from "@/i18n/I18nProvider";
 import { SceneStrip, sceneTimes } from "../player/SceneStrip";
 
 afterEach(() => {
+  scrollTo.mockClear();
   cleanup();
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
-const scrollIntoView = vi.fn();
-Element.prototype.scrollIntoView = scrollIntoView;
+const scrollTo = vi.fn();
+// happy-dom has no layout: give the strip and its tiles one.
+Element.prototype.scrollTo = scrollTo as never;
+for (const [prop, value] of [
+  ["offsetLeft", 400],
+  ["offsetWidth", 100],
+  ["clientWidth", 300],
+] as const)
+  Object.defineProperty(HTMLElement.prototype, prop, {
+    configurable: true,
+    value,
+  });
 
 function strip(position: number, onSeek = vi.fn()) {
   const scenes = sceneTimes(120, [7]);
@@ -83,22 +94,23 @@ describe("SceneStrip", () => {
     expect(screen.queryByRole("img", { name: "Bookmark at 0:25" })).toBeNull();
   });
 
-  it("scrolls the current tile into view on playback, not while the user scrolls", () => {
+  it("scrolls only the strip, centered on the current tile, once playback moves on", () => {
     vi.useFakeTimers();
     const { at } = strip(0);
-    scrollIntoView.mockClear();
+    expect(scrollTo).not.toHaveBeenCalled();
     at(30);
-    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenCalledWith({ left: 300, behavior: "smooth" });
 
     fireEvent.pointerDown(screen.getByRole("list", { name: "Scenes" }));
-    scrollIntoView.mockClear();
+    scrollTo.mockClear();
     at(40);
-    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(scrollTo).not.toHaveBeenCalled();
 
     act(() => {
       vi.advanceTimersByTime(2100);
     });
     at(50);
-    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenCalledTimes(1);
   });
 });

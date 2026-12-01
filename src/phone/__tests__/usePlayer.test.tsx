@@ -81,6 +81,18 @@ describe("usePlayer", () => {
     expect(player.position).toBe(125);
   });
 
+  it("a remuxed file re-seeks to the start of the current stream", () => {
+    const { el } = setup({ remuxed: true });
+    const load = vi.fn();
+    el.load = load;
+    timeupdate(el, 5);
+    act(() => player.seekBy(-10));
+    wait();
+    expect(player.src).toBe(SRC);
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(player.position).toBe(0);
+  });
+
   it("uses the floored second as the offset", () => {
     const { el } = setup({ remuxed: true });
     act(() => player.seek(120.7));

@@ -57,18 +57,20 @@ export function SeekBar({
   }
 
   function onDown(e: PointerEvent) {
-    if (inactive) return;
+    // A second finger must not move the drag of the first.
+    if (inactive || !e.isPrimary) return;
     // Missing in some test DOMs; real browsers have it.
     e.currentTarget.setPointerCapture?.(e.pointerId);
     setBoth(secAt(e.clientX));
   }
 
   function onMove(e: PointerEvent) {
-    if (dragRef.current === null) return;
+    if (dragRef.current === null || !e.isPrimary) return;
     setBoth(secAt(e.clientX));
   }
 
-  function onUp() {
+  function onUp(e: PointerEvent) {
+    if (!e.isPrimary) return;
     const sec = dragRef.current;
     if (sec === null) return;
     setBoth(null);

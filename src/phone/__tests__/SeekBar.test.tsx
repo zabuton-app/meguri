@@ -43,11 +43,11 @@ function setup(props: Partial<SeekBarProps> = {}) {
 }
 
 const down = (el: Element, clientX: number) =>
-  fireEvent.pointerDown(el, { clientX, pointerId: 1 });
+  fireEvent.pointerDown(el, { clientX, pointerId: 1, isPrimary: true });
 const move = (el: Element, clientX: number) =>
-  fireEvent.pointerMove(el, { clientX, pointerId: 1 });
+  fireEvent.pointerMove(el, { clientX, pointerId: 1, isPrimary: true });
 const up = (el: Element, clientX: number) =>
-  fireEvent.pointerUp(el, { clientX, pointerId: 1 });
+  fireEvent.pointerUp(el, { clientX, pointerId: 1, isPrimary: true });
 
 describe("SeekBar", () => {
   it("is a slider with values and the position and duration under it", () => {
@@ -71,6 +71,26 @@ describe("SeekBar", () => {
     expect(onSeek).toHaveBeenCalledTimes(1);
     expect(onSeek).toHaveBeenCalledWith(50);
     expect(screen.queryByTestId("seek-bubble")).toBeNull();
+  });
+
+  it("a second finger does not jump or end the drag", () => {
+    const { bar, onSeek } = setup();
+    down(bar, 20);
+    fireEvent.pointerDown(bar, {
+      clientX: 180,
+      pointerId: 2,
+      isPrimary: false,
+    });
+    fireEvent.pointerMove(bar, {
+      clientX: 180,
+      pointerId: 2,
+      isPrimary: false,
+    });
+    expect(screen.getByTestId("seek-bubble").textContent).toBe("0:10");
+    fireEvent.pointerUp(bar, { clientX: 180, pointerId: 2, isPrimary: false });
+    expect(onSeek).not.toHaveBeenCalled();
+    up(bar, 20);
+    expect(onSeek).toHaveBeenCalledExactlyOnceWith(10);
   });
 
   it("a tap seeks at once", () => {

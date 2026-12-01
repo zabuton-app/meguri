@@ -66,6 +66,8 @@ export function usePlayer(opts: PlayerOptions): Player {
   const playingRef = useRef(false);
   const resumeRef = useRef(false);
   const baseRef = useRef(baseSrc);
+  // The src last handed to the element, to see when a seek maps to the same one.
+  const srcRef = useRef(baseSrc);
   const remuxedRef = useRef(remuxed);
 
   const clearTimer = useCallback(() => {
@@ -77,6 +79,7 @@ export function usePlayer(opts: PlayerOptions): Player {
   // file and this reset and load the previous file.
   useLayoutEffect(() => {
     baseRef.current = baseSrc;
+    srcRef.current = baseSrc;
     remuxedRef.current = remuxed;
     offsetRef.current = 0;
     resumeRef.current = false;
@@ -156,7 +159,12 @@ export function usePlayer(opts: PlayerOptions): Player {
       const at = Math.floor(target);
       offsetRef.current = at;
       resumeRef.current = playingRef.current;
-      setSrc(at === 0 ? baseRef.current : withStreamSeek(baseRef.current, at));
+      const next =
+        at === 0 ? baseRef.current : withStreamSeek(baseRef.current, at);
+      // The same src would not reload the element, so restart its stream.
+      if (next === srcRef.current) elRef.current?.load();
+      srcRef.current = next;
+      setSrc(next);
       setTime(at);
       setPending(null);
     }, REMUX_SEEK_DELAY_MS);

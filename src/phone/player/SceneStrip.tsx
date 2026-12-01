@@ -43,7 +43,9 @@ export function SceneStrip({
   const withHours = (scenes.at(-1)?.sec ?? 0) >= 3600;
   const after = scenes.findIndex((s) => s.sec > position);
   const current = Math.max(0, (after === -1 ? scenes.length : after) - 1);
+  const list = useRef<HTMLUListElement>(null);
   const tiles = useRef<(HTMLButtonElement | null)[]>([]);
+  const scrolledFor = useRef(current);
   // Playback follows the current tile, but not while a finger is browsing the strip.
   const heldUntil = useRef(0);
   const hold = () => {
@@ -51,15 +53,22 @@ export function SceneStrip({
   };
 
   useEffect(() => {
+    // Not on mount, and never scrollIntoView: it would also scroll the page to the strip.
+    if (scrolledFor.current === current) return;
+    scrolledFor.current = current;
     if (Date.now() < heldUntil.current) return;
-    tiles.current[current]?.scrollIntoView({
-      block: "nearest",
-      inline: "center",
+    const ul = list.current;
+    const tile = tiles.current[current];
+    if (!ul || !tile) return;
+    ul.scrollTo({
+      left: tile.offsetLeft + tile.offsetWidth / 2 - ul.clientWidth / 2,
+      behavior: "smooth",
     });
   }, [current]);
 
   return (
     <ul
+      ref={list}
       role="list"
       aria-label={t("phone.scenes")}
       onPointerDown={hold}
