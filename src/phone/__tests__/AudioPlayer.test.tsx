@@ -26,6 +26,7 @@ const player: Player = {
 
 const created = vi.fn();
 const resumed = vi.fn();
+const closed = vi.fn();
 class FakeContext {
   destination = {};
   constructor() {
@@ -47,6 +48,7 @@ class FakeContext {
     return Promise.resolve();
   }
   close() {
+    closed();
     return Promise.resolve();
   }
 }
@@ -59,6 +61,7 @@ const show = (cover?: string) =>
   );
 
 beforeEach(() => {
+  closed.mockClear();
   created.mockClear();
   resumed.mockClear();
   vi.stubGlobal("AudioContext", FakeContext);
@@ -124,5 +127,13 @@ describe("audio player", () => {
     toggle();
     expect(created).toHaveBeenCalledTimes(1);
     expect(resumed).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes its context when it goes away", () => {
+    const { unmount } = show();
+    fireEvent.click(screen.getByRole("button", { name: "Show visualizer" }));
+    expect(closed).not.toHaveBeenCalled();
+    unmount();
+    expect(closed).toHaveBeenCalledTimes(1);
   });
 });
