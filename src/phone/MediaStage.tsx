@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import type { FileRow } from "@/ipc/types";
 import type { StepDir } from "./neighbors";
@@ -59,22 +53,11 @@ function SwipeStage({
     return (dir === 1 ? near.next : near.prev) !== null;
   }, []);
 
-  // A key step, back or popstate can replace this file view during the
-  // slide; stepping then would skip past the file that replaced it.
-  const alive = useRef(true);
-  useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-    };
-  }, []);
-
   const swipe = useCallback(
     async (dir: StepDir) => {
       // Let the strip slide on to the neighbor before the file switches;
       // the switch remounts the box at rest.
       await new Promise((r) => setTimeout(r, SLIDE_MS));
-      if (!alive.current) return false;
       return onStep(dir);
     },
     [onStep],

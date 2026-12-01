@@ -17,6 +17,7 @@ import { VideoPlayer } from "./player/VideoPlayer";
 import { frameUrl } from "./player/framePreview";
 import { usePlayer } from "./player/usePlayer";
 import type { StepDir } from "./neighbors";
+import type { OpenFile } from "./ResultList";
 import { MediaStage } from "./MediaStage";
 import { Thumb } from "./Thumb";
 
@@ -26,19 +27,18 @@ interface Props {
   onBack: () => void;
   /** The workspace's name, shown in the top bar. */
   label?: string;
-  /** Opens the next (1) or previous (-1) file; resolves false when there is none. */
-  onStep?: (dir: StepDir) => Promise<boolean>;
+  /**
+   * Opens the next (1) or previous (-1) file from `from`; resolves false when
+   * there is none, or when another file is open by then.
+   */
+  onStep?: (dir: StepDir, from: OpenFile) => Promise<boolean>;
   /** The open file's result row, when the list or a step opened it. */
   row?: FileRow;
   /** The row a step would open that way, from the library's current results. */
   peek?: (dir: StepDir) => FileRow | "more" | null;
 }
 
-export function FileView(props: Props) {
-  return <FileContent {...props} />;
-}
-
-function FileContent({
+export function FileView({
   workspaceId,
   fileId,
   onBack,
@@ -53,83 +53,105 @@ function FileContent({
     queryFn: () => api.fileGet(fileId, workspaceId),
   });
   const file = q.data;
+  const playable = file && file.kind !== "image" ? file : null;
+  const src = mediaSrcOf(location.origin, workspaceId, fileId);
+  // Here rather than in the player: the scene strip under the file info
+  // drives the same player as the media box.
+  const player = usePlayer({
+    src,
+    remuxed:
+      playable?.kind === "video" &&
+      isRemuxedVideo(playable.codec, playable.ext),
+    duration: playable?.duration ?? null,
+  });
 
-  const back = (
-    <div className="flex min-h-11 items-center gap-1 text-fg">
-      <button
-        type="button"
-        onClick={onBack}
-        aria-label={t("phone.back")}
-        className="flex h-11 w-11 items-center justify-center rounded-[10px]"
-      >
-        <ChevronLeft className="h-6 w-6" aria-hidden />
-      </button>
-      {label && <span className="min-w-0 truncate text-[15px]">{label}</span>}
-    </div>
-  );
-
-  // Only the media box takes the swipe and moves.
-  const stage = (media: ReactNode) => (
-    <Panel className="overflow-hidden">
-      <MediaStage peek={peek} onStep={onStep}>
-        {media}
-      </MediaStage>
-    </Panel>
-  );
+  let media: ReactNode = null;
+  if (file?.kind === "image")
+    media = (
+      <ImageMedia
+        file={file}
+        workspaceId={workspaceId}
+        src={src}
+        name={fileNameOf(file.relPath)}
+      />
+    );
+  else if (playable) {
+    const poster = hasThumbFile(playable)
+      ? (thumbUrl(location.origin, workspaceId, playable.id) ?? undefined)
+      : undefined;
+    const bookmarks = playable.bookmarks.map((b) => b.sec);
+    media =
+      playable.kind === "video" ? (
+        <VideoPlayer
+          player={player}
+          poster={poster}
+          bookmarks={bookmarks}
+          frameAt={(sec) => frameUrl(location.origin, workspaceId, fileId, sec)}
+        />
+      ) : (
+        <AudioPlayer player={player} cover={poster} bookmarks={bookmarks} />
+      );
+  }
   // Until the file is here, its row's thumbnail holds the box, so a swipe
   // still has something to take hold of.
-  const placeholder = row && stage(<RowThumb row={row} />);
-
-  if (q.isError)
-    return (
-      <div className="flex flex-col gap-2 p-2">
-        {back}
-        {placeholder}
-        <Panel className="p-4">
-          <LoadFailed onRetry={() => void q.refetch()} />
-        </Panel>
-      </div>
-    );
-  if (!file)
-    return (
-      <div className="flex flex-col gap-2 p-2">
-        {back}
-        {placeholder}
-        {q.isSuccess && (
-          <Panel className="p-4">
-            <p className="text-center text-muted">{t("phone.fileGone")}</p>
-          </Panel>
-        )}
-      </div>
-    );
-
-  const name = fileNameOf(file.relPath);
-  const src = mediaSrcOf(location.origin, workspaceId, file.id);
+  else if (row) media = <RowThumb row={row} />;
 
   return (
     <div className="flex flex-col gap-2 p-2 text-fg">
-      {back}
-      {file.kind === "image" ? (
-        <>
-          {stage(
-            <ImageMedia
-              file={file}
-              workspaceId={workspaceId}
-              src={src}
-              name={name}
-            />,
-          )}
-          <FileInfo file={file} />
-        </>
-      ) : (
-        <PlayableFile
-          file={file}
-          workspaceId={workspaceId}
-          src={src}
-          stage={stage}
-        />
+      <div className="flex min-h-11 items-center gap-1 text-fg">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label={t("phone.back")}
+          className="flex h-11 w-11 items-center justify-center rounded-[10px]"
+        >
+          <ChevronLeft className="h-6 w-6" aria-hidden />
+        </button>
+        {label && <span className="min-w-0 truncate text-[15px]">{label}</span>}
+      </div>
+      {/* Always this element in this place, loading or loaded, so the swipe
+          in progress survives the file arriving. Only the media box takes
+          the swipe and moves. */}
+      {media && (
+        <Panel className="overflow-hidden">
+          <MediaStage
+            peek={peek}
+            onStep={
+              onStep && ((dir) => onStep(dir, { workspaceId, id: fileId }))
+            }
+          >
+            {media}
+          </MediaStage>
+        </Panel>
       )}
-      {(file.tags.length > 0 || file.note) && (
+      {q.isError ? (
+        <Panel className="p-4">
+          <LoadFailed onRetry={() => void q.refetch()} />
+        </Panel>
+      ) : !file ? (
+        q.isSuccess && (
+          <Panel className="p-4">
+            <p className="text-center text-muted">{t("phone.fileGone")}</p>
+          </Panel>
+        )
+      ) : (
+        <FileInfo file={file}>
+          {playable?.kind === "video" && player.duration !== null && (
+            <SceneStrip
+              scenes={sceneTimes(
+                player.duration,
+                playable.bookmarks.map((b) => b.sec),
+              )}
+              position={player.position}
+              onSeek={(sec) => player.seek(sec)}
+              frameAt={(sec) =>
+                frameUrl(location.origin, workspaceId, fileId, sec)
+              }
+            />
+          )}
+        </FileInfo>
+      )}
+      {file && (file.tags.length > 0 || file.note) && (
         <Panel className="flex flex-col gap-2 p-3">
           {file.tags.length > 0 && (
             <ul className="flex flex-wrap gap-2">
@@ -202,6 +224,7 @@ function ImageMedia({
           src={under}
           alt=""
           aria-hidden
+          draggable={false}
           className="absolute inset-0 h-full w-full object-contain"
         />
       )}
@@ -209,60 +232,10 @@ function ImageMedia({
         src={src}
         alt={name}
         onLoad={() => setLoaded(true)}
+        // A mouse drag on it is a swipe, not the browser's image drag.
+        draggable={false}
         className="relative w-full object-contain"
       />
     </div>
-  );
-}
-
-function PlayableFile({
-  file,
-  workspaceId,
-  src,
-  stage,
-}: {
-  file: FileDetail;
-  workspaceId: string;
-  src: string;
-  stage: (media: ReactNode) => ReactNode;
-}) {
-  const player = usePlayer({
-    src,
-    remuxed: file.kind === "video" && isRemuxedVideo(file.codec, file.ext),
-    duration: file.duration,
-  });
-  const poster = hasThumbFile(file)
-    ? (thumbUrl(location.origin, workspaceId, file.id) ?? undefined)
-    : undefined;
-  const bookmarks = file.bookmarks.map((b) => b.sec);
-  return (
-    <>
-      {stage(
-        file.kind === "video" ? (
-          <VideoPlayer
-            player={player}
-            poster={poster}
-            bookmarks={bookmarks}
-            frameAt={(sec) =>
-              frameUrl(location.origin, workspaceId, file.id, sec)
-            }
-          />
-        ) : (
-          <AudioPlayer player={player} cover={poster} bookmarks={bookmarks} />
-        ),
-      )}
-      <FileInfo file={file}>
-        {file.kind === "video" && player.duration !== null && (
-          <SceneStrip
-            scenes={sceneTimes(player.duration, bookmarks)}
-            position={player.position}
-            onSeek={(sec) => player.seek(sec)}
-            frameAt={(sec) =>
-              frameUrl(location.origin, workspaceId, file.id, sec)
-            }
-          />
-        )}
-      </FileInfo>
-    </>
   );
 }

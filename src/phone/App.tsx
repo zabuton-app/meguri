@@ -111,10 +111,18 @@ function Library({
     openRef.current = openId;
   });
 
-  const step = useCallback(async (dir: StepDir) => {
+  // `origin` is the file a swipe started on: the slide before the step gives
+  // a key, back or popstate time to open another, and stepping then would
+  // skip past it.
+  const step = useCallback(async (dir: StepDir, origin?: OpenFile) => {
     const from = openRef.current;
     const results = resultsRef.current;
     if (!from || !results || stepping.current) return false;
+    if (
+      origin &&
+      (origin.workspaceId !== from.workspaceId || origin.id !== from.id)
+    )
+      return false;
     stepping.current = true;
     try {
       let next = neighborOf(results.files, from, dir, results.hasMore);
@@ -183,7 +191,9 @@ function Library({
         !e.altKey &&
         !e.ctrlKey &&
         !e.metaKey &&
-        !isTyping(e.target)
+        !isTyping(e.target) &&
+        // The scene strip's own buttons scroll it with the arrows.
+        !(e.target as Element | null)?.closest?.("[data-no-swipe]")
       )
         void step(e.key === "ArrowRight" ? 1 : -1);
     };

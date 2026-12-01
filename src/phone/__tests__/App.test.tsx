@@ -593,6 +593,49 @@ describe("phone App", () => {
       expect(scroller.scrollTop).toBe(0);
     });
 
+    it("a key step during a swipe's slide is not stepped past", async () => {
+      serveRows({ 0: { items: [row(1), row(2), row(3)], nextCursor: null } });
+      render(<App />);
+      fireEvent.click(await screen.findByRole("button", { name: /file1a/ }));
+      await openName("file1a.jpg");
+      await swipe(mediaBox(), -200);
+      // The swipe slides on before it steps; a key gets there first.
+      fireEvent.keyDown(window, { key: "ArrowRight" });
+      await openName("file2a.jpg");
+      await act(() => new Promise((r) => setTimeout(r, 300)));
+      expect(fileGets().at(-1)).toEqual({ id: 2, workspaceId: "a" });
+    });
+
+    it("a swipe still steps when its file arrives during the slide", async () => {
+      let arrive: () => void = () => {};
+      stubApi((channel, args) => {
+        if (channel === "workspaces_list") return list(ws("a", "Videos"));
+        if (channel === "files_search")
+          return { items: [row(1), row(2), row(3)], nextCursor: null };
+        if (channel === "file_get") {
+          const a = args as { id: number; workspaceId: string };
+          if (a.id !== 2) return detail(a.id, a.workspaceId);
+          return new Promise((r) => {
+            arrive = () => r(detail(2, "a"));
+          });
+        }
+        return undefined;
+      });
+      render(<App />);
+      fireEvent.click(await screen.findByRole("button", { name: /file1a/ }));
+      await openName("file1a.jpg");
+      await swipe(mediaBox(), -200);
+      await waitFor(() =>
+        expect(fileGets().at(-1)).toEqual({ id: 2, workspaceId: "a" }),
+      );
+      // Swiped again while file 2 is still loading; it arrives mid-slide.
+      await swipe(mediaBox(), -200);
+      await act(async () => arrive());
+      await waitFor(() =>
+        expect(fileGets().at(-1)).toEqual({ id: 3, workspaceId: "a" }),
+      );
+    });
+
     it("two swipes while the next page loads step once", async () => {
       let release: (page: unknown) => void = () => {};
       stubApi((channel, args) => {
@@ -656,7 +699,7 @@ describe("phone App", () => {
       expect(location.search).toBe("?w=b&f=1");
     });
 
-    it("a file opened from a link does not swipe", async () => {
+    it("a file opened from a link that is not in the loaded rows does not swipe", async () => {
       history.replaceState(null, "", "/?w=a&f=9");
       serveRows(twoPages);
       render(<App />);

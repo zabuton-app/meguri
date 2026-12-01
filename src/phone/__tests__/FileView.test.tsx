@@ -306,7 +306,9 @@ describe("FileView's swipe", () => {
     for (const el of container.querySelectorAll<HTMLElement>("*"))
       if (!box.contains(el)) expect(el.style.transform).toBe("");
     await release(container.querySelector("video")!, -100);
-    await waitFor(() => expect(props.onStep).toHaveBeenCalledWith(1));
+    await waitFor(() =>
+      expect(props.onStep).toHaveBeenCalledWith(1, { workspaceId: "a", id: 5 }),
+    );
   });
 
   it("a drag on the details does not step", async () => {
@@ -334,19 +336,6 @@ describe("FileView's swipe", () => {
     expect(slots.length).toBeGreaterThanOrEqual(2);
     expect(srcs).toContain(thumbOf("b", 7));
     expect(srcs).toContain(thumbOf("a", 4));
-  });
-
-  it("a swipe whose file view is gone before it slid on does not step", async () => {
-    const props = swipeProps();
-    const { container, unmount } = renderView(props);
-    await screen.findByText("clip.mp4");
-    const box = stage(container)!;
-    await press(box, -200);
-    await release(box, -200);
-    // A key step or back closed this file view during the slide.
-    unmount();
-    await new Promise((r) => setTimeout(r, 300));
-    expect(props.onStep).not.toHaveBeenCalled();
   });
 
   it("the neighbors' thumbnails load before they are dragged into view", async () => {
@@ -395,7 +384,9 @@ describe("FileView's swipe", () => {
     ).toContain(thumbOf("a", 5));
     await press(box, -200);
     await release(box, -200);
-    await waitFor(() => expect(props.onStep).toHaveBeenCalledWith(1));
+    await waitFor(() =>
+      expect(props.onStep).toHaveBeenCalledWith(1, { workspaceId: "a", id: 5 }),
+    );
   });
 
   it("a file opened by a link shows the media alone", async () => {
