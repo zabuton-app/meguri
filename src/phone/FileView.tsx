@@ -10,9 +10,8 @@ import { isRemuxedVideo } from "@shared/playbackTracks";
 import { LoadFailed } from "./WorkspacePicker";
 import { Panel } from "./Frame";
 import { FileInfo } from "./FileInfo";
-import { Controls } from "./player/Controls";
+import { AudioPlayer } from "./player/AudioPlayer";
 import { SceneStrip, sceneTimes } from "./player/SceneStrip";
-import { SeekBar } from "./player/SeekBar";
 import { VideoPlayer } from "./player/VideoPlayer";
 import { frameUrl } from "./player/framePreview";
 import { usePlayer } from "./player/usePlayer";
@@ -123,7 +122,6 @@ function PlayableFile({
     remuxed: file.kind === "video" && isRemuxedVideo(file.codec, file.ext),
     duration: file.duration,
   });
-  const { ref } = player;
   const poster = hasThumbFile(file)
     ? (thumbUrl(location.origin, workspaceId, file.id) ?? undefined)
     : undefined;
@@ -141,22 +139,7 @@ function PlayableFile({
             }
           />
         ) : (
-          <>
-            {poster && (
-              <img src={poster} alt="" className="w-full object-contain" />
-            )}
-            <audio ref={ref} src={player.src} preload="metadata" />
-            <div className="px-3">
-              <SeekBar
-                position={player.position}
-                duration={player.duration}
-                disabled={!player.canSeek}
-                bookmarks={bookmarks}
-                onSeek={(sec) => player.seek(sec)}
-              />
-              <Controls player={player} />
-            </div>
-          </>
+          <AudioPlayer player={player} cover={poster} bookmarks={bookmarks} />
         )}
       </Panel>
       <FileInfo file={file}>

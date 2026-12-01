@@ -1,0 +1,119 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
+import { I18nProvider } from "@/i18n/I18nProvider";
+import { AudioPlayer } from "../player/AudioPlayer";
+import type { Player } from "../player/usePlayer";
+
+const player: Player = {
+  ref: () => {},
+  src: "/media/a/1",
+  position: 0,
+  duration: 100,
+  canSeek: true,
+  playing: false,
+  play: () => {},
+  pause: () => {},
+  toggle: () => {},
+  seek: () => {},
+  seekBy: () => {},
+};
+
+const created = vi.fn();
+class FakeContext {
+  destination = {};
+  constructor() {
+    created();
+  }
+  createAnalyser() {
+    return {
+      fftSize: 0,
+      frequencyBinCount: 32,
+      getByteFrequencyData: () => {},
+      connect: () => {},
+    };
+  }
+  createMediaElementSource() {
+    return { connect: () => {} };
+  }
+  resume() {
+    return Promise.resolve();
+  }
+  close() {
+    return Promise.resolve();
+  }
+}
+
+const show = (cover?: string) =>
+  render(
+    <I18nProvider>
+      <AudioPlayer player={player} cover={cover} bookmarks={[]} />
+    </I18nProvider>,
+  );
+
+beforeEach(() => {
+  created.mockClear();
+  vi.stubGlobal("AudioContext", FakeContext);
+  vi.stubGlobal("requestAnimationFrame", () => 1);
+  vi.stubGlobal("cancelAnimationFrame", () => {});
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    clearRect: () => {},
+    fillRect: () => {},
+  } as never);
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("audio player", () => {
+  it("shows the thumbnail as the cover", () => {
+    const { container } = show("/thumb/1");
+    const img = container.querySelector("img")!;
+    expect(img.getAttribute("src")).toBe("/thumb/1");
+    expect(img.parentElement!.className).toContain("h-60 w-60");
+  });
+
+  it("shows a music icon without a thumbnail", () => {
+    const { container } = show();
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector("svg.lucide-music")).not.toBeNull();
+  });
+
+  it("toggles to the visualizer and back", () => {
+    const { container } = show("/thumb/1");
+    const canvas = container.querySelector("canvas")!;
+    expect(canvas.hidden).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Show visualizer" }));
+    expect(canvas.hidden).toBe(false);
+    expect(container.querySelector("img")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show cover" }));
+    expect(canvas.hidden).toBe(true);
+    expect(container.querySelector("img")).not.toBeNull();
+  });
+
+  it("hides the toggle without Web Audio", () => {
+    vi.stubGlobal("AudioContext", undefined);
+    show();
+    expect(screen.queryByRole("button", { name: /Show/ })).toBeNull();
+  });
+
+  it("creates the audio context on the first play, once", () => {
+    const { container } = show();
+    const audio = container.querySelector("audio")!;
+    expect(created).toHaveBeenCalledTimes(0);
+    act(() => {
+      fireEvent.play(audio);
+    });
+    act(() => {
+      fireEvent.play(audio);
+    });
+    expect(created).toHaveBeenCalledTimes(1);
+  });
+});

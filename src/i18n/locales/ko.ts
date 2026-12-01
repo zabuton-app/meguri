@@ -1649,4 +1649,6 @@ export const ko: Catalog = {
   "phone.sceneAt": "{time}(으)로 이동",
   "phone.bookmarkAt": "{time}의 북마크",
   "phone.exitFullscreen": "전체 화면 종료",
+  "phone.showVisualizer": "시각화 표시",
+  "phone.showCover": "커버 표시",
 };

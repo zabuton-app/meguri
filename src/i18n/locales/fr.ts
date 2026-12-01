@@ -1899,4 +1899,6 @@ export const fr: Catalog = {
   "phone.sceneAt": "Aller à {time}",
   "phone.bookmarkAt": "Signet à {time}",
   "phone.exitFullscreen": "Quitter le plein écran",
+  "phone.showVisualizer": "Afficher le visualiseur",
+  "phone.showCover": "Afficher la pochette",
 };

@@ -1657,6 +1657,8 @@ export const ja = {
   "phone.sceneAt": "{time}へ移動",
   "phone.bookmarkAt": "{time}のブックマーク",
   "phone.exitFullscreen": "全画面を終了",
+  "phone.showVisualizer": "ビジュアライザーを表示",
+  "phone.showCover": "カバーを表示",
 } as const;
 
 export type TranslationKey = keyof typeof ja;

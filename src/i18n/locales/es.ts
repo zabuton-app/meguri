@@ -1890,4 +1890,6 @@ export const es: Catalog = {
   "phone.sceneAt": "Ir a {time}",
   "phone.bookmarkAt": "Marcador en {time}",
   "phone.exitFullscreen": "Salir de pantalla completa",
+  "phone.showVisualizer": "Mostrar visualizador",
+  "phone.showCover": "Mostrar carátula",
 };

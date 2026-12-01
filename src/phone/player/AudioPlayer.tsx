@@ -1,0 +1,88 @@
+import { useCallback, useState } from "react";
+import { BarChart3, Image, Music } from "lucide-react";
+import { useI18n } from "@/i18n/I18nProvider";
+import { Controls } from "./Controls";
+import { SeekBar } from "./SeekBar";
+import { Visualizer, hasWebAudio } from "./Visualizer";
+import type { Player } from "./usePlayer";
+
+export function AudioPlayer({
+  player,
+  cover,
+  bookmarks,
+}: {
+  player: Player;
+  cover?: string;
+  bookmarks: number[];
+}) {
+  const { t } = useI18n();
+  const [media, setMedia] = useState<HTMLMediaElement | null>(null);
+  const [visualizer, setVisualizer] = useState(false);
+  const webAudio = hasWebAudio();
+  const { ref: playerRef, src } = player;
+  const ref = useCallback(
+    (el: HTMLAudioElement | null) => {
+      setMedia(el);
+      playerRef(el);
+    },
+    [playerRef],
+  );
+  return (
+    <div>
+      <div className="flex justify-center p-3">
+        <div className="relative h-60 w-60">
+          {!visualizer &&
+            (cover ? (
+              <img
+                src={cover}
+                alt=""
+                className="h-full w-full rounded-panel object-cover"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center rounded-panel bg-surface text-muted">
+                <Music className="h-16 w-16" aria-hidden />
+              </div>
+            ))}
+          {webAudio && media && (
+            <div
+              className={
+                visualizer
+                  ? "h-full w-full overflow-hidden rounded-panel bg-surface"
+                  : undefined
+              }
+            >
+              <Visualizer media={media} active={visualizer} />
+            </div>
+          )}
+          {webAudio && (
+            <button
+              type="button"
+              aria-label={t(
+                visualizer ? "phone.showCover" : "phone.showVisualizer",
+              )}
+              onClick={() => setVisualizer((v) => !v)}
+              className="absolute right-1 bottom-1 flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white"
+            >
+              {visualizer ? (
+                <Image className="h-5 w-5" aria-hidden />
+              ) : (
+                <BarChart3 className="h-5 w-5" aria-hidden />
+              )}
+            </button>
+          )}
+        </div>
+      </div>
+      <audio ref={ref} src={src} preload="metadata" />
+      <div className="px-3">
+        <SeekBar
+          position={player.position}
+          duration={player.duration}
+          disabled={!player.canSeek}
+          bookmarks={bookmarks}
+          onSeek={(sec) => player.seek(sec)}
+        />
+        <Controls player={player} />
+      </div>
+    </div>
+  );
+}

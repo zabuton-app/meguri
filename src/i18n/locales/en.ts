@@ -1804,4 +1804,6 @@ export const en: Catalog = {
   "phone.sceneAt": "Go to {time}",
   "phone.bookmarkAt": "Bookmark at {time}",
   "phone.exitFullscreen": "Exit fullscreen",
+  "phone.showVisualizer": "Show visualizer",
+  "phone.showCover": "Show cover",
 };
