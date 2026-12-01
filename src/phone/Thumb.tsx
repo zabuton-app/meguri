@@ -35,6 +35,8 @@ export function Thumb({
           src={src}
           alt={fileNameOf(f.relPath)}
           loading={loading}
+          // A mouse drag on it is a swipe, not the browser's image drag.
+          draggable={false}
           className={cn(
             "h-full w-full",
             contain ? "object-contain" : "object-cover",

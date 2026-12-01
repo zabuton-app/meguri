@@ -87,14 +87,17 @@ export function LibraryPage({
       hasMore: search.hasNextPage,
       loadMore: async () => {
         // Not while the previous text's rows stand in: their pages belong to the
-        // other query. fetchNextPage joins a fetch already running.
+        // other query. Joins a fetch the list already started instead of
+        // asking the host again.
         if (search.isPlaceholderData || !search.hasNextPage) return files;
-        const result = await fetchNext();
+        const result = await fetchNext({ cancelRefetch: false });
         return result.data?.pages.flatMap((p) => p.items) ?? files;
       },
     };
   });
-  useEffect(
+  // Also a layout effect: a passive one would run after the next library's
+  // layout effect above (a workspace switch remounts it) and clear its rows.
+  useLayoutEffect(
     () => () => {
       if (resultsRef) resultsRef.current = null;
     },

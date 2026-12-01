@@ -94,13 +94,13 @@ describe("useSwipe", () => {
   it("the click after a swipe does not reach the content", async () => {
     const { onTap, content } = setup();
     await drag(content, -200);
-    fireEvent.click(content);
+    fireEvent.click(content, { detail: 1 });
     expect(onTap).not.toHaveBeenCalled();
 
     // A plain tap still reaches it.
     fireEvent.pointerDown(content, at(300, 300));
     fireEvent.pointerUp(content, at(300, 300));
-    fireEvent.click(content);
+    fireEvent.click(content, { detail: 1 });
     expect(onTap).toHaveBeenCalledTimes(1);
   });
 
@@ -150,5 +150,82 @@ describe("useSwipe", () => {
     });
     await drag(content, -200);
     expect(onSwipe).toHaveBeenCalledWith(1);
+  });
+
+  it("a key's click after a touch swipe is not eaten", async () => {
+    const { onTap, content } = setup();
+    // A touch swipe sends no click, so none is eaten before the key's.
+    await drag(content, -200);
+    fireEvent.click(content, { detail: 0 });
+    expect(onTap).toHaveBeenCalledTimes(1);
+  });
+
+  it("zoomed in, a sideways drag is the browser's pan, not a swipe", async () => {
+    const vv = Object.assign(new EventTarget(), { scale: 1 });
+    vi.stubGlobal("visualViewport", vv);
+    try {
+      const { onSwipe, content } = setup();
+      const area = screen.getByTestId("area");
+      vv.scale = 2;
+      act(() => {
+        vv.dispatchEvent(new Event("resize"));
+      });
+      expect(area.style.touchAction).toBe("auto");
+      await drag(content, -200);
+      expect(onSwipe).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("a mouse moving with no button down does not drag the strip", async () => {
+    const { content } = setup();
+    const area = screen.getByTestId("area");
+    await act(async () => {
+      fireEvent.pointerDown(content, {
+        ...at(300, 300),
+        pointerType: "mouse",
+        buttons: 1,
+      });
+      fireEvent.pointerMove(content, {
+        ...at(303, 300),
+        pointerType: "mouse",
+        buttons: 1,
+      });
+      // Let go outside: no pointerup. Then hover back over it.
+      fireEvent.pointerMove(content, {
+        ...at(200, 300),
+        pointerType: "mouse",
+        buttons: 0,
+      });
+    });
+    expect(area.style.transform).toBe("");
+  });
+
+  it("a pinch's pointercancel springs back without asking", async () => {
+    const { onSwipe, content } = setup();
+    const area = screen.getByTestId("area");
+    await act(async () => {
+      fireEvent.pointerDown(content, at(300, 300));
+      fireEvent.pointerMove(content, at(250, 300));
+      fireEvent.pointerMove(content, at(200, 300));
+    });
+    expect(area.style.transform).toBe("translateX(-100px)");
+    await act(async () => {
+      fireEvent.pointerCancel(content, at(200, 300));
+    });
+    expect(area.style.transform).toBe("");
+    expect(onSwipe).not.toHaveBeenCalled();
+  });
+
+  it("a second finger does not start a swipe", async () => {
+    const { onSwipe, content } = setup();
+    await act(async () => {
+      const two = { pointerId: 2, isPrimary: false };
+      fireEvent.pointerDown(content, { ...at(300, 300), ...two });
+      fireEvent.pointerMove(content, { ...at(150, 300), ...two });
+      fireEvent.pointerUp(content, { ...at(100, 300), ...two });
+    });
+    expect(onSwipe).not.toHaveBeenCalled();
   });
 });

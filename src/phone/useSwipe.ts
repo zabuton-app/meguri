@@ -33,6 +33,9 @@ interface Gesture {
   horizontal: boolean | null;
 }
 
+const zoomed = () => (window.visualViewport?.scale ?? 1) > 1;
+const touchAction = () => (zoomed() ? "auto" : "pan-y pinch-zoom");
+
 /**
  * Swipe left/right to step to the next/previous file. `ref` goes on the
  * element that takes the gesture, `style` on the element that follows the
@@ -55,7 +58,7 @@ export function useSwipe(
   const ref = useCallback((node: HTMLElement | null) => {
     // Vertical scrolling and pinch zoom stay with the browser; horizontal is
     // ours. A pinch sends pointercancel, which springs back.
-    if (node) node.style.touchAction = "pan-y pinch-zoom";
+    if (node) node.style.touchAction = touchAction();
     setEl(node);
   }, []);
   const onSwipeRef = useRef(onSwipe);
@@ -68,6 +71,12 @@ export function useSwipe(
   useEffect(() => {
     if (!el) return;
     let g: Gesture | null = null;
+    // Zoomed in, a sideways drag pans the page: the browser gets it back.
+    const vv = window.visualViewport;
+    const onZoom = () => {
+      el.style.touchAction = touchAction();
+    };
+    vv?.addEventListener("resize", onZoom);
     let pending = false;
     let swallowClick = false;
     // A left drag (dx < 0) heads for the next file.
@@ -81,10 +90,12 @@ export function useSwipe(
     const down = (e: PointerEvent) => {
       // A click that never followed the last swipe must not eat this tap's.
       swallowClick = false;
+      if (!e.isPrimary || pending) return;
       // A new primary pointer replaces a gesture whose release never came
       // (a mouse let go outside before capture was taken).
-      if (!e.isPrimary || pending) return;
+      g = null;
       if ((e.target as Element | null)?.closest?.("[data-no-swipe]")) return;
+      if (zoomed()) return;
       g = {
         id: e.pointerId,
         x0: e.clientX,
@@ -96,6 +107,11 @@ export function useSwipe(
 
     const move = (e: PointerEvent) => {
       if (!g || e.pointerId !== g.id || g.horizontal === false) return;
+      // A mouse moving with no button down lost its release outside.
+      if (e.pointerType === "mouse" && e.buttons === 0) {
+        g = null;
+        return;
+      }
       const dx = e.clientX - g.x0;
       const dy = e.clientY - g.y0;
       if (g.horizontal === null) {
@@ -161,6 +177,8 @@ export function useSwipe(
     const click = (e: MouseEvent) => {
       if (!swallowClick) return;
       swallowClick = false;
+      // From a key (no pointer), so not the end of a swipe.
+      if (e.detail === 0) return;
       e.stopPropagation();
       e.preventDefault();
     };
@@ -171,6 +189,7 @@ export function useSwipe(
     el.addEventListener("pointercancel", cancel);
     el.addEventListener("click", click, true);
     return () => {
+      vv?.removeEventListener("resize", onZoom);
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", up);
