@@ -1,10 +1,18 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  type MutableRefObject,
+  type ReactNode,
+} from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useFilesSearch } from "@/hooks/useFilesSearch";
 import { ChevronDown, Search } from "lucide-react";
 import { FilterBar, ViewToggle } from "./FilterBar";
 import { NO_FILTERS, toSearchQuery, type LibraryFilters } from "./filters";
 import { Panel, PhoneFrame } from "./Frame";
+import type { ResultsHandle } from "./neighbors";
 import { ResultGrid } from "./ResultGrid";
 import { ResultList, type OpenFile } from "./ResultList";
 import { ResultTable } from "./ResultTable";
@@ -21,6 +29,8 @@ interface Props {
   onSwitchWorkspace?: () => void;
   /** Beside the library on a tablet, which switches workspaces instead. */
   rail: ReactNode;
+  /** Receives the loaded rows, for stepping from one open file to the next. */
+  resultsRef?: MutableRefObject<ResultsHandle | null>;
 }
 
 const SEARCH_DEBOUNCE_MS = 250;
@@ -31,6 +41,7 @@ export function LibraryPage({
   onOpen,
   onSwitchWorkspace,
   rail,
+  resultsRef,
 }: Props) {
   const { t } = useI18n();
   const wide = useWide();
@@ -66,6 +77,29 @@ export function LibraryPage({
   const onEndReached = useCallback(() => {
     if (canPage) void fetchNext();
   }, [canPage, fetchNext]);
+
+  // After every commit, so a swipe never sees the previous render's rows. A
+  // layout effect, because the lint rules forbid writing a ref during render.
+  useLayoutEffect(() => {
+    if (!resultsRef) return;
+    resultsRef.current = {
+      files,
+      hasMore: search.hasNextPage,
+      loadMore: async () => {
+        // Not while the previous text's rows stand in: their pages belong to the
+        // other query. fetchNextPage joins a fetch already running.
+        if (search.isPlaceholderData || !search.hasNextPage) return files;
+        const result = await fetchNext();
+        return result.data?.pages.flatMap((p) => p.items) ?? files;
+      },
+    };
+  });
+  useEffect(
+    () => () => {
+      if (resultsRef) resultsRef.current = null;
+    },
+    [resultsRef],
+  );
 
   const open = (file: OpenFile) => {
     history.pushState(

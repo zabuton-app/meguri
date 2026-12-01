@@ -7,7 +7,12 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import type { MutableRefObject } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { I18nProvider } from "@/i18n/I18nProvider";
 import type { SearchQuery } from "@/ipc/types";
+import { LibraryPage } from "../LibraryPage";
+import type { ResultsHandle } from "../neighbors";
 import { App } from "../App";
 import { selectedWorkspace } from "../bridge";
 
@@ -275,5 +280,44 @@ describe("LibraryPage", () => {
         .getByRole("button", { name: "Favorites" })
         .getAttribute("aria-pressed"),
     ).toBe("false");
+  });
+});
+
+describe("LibraryPage resultsRef", () => {
+  it("publishes its rows and loads more through resultsRef", async () => {
+    // The list asks for the next page by itself, so hold it back until loadMore.
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    state.handler = async ({ channel, args }) => {
+      if (channel === "workspaces_list") return wsList;
+      if (channel !== "files_search") return undefined;
+      if (args.query.cursor === 1) {
+        await gate;
+        return { items: [row(2)], nextCursor: null };
+      }
+      return { items: [row(1)], nextCursor: 1 };
+    };
+    const ref: MutableRefObject<ResultsHandle | null> = { current: null };
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nProvider>
+          <LibraryPage
+            workspaceId="a"
+            label="Videos"
+            onOpen={() => {}}
+            rail={null}
+            resultsRef={ref}
+          />
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+    await waitFor(() =>
+      expect(ref.current?.files.map((f) => f.id)).toEqual([1]),
+    );
+    expect(ref.current!.hasMore).toBe(true);
+    const loading = ref.current!.loadMore();
+    release();
+    expect((await loading).map((f) => f.id)).toEqual([1, 2]);
+    await waitFor(() => expect(ref.current?.hasMore).toBe(false));
   });
 });
