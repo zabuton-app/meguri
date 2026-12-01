@@ -28,6 +28,8 @@ export interface RemoteDeps {
   queryClient: Pick<QueryWorkerClient, "run">;
   /** The last theme the desktop reported, or null before any report. */
   theme: () => RemoteTheme | null;
+  /** The app logo picked on the desktop, as a PNG data URL. */
+  logo: () => string;
 }
 
 export type CallResult =
@@ -73,6 +75,13 @@ export const REMOTE_CHANNELS = {
     // Colors only; a phone needs them before it has opened a workspace.
     global: true,
     run: (_core, _id, _input, deps) => deps.theme(),
+  },
+  logo_image: {
+    input: z.void(),
+    output: z.string(),
+    // Read on each call so a change of the pick shows up without a re-pair.
+    global: true,
+    run: (_core, _id, _input, deps) => deps.logo(),
   },
   files_search: {
     input: ChannelInputs.files_search,

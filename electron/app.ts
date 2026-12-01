@@ -978,6 +978,8 @@ export function startApp(options: AppOptions): void {
         ws,
         queryClient,
         theme: () => remoteTheme.get(),
+        logo: () =>
+          `data:image/png;base64,${options.logos.app[loadConfig().logo]}`,
       },
       mediaBase: mediaOrigin,
       mediaToken: () => mediaToken,

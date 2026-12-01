@@ -129,6 +129,7 @@ async function start(
       run: vi.fn(async () => ({ items: [], nextCursor: null })) as never,
     },
     theme: () => null,
+    logo: () => "data:image/png;base64,AAA",
   };
   const opts: RemoteServerOptions = {
     cert: vi.fn(async () => hostCert),

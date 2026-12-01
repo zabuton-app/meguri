@@ -44,16 +44,19 @@ function setup() {
     },
     queryClient: { run } as unknown as RemoteDeps["queryClient"],
     theme: () => themeReport,
+    logo: () => logoUrl,
   };
   return { db, rootId, run, deps };
 }
 
 beforeEach(() => {
   themeReport = null;
+  logoUrl = "data:image/png;base64,AAA";
   fx = setup();
   shared = ["a"];
 });
 
+let logoUrl = "data:image/png;base64,AAA";
 let shared: readonly string[] = ["a"];
 const call = (channel: string, body: unknown) =>
   callRemote(fx.deps, channel, body, shared);
@@ -76,15 +79,32 @@ describe("callRemote", () => {
     });
   });
 
+  it("logo_image returns the picked logo with no workspace", async () => {
+    expect(await call("logo_image", {})).toEqual({
+      status: 200,
+      body: "data:image/png;base64,AAA",
+    });
+  });
+
+  it("logo_image follows a change of pick", async () => {
+    await call("logo_image", {});
+    logoUrl = "data:image/png;base64,BBB";
+    expect(await call("logo_image", {})).toEqual({
+      status: 200,
+      body: "data:image/png;base64,BBB",
+    });
+  });
+
   it("an unknown channel is 404", async () => {
     for (const ch of ["workspace_remove", "open_folder", "__proto__"])
       expect(await call(ch, { workspaceId: "a" })).toEqual({ status: 404 });
   });
 
-  it("exposes exactly the four channels", () => {
+  it("exposes exactly the five channels", () => {
     expect(Object.keys(REMOTE_CHANNELS).sort()).toEqual([
       "file_get",
       "files_search",
+      "logo_image",
       "theme_get",
       "workspaces_list",
     ]);
@@ -258,6 +278,7 @@ describe("callRemote with ALL_ID", () => {
       },
       queryClient: { run } as unknown as RemoteDeps["queryClient"],
       theme: () => null,
+      logo: () => "data:image/png;base64,AAA",
     };
     return { deps, run };
   }

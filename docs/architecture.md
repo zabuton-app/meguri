@@ -759,7 +759,7 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   `{ workspaceId, input }` and runs the entry of that name in
   `REMOTE_CHANNELS` ([channels.ts](../electron/remote/channels.ts)). The
   workspace is the target: the handler opens it by ID, and an input that names
-  a different `workspaceId` is refused. `workspaces_list` and `theme_get` are the
+  a different `workspaceId` is refused. `workspaces_list`, `theme_get` and `logo_image` are the
   global channels: they take no workspace (a phone cannot know an ID before
   listing them), open none, and `workspaces_list` returns the shared ones.
   The shared set comes from one function, `sharedIds`
@@ -767,6 +767,9 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   With two or more shared workspaces `workspaces_list` leads with an `ALL_ID`
   entry, and `files_search` with that `workspaceId` merges the shared ones, each
   row carrying its own `workspaceId`.
+  `logo_image` returns the app logo picked in Settings as a PNG data URL, read
+  on each call from the config and the bundled logo images (nothing is stored
+  for it).
   `theme_get` returns the desktop's last reported theme, or `null` before the
   first report. The desktop renderer sends that report over the
   `remote_theme_report` IPC channel ([remoteThemeReport.ts](../src/themes/remoteThemeReport.ts)):
