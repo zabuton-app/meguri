@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { Controls } from "./Controls";
 import { SeekBar } from "./SeekBar";
 import { useFullscreen } from "./useFullscreen";
+import { SIDE_STEP, useSideTaps } from "./useSideTaps";
 import type { Player } from "./usePlayer";
 
 // The utilities read these variables directly (`@theme inline`), so they are
@@ -39,6 +40,11 @@ export function VideoPlayer({
   const [el, setEl] = useState<HTMLDivElement | null>(null);
   const fs = useFullscreen(el);
   const { ref, src } = player;
+  const taps = useSideTaps({
+    toggle: () => player.toggle(),
+    seekBy: (d) => player.seekBy(d),
+    canSeek: player.canSeek,
+  });
   return (
     <div
       ref={setEl}
@@ -51,19 +57,37 @@ export function VideoPlayer({
           : ""
       }
     >
-      <video
-        ref={ref}
-        src={src}
-        poster={poster}
-        playsInline
-        preload="metadata"
-        onClick={() => player.toggle()}
+      <div
         className={
-          fs.active
-            ? "min-h-0 w-full flex-1 bg-black object-contain"
-            : "max-h-[60svh] w-full bg-black object-contain"
+          fs.active ? "relative flex min-h-0 flex-1 flex-col" : "relative"
         }
-      />
+      >
+        <video
+          ref={ref}
+          src={src}
+          poster={poster}
+          playsInline
+          preload="metadata"
+          onClick={taps.onClick}
+          className={
+            fs.active
+              ? "min-h-0 w-full flex-1 bg-black object-contain"
+              : "block max-h-[60svh] w-full bg-black object-contain"
+          }
+        />
+        {taps.hint && (
+          // Over the video, so fixed colors; a hint, not a control.
+          <span
+            key={taps.hint.key}
+            aria-hidden
+            className={`pointer-events-none absolute top-1/2 -translate-y-1/2 rounded-full bg-black/60 px-3 py-1.5 text-sm font-semibold text-white tabular-nums ${
+              taps.hint.side === "back" ? "left-4" : "right-4"
+            }`}
+          >
+            {taps.hint.side === "back" ? `-${SIDE_STEP}` : `+${SIDE_STEP}`}
+          </span>
+        )}
+      </div>
       <div className="px-2 pt-1">
         <Controls
           player={player}

@@ -7,6 +7,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { REMUX_SEEK_DELAY_MS } from "../player/usePlayer";
+import { DOUBLE_TAP_MS } from "../player/useSideTaps";
 import { App } from "../App";
 import { selectedWorkspace } from "../bridge";
 
@@ -101,6 +102,73 @@ describe("video player", () => {
     expect(pause).toHaveBeenCalledTimes(1);
   });
 
+  describe("double tap on the sides", () => {
+    // A 300 px wide video: the left and right thirds seek, the middle plays.
+    const place = (video: HTMLVideoElement) => {
+      video.getBoundingClientRect = () =>
+        ({
+          left: 0,
+          top: 0,
+          width: 300,
+          height: 200,
+          right: 300,
+          bottom: 200,
+        }) as DOMRect;
+      Object.defineProperty(video, "currentTime", {
+        value: 30,
+        writable: true,
+        configurable: true,
+      });
+      act(() => {
+        fireEvent.timeUpdate(video);
+      });
+    };
+
+    it("double tap on the right goes forward 10 s without toggling play", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const video = await open();
+      place(video);
+      fireEvent.click(video, { clientX: 280 });
+      fireEvent.click(video, { clientX: 280 });
+      expect(video.currentTime).toBe(40);
+      act(() => {
+        vi.advanceTimersByTime(DOUBLE_TAP_MS);
+      });
+      expect(play).not.toHaveBeenCalled();
+      expect(screen.getByText("+10")).toBeTruthy();
+    });
+
+    it("double tap on the left goes back 10 s", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const video = await open();
+      place(video);
+      fireEvent.click(video, { clientX: 20 });
+      fireEvent.click(video, { clientX: 20 });
+      expect(video.currentTime).toBe(20);
+      expect(screen.getByText("-10")).toBeTruthy();
+    });
+
+    it("a single tap on a side toggles play after the double-tap window", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const video = await open();
+      place(video);
+      fireEvent.click(video, { clientX: 280 });
+      expect(play).not.toHaveBeenCalled();
+      act(() => {
+        vi.advanceTimersByTime(DOUBLE_TAP_MS);
+      });
+      expect(play).toHaveBeenCalledTimes(1);
+      expect(video.currentTime).toBe(30);
+    });
+
+    it("a tap in the middle toggles play at once", async () => {
+      const video = await open();
+      place(video);
+      fireEvent.click(video, { clientX: 150 });
+      expect(play).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it("puts play left of the seek bar and fullscreen right of it, without ±10 s", async () => {
     await open();
     const slider = screen.getByRole("slider");
@@ -135,7 +203,8 @@ describe("video player", () => {
 
   it("without requestFullscreen the wrapper becomes a fixed layer", async () => {
     const video = await open();
-    const wrapper = video.parentElement!;
+    // The wrapper holds the video's own box and the controls row.
+    const wrapper = video.parentElement!.parentElement!;
     fireEvent.click(screen.getByRole("button", { name: "Fullscreen" }));
     expect(wrapper.className).toContain("fixed");
     fireEvent.click(screen.getByRole("button", { name: "Exit fullscreen" }));
@@ -156,7 +225,8 @@ describe("video player", () => {
   it("follows fullscreenchange, including an exit by the system", async () => {
     HTMLElement.prototype.requestFullscreen = vi.fn(() => Promise.resolve());
     const video = await open();
-    const wrapper = video.parentElement!;
+    // The wrapper holds the video's own box and the controls row.
+    const wrapper = video.parentElement!.parentElement!;
     const setFs = (el: Element | null) => {
       Object.defineProperty(document, "fullscreenElement", {
         value: el,
