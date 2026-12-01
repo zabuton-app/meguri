@@ -36,6 +36,13 @@ describe("loadStaticFiles", () => {
     expect(f?.type).toBe("text/javascript; charset=utf-8");
   });
 
+  it("serves the icons as PNG", async () => {
+    await fs.mkdir(path.join(dir, "icons"));
+    await fs.writeFile(path.join(dir, "icons", "dark-512.png"), "png");
+    const files = await loadStaticFiles(dir);
+    expect(files.get("/icons/dark-512.png")?.type).toBe("image/png");
+  });
+
   it("paths outside the build are 404", async () => {
     const files = await loadStaticFiles(dir);
     for (const p of [
