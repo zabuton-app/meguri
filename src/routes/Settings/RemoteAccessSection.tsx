@@ -159,6 +159,7 @@ export function RemoteAccessSection() {
 
   const code = pairing?.codes[picked] ?? pairing?.codes[0];
   const disabled = !enabled || !data;
+  const shareAll = data?.shareAll ?? false;
 
   return (
     <>
@@ -198,6 +199,25 @@ export function RemoteAccessSection() {
             {t("settings.remoteSharedDesc")}
           </span>
         </div>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-col">
+            <label
+              htmlFor="remote-share-all"
+              className="cursor-pointer text-sm text-fg"
+            >
+              {t("settings.remoteShareAll")}
+            </label>
+            <span className="text-xs text-muted">
+              {t("settings.remoteShareAllDesc")}
+            </span>
+          </div>
+          <Switch
+            id="remote-share-all"
+            checked={shareAll}
+            onCheckedChange={(next) => save.mutate({ shareAll: next })}
+            disabled={disabled || save.isPending}
+          />
+        </div>
         {shareable.map((w) => (
           <label
             key={w.id}
@@ -206,8 +226,10 @@ export function RemoteAccessSection() {
             <input
               type="checkbox"
               className="size-3.5 accent-primary"
-              checked={data?.sharedWorkspaceIds.includes(w.id) ?? false}
-              disabled={disabled || save.isPending}
+              checked={
+                shareAll || (data?.sharedWorkspaceIds.includes(w.id) ?? false)
+              }
+              disabled={disabled || save.isPending || shareAll}
               onChange={(e) => toggleShared(w.id, e.target.checked)}
             />
             {w.emoji ? `${w.emoji} ${w.label}` : w.label}

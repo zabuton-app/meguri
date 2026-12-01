@@ -1738,6 +1738,8 @@ export const en: Catalog = {
   "settings.remoteShared": "Shared workspaces",
   "settings.remoteSharedDesc":
     "Only the workspaces checked here are visible to paired devices.",
+  "settings.remoteShareAll": "Share all workspaces",
+  "settings.remoteShareAllDesc": "Includes workspaces you add later.",
   "settings.remotePort": "Port",
   "settings.remotePortDesc": "{min} to {max}. Saved when you leave the field.",
   "settings.remoteNoAddress": "No address to listen on",

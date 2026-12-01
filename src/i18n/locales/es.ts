@@ -1823,6 +1823,9 @@ export const es: Catalog = {
   "settings.remoteShared": "Espacios de trabajo compartidos",
   "settings.remoteSharedDesc":
     "Solo los espacios marcados aquí son visibles para los dispositivos vinculados.",
+  "settings.remoteShareAll": "Compartir todos los espacios de trabajo",
+  "settings.remoteShareAllDesc":
+    "Incluye los espacios que añadas más adelante.",
   "settings.remotePort": "Puerto",
   "settings.remotePortDesc": "De {min} a {max}. Se guarda al salir del campo.",
   "settings.remoteNoAddress": "No hay ninguna dirección en la que escuchar",

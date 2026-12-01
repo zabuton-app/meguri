@@ -78,7 +78,7 @@ describe("RemoteAccessSection", () => {
     expect(
       await screen.findByText(/Nothing is sent to the Meguri project/),
     ).toBeTruthy();
-    const toggle = screen.getByRole("switch");
+    const toggle = screen.getByRole("switch", { name: "Remote access" });
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     // Everything else waits for the switch.
     expect(
@@ -90,7 +90,9 @@ describe("RemoteAccessSection", () => {
   it("turning on calls remoteAccessSet({ enabled: true })", async () => {
     remoteAccessSet.mockResolvedValue(ON);
     renderWithProviders(<RemoteAccessSection />);
-    const toggle = await screen.findByRole("switch");
+    const toggle = await screen.findByRole("switch", {
+      name: "Remote access",
+    });
     await waitFor(() => expect(toggle.hasAttribute("disabled")).toBe(false));
     fireEvent.click(toggle);
     await waitFor(() =>
@@ -108,6 +110,40 @@ describe("RemoteAccessSection", () => {
         sharedWorkspaceIds: ["ws-b"],
       }),
     );
+  });
+
+  it("share all saves shareAll", async () => {
+    remoteAccessGet.mockResolvedValue(ON);
+    remoteAccessSet.mockResolvedValue({ ...ON, shareAll: true });
+    renderWithProviders(<RemoteAccessSection />);
+    const toggle = await screen.findByRole("switch", {
+      name: "Share all workspaces",
+    });
+    await waitFor(() => expect(toggle.hasAttribute("disabled")).toBe(false));
+    fireEvent.click(toggle);
+    await waitFor(() =>
+      expect(remoteAccessSet).toHaveBeenCalledWith({ shareAll: true }),
+    );
+  });
+
+  it("share all shows every workspace checked and disabled", async () => {
+    remoteAccessGet.mockResolvedValue({ ...ON, shareAll: true });
+    renderWithProviders(<RemoteAccessSection />);
+    for (const name of [/Alpha/, /Beta/]) {
+      const box = await screen.findByRole("checkbox", { name });
+      expect((box as HTMLInputElement).checked).toBe(true);
+      expect((box as HTMLInputElement).disabled).toBe(true);
+    }
+  });
+
+  it("the checkboxes show the saved list when share all is off", async () => {
+    remoteAccessGet.mockResolvedValue({ ...ON, sharedWorkspaceIds: ["ws-b"] });
+    renderWithProviders(<RemoteAccessSection />);
+    const alpha = await screen.findByRole("checkbox", { name: /Alpha/ });
+    const beta = await screen.findByRole("checkbox", { name: /Beta/ });
+    expect((alpha as HTMLInputElement).checked).toBe(false);
+    expect((beta as HTMLInputElement).checked).toBe(true);
+    expect((beta as HTMLInputElement).disabled).toBe(false);
   });
 
   it("saves the port on blur", async () => {
@@ -188,7 +224,7 @@ describe("RemoteAccessSection", () => {
 
   it("shows no open QR while off", async () => {
     renderWithProviders(<RemoteAccessSection />);
-    await screen.findByRole("switch");
+    await screen.findByRole("switch", { name: "Remote access" });
     expect(screen.queryByText("Open on a phone")).toBeNull();
     expect(remoteOpenCodes).not.toHaveBeenCalled();
   });
@@ -268,7 +304,7 @@ describe("RemoteAccessSection", () => {
     await screen.findByRole("img", { name: /QR/ });
 
     remoteAccessSet.mockResolvedValueOnce(OFF).mockResolvedValueOnce(ON);
-    const toggle = screen.getByRole("switch");
+    const toggle = screen.getByRole("switch", { name: "Remote access" });
     fireEvent.click(toggle);
     await waitFor(() =>
       expect(screen.queryByRole("img", { name: /QR/ })).toBeNull(),

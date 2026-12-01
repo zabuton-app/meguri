@@ -1594,6 +1594,8 @@ export const ja = {
   "settings.remoteShared": "共有するワークスペース",
   "settings.remoteSharedDesc":
     "チェックしたワークスペースだけが端末から見えます。",
+  "settings.remoteShareAll": "すべてのワークスペースを共有",
+  "settings.remoteShareAllDesc": "あとから追加したワークスペースも含みます。",
   "settings.remotePort": "ポート",
   "settings.remotePortDesc": "{min}〜{max}。フォーカスを外すと保存されます。",
   "settings.remoteNoAddress": "待ち受けられるアドレスがありません",

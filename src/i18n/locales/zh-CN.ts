@@ -1522,6 +1522,8 @@ export const zhCN: Catalog = {
   "settings.remoteFirewall": "Windows 可能会询问是否允许 {app} 通过防火墙。",
   "settings.remoteShared": "共享的工作区",
   "settings.remoteSharedDesc": "只有在此勾选的工作区才对配对的设备可见。",
+  "settings.remoteShareAll": "共享所有工作区",
+  "settings.remoteShareAllDesc": "包括之后添加的工作区。",
   "settings.remotePort": "端口",
   "settings.remotePortDesc": "{min} 到 {max}。离开输入框时保存。",
   "settings.remoteNoAddress": "没有可监听的地址",

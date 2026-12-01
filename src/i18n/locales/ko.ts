@@ -1586,6 +1586,8 @@ export const ko: Catalog = {
   "settings.remoteShared": "공유할 워크스페이스",
   "settings.remoteSharedDesc":
     "여기에서 선택한 워크스페이스만 페어링한 기기에 표시됩니다.",
+  "settings.remoteShareAll": "모든 워크스페이스 공유",
+  "settings.remoteShareAllDesc": "나중에 추가하는 워크스페이스도 포함됩니다.",
   "settings.remotePort": "포트",
   "settings.remotePortDesc": "{min}~{max}. 입력란을 벗어나면 저장됩니다.",
   "settings.remoteNoAddress": "수신할 주소가 없습니다",
