@@ -215,8 +215,10 @@ function Library({
           <div
             ref={wide ? scrollerRef : undefined}
             data-panel={wide || undefined}
-            // On the phone, a height for the swipe area's min-h-full.
-            className={wide ? FILE_PANEL : "min-h-full"}
+            // On the phone, a flex column at least the screen's height for the
+            // swipe area to grow in: its min-h-full would not resolve against
+            // a parent that has only a min-height.
+            className={wide ? FILE_PANEL : "flex min-h-full flex-col"}
           >
             <FileView
               // A fresh player for each file a step opens.

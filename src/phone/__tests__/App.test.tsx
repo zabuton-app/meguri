@@ -555,9 +555,16 @@ describe("phone App", () => {
       const area = container.querySelector<HTMLElement>(
         '[data-library] ~ * [style*="pan-y"]',
       );
-      expect(area?.className).toContain("min-h-full");
-      // A percentage needs every box up to the fixed screen to have a height.
-      expect(area?.parentElement?.className).toContain("min-h-full");
+      // A min-height percentage does not resolve against a parent with only a
+      // min-height, so the phone's wrapper is a flex column the area grows in.
+      const wrapper = area?.parentElement?.className.split(" ") ?? [];
+      expect(wrapper).toEqual(
+        expect.arrayContaining(["flex", "flex-col", "min-h-full"]),
+      );
+      expect(area?.className.split(" ")).toEqual(
+        expect.arrayContaining(["flex-1", "min-h-full"]),
+      );
+      expect(area?.style.transform).toBe("");
     });
 
     it("a step scrolls the file screen to the top", async () => {
