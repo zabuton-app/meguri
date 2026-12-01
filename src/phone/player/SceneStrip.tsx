@@ -16,8 +16,12 @@ export interface Scene {
 
 /** frameTimes(duration, 12) plus the bookmarks, by time; a bookmark at the same second as an even scene replaces it. */
 export function sceneTimes(duration: number, bookmarks: number[]): Scene[] {
-  const marks = new Set(bookmarks);
-  const even = frameTimes(duration, EVEN_SCENES).filter((s) => !marks.has(s));
+  // A bookmark can outlive the file it was set on (replaced by a shorter one).
+  const marks = new Set(bookmarks.filter((s) => s >= 0 && s <= duration));
+  // frameTimes floors, so a short clip repeats seconds.
+  const even = [...new Set(frameTimes(duration, EVEN_SCENES))].filter(
+    (s) => !marks.has(s),
+  );
   return [
     ...even.map((sec) => ({ sec, bookmark: false })),
     ...[...marks].map((sec) => ({ sec, bookmark: true })),

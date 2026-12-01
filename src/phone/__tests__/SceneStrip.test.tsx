@@ -50,6 +50,19 @@ describe("sceneTimes", () => {
   });
 });
 
+describe("sceneTimes edge cases", () => {
+  it("a short clip has no repeated seconds", () => {
+    const secs = sceneTimes(5, []).map((x) => x.sec);
+    expect(new Set(secs).size).toBe(secs.length);
+    expect(secs).toEqual([...secs].sort((a, b) => a - b));
+  });
+
+  it("drops bookmarks outside the clip", () => {
+    const s = sceneTimes(120, [-1, 130, 120]);
+    expect(s.filter((x) => x.bookmark).map((x) => x.sec)).toEqual([120]);
+  });
+});
+
 describe("SceneStrip", () => {
   it("tapping a tile seeks there", () => {
     const { onSeek } = strip(0);
