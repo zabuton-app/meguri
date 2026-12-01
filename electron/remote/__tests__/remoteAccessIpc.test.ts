@@ -146,7 +146,38 @@ describe("remote access IPC handlers", () => {
       addresses: [addr("192.168.1.5")],
       fingerprint: "AA",
     });
-    await expect(ipc.remoteOpenCodes(deps)).rejects.toThrow();
+    await expect(ipc.remoteOpenCodes(deps)).rejects.toThrow(
+      "Remote access is not listening",
+    );
+  });
+
+  it("open codes are refused when nothing is bound, and never start a pairing", async () => {
+    const { ipc, config, pairing } = await fresh();
+    config.setRemoteAccess({ enabled: true });
+    const start = vi.spyOn(pairing, "start");
+    const { deps } = makeDeps(pairing, {
+      status: [{ address: "192.168.1.5", error: "EADDRINUSE" }],
+      addresses: [addr("192.168.1.5")],
+      fingerprint: "AA",
+    });
+    await expect(ipc.remoteOpenCodes(deps)).rejects.toThrow(
+      "Remote access is not listening",
+    );
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it("open codes are refused when only link-local addresses are bound", async () => {
+    const { ipc, config, pairing } = await fresh();
+    config.setRemoteAccess({ enabled: true });
+    const local = addr("fe80::1%2", { family: 6, linkLocal: true });
+    const { deps } = makeDeps(pairing, {
+      status: [{ address: local.address, error: null }],
+      addresses: [local],
+      fingerprint: "AA",
+    });
+    await expect(ipc.remoteOpenCodes(deps)).rejects.toThrow(
+      "No address a phone can reach is listening",
+    );
   });
 
   it("pairing is refused while off", async () => {

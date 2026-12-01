@@ -160,6 +160,31 @@ describe("RemoteAccessSection", () => {
     ).toBeNull();
   });
 
+  it("one open code needs no address picker", async () => {
+    remoteAccessGet.mockResolvedValue(ON);
+    remoteOpenCodes.mockResolvedValue({
+      codes: [
+        {
+          address: "192.168.1.5",
+          url: "https://192.168.1.5:47823/",
+          qr: "data:image/png;base64,lan",
+          tailscale: false,
+        },
+      ],
+    });
+    renderWithProviders(<RemoteAccessSection />);
+    expect(await screen.findByText("https://192.168.1.5:47823/")).toBeTruthy();
+    expect(screen.queryByRole("combobox")).toBeNull();
+  });
+
+  it("shows nothing for the open QR when the codes cannot be had", async () => {
+    remoteAccessGet.mockResolvedValue(ON);
+    remoteOpenCodes.mockRejectedValue(new Error("not listening"));
+    renderWithProviders(<RemoteAccessSection />);
+    await waitFor(() => expect(remoteOpenCodes).toHaveBeenCalled());
+    expect(screen.queryByText("Open on a phone")).toBeNull();
+  });
+
   it("shows no open QR while off", async () => {
     renderWithProviders(<RemoteAccessSection />);
     await screen.findByRole("switch");
