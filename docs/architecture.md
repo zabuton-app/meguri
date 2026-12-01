@@ -771,7 +771,7 @@ written only through `electron/remote/config.ts`.
   entry's output schema, which drops fields by omission, and then scanned for
   any workspace root path. A response that still holds one fails closed with
   `500` and is not sent. A channel not in the table is `404`.
-- **Media.** `GET /ws/<workspaceId>/<thumb|media|frame>/<fileId>` (the same path the
+- **Media.** `GET /ws/<workspaceId>/<thumb|media|frame|download>/<fileId>` (the same path the
   local media server uses, so the desktop URL helpers work with the host's
   origin) is relayed to the local media server ([relay.ts](../electron/remote/relay.ts)),
   which stays on loopback. The relay adds the media token itself, forwards the

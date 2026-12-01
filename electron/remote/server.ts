@@ -31,7 +31,7 @@ const COOKIE_ATTRS =
   "HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=315360000";
 const MAX_NAME_LENGTH = 64;
 const CALL_ROUTE = /^\/api\/call\/([a-z_]+)$/;
-const MEDIA_ROUTE = /^\/ws\/([0-9a-f]+)\/(thumb|media|frame)\/(\d+)$/;
+const MEDIA_ROUTE = /^\/ws\/([0-9a-f]+)\/(thumb|media|frame|download)\/(\d+)$/;
 
 // The phone page loads nothing from outside the host and cannot be framed.
 const PAGE_CSP =

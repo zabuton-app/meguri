@@ -450,6 +450,23 @@ describe("RemoteServer", () => {
     expect(noToken.status).toBe(401);
   });
 
+  it("download is relayed as an attachment", async () => {
+    await start();
+    const r = await request("GET", `/ws/${WS}/download/${fileId}`, bearer);
+    expect(r.status).toBe(200);
+    expect(r.body).toBe("0123456789");
+    expect(String(r.headers["content-disposition"])).toMatch(
+      /^attachment; filename="a\.mp4"/,
+    );
+    expect((await request("GET", `/ws/${WS}/download/${fileId}`)).status).toBe(
+      401,
+    );
+    cfg.sharedWorkspaceIds = [];
+    expect(
+      (await request("GET", `/ws/${WS}/download/${fileId}`, bearer)).status,
+    ).toBe(404);
+  });
+
   it("media of a workspace that is not shared is 404", async () => {
     await start();
     cfg.sharedWorkspaceIds = [];
