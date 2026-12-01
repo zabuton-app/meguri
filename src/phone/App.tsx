@@ -113,9 +113,11 @@ function Library({
         next = neighborOf(files, from, dir, false);
       }
       if (!next || next === "more") return false;
-      // Replaced, not pushed: back still leaves the file for the list.
+      // Replaced, not pushed, and with the same kind of state: back() tells a
+      // file opened from the list ({ f }) from one opened by a link (null).
+      const fromList = (history.state as { f?: number } | null)?.f;
       history.replaceState(
-        { f: next.id },
+        fromList ? { f: next.id } : null,
         "",
         `?w=${encodeURIComponent(next.workspaceId)}&f=${next.id}`,
       );

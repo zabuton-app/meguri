@@ -506,10 +506,13 @@ describe("phone App", () => {
       serveRows(twoPages);
       render(<App />);
       fireEvent.click(await screen.findByRole("button", { name: /file2a/ }));
-      await swipe(await openName("file2a.jpg"), -200);
+      const name = await openName("file2a.jpg");
+      const length = history.length;
+      await swipe(name, -200);
       await waitFor(() =>
         expect(fileGets().at(-1)).toEqual({ id: 3, workspaceId: "a" }),
       );
+      expect(history.length).toBe(length);
       expect(
         state.calls.some(
           (c) =>
@@ -518,6 +521,30 @@ describe("phone App", () => {
         ),
       ).toBe(true);
       expect(location.search).toBe("?w=a&f=3");
+    });
+
+    it("back after stepping from a linked file still stays in Meguri", async () => {
+      history.replaceState(null, "", "/?w=a&f=1");
+      serveRows(twoPages);
+      render(<App />);
+      await screen.findByRole("button", { name: /file2a/, hidden: true });
+      await swipe(await openName("file1a.jpg"), -200);
+      await openName("file2a.jpg");
+      // No list entry was pushed, so going back would leave Meguri.
+      const leave = vi.spyOn(history, "back");
+      fireEvent.click(await screen.findByRole("button", { name: "Back" }));
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: /file2a/ }).closest("[inert]"),
+        ).toBeNull(),
+      );
+      expect(leave).not.toHaveBeenCalled();
+      expect(
+        screen.queryByText("file2a.jpg", {
+          selector: "[data-library] ~ * *",
+        }),
+      ).toBeNull();
+      expect(location.search).toBe("");
     });
 
     it("at the first row a right swipe stays", async () => {
