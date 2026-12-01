@@ -987,6 +987,7 @@ export function startApp(options: AppOptions): void {
       mediaToken: () => mediaToken,
       // The phone web app (npm run build:phone), read once on first use.
       staticFiles: () => loadStaticFiles(path.join(__dirname, "../phone")),
+      logoId: () => loadConfig().logo,
       pairing,
       addDevice,
       touchDevice,

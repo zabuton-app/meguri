@@ -16,6 +16,7 @@ import {
   vi,
 } from "vitest";
 import type { RemoteAccessConfig, RemoteDevice } from "../../core/appConfig.js";
+import type { LogoId } from "../../../shared/ipc/schema.js";
 import type { Core } from "../../core/index.js";
 import { nowUnix } from "../../core/db.js";
 import { insertFile, newDb } from "../../core/__tests__/helpers.js";
@@ -218,6 +219,10 @@ const callHeaders = {
   "Content-Type": "application/json",
 };
 const listBody = JSON.stringify({ workspaceId: WS });
+
+function iconOf(manifest: string): string {
+  return (JSON.parse(manifest) as { icons: { src: string }[] }).icons[0].src;
+}
 
 /** An upstream media server that sends a little and then never finishes. */
 async function slowUpstream(): Promise<string> {
@@ -446,6 +451,35 @@ describe("RemoteServer", () => {
       isAllowed: () => false,
     });
     expect((await request("GET", "/pair")).status).toBe(403);
+  });
+
+  it("the manifest needs no token and follows the picked logo", async () => {
+    let logo: LogoId = "dark";
+    await start({ logoId: () => logo });
+    const r = await request("GET", "/manifest.webmanifest");
+    expect(r.status).toBe(200);
+    expect(r.headers["content-type"]).toBe("application/manifest+json");
+    expect(r.headers["cache-control"]).toBe("no-cache");
+    expect(iconOf(r.body)).toBe("/icons/dark-512.png");
+    logo = "light";
+    const again = await request("GET", "/manifest.webmanifest?v=1");
+    expect(again.status).toBe(200);
+    expect(iconOf(again.body)).toBe("/icons/light-512.png");
+    expect((await request("POST", "/manifest.webmanifest")).status).toBe(404);
+  });
+
+  it("the manifest is 404 without logoId", async () => {
+    await start();
+    expect((await request("GET", "/manifest.webmanifest")).status).toBe(404);
+  });
+
+  it("the manifest is refused while off or to a refused address", async () => {
+    await start({ logoId: () => "dark", isAllowed: () => false });
+    expect((await request("GET", "/manifest.webmanifest")).status).toBe(403);
+    await remote?.stop();
+    await start({ logoId: () => "dark" });
+    cfg = { ...cfg, enabled: false };
+    expect((await request("GET", "/manifest.webmanifest")).status).toBe(503);
   });
 
   it("media is relayed with Range", async () => {

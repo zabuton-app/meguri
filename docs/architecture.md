@@ -816,6 +816,12 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   the workspaces in the shared set from `sharedIds`
   ([shared.ts](../electron/remote/shared.ts)) and answers `404` for any other
   ID, including `ALL_ID`.
+- **Web app manifest.** `GET /manifest.webmanifest` answers
+  ([manifest.ts](../electron/remote/manifest.ts)) with the manifest for the
+  logo picked on the desktop, so Android Chrome can install the phone app. It
+  needs no token (the install check sends none) but an allowed address, and is
+  `no-cache` so a new pick shows on the next check. The icons it names ship in
+  the phone build under `/icons/`.
 - **Phone app.** `GET` of any other path is looked up in the phone build,
   which [static.ts](../electron/remote/static.ts) reads into memory once
   (`/` and `/pair` are `index.html`). It needs no token but still an allowed

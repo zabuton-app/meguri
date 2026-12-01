@@ -23,6 +23,8 @@ import {
 import { relayMedia } from "./relay.js";
 import { sharedIds } from "./shared.js";
 import type { StaticFiles } from "./static.js";
+import { phoneManifest } from "./manifest.js";
+import type { LogoId } from "../../shared/ipc/schema.js";
 import type { TailscaleCert } from "./tailscaleCert.js";
 import { findDevice, hashToken, newToken } from "./tokens.js";
 
@@ -57,6 +59,11 @@ export interface RemoteServerOptions {
   addresses?: () => ListenAddress[];
   isAllowed?: (remote: string) => boolean;
   resyncMs?: number;
+  /**
+   * The logo picked on the desktop, for the web app manifest. Without it the
+   * manifest is 404.
+   */
+  logoId?: () => LogoId;
   /** Serves Tailscale's certificate on Tailscale listeners when opted in. */
   tailscaleCert?: TailscaleCert;
   now?: () => number;
@@ -320,6 +327,16 @@ export class RemoteServer {
         `${base}/ws/${wsId}/${kind}/${fileId}${search}`,
         this.o.mediaToken(),
       );
+    }
+    // Like the page, no token: Chrome's install check fetches it without one.
+    if (
+      req.method === "GET" &&
+      pathname === "/manifest.webmanifest" &&
+      this.o.logoId
+    ) {
+      res.setHeader("Cache-Control", "no-cache");
+      res.setHeader("Content-Type", "application/manifest+json");
+      return void res.end(JSON.stringify(phoneManifest(this.o.logoId())));
     }
     if (req.method === "GET" && this.o.staticFiles)
       return this.serveStatic(res, pathname);
