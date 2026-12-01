@@ -1833,7 +1833,7 @@ export const es: Catalog = {
   "settings.remoteQrAlt": "Código QR de {address}",
   "settings.remoteOpen": "Abrir en un teléfono",
   "settings.remoteOpenDesc":
-    "Escanéalo con un teléfono emparejado para abrir tu biblioteca. No empareja ningún teléfono.",
+    "Escanéalo con un teléfono vinculado para abrir tu biblioteca. Elige la dirección con la que se vinculó. No vincula ningún teléfono.",
   "settings.remoteOpenQrAlt": "Código QR para abrir tu biblioteca en {address}",
   "settings.remoteExpires": "Caduca en {time}",
   "settings.remoteFingerprint": "Huella",

@@ -1596,7 +1596,7 @@ export const ko: Catalog = {
   "settings.remoteQrAlt": "{address}의 QR 코드",
   "settings.remoteOpen": "휴대폰에서 열기",
   "settings.remoteOpenDesc":
-    "페어링된 휴대폰으로 스캔하면 라이브러리가 열립니다. 페어링은 하지 않습니다.",
+    "페어링된 휴대폰으로 스캔하면 라이브러리가 열립니다. 페어링할 때 사용한 주소를 선택하세요. 페어링은 하지 않습니다.",
   "settings.remoteOpenQrAlt": "{address}에서 라이브러리를 여는 QR 코드",
   "settings.remoteExpires": "{time} 후 만료",
   "settings.remoteFingerprint": "지문",

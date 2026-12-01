@@ -1531,7 +1531,8 @@ export const zhCN: Catalog = {
   "settings.remoteAddress": "地址",
   "settings.remoteQrAlt": "{address} 的二维码",
   "settings.remoteOpen": "在手机上打开",
-  "settings.remoteOpenDesc": "用已配对的手机扫描即可打开资料库。不会配对手机。",
+  "settings.remoteOpenDesc":
+    "用已配对的手机扫描即可打开资料库。请选择配对时使用的地址。不会配对手机。",
   "settings.remoteOpenQrAlt": "在 {address} 打开资料库的二维码",
   "settings.remoteExpires": "{time} 后失效",
   "settings.remoteFingerprint": "指纹",

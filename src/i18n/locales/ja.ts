@@ -1604,7 +1604,7 @@ export const ja = {
   "settings.remoteQrAlt": "{address}のQRコード",
   "settings.remoteOpen": "スマホで開く",
   "settings.remoteOpenDesc":
-    "ペアリング済みのスマホで読み取ると、ライブラリを開けます。ペアリングはしません。",
+    "ペアリング済みのスマホで読み取ると、ライブラリを開けます。ペアリングしたときのアドレスを選んでください。ペアリングはしません。",
   "settings.remoteOpenQrAlt": "{address}でライブラリを開くQRコード",
   "settings.remoteExpires": "あと{time}で失効します",
   "settings.remoteFingerprint": "フィンガープリント",

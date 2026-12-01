@@ -1842,7 +1842,7 @@ export const fr: Catalog = {
   "settings.remoteQrAlt": "Code QR pour {address}",
   "settings.remoteOpen": "Ouvrir sur un téléphone",
   "settings.remoteOpenDesc":
-    "Scannez-le avec un téléphone appairé pour ouvrir votre bibliothèque. Cela n’appaire aucun téléphone.",
+    "Scannez-le avec un téléphone associé pour ouvrir votre bibliothèque. Choisissez l’adresse avec laquelle il a été associé. Cela n’associe aucun téléphone.",
   "settings.remoteOpenQrAlt":
     "Code QR pour ouvrir votre bibliothèque à {address}",
   "settings.remoteExpires": "Expire dans {time}",

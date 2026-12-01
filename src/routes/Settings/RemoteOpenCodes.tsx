@@ -28,8 +28,9 @@ export function RemoteOpenCodes({ listenerKey }: { listenerKey: string }) {
       ),
     [query.data],
   );
-  const [picked, setPicked] = useState(0);
-  const code = codes[picked] ?? codes[0];
+  // By address, so a reorder after the bound addresses change keeps the pick.
+  const [picked, setPicked] = useState<string | null>(null);
+  const code = codes.find((c) => c.address === picked) ?? codes[0];
   if (!code) return null;
 
   return (
@@ -44,10 +45,7 @@ export function RemoteOpenCodes({ listenerKey }: { listenerKey: string }) {
       </div>
       <div className="flex flex-col items-start gap-2">
         {codes.length > 1 && (
-          <Select
-            value={String(codes.indexOf(code))}
-            onValueChange={(v) => setPicked(Number(v))}
-          >
+          <Select value={code.address} onValueChange={setPicked}>
             <SelectTrigger
               className="w-full"
               aria-label={t("settings.remoteAddress")}
@@ -55,8 +53,8 @@ export function RemoteOpenCodes({ listenerKey }: { listenerKey: string }) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {codes.map((c, i) => (
-                <SelectItem key={c.address} value={String(i)}>
+              {codes.map((c) => (
+                <SelectItem key={c.address} value={c.address}>
                   {c.tailscale ? `${c.address} (Tailscale)` : c.address}
                 </SelectItem>
               ))}
