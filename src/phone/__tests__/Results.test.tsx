@@ -95,6 +95,15 @@ describe("ResultList", () => {
     ).toBeTruthy();
   });
 
+  it("names the favorite and the rating on a grid tile too", () => {
+    render(grid(props({ files: [file(1, { rating: 3, favorite: 1 })] })));
+    expect(
+      screen.getByRole("button", {
+        name: "file1.mp4, Favorites, Rated 3 of 5",
+      }),
+    ).toBeTruthy();
+  });
+
   it("has no heart for a file that is not a favorite", () => {
     render(list(props({ files: [file(1)] })));
     const row = screen.getByRole("button", { name: "file1.mp4" });
@@ -150,7 +159,7 @@ describe("ResultList", () => {
 describe("ResultGrid", () => {
   it("grid tile shows ★4 and the duration", () => {
     render(grid(props({ files: [file(1, { rating: 4, favorite: 1 })] })));
-    const tile = screen.getByRole("button", { name: "file1.mp4" });
+    const tile = screen.getByRole("button", { name: /^file1\.mp4/ });
     expect(tile.textContent).toContain("★4");
     expect(tile.textContent).toContain("1:05");
     expect(tile.querySelector("svg.lucide-heart")).not.toBeNull();

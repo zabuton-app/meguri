@@ -95,4 +95,13 @@ describe("view mode", () => {
     fireEvent.click(screen.getByRole("button", { name: "Grid" }));
     expect(onChange).toHaveBeenCalledWith("grid");
   });
+
+  it("says one star in the singular", () => {
+    render(
+      <I18nProvider>
+        <FilterBar value={none} onChange={() => {}} />
+      </I18nProvider>,
+    );
+    expect(screen.getByRole("button", { name: "1 star or more" })).toBeTruthy();
+  });
 });

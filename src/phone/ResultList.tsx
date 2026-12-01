@@ -1,5 +1,5 @@
 import { Heart, Star } from "lucide-react";
-import { useI18n } from "@/i18n/I18nProvider";
+import { useI18n, type TFunc } from "@/i18n/I18nProvider";
 import type { FileRow } from "@/ipc/types";
 import { formatDuration, formatSize } from "@/lib/format";
 import { hasTimeline } from "@/lib/mediaKind";
@@ -62,6 +62,18 @@ export function ResultList({
   );
 }
 
+/** A result's name for screen readers, with the favorite and rating its
+ *  aria-hidden badges show. */
+export function fileLabel(t: TFunc, f: FileRow): string {
+  return [
+    fileNameOf(f.relPath),
+    f.favorite ? t("phone.favorites") : "",
+    f.rating > 0 ? t("rating.value", { n: f.rating }) : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
 export function NoResults({ text }: { text: string }) {
   return (
     <p className="absolute inset-0 flex items-center justify-center p-4 text-center text-muted">
@@ -83,14 +95,7 @@ function ListRow({
 }) {
   const { t } = useI18n();
   const name = fileNameOf(f.relPath);
-  // The stars and the heart are drawn aria-hidden; the label says them.
-  const label = [
-    name,
-    f.favorite ? t("phone.favorites") : "",
-    f.rating > 0 ? t("rating.value", { n: f.rating }) : "",
-  ]
-    .filter(Boolean)
-    .join(", ");
+  const label = fileLabel(t, f);
   const facts = [
     formatSize(f.size),
     f.kind === "image" && f.width && f.height ? `${f.width}×${f.height}` : "",

@@ -6,7 +6,7 @@ import { fileNameOf } from "@/lib/relPath";
 import { cn } from "@/lib/utils";
 import { FileBadges } from "./FileBadges";
 import { Panel } from "./Frame";
-import { NoResults, type ResultsProps } from "./ResultList";
+import { fileLabel, NoResults, type ResultsProps } from "./ResultList";
 import { Thumb } from "./Thumb";
 import { RESULTS_PANEL, useResultsVirtualizer } from "./useResultsVirtualizer";
 
@@ -128,7 +128,9 @@ function Tile({
   /** The file name under the tile. */
   named: boolean;
 }) {
+  const { t } = useI18n();
   const name = fileNameOf(f.relPath);
+  const label = fileLabel(t, f);
   const thumb = (className: string) => (
     <Thumb
       file={f}
@@ -147,7 +149,7 @@ function Tile({
     <button
       type="button"
       onClick={() => onOpen(f.id)}
-      aria-label={name}
+      aria-label={label}
       className="flex min-w-0 flex-col text-left"
     >
       {thumb("min-h-0 flex-1")}
@@ -162,7 +164,7 @@ function Tile({
     <button
       type="button"
       onClick={() => onOpen(f.id)}
-      aria-label={name}
+      aria-label={label}
       className="flex rounded-md"
     >
       {thumb("min-w-0 flex-1")}

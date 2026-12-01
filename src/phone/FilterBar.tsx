@@ -75,7 +75,7 @@ export function FilterBar({
           <button
             key={n}
             type="button"
-            aria-label={t("phone.ratingAtLeast", { n })}
+            aria-label={t("phone.ratingAtLeast", { count: n })}
             aria-pressed={value.ratingMin === n}
             onClick={() =>
               onChange({ ...value, ratingMin: value.ratingMin === n ? 0 : n })

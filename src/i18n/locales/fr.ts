@@ -1877,7 +1877,10 @@ export const fr: Catalog = {
   "phone.openLibrary": "Ouvrir votre bibliothèque",
   "phone.favorites": "Favoris",
   "phone.ratingFilter": "Filtrer par note",
-  "phone.ratingAtLeast": "{n} étoiles ou plus",
+  "phone.ratingAtLeast": {
+    one: "{count} étoile ou plus",
+    other: "{count} étoiles ou plus",
+  },
   "phone.viewList": "Liste",
   "phone.viewGrid": "Grille",
   "phone.view": "Affichage",
