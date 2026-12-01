@@ -1,0 +1,173 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { withStreamSeek } from "@/lib/mediaSrc";
+
+/** Presses within this window make one remux reload instead of one each. */
+export const REMUX_SEEK_DELAY_MS = 300;
+
+export interface PlayerOptions {
+  /** mediaSrcOf(location.origin, workspaceId, fileId) */
+  src: string;
+  remuxed: boolean;
+  /** file.duration; null or 0 when unknown */
+  duration: number | null;
+}
+
+export interface Player {
+  /** Callback ref for the <video>/<audio> element. */
+  ref: (el: HTMLMediaElement | null) => void;
+  /** The element's current src (with ?t= after a remux seek). */
+  src: string;
+  /** Seconds; the pending target while a remux seek loads. */
+  position: number;
+  /** Null when unknown. */
+  duration: number | null;
+  /** False only for remuxed without a known duration. */
+  canSeek: boolean;
+  playing: boolean;
+  play(): void;
+  pause(): void;
+  toggle(): void;
+  /** Clamped to [0, duration]. */
+  seek(sec: number): void;
+  /** From the pending target when one exists. */
+  seekBy(delta: number): void;
+}
+
+export function usePlayer(opts: PlayerOptions): Player {
+  const { src: baseSrc, remuxed } = opts;
+  const [src, setSrc] = useState(baseSrc);
+  const [time, setTime] = useState(0);
+  const [pending, setPending] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [elDuration, setElDuration] = useState<number | null>(null);
+
+  // A new file starts over. Done during render so that no frame shows the old
+  // file's src or position.
+  const [forSrc, setForSrc] = useState(baseSrc);
+  if (forSrc !== baseSrc) {
+    setForSrc(baseSrc);
+    setSrc(baseSrc);
+    setTime(0);
+    setPending(null);
+    setElDuration(null);
+  }
+
+  const elRef = useRef<HTMLMediaElement | null>(null);
+  const cleanupRef = useRef<(() => void) | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Where the element's own clock starts in the file: the ?t= of its src.
+  const offsetRef = useRef(0);
+  const playingRef = useRef(false);
+  const resumeRef = useRef(false);
+  const baseRef = useRef(baseSrc);
+  const remuxedRef = useRef(remuxed);
+
+  const clearTimer = useCallback(() => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = null;
+  }, []);
+
+  useEffect(() => {
+    baseRef.current = baseSrc;
+    remuxedRef.current = remuxed;
+    offsetRef.current = 0;
+    resumeRef.current = false;
+    clearTimer();
+  }, [baseSrc, remuxed, clearTimer]);
+
+  useEffect(
+    () => () => {
+      clearTimer();
+      cleanupRef.current?.();
+    },
+    [clearTimer],
+  );
+
+  const ref = useCallback((el: HTMLMediaElement | null) => {
+    cleanupRef.current?.();
+    cleanupRef.current = null;
+    elRef.current = el;
+    if (!el) return;
+    const on = (type: string, fn: () => void) => {
+      el.addEventListener(type, fn);
+      return () => el.removeEventListener(type, fn);
+    };
+    const readDuration = () =>
+      setElDuration(
+        Number.isFinite(el.duration) && el.duration > 0 ? el.duration : null,
+      );
+    const offs = [
+      on("timeupdate", () => setTime(offsetRef.current + el.currentTime)),
+      on("durationchange", readDuration),
+      on("play", () => {
+        playingRef.current = true;
+        setPlaying(true);
+      }),
+      on("pause", () => {
+        playingRef.current = false;
+        setPlaying(false);
+      }),
+      on("loadedmetadata", () => {
+        readDuration();
+        if (resumeRef.current) {
+          resumeRef.current = false;
+          void el.play().catch(() => {});
+        }
+      }),
+    ];
+    cleanupRef.current = () => offs.forEach((off) => off());
+  }, []);
+
+  const duration =
+    opts.duration && opts.duration > 0
+      ? opts.duration
+      : remuxed
+        ? null
+        : elDuration;
+  const canSeek = !remuxed || duration !== null;
+  const position = pending ?? time;
+
+  const clamp = (sec: number) =>
+    Math.min(Math.max(sec, 0), duration ?? Infinity);
+
+  const seek = (sec: number) => {
+    if (!canSeek) return;
+    const target = clamp(sec);
+    if (!remuxed) {
+      const el = elRef.current;
+      if (el) el.currentTime = target;
+      setTime(target);
+      return;
+    }
+    setPending(target);
+    clearTimer();
+    timerRef.current = setTimeout(() => {
+      timerRef.current = null;
+      // The offset is the floored second that went into the URL, so that
+      // offset + currentTime lands where the stream actually starts.
+      const at = Math.floor(target);
+      offsetRef.current = at;
+      resumeRef.current = playingRef.current;
+      setSrc(at === 0 ? baseRef.current : withStreamSeek(baseRef.current, at));
+      setTime(at);
+      setPending(null);
+    }, REMUX_SEEK_DELAY_MS);
+  };
+
+  const play = () => void elRef.current?.play().catch(() => {});
+  const pause = () => elRef.current?.pause();
+
+  return {
+    ref,
+    src,
+    position,
+    duration,
+    canSeek,
+    playing,
+    play,
+    pause,
+    toggle: () => (playing ? pause() : play()),
+    seek,
+    seekBy: (delta) => seek(position + delta),
+  };
+}

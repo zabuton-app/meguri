@@ -1,0 +1,179 @@
+import { useEffect } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { withStreamSeek } from "@/lib/mediaSrc";
+import { REMUX_SEEK_DELAY_MS, usePlayer } from "../player/usePlayer";
+import type { Player, PlayerOptions } from "../player/usePlayer";
+
+const SRC = "http://127.0.0.1:1/ws/a/media/7";
+const OTHER = "http://127.0.0.1:1/ws/a/media/8";
+
+let player: Player;
+function Harness(props: PlayerOptions) {
+  const p = usePlayer(props);
+  const { ref, src } = p;
+  useEffect(() => {
+    player = p;
+  });
+  return <video data-testid="v" ref={ref} src={src} />;
+}
+
+const setup = (over: Partial<PlayerOptions> = {}) => {
+  const opts = { src: SRC, remuxed: false, duration: 1000, ...over };
+  const view = render(<Harness {...opts} />);
+  const el = view.getByTestId("v") as HTMLVideoElement;
+  return {
+    el,
+    rerender: (next: Partial<PlayerOptions>) =>
+      view.rerender(<Harness {...opts} {...next} />),
+  };
+};
+
+const set = (el: HTMLVideoElement, prop: string, value: number) =>
+  Object.defineProperty(el, prop, {
+    value,
+    configurable: true,
+    writable: true,
+  });
+const timeupdate = (el: HTMLVideoElement, currentTime: number) => {
+  set(el, "currentTime", currentTime);
+  act(() => {
+    fireEvent.timeUpdate(el);
+  });
+};
+const wait = (ms = REMUX_SEEK_DELAY_MS) =>
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+
+let playSpy: ReturnType<typeof vi.fn>;
+let pauseSpy: ReturnType<typeof vi.fn>;
+beforeEach(() => {
+  vi.useFakeTimers();
+  playSpy = vi.fn(() => Promise.resolve());
+  HTMLMediaElement.prototype.play = playSpy as never;
+  pauseSpy = vi.fn();
+  HTMLMediaElement.prototype.pause = pauseSpy as never;
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+describe("usePlayer", () => {
+  it("direct file seeks by currentTime", () => {
+    const { el } = setup();
+    act(() => player.seek(30));
+    expect(el.currentTime).toBe(30);
+    expect(player.src).toBe(SRC);
+    expect(player.position).toBe(30);
+  });
+
+  it("remuxed file swaps src with t and adds the offset", () => {
+    const { el } = setup({ remuxed: true });
+    act(() => player.seek(120));
+    expect(player.position).toBe(120);
+    expect(player.src).toBe(SRC);
+    wait();
+    expect(player.src).toBe(withStreamSeek(SRC, 120));
+    expect(el.getAttribute("src")).toBe(withStreamSeek(SRC, 120));
+    timeupdate(el, 5);
+    expect(player.position).toBe(125);
+  });
+
+  it("uses the floored second as the offset", () => {
+    const { el } = setup({ remuxed: true });
+    act(() => player.seek(120.7));
+    wait();
+    expect(player.src).toBe(withStreamSeek(SRC, 120));
+    timeupdate(el, 5);
+    expect(player.position).toBe(125);
+  });
+
+  it("three quick presses make one swap to the sum and keep playing", () => {
+    const { el } = setup({ remuxed: true });
+    act(() => {
+      fireEvent.play(el);
+    });
+    expect(player.playing).toBe(true);
+    act(() => player.seekBy(10));
+    act(() => player.seekBy(10));
+    act(() => player.seekBy(10));
+    expect(player.position).toBe(30);
+    expect(player.src).toBe(SRC);
+    wait();
+    expect(player.src).toBe(withStreamSeek(SRC, 30));
+    expect(playSpy).not.toHaveBeenCalled();
+    act(() => {
+      fireEvent.loadedMetadata(el);
+    });
+    expect(playSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not resume a paused file after a swap", () => {
+    const { el } = setup({ remuxed: true });
+    act(() => player.seek(10));
+    wait();
+    act(() => {
+      fireEvent.loadedMetadata(el);
+    });
+    expect(playSpy).not.toHaveBeenCalled();
+  });
+
+  it("takes the duration from the file, else the element for a direct file", () => {
+    const { el } = setup({ duration: null });
+    expect(player.duration).toBeNull();
+    set(el, "duration", 42);
+    act(() => {
+      fireEvent.durationChange(el);
+    });
+    expect(player.duration).toBe(42);
+    cleanup();
+    setup({ duration: 90 });
+    expect(player.duration).toBe(90);
+  });
+
+  it("remuxed without duration cannot seek", () => {
+    const { el } = setup({ remuxed: true, duration: null });
+    set(el, "duration", 42);
+    act(() => {
+      fireEvent.durationChange(el);
+    });
+    expect(player.duration).toBeNull();
+    expect(player.canSeek).toBe(false);
+    act(() => player.seek(10));
+    wait();
+    expect(player.src).toBe(SRC);
+    timeupdate(el, 3);
+    expect(player.position).toBe(3);
+  });
+
+  it("seekBy clamps to [0, duration]", () => {
+    const { el } = setup({ duration: 100 });
+    timeupdate(el, 95);
+    act(() => player.seekBy(10));
+    expect(player.position).toBe(100);
+    act(() => player.seekBy(-200));
+    expect(player.position).toBe(0);
+  });
+
+  it("drops a pending seek when the file changes", () => {
+    const { rerender } = setup({ remuxed: true });
+    act(() => player.seek(50));
+    rerender({ src: OTHER });
+    wait();
+    expect(player.src).toBe(OTHER);
+    expect(player.position).toBe(0);
+  });
+
+  it("toggles between play and pause", () => {
+    const { el } = setup();
+    act(() => player.toggle());
+    expect(playSpy).toHaveBeenCalledTimes(1);
+    act(() => {
+      fireEvent.play(el);
+    });
+    act(() => player.toggle());
+    expect(pauseSpy).toHaveBeenCalledTimes(1);
+  });
+});
