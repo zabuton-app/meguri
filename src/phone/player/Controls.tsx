@@ -1,64 +1,41 @@
-import {
-  Maximize,
-  Minimize,
-  Pause,
-  Play,
-  RotateCcw,
-  RotateCw,
-} from "lucide-react";
+import { Maximize, Minimize, Pause, Play } from "lucide-react";
 import type { ReactNode } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { Player } from "./usePlayer";
 
-const STEP = 10;
 const BUTTON =
-  "flex h-11 w-11 items-center justify-center rounded-full disabled:opacity-40";
+  "flex h-11 w-11 shrink-0 items-center justify-center rounded-full";
 
+/** One row: play/pause on the left, the seek bar (`children`) in the middle,
+ *  fullscreen on the right when `onFullscreen` is given. */
 export function Controls({
   player,
   onFullscreen,
   fullscreen = false,
+  children,
 }: {
   player: Player;
   onFullscreen?: () => void;
   fullscreen?: boolean;
+  children: ReactNode;
 }) {
   const { t } = useI18n();
-  const side = (label: string, icon: ReactNode, delta: number) => (
-    <button
-      type="button"
-      aria-label={label}
-      disabled={!player.canSeek}
-      onClick={() => player.seekBy(delta)}
-      className={BUTTON}
-    >
-      {icon}
-    </button>
-  );
   return (
-    <div className="flex items-center justify-center gap-4 py-1">
-      {side(
-        t("phone.back10"),
-        <RotateCcw className="h-6 w-6" aria-hidden />,
-        -STEP,
-      )}
+    // The buttons line up with the bar's 44 px touch area, above its times.
+    <div className="flex items-start gap-2">
       <button
         type="button"
         aria-label={player.playing ? t("phone.pause") : t("phone.play")}
         onClick={() => player.toggle()}
-        className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-bg"
+        className={`${BUTTON} bg-primary text-bg`}
       >
         {player.playing ? (
-          <Pause className="h-7 w-7" fill="currentColor" aria-hidden />
+          <Pause className="h-5 w-5" fill="currentColor" aria-hidden />
         ) : (
-          <Play className="h-7 w-7" fill="currentColor" aria-hidden />
+          <Play className="h-5 w-5" fill="currentColor" aria-hidden />
         )}
       </button>
-      {side(
-        t("phone.forward10"),
-        <RotateCw className="h-6 w-6" aria-hidden />,
-        STEP,
-      )}
+      <div className="ml-3 min-w-0 flex-1">{children}</div>
       {onFullscreen && (
         <button
           type="button"

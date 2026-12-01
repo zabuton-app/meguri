@@ -101,20 +101,17 @@ describe("video player", () => {
     expect(pause).toHaveBeenCalledTimes(1);
   });
 
-  it("back and forward step 10 s", async () => {
-    const video = await open();
-    Object.defineProperty(video, "currentTime", {
-      value: 30,
-      writable: true,
-      configurable: true,
-    });
-    act(() => {
-      fireEvent.timeUpdate(video);
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Forward 10 seconds" }));
-    expect(video.currentTime).toBe(40);
-    fireEvent.click(screen.getByRole("button", { name: "Back 10 seconds" }));
-    expect(video.currentTime).toBe(30);
+  it("puts play left of the seek bar and fullscreen right of it, without ±10 s", async () => {
+    await open();
+    const slider = screen.getByRole("slider");
+    const row = slider.closest(".flex.items-start")!;
+    const labels = Array.from(row.querySelectorAll(":scope > button")).map(
+      (b) => b.getAttribute("aria-label"),
+    );
+    expect(labels).toEqual(["Play", "Fullscreen"]);
+    const kids = Array.from(row.children);
+    expect(kids.indexOf(slider.closest(".flex-1")!)).toBe(1);
+    expect(screen.queryByRole("button", { name: /10 seconds/ })).toBeNull();
   });
 
   it("fullscreen goes to the wrapper with the controls", async () => {
@@ -149,11 +146,11 @@ describe("video player", () => {
     state.file = detail({ relPath: "clip.mkv", ext: "mkv" });
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const video = await open();
-    fireEvent.click(screen.getByRole("button", { name: "Forward 10 seconds" }));
+    fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowRight" });
     act(() => {
       vi.advanceTimersByTime(REMUX_SEEK_DELAY_MS);
     });
-    expect(video.getAttribute("src")).toMatch(/\?t=10$/);
+    expect(video.getAttribute("src")).toMatch(/\?t=5$/);
   });
 
   it("follows fullscreenchange, including an exit by the system", async () => {

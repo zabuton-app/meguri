@@ -1643,8 +1643,6 @@ export const ko: Catalog = {
   "phone.seek": "재생 위치",
   "phone.play": "재생",
   "phone.pause": "일시 정지",
-  "phone.back10": "10초 뒤로",
-  "phone.forward10": "10초 앞으로",
   "phone.fullscreen": "전체 화면",
   "phone.scenes": "장면",
   "phone.sceneAt": "{time}(으)로 이동",

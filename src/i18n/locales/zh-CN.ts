@@ -1577,8 +1577,6 @@ export const zhCN: Catalog = {
   "phone.seek": "播放位置",
   "phone.play": "播放",
   "phone.pause": "暂停",
-  "phone.back10": "后退 10 秒",
-  "phone.forward10": "快进 10 秒",
   "phone.fullscreen": "全屏",
   "phone.scenes": "场景",
   "phone.sceneAt": "跳转到 {time}",

@@ -1651,8 +1651,6 @@ export const ja = {
   "phone.seek": "再生位置",
   "phone.play": "再生",
   "phone.pause": "一時停止",
-  "phone.back10": "10秒戻る",
-  "phone.forward10": "10秒進む",
   "phone.fullscreen": "全画面",
   "phone.scenes": "シーン",
   "phone.sceneAt": "{time}へ移動",

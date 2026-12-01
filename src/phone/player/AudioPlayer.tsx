@@ -98,15 +98,16 @@ export function AudioPlayer({
         </div>
       </div>
       <audio ref={ref} src={src} preload="metadata" />
-      <div className="px-3">
-        <SeekBar
-          position={player.position}
-          duration={player.duration}
-          disabled={!player.canSeek}
-          bookmarks={bookmarks}
-          onSeek={(sec) => player.seek(sec)}
-        />
-        <Controls player={player} />
+      <div className="px-2 pt-1">
+        <Controls player={player}>
+          <SeekBar
+            position={player.position}
+            duration={player.duration}
+            disabled={!player.canSeek}
+            bookmarks={bookmarks}
+            onSeek={(sec) => player.seek(sec)}
+          />
+        </Controls>
       </div>
     </div>
   );

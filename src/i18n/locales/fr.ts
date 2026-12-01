@@ -1893,8 +1893,6 @@ export const fr: Catalog = {
   "phone.seek": "Position de lecture",
   "phone.play": "Lecture",
   "phone.pause": "Pause",
-  "phone.back10": "Reculer de 10 secondes",
-  "phone.forward10": "Avancer de 10 secondes",
   "phone.fullscreen": "Plein écran",
   "phone.scenes": "Scènes",
   "phone.sceneAt": "Aller à {time}",

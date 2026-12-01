@@ -1798,8 +1798,6 @@ export const en: Catalog = {
   "phone.seek": "Seek",
   "phone.play": "Play",
   "phone.pause": "Pause",
-  "phone.back10": "Back 10 seconds",
-  "phone.forward10": "Forward 10 seconds",
   "phone.fullscreen": "Fullscreen",
   "phone.scenes": "Scenes",
   "phone.sceneAt": "Go to {time}",

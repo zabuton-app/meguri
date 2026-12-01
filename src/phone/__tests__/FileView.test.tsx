@@ -148,13 +148,7 @@ describe("FileView", () => {
       .getAllByRole("button")
       .map((b) => b.getAttribute("aria-label"))
       .filter((l) => !l?.startsWith("Go to"));
-    expect(labels).toEqual([
-      "Back",
-      "Back 10 seconds",
-      "Play",
-      "Forward 10 seconds",
-      "Fullscreen",
-    ]);
+    expect(labels).toEqual(["Back", "Play", "Fullscreen"]);
   });
 
   it("renders the media, info and tags panels", async () => {

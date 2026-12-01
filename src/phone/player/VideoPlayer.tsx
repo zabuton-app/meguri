@@ -64,20 +64,21 @@ export function VideoPlayer({
             : "max-h-[60svh] w-full bg-black object-contain"
         }
       />
-      <div className="px-3">
-        <SeekBar
-          position={player.position}
-          duration={player.duration}
-          disabled={!player.canSeek}
-          bookmarks={bookmarks}
-          onSeek={(sec) => player.seek(sec)}
-          frameAt={frameAt}
-        />
+      <div className="px-2 pt-1">
         <Controls
           player={player}
           onFullscreen={() => fs.toggle()}
           fullscreen={fs.active}
-        />
+        >
+          <SeekBar
+            position={player.position}
+            duration={player.duration}
+            disabled={!player.canSeek}
+            bookmarks={bookmarks}
+            onSeek={(sec) => player.seek(sec)}
+            frameAt={frameAt}
+          />
+        </Controls>
       </div>
     </div>
   );
