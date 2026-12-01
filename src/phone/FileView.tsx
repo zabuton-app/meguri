@@ -11,6 +11,7 @@ import { LoadFailed } from "./WorkspacePicker";
 import { Panel } from "./Frame";
 import { FileInfo } from "./FileInfo";
 import { Controls } from "./player/Controls";
+import { SceneStrip, sceneTimes } from "./player/SceneStrip";
 import { SeekBar } from "./player/SeekBar";
 import { VideoPlayer } from "./player/VideoPlayer";
 import { frameUrl } from "./player/framePreview";
@@ -158,7 +159,18 @@ function PlayableFile({
           </>
         )}
       </Panel>
-      <FileInfo file={file} />
+      <FileInfo file={file}>
+        {file.kind === "video" && player.duration !== null && (
+          <SceneStrip
+            scenes={sceneTimes(player.duration, bookmarks)}
+            position={player.position}
+            onSeek={(sec) => player.seek(sec)}
+            frameAt={(sec) =>
+              frameUrl(location.origin, workspaceId, file.id, sec)
+            }
+          />
+        )}
+      </FileInfo>
     </>
   );
 }

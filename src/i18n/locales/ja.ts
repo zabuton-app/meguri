@@ -1653,6 +1653,9 @@ export const ja = {
   "phone.back10": "10秒戻る",
   "phone.forward10": "10秒進む",
   "phone.fullscreen": "全画面",
+  "phone.scenes": "シーン",
+  "phone.sceneAt": "{time}へ移動",
+  "phone.bookmarkAt": "{time}のブックマーク",
   "phone.exitFullscreen": "全画面を終了",
 } as const;
 

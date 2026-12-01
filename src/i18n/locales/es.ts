@@ -1886,5 +1886,8 @@ export const es: Catalog = {
   "phone.back10": "Retroceder 10 segundos",
   "phone.forward10": "Avanzar 10 segundos",
   "phone.fullscreen": "Pantalla completa",
+  "phone.scenes": "Escenas",
+  "phone.sceneAt": "Ir a {time}",
+  "phone.bookmarkAt": "Marcador en {time}",
   "phone.exitFullscreen": "Salir de pantalla completa",
 };

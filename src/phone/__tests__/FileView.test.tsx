@@ -74,6 +74,25 @@ describe("FileView", () => {
     expect(video.hasAttribute("autoplay")).toBe(false);
   });
 
+  it("a video with a known duration has a scene strip", async () => {
+    render(<App />);
+    await screen.findByText("clip.mp4");
+    expect(screen.getByRole("list", { name: "Scenes" })).toBeTruthy();
+  });
+
+  it("no scene strip for a remuxed video without a duration, or for audio", async () => {
+    state.file = detail({ relPath: "a.mkv", ext: "mkv", duration: null });
+    const first = render(<App />);
+    await screen.findByText("a.mkv");
+    expect(screen.queryByRole("list", { name: "Scenes" })).toBeNull();
+    first.unmount();
+
+    state.file = detail({ relPath: "a.mp3", ext: "mp3", kind: "audio" });
+    render(<App />);
+    await screen.findByText("a.mp3");
+    expect(screen.queryByRole("list", { name: "Scenes" })).toBeNull();
+  });
+
   it("an image is shown full width", async () => {
     state.file = detail({ kind: "image", relPath: "p.jpg", duration: null });
     render(<App />);
@@ -101,10 +120,12 @@ describe("FileView", () => {
     expect(screen.getByRole("img", { name: "Favorites" })).toBeTruthy();
     const stars = screen.getByRole("img", { name: "Rated 4 of 5" });
     expect(stars.textContent).toBe("★★★★☆");
-    // Rating and favorite are not controls; the buttons are the way back and the player.
-    expect(
-      screen.getAllByRole("button").map((b) => b.getAttribute("aria-label")),
-    ).toEqual([
+    // Rating and favorite are not controls; the buttons are the way back, the player and the scene tiles.
+    const labels = screen
+      .getAllByRole("button")
+      .map((b) => b.getAttribute("aria-label"))
+      .filter((l) => !l?.startsWith("Go to"));
+    expect(labels).toEqual([
       "Back",
       "Back 10 seconds",
       "Play",

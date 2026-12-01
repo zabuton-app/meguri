@@ -1645,5 +1645,8 @@ export const ko: Catalog = {
   "phone.back10": "10초 뒤로",
   "phone.forward10": "10초 앞으로",
   "phone.fullscreen": "전체 화면",
+  "phone.scenes": "장면",
+  "phone.sceneAt": "{time}(으)로 이동",
+  "phone.bookmarkAt": "{time}의 북마크",
   "phone.exitFullscreen": "전체 화면 종료",
 };

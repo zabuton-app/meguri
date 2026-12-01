@@ -1579,5 +1579,8 @@ export const zhCN: Catalog = {
   "phone.back10": "后退 10 秒",
   "phone.forward10": "快进 10 秒",
   "phone.fullscreen": "全屏",
+  "phone.scenes": "场景",
+  "phone.sceneAt": "跳转到 {time}",
+  "phone.bookmarkAt": "{time} 处的书签",
   "phone.exitFullscreen": "退出全屏",
 };

@@ -1800,5 +1800,8 @@ export const en: Catalog = {
   "phone.back10": "Back 10 seconds",
   "phone.forward10": "Forward 10 seconds",
   "phone.fullscreen": "Fullscreen",
+  "phone.scenes": "Scenes",
+  "phone.sceneAt": "Go to {time}",
+  "phone.bookmarkAt": "Bookmark at {time}",
   "phone.exitFullscreen": "Exit fullscreen",
 };
