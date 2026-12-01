@@ -13,8 +13,20 @@ export interface ResultsHandle {
   loadMore(): Promise<readonly FileRow[]>;
 }
 
+/** The open file's row among the loaded results, or null when it is not there. */
+export function rowOf(
+  files: readonly FileRow[],
+  current: OpenFile,
+): FileRow | null {
+  return (
+    files.find(
+      (f) => f.workspaceId === current.workspaceId && f.id === current.id,
+    ) ?? null
+  );
+}
+
 /**
- * The file beside `current` in the results. "more" means `current` is the last
+ * The row beside `current` in the results. "more" means `current` is the last
  * loaded row and another page exists; null means there is nothing that way (or
  * `current` is not among the rows).
  */
@@ -23,12 +35,12 @@ export function neighborOf(
   current: OpenFile,
   dir: StepDir,
   hasMore: boolean,
-): OpenFile | "more" | null {
+): FileRow | "more" | null {
   const i = files.findIndex(
     (f) => f.workspaceId === current.workspaceId && f.id === current.id,
   );
   if (i < 0) return null;
   const next = files[i + dir];
-  if (next) return { workspaceId: next.workspaceId, id: next.id };
+  if (next) return next;
   return dir === 1 && hasMore ? "more" : null;
 }

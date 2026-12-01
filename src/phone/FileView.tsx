@@ -6,7 +6,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { mediaSrcOf } from "@/lib/mediaSrc";
 import { hasThumbFile, thumbUrl } from "@/lib/thumbUrl";
 import { fileNameOf } from "@/lib/relPath";
-import type { FileDetail } from "@/ipc/types";
+import type { FileDetail, FileRow } from "@/ipc/types";
 import { isRemuxedVideo } from "@shared/playbackTracks";
 import { LoadFailed } from "./WorkspacePicker";
 import { Panel } from "./Frame";
@@ -27,6 +27,10 @@ interface Props {
   label?: string;
   /** Opens the next (1) or previous (-1) file; resolves false when there is none. */
   onStep?: (dir: StepDir) => Promise<boolean>;
+  /** The open file's result row, when the list or a step opened it. */
+  row?: FileRow;
+  /** The row a step would open that way, from the library's current results. */
+  peek?: (dir: StepDir) => FileRow | "more" | null;
 }
 
 export function FileView({ onStep, ...props }: Props) {

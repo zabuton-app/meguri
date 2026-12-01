@@ -6,6 +6,7 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 import { api } from "@/ipc/client";
+import type { FileRow } from "@/ipc/types";
 import { I18nProvider, useI18n } from "@/i18n/I18nProvider";
 import { ThemeProvider } from "@/themes/ThemeProvider";
 import { ALL_ID } from "@shared/workspaceIds";
@@ -15,7 +16,12 @@ import { NotPaired } from "./NotPaired";
 import { LibraryPage } from "./LibraryPage";
 import type { OpenFile } from "./ResultList";
 import { FileView } from "./FileView";
-import { neighborOf, type ResultsHandle, type StepDir } from "./neighbors";
+import {
+  neighborOf,
+  rowOf,
+  type ResultsHandle,
+  type StepDir,
+} from "./neighbors";
 import { PANEL_SURFACE, ScreenPanel } from "./Frame";
 import { applyRemoteTheme, loadCachedTheme, useHostTheme } from "./theme";
 import { useWide } from "./useWide";
@@ -64,6 +70,16 @@ function Library({
   const { t } = useI18n();
   const wide = useWide();
   const [openId, setOpenId] = useState(openFromUrl);
+  // The open file's result row, for its thumbnail while it loads. Set when the
+  // list or a step opens it; a file opened by a link has none.
+  const [openRow, setOpenRow] = useState<FileRow | null>(null);
+  const row =
+    openRow &&
+    openId &&
+    openRow.workspaceId === openId.workspaceId &&
+    openRow.id === openId.id
+      ? openRow
+      : undefined;
   const q = useQuery({
     queryKey: ["workspaces_list"],
     queryFn: api.workspacesList,
@@ -121,14 +137,29 @@ function Library({
         "",
         `?w=${encodeURIComponent(next.workspaceId)}&f=${next.id}`,
       );
-      setOpenId(next);
+      const opened = { workspaceId: next.workspaceId, id: next.id };
+      setOpenId(opened);
+      setOpenRow(next);
       // Now, not after the commit: a held key's next press may come first.
-      openRef.current = next;
+      openRef.current = opened;
       if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
       return true;
     } finally {
       stepping.current = false;
     }
+  }, []);
+
+  // What a swipe would bring in: read when a gesture starts, never in render.
+  const peek = useCallback((dir: StepDir) => {
+    const from = openRef.current;
+    const results = resultsRef.current;
+    if (!from || !results) return null;
+    return neighborOf(results.files, from, dir, results.hasMore);
+  }, []);
+
+  const openFromList = useCallback((file: OpenFile) => {
+    setOpenId(file);
+    setOpenRow(rowOf(resultsRef.current?.files ?? [], file));
   }, []);
 
   const back = useCallback(() => {
@@ -191,7 +222,7 @@ function Library({
           key={workspace}
           workspaceId={workspace}
           label={workspace === ALL_ID ? t("workspace.all") : current.label}
-          onOpen={setOpenId}
+          onOpen={openFromList}
           resultsRef={resultsRef}
           onSwitchWorkspace={(q.data?.length ?? 0) > 1 ? onSwitch : undefined}
           rail={
@@ -228,6 +259,8 @@ function Library({
               onBack={back}
               label={(fileWorkspace ?? current).label}
               onStep={step}
+              row={row}
+              peek={peek}
             />
           </div>
         </div>
