@@ -122,7 +122,6 @@ async function start(
   const deps: RemoteDeps = {
     ws: {
       byId: (id) => (id === WS ? ({ root } as Core) : null),
-      allCores: () => [{ id: WS, core: { root } as Core }],
       list: () => registered,
     },
     queryClient: {

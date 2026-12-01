@@ -24,7 +24,7 @@ import {
 } from "../../shared/ipc/schema.js";
 
 export interface RemoteDeps {
-  ws: Pick<Workspaces, "allCores" | "byId" | "list">;
+  ws: Pick<Workspaces, "byId" | "list">;
   queryClient: Pick<QueryWorkerClient, "run">;
   /** The last theme the desktop reported, or null before any report. */
   theme: () => RemoteTheme | null;
@@ -88,8 +88,13 @@ export const REMOTE_CHANNELS = {
       id === ALL_ID
         ? deps.queryClient.run<SearchResult>({
             kind: "search",
+            // Only shared IDs are ever opened; one that fails to open is
+            // skipped, as on the desktop's All view.
             targets: queryTargets(
-              deps.ws.allCores().filter((c) => shared.includes(c.id)),
+              shared.flatMap((sid) => {
+                const c = deps.ws.byId(sid);
+                return c ? [{ id: sid, core: c }] : [];
+              }),
             ),
             // A folder path belongs to one workspace; across several it would
             // match unrelated folders that happen to share the name.

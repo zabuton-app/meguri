@@ -36,7 +36,6 @@ function setup() {
   const deps: RemoteDeps = {
     ws: {
       byId: (id) => cores[id] ?? null,
-      allCores: () => Object.entries(cores).map(([id, core]) => ({ id, core })),
       list: () => [
         { id: ALL_ID, path: "", label: "All", active: false },
         { id: "a", path: ROOT, label: "A", active: true },
@@ -247,8 +246,6 @@ describe("callRemote with ALL_ID", () => {
     const deps: RemoteDeps = {
       ws: {
         byId: (id) => cores[id] ?? null,
-        allCores: () =>
-          Object.entries(cores).map(([id, core]) => ({ id, core })),
         list: () => [
           { id: ALL_ID, path: "", label: "All", active: true },
           ...["a", "b", "c"].map((id) => ({
@@ -299,10 +296,18 @@ describe("callRemote with ALL_ID", () => {
   });
 
   it("never searches an unshared workspace through ALL_ID", async () => {
+    const byId = vi.spyOn(all.deps.ws, "byId");
     const r = await search(["a", "b"]);
+    expect(byId).not.toHaveBeenCalledWith("c");
     expect(rowsOf(r)).not.toContain("c");
     const req = all.run.mock.calls[0]?.[0];
     expect(req?.targets.map((t) => t.id).sort()).toEqual(["a", "b"]);
+  });
+
+  it("skips a shared workspace that cannot be opened", async () => {
+    const r = await search(["a", "b", "gone"]);
+    expect(r.status).toBe(200);
+    expect(rowsOf(r)).toEqual(["a", "b"]);
   });
 
   it("refuses ALL_ID with fewer than two shared", async () => {
