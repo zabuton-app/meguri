@@ -1740,12 +1740,34 @@ export const en: Catalog = {
     "Only the workspaces checked here are visible to paired devices.",
   "settings.remoteShareAll": "Share all workspaces",
   "settings.remoteShareAllDesc": "Includes workspaces you add later.",
+  "settings.remoteTailscaleCert": "Use Tailscale's HTTPS certificate",
+  "settings.remoteTailscaleCertDesc":
+    "A phone that opens {app} by this computer's Tailscale name shows no certificate warning. Turning this on publishes the names of this computer and your tailnet in public certificate logs. HTTPS certificates must be enabled in the Tailscale admin console.",
+  "settings.remoteTailscaleCertHelp": "Enabling HTTPS on Tailscale",
+  "settings.remoteTailscaleWaiting": "Starts when remote access is on.",
+  "settings.remoteTailscaleChecking": "Checking with Tailscale…",
+  "settings.remoteTailscaleInUse": "In use: {name}, valid until {date}",
+  "settings.remoteTailscaleRefreshFailed": "The last check failed: {message}",
+  "settings.remoteTailscaleNotFound":
+    "Tailscale was not found on this computer.",
+  "settings.remoteTailscaleNotConnected":
+    "This computer is not connected to a tailnet.",
+  "settings.remoteTailscaleHttpsDisabled":
+    "HTTPS certificates are not enabled for your tailnet. Enable them in the Tailscale admin console.",
+  "settings.remoteTailscaleNotPermitted":
+    "Tailscale does not let {app} get the certificate. Run this once in a terminal, then check again:",
+  "settings.remoteTailscaleError": "Could not get the certificate: {message}",
+  "settings.remoteTailscaleCheck": "Check again",
+  "settings.remoteTailscaleRepair":
+    "A phone paired through the Tailscale IP address keeps working. To lose the warning, pair it once more through the name.",
   "settings.remotePort": "Port",
   "settings.remotePortDesc": "{min} to {max}. Saved when you leave the field.",
   "settings.remoteNoAddress": "No address to listen on",
   "settings.remotePair": "Pair a phone",
   "settings.remotePairDesc":
-    "Your phone will warn about the certificate once. If the warning on your phone shows a fingerprint, check that it matches before continuing. A phone paired through one address works through that address only.",
+    "A phone paired through one address works through that address only.",
+  "settings.remotePairWarning":
+    "Your phone will warn about the certificate once. If the warning on your phone shows a fingerprint, check that it matches before continuing.",
   "settings.remoteAddress": "Address",
   "settings.remoteQrAlt": "QR code for {address}",
   "settings.remoteOpen": "Open on a phone",

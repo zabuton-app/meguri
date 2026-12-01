@@ -4,7 +4,7 @@
 // (a Tailscale link, a cable) while the tab is open.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { QrCode } from "lucide-react";
+import { ExternalLink, QrCode } from "lucide-react";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
@@ -22,12 +22,15 @@ import { api } from "@/ipc/client";
 import { platform } from "@/lib/platform";
 import { RemoteOpenCodes } from "./RemoteOpenCodes";
 import { ALL_ID } from "@shared/workspaceIds";
-import type { RemotePairing } from "@shared/ipc/schema";
+import type { RemoteAccessState, RemotePairing } from "@shared/ipc/schema";
 
 const QUERY_KEY = ["remote_access"];
 const POLL_MS = 5000;
 const PORT_MIN = 1024;
 const PORT_MAX = 65535;
+const TAILSCALE_HTTPS_DOCS = "https://tailscale.com/kb/1153/enabling-https";
+// Shown for the user to run; Meguri never runs it (no sudo from the app).
+const OPERATOR_COMMAND = "sudo tailscale set --operator=$USER";
 
 function countdown(ms: number): string {
   const total = Math.max(0, Math.ceil(ms / 1000));
@@ -58,6 +61,11 @@ export function RemoteAccessSection() {
   }, [qc, t]);
   const save = useMutation({
     mutationFn: api.remoteAccessSet,
+    onSuccess: (next) => qc.setQueryData(QUERY_KEY, next),
+    onError,
+  });
+  const check = useMutation({
+    mutationFn: api.remoteTailscaleCheck,
     onSuccess: (next) => qc.setQueryData(QUERY_KEY, next),
     onError,
   });
@@ -157,6 +165,16 @@ export function RemoteAccessSection() {
     [confirm, revoke, t],
   );
 
+  const bound = (data?.listening ?? [])
+    .filter((l) => l.error === null)
+    .map((l) => l.address)
+    .join(",");
+  // The Tailscale name replaces its IPs while the certificate is in use, so a
+  // change there asks for the codes again too.
+  const tsName =
+    data?.tailscale.reason === "in-use" ? data.tailscale.name : null;
+  const openKey = `${data?.port}:${bound}:${tsName ?? ""}`;
+
   const code = pairing?.codes[picked] ?? pairing?.codes[0];
   const disabled = !enabled || !data;
   const shareAll = data?.shareAll ?? false;
@@ -235,6 +253,62 @@ export function RemoteAccessSection() {
             {w.emoji ? `${w.emoji} ${w.label}` : w.label}
           </label>
         ))}
+      </section>
+
+      <section className="flex flex-col gap-2 border-b border-border py-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-col">
+            <label
+              htmlFor="remote-tailscale-cert"
+              className="cursor-pointer text-sm font-semibold text-bright-fg"
+            >
+              {t("settings.remoteTailscaleCert")}
+            </label>
+            <span className="text-xs text-muted">
+              {t("settings.remoteTailscaleCertDesc")}
+            </span>
+          </div>
+          {/* Not tied to the main switch: it can be set first and takes
+              effect when remote access starts. */}
+          <Switch
+            id="remote-tailscale-cert"
+            checked={data?.tailscaleCert ?? false}
+            onCheckedChange={(next) => save.mutate({ tailscaleCert: next })}
+            disabled={!data || save.isPending}
+          />
+        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-6 gap-1 self-start px-2 text-xs"
+          onClick={() => void api.openUrl(TAILSCALE_HTTPS_DOCS)}
+        >
+          <ExternalLink className="size-3.5" />
+          {t("settings.remoteTailscaleCertHelp")}
+        </Button>
+        {data?.tailscaleCert && (
+          <>
+            <div className="flex items-start justify-between gap-3">
+              <TailscaleStatus
+                status={data.tailscale}
+                enabled={enabled}
+                format={(ms) => dateFormat.format(ms)}
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                className="shrink-0"
+                disabled={!enabled || check.isPending}
+                onClick={() => check.mutate()}
+              >
+                {t("settings.remoteTailscaleCheck")}
+              </Button>
+            </div>
+            <span className="text-xs text-muted">
+              {t("settings.remoteTailscaleRepair")}
+            </span>
+          </>
+        )}
       </section>
 
       <section className="flex flex-col gap-2 border-b border-border py-3">
@@ -339,24 +413,26 @@ export function RemoteAccessSection() {
                 time: countdown(pairing.expiresAt - now),
               })}
             </span>
-            <span className="flex flex-col text-xs text-muted">
-              {t("settings.remoteFingerprint")}
-              <span className="select-text break-all font-mono text-fg">
-                {pairing.fingerprint}
-              </span>
-            </span>
+            {/* A trusted certificate raises no warning, so there is no
+                fingerprint to compare. */}
+            {!code.trusted && (
+              <>
+                <span className="text-xs text-muted">
+                  {t("settings.remotePairWarning")}
+                </span>
+                <span className="flex flex-col text-xs text-muted">
+                  {t("settings.remoteFingerprint")}
+                  <span className="select-text break-all font-mono text-fg">
+                    {pairing.fingerprint}
+                  </span>
+                </span>
+              </>
+            )}
           </div>
         )}
       </section>
 
-      {enabled && data && (
-        <RemoteOpenCodes
-          listenerKey={`${data.port}:${data.listening
-            .filter((l) => l.error === null)
-            .map((l) => l.address)
-            .join(",")}`}
-        />
-      )}
+      {enabled && data && <RemoteOpenCodes listenerKey={openKey} />}
 
       <section className="flex flex-col gap-2 border-b border-border py-3">
         <span className="text-sm font-semibold text-bright-fg">
@@ -403,4 +479,71 @@ export function RemoteAccessSection() {
       </section>
     </>
   );
+}
+
+/** Why Tailscale's certificate is or is not in use, from main's last refresh. */
+function TailscaleStatus({
+  status,
+  enabled,
+  format,
+}: {
+  status: RemoteAccessState["tailscale"];
+  enabled: boolean;
+  format: (ms: number) => string;
+}) {
+  const { t } = useI18n();
+  const message = status.message ?? "";
+  switch (status.reason) {
+    case "off":
+      return null;
+    case "waiting":
+      return (
+        <span className="text-xs text-muted">
+          {t(
+            enabled
+              ? "settings.remoteTailscaleChecking"
+              : "settings.remoteTailscaleWaiting",
+          )}
+        </span>
+      );
+    case "in-use":
+      return (
+        <span className="flex flex-col text-xs">
+          <span className="select-text text-fg">
+            {t("settings.remoteTailscaleInUse", {
+              name: status.name ?? "",
+              date: status.expiresAt === null ? "" : format(status.expiresAt),
+            })}
+          </span>
+          {status.message && (
+            <span className="select-text text-error">
+              {t("settings.remoteTailscaleRefreshFailed", { message })}
+            </span>
+          )}
+        </span>
+      );
+    case "not-found":
+      return <Reason text={t("settings.remoteTailscaleNotFound")} />;
+    case "not-connected":
+      return <Reason text={t("settings.remoteTailscaleNotConnected")} />;
+    case "https-disabled":
+      return <Reason text={t("settings.remoteTailscaleHttpsDisabled")} />;
+    case "not-permitted":
+      return (
+        <span className="flex flex-col gap-1 text-xs">
+          <span className="text-error">
+            {t("settings.remoteTailscaleNotPermitted")}
+          </span>
+          <code className="select-text break-all font-mono text-fg">
+            {OPERATOR_COMMAND}
+          </code>
+        </span>
+      );
+    case "error":
+      return <Reason text={t("settings.remoteTailscaleError", { message })} />;
+  }
+}
+
+function Reason({ text }: { text: string }) {
+  return <span className="select-text text-xs text-error">{text}</span>;
 }

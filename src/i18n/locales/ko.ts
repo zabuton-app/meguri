@@ -1588,12 +1588,35 @@ export const ko: Catalog = {
     "여기에서 선택한 워크스페이스만 페어링한 기기에 표시됩니다.",
   "settings.remoteShareAll": "모든 워크스페이스 공유",
   "settings.remoteShareAllDesc": "나중에 추가하는 워크스페이스도 포함됩니다.",
+  "settings.remoteTailscaleCert": "Tailscale HTTPS 인증서 사용",
+  "settings.remoteTailscaleCertDesc":
+    "이 컴퓨터의 Tailscale 이름으로 {app}을(를) 여는 휴대폰에는 인증서 경고가 표시되지 않습니다. 켜면 이 컴퓨터와 tailnet의 이름이 공개 인증서 로그에 게시됩니다. Tailscale 관리 콘솔에서 HTTPS 인증서를 활성화해야 합니다.",
+  "settings.remoteTailscaleCertHelp": "Tailscale에서 HTTPS 활성화하기",
+  "settings.remoteTailscaleWaiting": "원격 접속을 켜면 시작됩니다.",
+  "settings.remoteTailscaleChecking": "Tailscale에 확인하는 중…",
+  "settings.remoteTailscaleInUse": "사용 중: {name}, {date}까지 유효",
+  "settings.remoteTailscaleRefreshFailed":
+    "마지막 확인에 실패했습니다: {message}",
+  "settings.remoteTailscaleNotFound":
+    "이 컴퓨터에서 Tailscale을 찾을 수 없습니다.",
+  "settings.remoteTailscaleNotConnected":
+    "이 컴퓨터는 tailnet에 연결되어 있지 않습니다.",
+  "settings.remoteTailscaleHttpsDisabled":
+    "tailnet에서 HTTPS 인증서가 활성화되어 있지 않습니다. Tailscale 관리 콘솔에서 활성화하세요.",
+  "settings.remoteTailscaleNotPermitted":
+    "Tailscale이 {app}의 인증서 가져오기를 허용하지 않습니다. 터미널에서 다음을 한 번 실행한 뒤 다시 확인하세요:",
+  "settings.remoteTailscaleError": "인증서를 가져오지 못했습니다: {message}",
+  "settings.remoteTailscaleCheck": "다시 확인",
+  "settings.remoteTailscaleRepair":
+    "Tailscale IP 주소로 페어링한 휴대폰은 계속 사용할 수 있습니다. 경고를 없애려면 이름으로 한 번 더 페어링하세요.",
   "settings.remotePort": "포트",
   "settings.remotePortDesc": "{min}~{max}. 입력란을 벗어나면 저장됩니다.",
   "settings.remoteNoAddress": "수신할 주소가 없습니다",
   "settings.remotePair": "휴대폰 페어링",
   "settings.remotePairDesc":
-    "휴대폰에서 인증서에 대한 경고가 한 번 표시됩니다. 휴대폰 경고에 지문이 표시되면 계속하기 전에 일치하는지 확인하세요. 한 주소로 페어링한 휴대폰은 그 주소로만 사용할 수 있습니다.",
+    "한 주소로 페어링한 휴대폰은 그 주소로만 사용할 수 있습니다.",
+  "settings.remotePairWarning":
+    "휴대폰에서 인증서에 대한 경고가 한 번 표시됩니다. 휴대폰 경고에 지문이 표시되면 계속하기 전에 일치하는지 확인하세요.",
   "settings.remoteAddress": "주소",
   "settings.remoteQrAlt": "{address}의 QR 코드",
   "settings.remoteOpen": "휴대폰에서 열기",

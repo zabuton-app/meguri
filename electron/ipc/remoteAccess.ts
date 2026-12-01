@@ -17,17 +17,36 @@ import type { IpcContext } from "./context.js";
 /** What the handlers need; a narrow view so they test without Electron. */
 export interface RemoteIpcDeps {
   ws: Pick<Workspaces, "list">;
-  remote: Pick<RemoteServer, "apply" | "dropDevice" | "status" | "fingerprint">;
+  remote: Pick<
+    RemoteServer,
+    | "apply"
+    | "dropDevice"
+    | "status"
+    | "fingerprint"
+    | "tailscaleCert"
+    | "tailscaleBound"
+  >;
   pairing: PairingCodes;
   theme: { set(t: RemoteTheme): void };
   addresses?: () => ListenAddress[];
 }
 
 export function remoteAccessState(deps: RemoteIpcDeps): RemoteAccessState {
-  const { enabled, port, shareAll, sharedWorkspaceIds, devices } =
-    loadConfig().remoteAccess;
+  const {
+    enabled,
+    tailscaleCert,
+    port,
+    shareAll,
+    sharedWorkspaceIds,
+    devices,
+  } = loadConfig().remoteAccess;
+  const tc = deps.remote.tailscaleCert();
   return {
     enabled,
+    tailscaleCert,
+    tailscale: tc
+      ? tc.status(enabled, tailscaleCert, deps.remote.tailscaleBound())
+      : { reason: "off", name: null, expiresAt: null, message: null },
     port,
     shareAll,
     sharedWorkspaceIds,
@@ -50,6 +69,7 @@ export async function remoteAccessSet(
     port?: number;
     shareAll?: boolean;
     sharedWorkspaceIds?: string[];
+    tailscaleCert?: boolean;
   },
 ): Promise<RemoteAccessState> {
   const next = { ...patch };
@@ -64,11 +84,25 @@ export async function remoteAccessSet(
   return remoteAccessState(deps);
 }
 
+/** "Check again": the switch's first refresh may have failed on something the
+ *  user has since fixed (HTTPS in the admin console, the operator setting). */
+export async function remoteTailscaleCheck(
+  deps: RemoteIpcDeps,
+): Promise<RemoteAccessState> {
+  const { enabled, tailscaleCert } = loadConfig().remoteAccess;
+  const tc = deps.remote.tailscaleCert();
+  if (enabled && tailscaleCert && tc) await tc.refresh();
+  return remoteAccessState(deps);
+}
+
 /** The addresses a phone can reach now, as hosts for a URL: bound without
  *  error and not link-local. Throws while off or with none listening. */
-function reachableHosts(
-  deps: RemoteIpcDeps,
-): { address: string; host: string; tailscale: boolean }[] {
+function reachableHosts(deps: RemoteIpcDeps): {
+  address: string;
+  host: string;
+  tailscale: boolean;
+  trusted: boolean;
+}[] {
   const { enabled } = loadConfig().remoteAccess;
   const bound = new Set(
     deps.remote
@@ -83,11 +117,31 @@ function reachableHosts(
   );
   if (reachable.length === 0)
     throw new Error("No address a phone can reach is listening");
-  return reachable.map((a) => ({
+  const hosts = reachable.map((a) => ({
     address: a.address,
     host: a.family === 6 ? `[${a.address}]` : a.address,
     tailscale: a.tailscale,
+    trusted: false,
   }));
+  // The name resolves to this machine's Tailscale addresses only, and the
+  // listeners present the certificate only there, so it stands in for every
+  // Tailscale entry (they would all give the same URL) and nothing else.
+  const usable = deps.remote.tailscaleCert()?.usable();
+  if (
+    !usable ||
+    !deps.remote.tailscaleBound() ||
+    !hosts.some((h) => h.tailscale)
+  )
+    return hosts;
+  return [
+    {
+      address: usable.name,
+      host: usable.name,
+      tailscale: true,
+      trusted: true,
+    },
+    ...hosts.filter((h) => !h.tailscale),
+  ];
 }
 
 function codesFor(
@@ -102,6 +156,7 @@ function codesFor(
         url,
         qr: await QRCode.toDataURL(url),
         tailscale: h.tailscale,
+        trusted: h.trusted,
       };
     }),
   );
@@ -151,6 +206,7 @@ export function registerRemoteAccessHandlers(ctx: IpcContext): void {
   };
   handle("remote_access_get", () => remoteAccessState(deps));
   handle("remote_access_set", (patch) => remoteAccessSet(deps, patch));
+  handle("remote_tailscale_check", () => remoteTailscaleCheck(deps));
   handle("remote_pairing_start", () => remotePairingStart(deps));
   handle("remote_open_codes", () => remoteOpenCodes(deps));
   handle("remote_device_revoke", ({ id }) => remoteDeviceRevoke(deps, id));

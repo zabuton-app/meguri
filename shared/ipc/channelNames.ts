@@ -139,6 +139,7 @@ export const INVOKE_CHANNELS = [
   "custom_css_open",
   "remote_access_get",
   "remote_access_set",
+  "remote_tailscale_check",
   "remote_pairing_start",
   "remote_open_codes",
   "remote_device_revoke",

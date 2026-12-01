@@ -1826,12 +1826,37 @@ export const es: Catalog = {
   "settings.remoteShareAll": "Compartir todos los espacios de trabajo",
   "settings.remoteShareAllDesc":
     "Incluye los espacios que añadas más adelante.",
+  "settings.remoteTailscaleCert": "Usar el certificado HTTPS de Tailscale",
+  "settings.remoteTailscaleCertDesc":
+    "Un teléfono que abre {app} con el nombre de Tailscale de este equipo no muestra ninguna advertencia de certificado. Al activarlo, los nombres de este equipo y de tu tailnet se publican en registros públicos de certificados. Los certificados HTTPS deben estar activados en la consola de administración de Tailscale.",
+  "settings.remoteTailscaleCertHelp": "Activar HTTPS en Tailscale",
+  "settings.remoteTailscaleWaiting":
+    "Empieza cuando el acceso remoto está activado.",
+  "settings.remoteTailscaleChecking": "Consultando a Tailscale…",
+  "settings.remoteTailscaleInUse": "En uso: {name}, válido hasta {date}",
+  "settings.remoteTailscaleRefreshFailed":
+    "La última comprobación falló: {message}",
+  "settings.remoteTailscaleNotFound":
+    "No se encontró Tailscale en este equipo.",
+  "settings.remoteTailscaleNotConnected":
+    "Este equipo no está conectado a una tailnet.",
+  "settings.remoteTailscaleHttpsDisabled":
+    "Los certificados HTTPS no están activados en tu tailnet. Actívalos en la consola de administración de Tailscale.",
+  "settings.remoteTailscaleNotPermitted":
+    "Tailscale no permite que {app} obtenga el certificado. Ejecuta esto una vez en una terminal y vuelve a comprobar:",
+  "settings.remoteTailscaleError":
+    "No se pudo obtener el certificado: {message}",
+  "settings.remoteTailscaleCheck": "Volver a comprobar",
+  "settings.remoteTailscaleRepair":
+    "Un teléfono vinculado a través de la dirección IP de Tailscale sigue funcionando. Para quitar la advertencia, vincúlalo una vez más a través del nombre.",
   "settings.remotePort": "Puerto",
   "settings.remotePortDesc": "De {min} a {max}. Se guarda al salir del campo.",
   "settings.remoteNoAddress": "No hay ninguna dirección en la que escuchar",
   "settings.remotePair": "Vincular un teléfono",
   "settings.remotePairDesc":
-    "Tu teléfono avisará una vez sobre el certificado. Si la advertencia de tu teléfono muestra una huella, comprueba que coincide antes de continuar. Un teléfono vinculado a través de una dirección solo funciona con esa dirección.",
+    "Un teléfono vinculado a través de una dirección solo funciona con esa dirección.",
+  "settings.remotePairWarning":
+    "Tu teléfono avisará una vez sobre el certificado. Si la advertencia de tu teléfono muestra una huella, comprueba que coincide antes de continuar.",
   "settings.remoteAddress": "Dirección",
   "settings.remoteQrAlt": "Código QR de {address}",
   "settings.remoteOpen": "Abrir en un teléfono",

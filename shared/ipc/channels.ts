@@ -709,7 +709,9 @@ export const ChannelInputs = {
     port: z.number().int().min(1024).max(65535).optional(),
     shareAll: z.boolean().optional(),
     sharedWorkspaceIds: z.array(z.string().max(64)).max(1000).optional(),
+    tailscaleCert: z.boolean().optional(),
   }),
+  remote_tailscale_check: z.void(),
   remote_pairing_start: z.void(),
   remote_open_codes: z.void(),
   remote_device_revoke: z.object({ id: z.string() }),
@@ -955,6 +957,9 @@ export interface ChannelOutputs {
   remote_access_get: RemoteAccessState;
   // Saves, applies (binds or unbinds) and returns the state after.
   remote_access_set: RemoteAccessState;
+  // Asks Tailscale for the certificate again (only while it and remote access
+  // are on) and returns the state after.
+  remote_tailscale_check: RemoteAccessState;
   // Throws while the feature is off or nothing is listening.
   remote_pairing_start: RemotePairing;
   remote_open_codes: RemoteOpenCodes;

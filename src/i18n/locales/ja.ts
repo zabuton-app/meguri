@@ -1596,12 +1596,34 @@ export const ja = {
     "チェックしたワークスペースだけが端末から見えます。",
   "settings.remoteShareAll": "すべてのワークスペースを共有",
   "settings.remoteShareAllDesc": "あとから追加したワークスペースも含みます。",
+  "settings.remoteTailscaleCert": "TailscaleのHTTPS証明書を使う",
+  "settings.remoteTailscaleCertDesc":
+    "このPCのTailscaleの名前で{app}を開いたスマホには、証明書の警告が出なくなります。オンにすると、このPCとtailnetの名前が公開の証明書ログに載ります。Tailscaleの管理コンソールでHTTPS証明書を有効にしておく必要があります。",
+  "settings.remoteTailscaleCertHelp": "TailscaleでHTTPSを有効にする",
+  "settings.remoteTailscaleWaiting":
+    "リモートアクセスをオンにすると始まります。",
+  "settings.remoteTailscaleChecking": "Tailscaleに確認しています…",
+  "settings.remoteTailscaleInUse": "使用中: {name}（{date}まで有効）",
+  "settings.remoteTailscaleRefreshFailed":
+    "前回の確認に失敗しました: {message}",
+  "settings.remoteTailscaleNotFound": "このPCでTailscaleが見つかりません。",
+  "settings.remoteTailscaleNotConnected": "このPCはtailnetに接続していません。",
+  "settings.remoteTailscaleHttpsDisabled":
+    "tailnetでHTTPS証明書が有効になっていません。Tailscaleの管理コンソールで有効にしてください。",
+  "settings.remoteTailscaleNotPermitted":
+    "Tailscaleが{app}に証明書の取得を許可していません。ターミナルで次を一度実行してから、もう一度確認してください:",
+  "settings.remoteTailscaleError": "証明書を取得できませんでした: {message}",
+  "settings.remoteTailscaleCheck": "もう一度確認",
+  "settings.remoteTailscaleRepair":
+    "TailscaleのIPアドレスでペアリングしたスマホはそのまま使えます。警告をなくすには、名前でもう一度ペアリングしてください。",
   "settings.remotePort": "ポート",
   "settings.remotePortDesc": "{min}〜{max}。フォーカスを外すと保存されます。",
   "settings.remoteNoAddress": "待ち受けられるアドレスがありません",
   "settings.remotePair": "スマホをペアリング",
   "settings.remotePairDesc":
-    "スマホは証明書について一度だけ警告します。スマホの警告にフィンガープリントが表示されている場合は、続ける前に一致するか確認してください。あるアドレスでペアリングしたスマホは、そのアドレスでのみ使えます。",
+    "あるアドレスでペアリングしたスマホは、そのアドレスでのみ使えます。",
+  "settings.remotePairWarning":
+    "スマホは証明書について一度だけ警告します。スマホの警告にフィンガープリントが表示されている場合は、続ける前に一致するか確認してください。",
   "settings.remoteAddress": "アドレス",
   "settings.remoteQrAlt": "{address}のQRコード",
   "settings.remoteOpen": "スマホで開く",

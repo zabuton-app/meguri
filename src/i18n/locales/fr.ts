@@ -1834,13 +1834,38 @@ export const fr: Catalog = {
   "settings.remoteShareAll": "Partager tous les espaces de travail",
   "settings.remoteShareAllDesc":
     "Inclut les espaces que vous ajouterez plus tard.",
+  "settings.remoteTailscaleCert": "Utiliser le certificat HTTPS de Tailscale",
+  "settings.remoteTailscaleCertDesc":
+    "Un téléphone qui ouvre {app} par le nom Tailscale de cet ordinateur n'affiche aucun avertissement de certificat. L'activer publie les noms de cet ordinateur et de votre tailnet dans les journaux publics de certificats. Les certificats HTTPS doivent être activés dans la console d'administration de Tailscale.",
+  "settings.remoteTailscaleCertHelp": "Activer HTTPS sur Tailscale",
+  "settings.remoteTailscaleWaiting":
+    "Démarre quand l'accès à distance est activé.",
+  "settings.remoteTailscaleChecking": "Vérification auprès de Tailscale…",
+  "settings.remoteTailscaleInUse": "Utilisé : {name}, valide jusqu'au {date}",
+  "settings.remoteTailscaleRefreshFailed":
+    "La dernière vérification a échoué : {message}",
+  "settings.remoteTailscaleNotFound":
+    "Tailscale est introuvable sur cet ordinateur.",
+  "settings.remoteTailscaleNotConnected":
+    "Cet ordinateur n'est pas connecté à un tailnet.",
+  "settings.remoteTailscaleHttpsDisabled":
+    "Les certificats HTTPS ne sont pas activés pour votre tailnet. Activez-les dans la console d'administration de Tailscale.",
+  "settings.remoteTailscaleNotPermitted":
+    "Tailscale ne permet pas à {app} d'obtenir le certificat. Exécutez ceci une fois dans un terminal, puis vérifiez à nouveau :",
+  "settings.remoteTailscaleError":
+    "Impossible d'obtenir le certificat : {message}",
+  "settings.remoteTailscaleCheck": "Vérifier à nouveau",
+  "settings.remoteTailscaleRepair":
+    "Un téléphone associé via l'adresse IP Tailscale continue de fonctionner. Pour ne plus voir l'avertissement, associez-le une fois de plus via le nom.",
   "settings.remotePort": "Port",
   "settings.remotePortDesc":
     "De {min} à {max}. Enregistré en quittant le champ.",
   "settings.remoteNoAddress": "Aucune adresse à écouter",
   "settings.remotePair": "Associer un téléphone",
   "settings.remotePairDesc":
-    "Votre téléphone signalera le certificat une seule fois. Si l'avertissement de votre téléphone affiche une empreinte, vérifiez qu'elle correspond avant de continuer. Un téléphone associé via une adresse ne fonctionne qu'avec cette adresse.",
+    "Un téléphone associé via une adresse ne fonctionne qu'avec cette adresse.",
+  "settings.remotePairWarning":
+    "Votre téléphone signalera le certificat une seule fois. Si l'avertissement de votre téléphone affiche une empreinte, vérifiez qu'elle correspond avant de continuer.",
   "settings.remoteAddress": "Adresse",
   "settings.remoteQrAlt": "Code QR pour {address}",
   "settings.remoteOpen": "Ouvrir sur un téléphone",

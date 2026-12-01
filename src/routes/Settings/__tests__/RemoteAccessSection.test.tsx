@@ -13,6 +13,8 @@ const remoteAccessSet =
 const remotePairingStart = vi.fn<() => Promise<RemotePairing>>();
 const remoteOpenCodes = vi.fn<() => Promise<RemoteOpenCodes>>();
 const remoteDeviceRevoke = vi.fn<(id: string) => Promise<RemoteAccessState>>();
+const remoteTailscaleCheck = vi.fn<() => Promise<RemoteAccessState>>();
+const openUrl = vi.fn<(url: string) => Promise<void>>();
 const toastError = vi.fn<(message: string) => void>();
 vi.mock("@/ipc/client", () => ({
   api: {
@@ -22,6 +24,8 @@ vi.mock("@/ipc/client", () => ({
     remotePairingStart: () => remotePairingStart(),
     remoteOpenCodes: () => remoteOpenCodes(),
     remoteDeviceRevoke: (id: string) => remoteDeviceRevoke(id),
+    remoteTailscaleCheck: () => remoteTailscaleCheck(),
+    openUrl: (url: string) => openUrl(url),
     workspacesList: () =>
       Promise.resolve({
         workspaces: [
@@ -38,6 +42,8 @@ const { RemoteAccessSection } =
 
 const OFF: RemoteAccessState = {
   enabled: false,
+  tailscaleCert: false,
+  tailscale: { reason: "off", name: null, expiresAt: null, message: null },
   port: 47823,
   shareAll: false,
   sharedWorkspaceIds: [],
@@ -65,6 +71,8 @@ beforeEach(() => {
     remotePairingStart,
     remoteOpenCodes,
     remoteDeviceRevoke,
+    remoteTailscaleCheck,
+    openUrl,
     toastError,
   ])
     fn.mockReset();
@@ -177,12 +185,14 @@ describe("RemoteAccessSection", () => {
           url: "https://192.168.1.5:47823/",
           qr: "data:image/png;base64,lan",
           tailscale: false,
+          trusted: false,
         },
         {
           address: "100.64.0.9",
           url: "https://100.64.0.9:47823/",
           qr: "data:image/png;base64,ts",
           tailscale: true,
+          trusted: false,
         },
       ],
     });
@@ -206,6 +216,7 @@ describe("RemoteAccessSection", () => {
           url: "https://192.168.1.5:47823/",
           qr: "data:image/png;base64,lan",
           tailscale: false,
+          trusted: false,
         },
       ],
     });
@@ -240,12 +251,14 @@ describe("RemoteAccessSection", () => {
           url: "https://192.168.1.5:47823/#s",
           qr: "data:image/png;base64,LAN",
           tailscale: false,
+          trusted: false,
         },
         {
           address: "100.64.0.9",
           url: "https://100.64.0.9:47823/#s",
           qr: "data:image/png;base64,TS",
           tailscale: true,
+          trusted: false,
         },
       ],
     });
@@ -259,6 +272,7 @@ describe("RemoteAccessSection", () => {
     // Tailscale first.
     expect(qr.getAttribute("src")).toBe("data:image/png;base64,TS");
     expect(screen.getByText("AB:CD:EF")).toBeTruthy();
+    expect(screen.getByText(/warn about the certificate once/)).toBeTruthy();
   });
 
   it("shows the stored Unix seconds as the right year", async () => {
@@ -292,6 +306,7 @@ describe("RemoteAccessSection", () => {
           url: "https://192.168.1.5:47823/#s",
           qr: "data:image/png;base64,LAN",
           tailscale: false,
+          trusted: false,
         },
       ],
     });
@@ -352,5 +367,198 @@ describe("RemoteAccessSection", () => {
     expect(await screen.findByText("Pixel")).toBeTruthy();
     const button = screen.getByRole("button", { name: "Revoke" });
     expect((button as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  describe("Tailscale certificate", () => {
+    const TS_ON: RemoteAccessState = { ...ON, tailscaleCert: true };
+    const withStatus = (
+      tailscale: Partial<RemoteAccessState["tailscale"]>,
+    ): RemoteAccessState => ({
+      ...TS_ON,
+      tailscale: {
+        reason: "waiting",
+        name: null,
+        expiresAt: null,
+        message: null,
+        ...tailscale,
+      },
+    });
+
+    it("the switch saves tailscaleCert, also while remote access is off", async () => {
+      remoteAccessSet.mockResolvedValue({ ...OFF, tailscaleCert: true });
+      renderWithProviders(<RemoteAccessSection />);
+      const toggle = await screen.findByRole("switch", {
+        name: "Use Tailscale's HTTPS certificate",
+      });
+      await waitFor(() => expect(toggle.hasAttribute("disabled")).toBe(false));
+      fireEvent.click(toggle);
+      await waitFor(() =>
+        expect(remoteAccessSet).toHaveBeenCalledWith({ tailscaleCert: true }),
+      );
+    });
+
+    it("says the names go into public certificate logs and links the docs", async () => {
+      renderWithProviders(<RemoteAccessSection />);
+      expect(await screen.findByText(/public certificate logs/)).toBeTruthy();
+      fireEvent.click(
+        screen.getByRole("button", { name: /Enabling HTTPS on Tailscale/ }),
+      );
+      expect(openUrl).toHaveBeenCalledWith(
+        "https://tailscale.com/kb/1153/enabling-https",
+      );
+    });
+
+    it("shows no status or Check again while the switch is off", async () => {
+      remoteAccessGet.mockResolvedValue(ON);
+      renderWithProviders(<RemoteAccessSection />);
+      await screen.findByRole("switch", {
+        name: "Use Tailscale's HTTPS certificate",
+      });
+      expect(screen.queryByRole("button", { name: "Check again" })).toBeNull();
+    });
+
+    it("in use shows the name and the expiry date", async () => {
+      remoteAccessGet.mockResolvedValue(
+        withStatus({
+          reason: "in-use",
+          name: "arch-desk.taila770d4.ts.net",
+          expiresAt: Date.UTC(2027, 2, 1),
+        }),
+      );
+      renderWithProviders(<RemoteAccessSection />);
+      const line = await screen.findByText(/arch-desk\.taila770d4\.ts\.net/);
+      expect(line.textContent).toMatch(/2027/);
+      expect(
+        screen.getByText(/pair it once more through the name/),
+      ).toBeTruthy();
+    });
+
+    it("in use with a failed refresh also shows the error", async () => {
+      remoteAccessGet.mockResolvedValue(
+        withStatus({
+          reason: "in-use",
+          name: "arch-desk.taila770d4.ts.net",
+          expiresAt: Date.UTC(2027, 2, 1),
+          message: "connection refused",
+        }),
+      );
+      renderWithProviders(<RemoteAccessSection />);
+      expect(await screen.findByText(/connection refused/)).toBeTruthy();
+    });
+
+    it.each([
+      ["not-found", /Tailscale was not found/],
+      ["not-connected", /not connected to a tailnet/],
+      ["https-disabled", /HTTPS certificates are not enabled/],
+    ] as const)("%s shows its reason", async (reason, text) => {
+      remoteAccessGet.mockResolvedValue(withStatus({ reason }));
+      renderWithProviders(<RemoteAccessSection />);
+      expect(await screen.findByText(text)).toBeTruthy();
+    });
+
+    it("waiting says it starts with remote access while that is off", async () => {
+      remoteAccessGet.mockResolvedValue({
+        ...withStatus({ reason: "waiting" }),
+        enabled: false,
+      });
+      renderWithProviders(<RemoteAccessSection />);
+      expect(
+        await screen.findByText(/Starts when remote access is on/),
+      ).toBeTruthy();
+    });
+
+    it("not permitted shows the operator command as text to copy", async () => {
+      remoteAccessGet.mockResolvedValue(
+        withStatus({ reason: "not-permitted", message: "Access denied" }),
+      );
+      renderWithProviders(<RemoteAccessSection />);
+      const cmd = await screen.findByText(
+        "sudo tailscale set --operator=$USER",
+      );
+      expect(cmd.className).toMatch(/select-text/);
+    });
+
+    it("another error shows its message", async () => {
+      remoteAccessGet.mockResolvedValue(
+        withStatus({ reason: "error", message: "something broke" }),
+      );
+      renderWithProviders(<RemoteAccessSection />);
+      expect(await screen.findByText(/something broke/)).toBeTruthy();
+    });
+
+    it("Check again calls the channel and shows the result", async () => {
+      remoteAccessGet.mockResolvedValue(
+        withStatus({ reason: "https-disabled" }),
+      );
+      remoteTailscaleCheck.mockResolvedValue(
+        withStatus({
+          reason: "in-use",
+          name: "arch-desk.taila770d4.ts.net",
+          expiresAt: Date.UTC(2027, 2, 1),
+        }),
+      );
+      renderWithProviders(<RemoteAccessSection />);
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Check again" }),
+      );
+      await waitFor(() => expect(remoteTailscaleCheck).toHaveBeenCalledOnce());
+      expect(
+        await screen.findByText(/arch-desk\.taila770d4\.ts\.net/),
+      ).toBeTruthy();
+    });
+
+    it("the open QR is asked for again once the certificate is in use", async () => {
+      remoteAccessGet.mockResolvedValue(
+        withStatus({ reason: "https-disabled" }),
+      );
+      remoteTailscaleCheck.mockResolvedValue(
+        withStatus({
+          reason: "in-use",
+          name: "arch-desk.taila770d4.ts.net",
+          expiresAt: Date.UTC(2027, 2, 1),
+        }),
+      );
+      renderWithProviders(<RemoteAccessSection />);
+      await waitFor(() => expect(remoteOpenCodes).toHaveBeenCalledOnce());
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Check again" }),
+      );
+      await waitFor(() => expect(remoteOpenCodes).toHaveBeenCalledTimes(2));
+    });
+
+    it("a trusted pairing code shows no fingerprint or warning", async () => {
+      remoteAccessGet.mockResolvedValue(ON);
+      remotePairingStart.mockResolvedValue({
+        expiresAt: Date.now() + 300_000,
+        fingerprint: "AB:CD:EF",
+        codes: [
+          {
+            address: "arch-desk.taila770d4.ts.net",
+            url: "https://arch-desk.taila770d4.ts.net:47823/pair#s",
+            qr: "data:image/png;base64,TS",
+            tailscale: true,
+            trusted: true,
+          },
+          {
+            address: "192.168.1.5",
+            url: "https://192.168.1.5:47823/pair#s",
+            qr: "data:image/png;base64,LAN",
+            tailscale: false,
+            trusted: false,
+          },
+        ],
+      });
+      renderWithProviders(<RemoteAccessSection />);
+      const button = await screen.findByRole("button", {
+        name: "Pair a phone",
+      });
+      await waitFor(() =>
+        expect((button as HTMLButtonElement).disabled).toBe(false),
+      );
+      fireEvent.click(button);
+      await screen.findByRole("img", { name: /QR/ });
+      expect(screen.queryByText("AB:CD:EF")).toBeNull();
+      expect(screen.queryByText(/warn about the certificate/)).toBeNull();
+    });
   });
 });

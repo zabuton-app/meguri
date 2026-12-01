@@ -330,6 +330,7 @@ export const api = {
   remoteAccessGet: () => invoke("remote_access_get"),
   remoteAccessSet: (patch: ChannelInput<"remote_access_set">) =>
     invoke("remote_access_set", patch),
+  remoteTailscaleCheck: () => invoke("remote_tailscale_check"),
   remotePairingStart: () => invoke("remote_pairing_start"),
   remoteOpenCodes: () => invoke("remote_open_codes"),
   remoteDeviceRevoke: (id: string) => invoke("remote_device_revoke", { id }),

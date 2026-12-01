@@ -1524,12 +1524,31 @@ export const zhCN: Catalog = {
   "settings.remoteSharedDesc": "只有在此勾选的工作区才对配对的设备可见。",
   "settings.remoteShareAll": "共享所有工作区",
   "settings.remoteShareAllDesc": "包括之后添加的工作区。",
+  "settings.remoteTailscaleCert": "使用 Tailscale 的 HTTPS 证书",
+  "settings.remoteTailscaleCertDesc":
+    "通过这台电脑的 Tailscale 名称打开 {app} 的手机不会显示证书警告。开启后，这台电脑和你的 tailnet 的名称会公开在证书日志中。需要在 Tailscale 管理控制台中启用 HTTPS 证书。",
+  "settings.remoteTailscaleCertHelp": "在 Tailscale 上启用 HTTPS",
+  "settings.remoteTailscaleWaiting": "开启远程访问后开始。",
+  "settings.remoteTailscaleChecking": "正在向 Tailscale 确认…",
+  "settings.remoteTailscaleInUse": "使用中：{name}，有效期至 {date}",
+  "settings.remoteTailscaleRefreshFailed": "上次确认失败：{message}",
+  "settings.remoteTailscaleNotFound": "在这台电脑上找不到 Tailscale。",
+  "settings.remoteTailscaleNotConnected": "这台电脑未连接到 tailnet。",
+  "settings.remoteTailscaleHttpsDisabled":
+    "你的 tailnet 未启用 HTTPS 证书。请在 Tailscale 管理控制台中启用。",
+  "settings.remoteTailscaleNotPermitted":
+    "Tailscale 不允许 {app} 获取证书。请在终端中运行一次以下命令，然后再次确认：",
+  "settings.remoteTailscaleError": "无法获取证书：{message}",
+  "settings.remoteTailscaleCheck": "再次确认",
+  "settings.remoteTailscaleRepair":
+    "通过 Tailscale IP 地址配对的手机仍可继续使用。要去掉警告，请通过名称再配对一次。",
   "settings.remotePort": "端口",
   "settings.remotePortDesc": "{min} 到 {max}。离开输入框时保存。",
   "settings.remoteNoAddress": "没有可监听的地址",
   "settings.remotePair": "配对手机",
-  "settings.remotePairDesc":
-    "手机会提示一次证书警告。如果手机的警告中显示了指纹，继续之前请确认指纹一致。通过某个地址配对的手机只能通过该地址使用。",
+  "settings.remotePairDesc": "通过某个地址配对的手机只能通过该地址使用。",
+  "settings.remotePairWarning":
+    "手机会提示一次证书警告。如果手机的警告中显示了指纹，继续之前请确认指纹一致。",
   "settings.remoteAddress": "地址",
   "settings.remoteQrAlt": "{address} 的二维码",
   "settings.remoteOpen": "在手机上打开",

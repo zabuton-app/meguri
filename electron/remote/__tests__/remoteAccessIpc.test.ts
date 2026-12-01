@@ -46,16 +46,35 @@ function makeDeps(
     status?: { address: string; error: string | null }[];
     addresses?: ReturnType<typeof addr>[];
     fingerprint?: string | null;
+    /** The ts.net name of a usable Tailscale certificate. */
+    tsName?: string | null;
+    tailscaleBound?: boolean;
   } = {},
 ) {
+  const tsCert = {
+    usable: vi.fn(() => (opts.tsName ? { name: opts.tsName } : null)),
+    refresh: vi.fn(async () => {}),
+    status: vi.fn(
+      (remoteOn: boolean, wanted: boolean, bound: boolean) =>
+        ({
+          reason: "waiting",
+          name: null,
+          expiresAt: null,
+          message: `${remoteOn}:${wanted}:${bound}`,
+        }) as const,
+    ),
+  };
   const remote = {
     apply: vi.fn(async () => {}),
     dropDevice: vi.fn(),
     status: () => opts.status ?? [],
     fingerprint: () => opts.fingerprint ?? null,
+    tailscaleCert: () => tsCert,
+    tailscaleBound: () => opts.tailscaleBound ?? false,
   };
   return {
     remote,
+    tsCert,
     deps: {
       ws: { list: () => (opts.workspaces ?? []).map((id) => ({ id })) },
       remote,
@@ -302,5 +321,131 @@ describe("remote access IPC handlers", () => {
       report({ appearance: "dark", vars: { ...vars, bg: "url(x)" } }),
     ).rejects.toThrow(/Invalid IPC payload/);
     expect(store.get()).toBe(stored);
+  });
+  describe("Tailscale certificate", () => {
+    const tsAddresses = [
+      addr("192.168.1.5"),
+      addr("100.64.0.9", { tailscale: true }),
+      addr("fd7a:115c:a1e0::9", { family: 6, tailscale: true }),
+    ];
+    const listening = tsAddresses.map((a) => ({
+      address: a.address,
+      error: null,
+    }));
+    const NAME = "arch-desk.taila770d4.ts.net";
+
+    it("links use the name, first and trusted, while the certificate is in use", async () => {
+      const { ipc, config, pairing } = await fresh();
+      config.setRemoteAccess({ enabled: true, port: 50000 });
+      const { deps } = makeDeps(pairing, {
+        status: listening,
+        addresses: tsAddresses,
+        fingerprint: "AA",
+        tsName: NAME,
+        tailscaleBound: true,
+      });
+      const open = await ipc.remoteOpenCodes(deps);
+      expect(open.codes.map((c) => [c.address, c.url, c.trusted])).toEqual([
+        [NAME, `https://${NAME}:50000/`, true],
+        ["192.168.1.5", "https://192.168.1.5:50000/", false],
+      ]);
+      expect(open.codes[0].tailscale).toBe(true);
+      const pair = await ipc.remotePairingStart(deps);
+      expect(pair.codes[0].url).toMatch(
+        new RegExp(`^https://${NAME.replace(/\./g, "\\.")}:50000/pair#`),
+      );
+      expect(pair.codes.map((c) => c.trusted)).toEqual([true, false]);
+    });
+
+    it("links keep the Tailscale IPs while the certificate is not usable", async () => {
+      const { ipc, config, pairing } = await fresh();
+      config.setRemoteAccess({ enabled: true, port: 50000 });
+      const { deps } = makeDeps(pairing, {
+        status: listening,
+        addresses: tsAddresses,
+        fingerprint: "AA",
+        tsName: null,
+        tailscaleBound: true,
+      });
+      const open = await ipc.remoteOpenCodes(deps);
+      expect(open.codes.map((c) => [c.url, c.trusted])).toEqual([
+        ["https://192.168.1.5:50000/", false],
+        ["https://100.64.0.9:50000/", false],
+        ["https://[fd7a:115c:a1e0::9]:50000/", false],
+      ]);
+    });
+
+    it("links keep the addresses while no Tailscale listener is bound", async () => {
+      const { ipc, config, pairing } = await fresh();
+      config.setRemoteAccess({ enabled: true, port: 50000 });
+      const { deps } = makeDeps(pairing, {
+        status: [
+          { address: "192.168.1.5", error: null },
+          { address: "100.64.0.9", error: "EADDRNOTAVAIL" },
+        ],
+        addresses: tsAddresses.slice(0, 2),
+        fingerprint: "AA",
+        tsName: NAME,
+        tailscaleBound: false,
+      });
+      const open = await ipc.remoteOpenCodes(deps);
+      expect(open.codes.map((c) => c.url)).toEqual([
+        "https://192.168.1.5:50000/",
+      ]);
+    });
+
+    it("the state carries the switch and the status", async () => {
+      const { ipc, config, pairing } = await fresh();
+      config.setRemoteAccess({ enabled: true, tailscaleCert: true });
+      const { deps, tsCert } = makeDeps(pairing, { tailscaleBound: true });
+      const state = ipc.remoteAccessState(deps);
+      expect(state.tailscaleCert).toBe(true);
+      expect(tsCert.status).toHaveBeenCalledWith(true, true, true);
+      expect(state.tailscale.reason).toBe("waiting");
+    });
+
+    it("set with tailscaleCert saves it, then applies", async () => {
+      const { ipc, app, pairing } = await fresh();
+      const { deps, remote } = makeDeps(pairing);
+      remote.apply.mockImplementation(async () => {
+        expect(app.loadConfig().remoteAccess.tailscaleCert).toBe(true);
+      });
+      const state = await ipc.remoteAccessSet(deps, { tailscaleCert: true });
+      expect(state.tailscaleCert).toBe(true);
+      expect(remote.apply).toHaveBeenCalledOnce();
+    });
+
+    it("check again refreshes while the switch and remote access are on", async () => {
+      const { ipc, config, pairing } = await fresh();
+      config.setRemoteAccess({ enabled: true, tailscaleCert: true });
+      const { deps, tsCert } = makeDeps(pairing);
+      let done = false;
+      tsCert.refresh.mockImplementation(async () => {
+        await Promise.resolve();
+        done = true;
+      });
+      const state = await ipc.remoteTailscaleCheck(deps);
+      expect(tsCert.refresh).toHaveBeenCalledOnce();
+      // The state is read after the refresh settles.
+      expect(done).toBe(true);
+      expect(state.tailscaleCert).toBe(true);
+    });
+
+    it("check again runs nothing while either is off", async () => {
+      const { ipc, config, pairing } = await fresh();
+      const { deps, tsCert } = makeDeps(pairing);
+      config.setRemoteAccess({ enabled: false, tailscaleCert: true });
+      await ipc.remoteTailscaleCheck(deps);
+      config.setRemoteAccess({ enabled: true, tailscaleCert: false });
+      await ipc.remoteTailscaleCheck(deps);
+      expect(tsCert.refresh).not.toHaveBeenCalled();
+    });
+
+    it("the channel schema accepts tailscaleCert", async () => {
+      const { ChannelInputs } = await import("../../../shared/ipc/channels.js");
+      const s = ChannelInputs.remote_access_set;
+      expect(s.safeParse({ tailscaleCert: true }).success).toBe(true);
+      expect(s.safeParse({ tailscaleCert: "yes" }).success).toBe(false);
+    });
   });
 });

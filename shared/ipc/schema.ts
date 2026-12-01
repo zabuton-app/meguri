@@ -720,9 +720,33 @@ export const ExclusionPatternSchema = z.object({
 });
 export type ExclusionPattern = z.infer<typeof ExclusionPatternSchema>;
 
+/** Why Tailscale's certificate is or is not in use, from the last refresh. */
+export const TailscaleCertStatusSchema = z.object({
+  reason: z.enum([
+    "off",
+    "waiting",
+    "in-use",
+    "not-found",
+    "not-connected",
+    "https-disabled",
+    "not-permitted",
+    "error",
+  ]),
+  /** The machine's ts.net name while in use. */
+  name: z.string().nullable(),
+  /** Milliseconds since the epoch, while in use. */
+  expiresAt: z.number().nullable(),
+  /** The CLI's error; while in use, that of a failed refresh. */
+  message: z.string().nullable(),
+});
+export type TailscaleCertStatus = z.infer<typeof TailscaleCertStatusSchema>;
+
 /** The remote-access settings as the settings screen shows them. */
 export const RemoteAccessStateSchema = z.object({
   enabled: z.boolean(),
+  /** The user opted in to Tailscale's certificate. */
+  tailscaleCert: z.boolean(),
+  tailscale: TailscaleCertStatusSchema,
   port: z.number(),
   shareAll: z.boolean(),
   sharedWorkspaceIds: z.array(z.string()),
@@ -763,6 +787,8 @@ const RemoteCodeSchema = z.object({
   /** A data URL of the QR code for url. */
   qr: z.string(),
   tailscale: z.boolean(),
+  /** Served with a publicly trusted certificate: the phone shows no warning. */
+  trusted: z.boolean(),
 });
 
 /** One pairing secret, as a link and QR code per address a phone can reach. */
