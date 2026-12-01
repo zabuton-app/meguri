@@ -61,6 +61,19 @@ afterEach(() => {
 });
 
 describe("usePlayer", () => {
+  it("a new file starts paused although the old one was playing", () => {
+    const { el, rerender } = setup();
+    act(() => {
+      fireEvent.play(el);
+    });
+    expect(player.playing).toBe(true);
+    // Changing src does not fire pause (the load algorithm only sets paused).
+    rerender({ src: OTHER });
+    expect(player.playing).toBe(false);
+    act(() => player.seek(10));
+    expect(playSpy).not.toHaveBeenCalled();
+  });
+
   it("direct file seeks by currentTime", () => {
     const { el } = setup();
     act(() => player.seek(30));

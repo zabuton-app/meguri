@@ -56,6 +56,8 @@ export function usePlayer(opts: PlayerOptions): Player {
     setTime(0);
     setPending(null);
     setElDuration(null);
+    // Changing src fires no pause event, so it is cleared here.
+    setPlaying(false);
   }
 
   const elRef = useRef<HTMLMediaElement | null>(null);
@@ -83,6 +85,7 @@ export function usePlayer(opts: PlayerOptions): Player {
     remuxedRef.current = remuxed;
     offsetRef.current = 0;
     resumeRef.current = false;
+    playingRef.current = false;
     clearTimer();
   }, [baseSrc, remuxed, clearTimer]);
 
