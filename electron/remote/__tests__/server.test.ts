@@ -76,6 +76,8 @@ const LOCAL: ListenAddress = {
 };
 
 let cfg: RemoteAccessConfig;
+// What deps.ws.list() reports; a test pushes to it to register a workspace later.
+let registered: { id: string; path: string; label: string; active: boolean }[];
 let remote: RemoteServer | null = null;
 let pairing: PairingCodes;
 const cleanups: (() => Promise<void> | void)[] = [];
@@ -116,10 +118,11 @@ async function start(
     devices: [device()],
   };
   pairing = new PairingCodes();
+  registered = [{ id: WS, path: root, label: "Videos", active: true }];
   const deps: RemoteDeps = {
     ws: {
       byId: (id) => (id === WS ? ({ root } as Core) : null),
-      list: () => [{ id: WS, path: root, label: "Videos", active: true }],
+      list: () => registered,
     },
     queryClient: {
       run: vi.fn(async () => ({ items: [], nextCursor: null })) as never,
@@ -477,34 +480,37 @@ describe("RemoteServer", () => {
     expect(r.status).toBe(404);
   });
 
-  it("a workspace added after share all is shared", async () => {
-    await start();
-    cfg.shareAll = true;
-    cfg.sharedWorkspaceIds = [];
-    const call = await request(
+  const searchWs = () =>
+    request(
       "POST",
       "/api/call/files_search",
       callHeaders,
       JSON.stringify({ workspaceId: WS, input: { query: {} } }),
     );
-    expect(call.status).toBe(200);
-    const media = await request("GET", `/ws/${WS}/media/${fileId}`, bearer);
-    expect(media.status).toBe(200);
+  const mediaWs = () => request("GET", `/ws/${WS}/media/${fileId}`, bearer);
+
+  it("a workspace added after share all is shared", async () => {
+    await start();
+    registered.length = 0;
+    registered.push({ id: "other", path: root, label: "Other", active: true });
+    cfg.shareAll = true;
+    cfg.sharedWorkspaceIds = [];
+    expect((await searchWs()).status).toBe(404);
+    expect((await mediaWs()).status).toBe(404);
+    registered.push({ id: WS, path: root, label: "Videos", active: false });
+    expect((await searchWs()).status).toBe(200);
+    expect((await mediaWs()).status).toBe(200);
   });
 
   it("share all off refuses an unchecked workspace", async () => {
     await start();
-    cfg.shareAll = false;
     cfg.sharedWorkspaceIds = [];
-    const call = await request(
-      "POST",
-      "/api/call/files_search",
-      callHeaders,
-      JSON.stringify({ workspaceId: WS, input: { query: {} } }),
-    );
-    expect(call.status).toBe(404);
-    const media = await request("GET", `/ws/${WS}/media/${fileId}`, bearer);
-    expect(media.status).toBe(404);
+    cfg.shareAll = true;
+    expect((await searchWs()).status).toBe(200);
+    expect((await mediaWs()).status).toBe(200);
+    cfg.shareAll = false;
+    expect((await searchWs()).status).toBe(404);
+    expect((await mediaWs()).status).toBe(404);
   });
 
   it("revoking a device destroys its open streams", async () => {
