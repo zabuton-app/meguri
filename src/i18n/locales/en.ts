@@ -1795,4 +1795,10 @@ export const en: Catalog = {
   "phone.colDuration": "Duration",
   "phone.colSize": "Size",
   "phone.seek": "Seek",
+  "phone.play": "Play",
+  "phone.pause": "Pause",
+  "phone.back10": "Back 10 seconds",
+  "phone.forward10": "Forward 10 seconds",
+  "phone.fullscreen": "Fullscreen",
+  "phone.exitFullscreen": "Exit fullscreen",
 };

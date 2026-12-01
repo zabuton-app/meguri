@@ -1,13 +1,20 @@
-import { ChevronLeft, Heart } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/ipc/client";
 import { useI18n } from "@/i18n/I18nProvider";
 import { mediaSrcOf } from "@/lib/mediaSrc";
 import { hasThumbFile, thumbUrl } from "@/lib/thumbUrl";
-import { dirOf, fileNameOf } from "@/lib/relPath";
-import { formatDuration, formatSize } from "@/lib/format";
+import { fileNameOf } from "@/lib/relPath";
+import type { FileDetail } from "@/ipc/types";
+import { isRemuxedVideo } from "@shared/playbackTracks";
 import { LoadFailed } from "./WorkspacePicker";
 import { Panel } from "./Frame";
+import { FileInfo } from "./FileInfo";
+import { Controls } from "./player/Controls";
+import { SeekBar } from "./player/SeekBar";
+import { VideoPlayer } from "./player/VideoPlayer";
+import { frameUrl } from "./player/framePreview";
+import { usePlayer } from "./player/usePlayer";
 
 interface Props {
   workspaceId: string;
@@ -61,73 +68,21 @@ export function FileView({ workspaceId, fileId, onBack, label }: Props) {
     );
 
   const name = fileNameOf(file.relPath);
-  const folder = dirOf(file.relPath);
   const src = mediaSrcOf(location.origin, workspaceId, file.id);
-  const poster = hasThumbFile(file)
-    ? (thumbUrl(location.origin, workspaceId, file.id) ?? undefined)
-    : undefined;
-  const facts = [
-    file.kind === "image" && file.width && file.height
-      ? `${file.width}×${file.height}`
-      : formatDuration(file.duration, { hours: true }),
-    formatSize(file.size),
-  ].filter(Boolean);
 
   return (
     <div className="flex flex-col gap-2 p-2 text-fg">
       {back}
-      <Panel className="overflow-hidden">
-        {file.kind === "video" ? (
-          <video
-            src={src}
-            poster={poster}
-            controls
-            playsInline
-            preload="metadata"
-            className="w-full bg-black"
-          />
-        ) : file.kind === "audio" ? (
-          <>
-            {poster && (
-              <img src={poster} alt="" className="w-full object-contain" />
-            )}
-            <audio src={src} controls preload="metadata" className="w-full" />
-          </>
-        ) : (
-          <img src={src} alt={name} className="w-full object-contain" />
-        )}
-      </Panel>
-      <Panel className="flex flex-col gap-1 p-3">
-        <h1 className="text-[17px] font-semibold break-words">{name}</h1>
-        {folder && (
-          <p className="text-[13px] break-words text-muted">{folder}</p>
-        )}
-        {facts.length > 0 && (
-          <p className="text-[13px] text-muted">{facts.join(" · ")}</p>
-        )}
-        {(file.favorite > 0 || file.rating > 0) && (
-          <div className="flex items-center gap-3 pt-1">
-            {file.favorite > 0 && (
-              <Heart
-                className="h-5 w-5 text-error"
-                fill="currentColor"
-                role="img"
-                aria-label={t("phone.favorites")}
-              />
-            )}
-            {file.rating > 0 && (
-              <span
-                role="img"
-                aria-label={t("rating.value", { n: file.rating })}
-                className="text-base text-warn"
-              >
-                {"★".repeat(file.rating)}
-                {"☆".repeat(Math.max(0, 5 - file.rating))}
-              </span>
-            )}
-          </div>
-        )}
-      </Panel>
+      {file.kind === "image" ? (
+        <>
+          <Panel className="overflow-hidden">
+            <img src={src} alt={name} className="w-full object-contain" />
+          </Panel>
+          <FileInfo file={file} />
+        </>
+      ) : (
+        <PlayableFile file={file} workspaceId={workspaceId} src={src} />
+      )}
       {(file.tags.length > 0 || file.note) && (
         <Panel className="flex flex-col gap-2 p-3">
           {file.tags.length > 0 && (
@@ -150,5 +105,60 @@ export function FileView({ workspaceId, fileId, onBack, label }: Props) {
         </Panel>
       )}
     </div>
+  );
+}
+
+function PlayableFile({
+  file,
+  workspaceId,
+  src,
+}: {
+  file: FileDetail;
+  workspaceId: string;
+  src: string;
+}) {
+  const player = usePlayer({
+    src,
+    remuxed: file.kind === "video" && isRemuxedVideo(file.codec, file.ext),
+    duration: file.duration,
+  });
+  const { ref } = player;
+  const poster = hasThumbFile(file)
+    ? (thumbUrl(location.origin, workspaceId, file.id) ?? undefined)
+    : undefined;
+  const bookmarks = file.bookmarks.map((b) => b.sec);
+  return (
+    <>
+      <Panel className="overflow-hidden">
+        {file.kind === "video" ? (
+          <VideoPlayer
+            player={player}
+            poster={poster}
+            bookmarks={bookmarks}
+            frameAt={(sec) =>
+              frameUrl(location.origin, workspaceId, file.id, sec)
+            }
+          />
+        ) : (
+          <>
+            {poster && (
+              <img src={poster} alt="" className="w-full object-contain" />
+            )}
+            <audio ref={ref} src={player.src} preload="metadata" />
+            <div className="px-3">
+              <SeekBar
+                position={player.position}
+                duration={player.duration}
+                disabled={!player.canSeek}
+                bookmarks={bookmarks}
+                onSeek={(sec) => player.seek(sec)}
+              />
+              <Controls player={player} />
+            </div>
+          </>
+        )}
+      </Panel>
+      <FileInfo file={file} />
+    </>
   );
 }

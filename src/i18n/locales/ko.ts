@@ -1640,4 +1640,10 @@ export const ko: Catalog = {
   "phone.colDuration": "길이",
   "phone.colSize": "크기",
   "phone.seek": "재생 위치",
+  "phone.play": "재생",
+  "phone.pause": "일시 정지",
+  "phone.back10": "10초 뒤로",
+  "phone.forward10": "10초 앞으로",
+  "phone.fullscreen": "전체 화면",
+  "phone.exitFullscreen": "전체 화면 종료",
 };

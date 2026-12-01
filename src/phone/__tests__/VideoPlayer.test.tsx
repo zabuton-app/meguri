@@ -1,0 +1,150 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
+import { REMUX_SEEK_DELAY_MS } from "../player/usePlayer";
+import { App } from "../App";
+import { selectedWorkspace } from "../bridge";
+
+const state = vi.hoisted((): { file: unknown } => ({ file: null }));
+vi.hoisted(() => {
+  (globalThis as unknown as { api: unknown }).api = {
+    invoke: async (channel: string) => {
+      if (channel === "workspaces_list")
+        return {
+          workspaces: [{ id: "a", path: "/p", label: "V", active: false }],
+          collections: [],
+        };
+      if (channel === "file_get") return state.file;
+      return { items: [], nextCursor: null };
+    },
+    on: () => () => {},
+  };
+});
+
+const detail = (over: Record<string, unknown> = {}) => ({
+  id: 5,
+  workspaceId: "a",
+  relPath: "clip.mp4",
+  kind: "video",
+  ext: "mp4",
+  codec: "h264",
+  size: 2048,
+  duration: 600,
+  thumbStatus: "done",
+  hasThumb: 1,
+  tags: [],
+  bookmarks: [],
+  ...over,
+});
+
+let play: ReturnType<typeof vi.fn>;
+let pause: ReturnType<typeof vi.fn>;
+
+async function open() {
+  const view = render(<App />);
+  await screen.findByText(/clip\./);
+  return view.container.querySelector("video")!;
+}
+
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+  localStorage.clear();
+  selectedWorkspace.set("a");
+  history.replaceState(null, "", "/?f=5");
+  state.file = detail();
+  play = vi.fn(() => Promise.resolve());
+  pause = vi.fn();
+  vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(
+    play as never,
+  );
+  vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(
+    pause as never,
+  );
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  delete (HTMLElement.prototype as { requestFullscreen?: unknown })
+    .requestFullscreen;
+});
+
+describe("video player", () => {
+  it("has no native controls and plays through the custom ones", async () => {
+    const video = await open();
+    expect(video.hasAttribute("controls")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    expect(play).toHaveBeenCalled();
+    act(() => {
+      fireEvent.play(video);
+    });
+    expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
+  });
+
+  it("tapping the video toggles play", async () => {
+    const video = await open();
+    fireEvent.click(video);
+    expect(play).toHaveBeenCalledTimes(1);
+    act(() => {
+      fireEvent.play(video);
+    });
+    fireEvent.click(video);
+    expect(pause).toHaveBeenCalledTimes(1);
+  });
+
+  it("back and forward step 10 s", async () => {
+    const video = await open();
+    Object.defineProperty(video, "currentTime", {
+      value: 30,
+      writable: true,
+      configurable: true,
+    });
+    act(() => {
+      fireEvent.timeUpdate(video);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Forward 10 seconds" }));
+    expect(video.currentTime).toBe(40);
+    fireEvent.click(screen.getByRole("button", { name: "Back 10 seconds" }));
+    expect(video.currentTime).toBe(30);
+  });
+
+  it("fullscreen goes to the wrapper with the controls", async () => {
+    const request = vi.fn(() => Promise.resolve());
+    HTMLElement.prototype.requestFullscreen = request;
+    const video = await open();
+    fireEvent.click(screen.getByRole("button", { name: "Fullscreen" }));
+    expect(request).toHaveBeenCalledTimes(1);
+    const el = request.mock.contexts[0] as HTMLElement;
+    expect(el.contains(video)).toBe(true);
+    expect(el.querySelector('[role="slider"]')).toBeTruthy();
+  });
+
+  it("without requestFullscreen the wrapper becomes a fixed layer", async () => {
+    const video = await open();
+    const wrapper = video.parentElement!;
+    fireEvent.click(screen.getByRole("button", { name: "Fullscreen" }));
+    expect(wrapper.className).toContain("fixed");
+    fireEvent.click(screen.getByRole("button", { name: "Exit fullscreen" }));
+    expect(wrapper.className).not.toContain("fixed");
+  });
+
+  it("a remuxed mkv seeks with t", async () => {
+    state.file = detail({ relPath: "clip.mkv", ext: "mkv" });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const video = await open();
+    fireEvent.click(screen.getByRole("button", { name: "Forward 10 seconds" }));
+    act(() => {
+      vi.advanceTimersByTime(REMUX_SEEK_DELAY_MS);
+    });
+    expect(video.getAttribute("src")).toMatch(/\?t=10$/);
+  });
+});

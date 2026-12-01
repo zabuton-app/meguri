@@ -1648,6 +1648,12 @@ export const ja = {
   "phone.colDuration": "長さ",
   "phone.colSize": "サイズ",
   "phone.seek": "再生位置",
+  "phone.play": "再生",
+  "phone.pause": "一時停止",
+  "phone.back10": "10秒戻る",
+  "phone.forward10": "10秒進む",
+  "phone.fullscreen": "全画面",
+  "phone.exitFullscreen": "全画面を終了",
 } as const;
 
 export type TranslationKey = keyof typeof ja;

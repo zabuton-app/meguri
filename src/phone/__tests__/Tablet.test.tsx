@@ -124,6 +124,7 @@ describe("tablet layout", () => {
       thumbStatus: "done",
       hasThumb: 1,
       tags: [],
+      bookmarks: [],
       note: "",
     });
     history.replaceState(null, "", "/?f=7");
@@ -161,6 +162,7 @@ describe("tablet layout", () => {
       thumbStatus: "done",
       hasThumb: 1,
       tags: [],
+      bookmarks: [],
       note: "",
     });
     const { container } = render(<App />);

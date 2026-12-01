@@ -40,6 +40,7 @@ const detail = (over: Record<string, unknown> = {}) => ({
   thumbStatus: "done",
   hasThumb: 1,
   tags: [{ id: 1, name: "beach", namespace: "", source: "user", score: null }],
+  bookmarks: [],
   note: "line one\n<b>line two</b>",
   ...over,
 });
@@ -68,7 +69,7 @@ describe("FileView", () => {
     expect(video.getAttribute("poster")).toBe(
       `${location.origin}/ws/a/thumb/5`,
     );
-    expect(video.hasAttribute("controls")).toBe(true);
+    expect(video.hasAttribute("controls")).toBe(false);
     expect(video.getAttribute("preload")).toBe("metadata");
     expect(video.hasAttribute("autoplay")).toBe(false);
   });
@@ -100,10 +101,16 @@ describe("FileView", () => {
     expect(screen.getByRole("img", { name: "Favorites" })).toBeTruthy();
     const stars = screen.getByRole("img", { name: "Rated 4 of 5" });
     expect(stars.textContent).toBe("★★★★☆");
-    // Only the way back is a control.
+    // Rating and favorite are not controls; the buttons are the way back and the player.
     expect(
       screen.getAllByRole("button").map((b) => b.getAttribute("aria-label")),
-    ).toEqual(["Back"]);
+    ).toEqual([
+      "Back",
+      "Back 10 seconds",
+      "Play",
+      "Forward 10 seconds",
+      "Fullscreen",
+    ]);
   });
 
   it("renders the media, info and tags panels", async () => {

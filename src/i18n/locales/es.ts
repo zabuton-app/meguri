@@ -1881,4 +1881,10 @@ export const es: Catalog = {
   "phone.colDuration": "Duración",
   "phone.colSize": "Tamaño",
   "phone.seek": "Posición",
+  "phone.play": "Reproducir",
+  "phone.pause": "Pausa",
+  "phone.back10": "Retroceder 10 segundos",
+  "phone.forward10": "Avanzar 10 segundos",
+  "phone.fullscreen": "Pantalla completa",
+  "phone.exitFullscreen": "Salir de pantalla completa",
 };
