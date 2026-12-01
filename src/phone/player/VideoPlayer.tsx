@@ -69,10 +69,11 @@ export function VideoPlayer({
           playsInline
           preload="metadata"
           onClick={taps.onClick}
+          // No double-tap zoom on iOS, which would swallow the second tap.
           className={
             fs.active
-              ? "min-h-0 w-full flex-1 bg-black object-contain"
-              : "block max-h-[60svh] w-full bg-black object-contain"
+              ? "min-h-0 w-full flex-1 touch-manipulation bg-black object-contain"
+              : "block max-h-[60svh] w-full touch-manipulation bg-black object-contain"
           }
         />
         {taps.hint && (

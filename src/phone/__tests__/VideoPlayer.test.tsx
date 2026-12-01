@@ -161,6 +161,18 @@ describe("video player", () => {
       expect(video.currentTime).toBe(30);
     });
 
+    it("a tap in the middle drops a side tap still waiting", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const video = await open();
+      place(video);
+      fireEvent.click(video, { clientX: 280 });
+      fireEvent.click(video, { clientX: 150 });
+      act(() => {
+        vi.advanceTimersByTime(DOUBLE_TAP_MS);
+      });
+      expect(play).toHaveBeenCalledTimes(1);
+    });
+
     it("a tap in the middle toggles play at once", async () => {
       const video = await open();
       place(video);

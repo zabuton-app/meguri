@@ -47,11 +47,14 @@ export function useSideTaps({
           : x > (rect.width * 2) / 3
             ? "forward"
             : null;
+      const first = pending.current;
       if (!side) {
+        // Only the latest tap counts: a side tap still waiting is dropped.
+        if (first) window.clearTimeout(first.timer);
+        pending.current = null;
         toggle();
         return;
       }
-      const first = pending.current;
       if (first && first.side === side) {
         window.clearTimeout(first.timer);
         pending.current = null;
