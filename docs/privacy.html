@@ -132,6 +132,17 @@
     Meguri created on your computer. The phone warns about it once; if the
     warning shows a fingerprint, compare it with the one shown in the settings
     before continuing.</li>
+    <li><strong>Tailscale certificate (optional, off by default).</strong>
+    If you turn on <strong>Use Tailscale's HTTPS certificate</strong>, Meguri
+    runs the Tailscale command-line tool installed on your computer. That tool
+    talks to Tailscale's servers to obtain a certificate for this computer's
+    <code>ts.net</code> name, and Meguri stores the certificate and its key in
+    its settings folder. Certificates are recorded in public Certificate
+    Transparency logs, so this <strong>publishes the names of your computer
+    and your tailnet</strong>. Meguri itself sends nothing to anyone; the
+    request is made by Tailscale. Turning the option off stops using the
+    certificate and deletes Meguri's copy, but entries already in the public
+    logs cannot be removed.</li>
     <li><strong>Control.</strong> The settings list each paired device with
     when it last connected. You can revoke a device at any time, and it is
     disconnected at once. Turning remote access off stops it at once.</li>

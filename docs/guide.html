@@ -966,6 +966,38 @@
   the original file. Swipe left or right on a file to open the next or previous
   one in the list, or press the left and right arrow keys on a tablet.</p>
 
+  <h3 id="remote-tailscale">No certificate warning over Tailscale</h3>
+  <p>If your phone reaches your computer through Tailscale, Meguri can use
+  Tailscale's own certificate, which the phone already trusts, so there is no
+  warning and the browser no longer marks the page “not secure”. It is
+  <strong>off by default</strong>, because turning it on publishes the names of
+  your computer and your tailnet in public certificate logs.</p>
+  <ol>
+    <li>Enable HTTPS certificates for your tailnet in the Tailscale admin
+    console, as described in
+    <a href="https://tailscale.com/kb/1153/enabling-https">Enabling HTTPS</a>.</li>
+    <li>Turn on remote access, then turn on <strong>Use Tailscale's HTTPS
+    certificate</strong> under <strong>Settings → Remote access</strong>. The
+    line below the switch shows the name in use and when the certificate is
+    valid until, or why it is not in use. <strong>Check again</strong> retries
+    after you fix something.</li>
+    <li>Pair the phone again through the name. The pairing screen then lists
+    an address like <code>https://my-pc.my-tailnet.ts.net:47823/</code>
+    instead of the Tailscale IP address.</li>
+  </ol>
+  <p>On Linux, Tailscale lets only root or its operator get a certificate. If
+  Settings says Tailscale does not allow it, run this once in a terminal
+  yourself (Meguri never runs it for you):
+  <code>sudo tailscale set --operator=$USER</code>. On macOS and Windows it is
+  expected to work for the user running the Tailscale app, but this has not
+  been verified; if it fails, the status line says why.</p>
+  <p>Your existing pairings keep working. A phone paired through the Tailscale
+  IP address still sees the warning, because the name is a different site to
+  the browser; pair it once more through the name to lose it. Addresses on your
+  home network keep the certificate Meguri made itself, so they still warn
+  once. Meguri renews the Tailscale certificate on its own, and a failure never
+  stops remote access: it falls back to its own certificate.</p>
+
   <h2 id="appearance">Themes, language, and zoom</h2>
   <ul>
     <li><strong>Themes</strong> — pick from base16 themes (gruvbox, solarized,

@@ -739,6 +739,33 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   address is picked up without a restart. The certificate is self-signed,
   created on first use and kept ([cert.ts](../electron/remote/cert.ts)); its
   fingerprint is shown at pairing so a device can pin it.
+- **Tailscale certificate.** Opt-in (`remoteAccess.tailscaleCert`, default
+  false). [tailscale.ts](../electron/remote/tailscale.ts) runs the Tailscale CLI
+  with `execFile` (no shell, 60 s timeout): it finds the binary (`PATH`, then
+  the standard install locations per platform), reads `tailscale status --json`
+  for the machine's `ts.net` name and `CertDomains` (HTTPS is on when the name
+  is listed), and runs `tailscale cert` to write `remote-ts-cert.pem` and
+  `remote-ts-key.pem` into the config directory. Failures are sorted into
+  `not-found`, `not-connected`, `https-disabled`, `not-permitted` and `error`.
+  [tailscaleCert.ts](../electron/remote/tailscaleCert.ts) is the holder: it
+  reads the files into a secure context, keeps the last result as the status
+  Settings shows (no subprocess when Settings opens; "Check again" runs a
+  refresh), and `drop()` forgets the certificate and deletes both files. A
+  failed refresh keeps an already loaded certificate until it expires.
+  Each listener keeps the self-signed certificate as its default; on a Tailscale
+  address an `SNICallback` asks the holder per handshake and returns the
+  Tailscale context only when the requested name equals the certificate's name.
+  A connection by IP sends no SNI and gets the self-signed one, and LAN
+  listeners never use the holder. Because it is asked per handshake, a renewed
+  certificate applies without rebinding. `RemoteServer` refreshes when it
+  starts, when the switch turns on and then once a day (on its resync timer),
+  and only while remote access is on; turning the switch off drops the copy
+  even when remote access is off. The certificate is "in use" when it is loaded,
+  not expired, and a Tailscale address is bound; only then do the pairing link,
+  QR code and phone-app link for Tailscale addresses use
+  `https://<name>:<port>/` (the IPv4 and IPv6 entries collapse into one)
+  in `electron/ipc/remoteAccess.ts`. Otherwise they use the Tailscale IP as
+  before, and the pinned self-signed fingerprint is unchanged.
 - **Request flow.** Each request goes through the same steps in order: while
   the feature is off every request is `503`; the peer address must be in an
   allowed range (`403`). `GET /api/hello` and `POST /api/pair` need no token.
