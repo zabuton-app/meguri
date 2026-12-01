@@ -729,8 +729,8 @@ section covers the host; the phone page is a separate client. It lives in
 `electron/remote/`, started from `electron/app.ts`, with its settings handlers
 in `electron/ipc/remoteAccess.ts` and the Settings tab in
 `src/routes/Settings/RemoteAccessSection.tsx`. Settings are the `remoteAccess`
-part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `devices`),
-written only through `electron/remote/config.ts`.
+part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
+`devices`), written only through `electron/remote/config.ts`.
 
 - **Listening.** `RemoteServer` ([server.ts](../electron/remote/server.ts))
   binds one server per private or Tailscale address the host has, never a
@@ -782,7 +782,10 @@ written only through `electron/remote/config.ts`.
   which stays on loopback. The relay adds the media token itself, forwards the
   query string (so `/media` takes what the media server takes) and the
   `Range` and revalidation headers, and drops hop-by-hop and CORS headers.
-  It ends the upstream request when the phone goes away.
+  It ends the upstream request when the phone goes away. The route serves only
+  the workspaces in the shared set from `sharedIds`
+  ([shared.ts](../electron/remote/shared.ts)) and answers `404` for any other
+  ID, including `ALL_ID`.
 - **Phone app.** `GET` of any other path is looked up in the phone build,
   which [static.ts](../electron/remote/static.ts) reads into memory once
   (`/` and `/pair` are `index.html`). It needs no token but still an allowed
