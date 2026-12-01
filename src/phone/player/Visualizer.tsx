@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 const SIZE = 240;
 const FFT_SIZE = 64;
@@ -19,67 +19,42 @@ export function hasWebAudio(): boolean {
 }
 
 /**
- * Draws frequency bars for `media`. The audio graph is built on the first
- * `play` (a user gesture, which browsers require to start a context) and stays
- * connected while `active` is false: once an element is routed through a
- * context it only sounds through it, so only the drawing stops.
+ * Routes `media` through an analyser. Call it synchronously from a tap: a
+ * context made outside a user gesture can stay suspended, and a routed element
+ * only sounds through its context. A source can be created once per element.
  */
+export function connectAnalyser(media: HTMLMediaElement): {
+  ctx: AudioContext;
+  analyser: AnalyserNode;
+} | null {
+  const Ctor = contextCtor();
+  if (!Ctor) return null;
+  const ctx = new Ctor();
+  const analyser = ctx.createAnalyser();
+  analyser.fftSize = FFT_SIZE;
+  ctx.createMediaElementSource(media).connect(analyser);
+  analyser.connect(ctx.destination);
+  void ctx.resume().catch(() => {});
+  return { ctx, analyser };
+}
+
+/** Draws frequency bars; the graph stays connected while `active` is false. */
 export function Visualizer({
-  media,
+  analyser,
   active,
+  playing,
 }: {
-  media: HTMLMediaElement;
+  analyser: AnalyserNode | null;
   active: boolean;
+  playing: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const ctxRef = useRef<AudioContext | null>(null);
-  const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
-  const [playing, setPlaying] = useState(!media.paused);
-
-  useEffect(() => {
-    const connect = () => {
-      const Ctor = contextCtor();
-      if (!Ctor) return;
-      if (ctxRef.current) {
-        void ctxRef.current.resume().catch(() => {});
-        return;
-      }
-      const ctx = new Ctor();
-      const node = ctx.createAnalyser();
-      node.fftSize = FFT_SIZE;
-      // A source can be created once per element, hence once per context here.
-      ctx.createMediaElementSource(media).connect(node);
-      node.connect(ctx.destination);
-      ctxRef.current = ctx;
-      setAnalyser(node);
-    };
-    const onPlay = () => {
-      connect();
-      setPlaying(true);
-    };
-    const onStop = () => setPlaying(false);
-    media.addEventListener("play", onPlay);
-    media.addEventListener("pause", onStop);
-    media.addEventListener("ended", onStop);
-    // Mounted after playback began: no play event will come.
-    if (!media.paused) onPlay();
-    return () => {
-      media.removeEventListener("play", onPlay);
-      media.removeEventListener("pause", onStop);
-      media.removeEventListener("ended", onStop);
-      void ctxRef.current?.close().catch(() => {});
-      ctxRef.current = null;
-      setAnalyser(null);
-    };
-  }, [media]);
+  const dpr = window.devicePixelRatio || 1;
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const g = canvas?.getContext("2d");
     if (!active || !playing || !analyser || !canvas || !g) return;
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = SIZE * dpr;
-    canvas.height = SIZE * dpr;
     const bins = new Uint8Array(analyser.frequencyBinCount);
     const color = getComputedStyle(document.documentElement)
       .getPropertyValue("--c-primary")
@@ -98,11 +73,13 @@ export function Visualizer({
     };
     draw();
     return () => cancelAnimationFrame(frame);
-  }, [active, playing, analyser]);
+  }, [active, playing, analyser, dpr]);
 
   return (
     <canvas
       ref={canvasRef}
+      width={SIZE * dpr}
+      height={SIZE * dpr}
       hidden={!active}
       style={{ width: SIZE, height: SIZE }}
       aria-hidden

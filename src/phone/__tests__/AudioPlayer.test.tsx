@@ -25,6 +25,7 @@ const player: Player = {
 };
 
 const created = vi.fn();
+const resumed = vi.fn();
 class FakeContext {
   destination = {};
   constructor() {
@@ -42,6 +43,7 @@ class FakeContext {
     return { connect: () => {} };
   }
   resume() {
+    resumed();
     return Promise.resolve();
   }
   close() {
@@ -58,6 +60,7 @@ const show = (cover?: string) =>
 
 beforeEach(() => {
   created.mockClear();
+  resumed.mockClear();
   vi.stubGlobal("AudioContext", FakeContext);
   vi.stubGlobal("requestAnimationFrame", () => 1);
   vi.stubGlobal("cancelAnimationFrame", () => {});
@@ -104,16 +107,22 @@ describe("audio player", () => {
     expect(screen.queryByRole("button", { name: /Show/ })).toBeNull();
   });
 
-  it("creates the audio context on the first play, once", () => {
+  it("does not touch Web Audio when playing without the visualizer", () => {
     const { container } = show();
-    const audio = container.querySelector("audio")!;
+    act(() => {
+      fireEvent.play(container.querySelector("audio")!);
+    });
     expect(created).toHaveBeenCalledTimes(0);
-    act(() => {
-      fireEvent.play(audio);
-    });
-    act(() => {
-      fireEvent.play(audio);
-    });
+  });
+
+  it("creates and resumes one context on the first toggle only", () => {
+    show();
+    const toggle = () =>
+      fireEvent.click(screen.getByRole("button", { name: /^Show/ }));
+    toggle();
+    toggle();
+    toggle();
     expect(created).toHaveBeenCalledTimes(1);
+    expect(resumed).toHaveBeenCalledTimes(1);
   });
 });

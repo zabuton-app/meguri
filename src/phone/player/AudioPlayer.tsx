@@ -1,9 +1,9 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BarChart3, Image, Music } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { Controls } from "./Controls";
 import { SeekBar } from "./SeekBar";
-import { Visualizer, hasWebAudio } from "./Visualizer";
+import { Visualizer, connectAnalyser, hasWebAudio } from "./Visualizer";
 import type { Player } from "./usePlayer";
 
 export function AudioPlayer({
@@ -18,6 +18,8 @@ export function AudioPlayer({
   const { t } = useI18n();
   const [media, setMedia] = useState<HTMLMediaElement | null>(null);
   const [visualizer, setVisualizer] = useState(false);
+  const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
+  const ctxRef = useRef<AudioContext | null>(null);
   const webAudio = hasWebAudio();
   const { ref: playerRef, src } = player;
   const ref = useCallback(
@@ -27,6 +29,25 @@ export function AudioPlayer({
     },
     [playerRef],
   );
+  useEffect(
+    () => () => {
+      void ctxRef.current?.close().catch(() => {});
+      ctxRef.current = null;
+    },
+    [],
+  );
+  // Plain playback stays native: the element is routed through Web Audio only
+  // once the visualizer is first asked for, inside this tap.
+  const toggle = () => {
+    if (!visualizer && media && !ctxRef.current) {
+      const graph = connectAnalyser(media);
+      if (graph) {
+        ctxRef.current = graph.ctx;
+        setAnalyser(graph.analyser);
+      }
+    }
+    setVisualizer((v) => !v);
+  };
   return (
     <div>
       <div className="flex justify-center p-3">
@@ -43,7 +64,7 @@ export function AudioPlayer({
                 <Music className="h-16 w-16" aria-hidden />
               </div>
             ))}
-          {webAudio && media && (
+          {webAudio && (
             <div
               className={
                 visualizer
@@ -51,7 +72,11 @@ export function AudioPlayer({
                   : undefined
               }
             >
-              <Visualizer media={media} active={visualizer} />
+              <Visualizer
+                analyser={analyser}
+                active={visualizer}
+                playing={player.playing}
+              />
             </div>
           )}
           {webAudio && (
@@ -60,7 +85,7 @@ export function AudioPlayer({
               aria-label={t(
                 visualizer ? "phone.showCover" : "phone.showVisualizer",
               )}
-              onClick={() => setVisualizer((v) => !v)}
+              onClick={toggle}
               className="absolute right-1 bottom-1 flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white"
             >
               {visualizer ? (
