@@ -1563,6 +1563,7 @@ export const zhCN: Catalog = {
   "phone.loading": "加载中…",
   "phone.openLibrary": "打开你的媒体库",
   "phone.favorites": "收藏",
+  "phone.download": "下载",
   "phone.ratingFilter": "按评分筛选",
   "phone.ratingAtLeast": "{count}星及以上",
   "phone.viewList": "列表",

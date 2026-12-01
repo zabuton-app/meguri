@@ -113,6 +113,29 @@ describe("FileView", () => {
     expect(note.querySelector("b")).toBeNull();
   });
 
+  it.each([
+    ["video", "clip.mp4"],
+    ["audio", "clip.mp3"],
+    ["image", "clip.jpg"],
+  ])("offers a download for %s", async (kind, relPath) => {
+    state.file = detail({ kind, relPath });
+    render(<App />);
+    await screen.findByText(relPath);
+    const link = screen.getByRole("link", { name: "Download" });
+    expect(link.getAttribute("href")).toBe(
+      `${location.origin}/ws/a/download/5`,
+    );
+    expect(link.hasAttribute("download")).toBe(true);
+  });
+
+  it("the action line shows even when the file is not a favorite and unrated", async () => {
+    state.file = detail({ favorite: 0, rating: 0 });
+    render(<App />);
+    await screen.findByText("clip.mp4");
+    expect(screen.getByRole("link", { name: "Download" })).toBeTruthy();
+    expect(screen.queryByRole("img", { name: "Favorites" })).toBeNull();
+  });
+
   it("shows the rating and favorite read-only", async () => {
     state.file = detail({ favorite: 1, rating: 4 });
     render(<App />);

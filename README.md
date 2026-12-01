@@ -224,7 +224,7 @@ Or run from source — see [Setup and Launch](#setup-and-launch).
   to the built-in themes; saved changes apply instantly
 - 🔎 **Content zoom** — Ctrl + wheel (and Ctrl +/-/0)
 - 📱 **Remote access** — optionally let a paired phone browse, search, and play
-  your shared workspaces over your local network or Tailscale; off by default
+  (or download) your shared workspaces over your local network or Tailscale; off by default
   ([see below](#privacy))
 - 🔒 **Privacy-first** — no telemetry, no analytics, and your data goes nowhere
   but the devices you pair; the only external request is an optional update
