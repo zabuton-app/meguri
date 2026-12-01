@@ -755,18 +755,25 @@ export const RemoteThemeSchema = z.object({
 });
 export type RemoteTheme = z.infer<typeof RemoteThemeSchema>;
 
+/** A link and its QR code for one address a phone can reach. */
+const RemoteCodeSchema = z.object({
+  address: z.string(),
+  url: z.string(),
+  /** A data URL of the QR code for url. */
+  qr: z.string(),
+  tailscale: z.boolean(),
+});
+
 /** One pairing secret, as a link and QR code per address a phone can reach. */
 export const RemotePairingSchema = z.object({
   expiresAt: z.number(),
   fingerprint: z.string(),
-  codes: z.array(
-    z.object({
-      address: z.string(),
-      url: z.string(),
-      /** A data URL of the QR code for url. */
-      qr: z.string(),
-      tailscale: z.boolean(),
-    }),
-  ),
+  codes: z.array(RemoteCodeSchema),
 });
 export type RemotePairing = z.infer<typeof RemotePairingSchema>;
+
+/** The phone app's address, as a link and QR code per address a phone can reach. */
+export const RemoteOpenCodesSchema = z.object({
+  codes: z.array(RemoteCodeSchema),
+});
+export type RemoteOpenCodes = z.infer<typeof RemoteOpenCodesSchema>;

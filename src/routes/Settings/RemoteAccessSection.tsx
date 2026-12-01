@@ -20,6 +20,7 @@ import { Switch } from "@/components/ui/switch";
 import { useI18n } from "@/i18n/I18nProvider";
 import { api } from "@/ipc/client";
 import { platform } from "@/lib/platform";
+import { RemoteOpenCodes } from "./RemoteOpenCodes";
 import { ALL_ID } from "@shared/workspaceIds";
 import type { RemotePairing } from "@shared/ipc/schema";
 
@@ -325,6 +326,15 @@ export function RemoteAccessSection() {
           </div>
         )}
       </section>
+
+      {enabled && data && (
+        <RemoteOpenCodes
+          listenerKey={`${data.port}:${data.listening
+            .filter((l) => l.error === null)
+            .map((l) => l.address)
+            .join(",")}`}
+        />
+      )}
 
       <section className="flex flex-col gap-2 border-b border-border py-3">
         <span className="text-sm font-semibold text-bright-fg">

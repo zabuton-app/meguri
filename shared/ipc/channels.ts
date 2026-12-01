@@ -44,6 +44,7 @@ import {
   AutoTagConfigSchema,
   ExclusionPatternSchema,
   type RemoteAccessState,
+  type RemoteOpenCodes,
   type RemotePairing,
   RemoteThemeSchema,
   TagRefSchema,
@@ -709,6 +710,7 @@ export const ChannelInputs = {
     sharedWorkspaceIds: z.array(z.string().max(64)).max(1000).optional(),
   }),
   remote_pairing_start: z.void(),
+  remote_open_codes: z.void(),
   remote_device_revoke: z.object({ id: z.string() }),
   remote_theme_report: RemoteThemeSchema,
   css_themes_get: z.void(),
@@ -954,6 +956,7 @@ export interface ChannelOutputs {
   remote_access_set: RemoteAccessState;
   // Throws while the feature is off or nothing is listening.
   remote_pairing_start: RemotePairing;
+  remote_open_codes: RemoteOpenCodes;
   // Also cuts the device's open connections.
   remote_device_revoke: RemoteAccessState;
   // The desktop's resolved theme colors; main keeps the last valid report for phones.

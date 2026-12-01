@@ -1831,6 +1831,10 @@ export const es: Catalog = {
     "Tu teléfono avisará una vez sobre el certificado. Si la advertencia de tu teléfono muestra una huella, comprueba que coincide antes de continuar. Un teléfono vinculado a través de una dirección solo funciona con esa dirección.",
   "settings.remoteAddress": "Dirección",
   "settings.remoteQrAlt": "Código QR de {address}",
+  "settings.remoteOpen": "Abrir en un teléfono",
+  "settings.remoteOpenDesc":
+    "Escanéalo con un teléfono emparejado para abrir tu biblioteca. No empareja ningún teléfono.",
+  "settings.remoteOpenQrAlt": "Código QR para abrir tu biblioteca en {address}",
   "settings.remoteExpires": "Caduca en {time}",
   "settings.remoteFingerprint": "Huella",
   "settings.remoteDevices": "Dispositivos vinculados",

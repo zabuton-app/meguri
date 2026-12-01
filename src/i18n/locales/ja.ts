@@ -1602,6 +1602,10 @@ export const ja = {
     "スマホは証明書について一度だけ警告します。スマホの警告にフィンガープリントが表示されている場合は、続ける前に一致するか確認してください。あるアドレスでペアリングしたスマホは、そのアドレスでのみ使えます。",
   "settings.remoteAddress": "アドレス",
   "settings.remoteQrAlt": "{address}のQRコード",
+  "settings.remoteOpen": "スマホで開く",
+  "settings.remoteOpenDesc":
+    "ペアリング済みのスマホで読み取ると、ライブラリを開けます。ペアリングはしません。",
+  "settings.remoteOpenQrAlt": "{address}でライブラリを開くQRコード",
   "settings.remoteExpires": "あと{time}で失効します",
   "settings.remoteFingerprint": "フィンガープリント",
   "settings.remoteDevices": "ペアリング済みの端末",

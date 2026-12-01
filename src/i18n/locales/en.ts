@@ -1746,6 +1746,10 @@ export const en: Catalog = {
     "Your phone will warn about the certificate once. If the warning on your phone shows a fingerprint, check that it matches before continuing. A phone paired through one address works through that address only.",
   "settings.remoteAddress": "Address",
   "settings.remoteQrAlt": "QR code for {address}",
+  "settings.remoteOpen": "Open on a phone",
+  "settings.remoteOpenDesc":
+    "Scan with a paired phone to open your library. This does not pair a phone.",
+  "settings.remoteOpenQrAlt": "QR code to open your library at {address}",
   "settings.remoteExpires": "Expires in {time}",
   "settings.remoteFingerprint": "Fingerprint",
   "settings.remoteDevices": "Paired devices",

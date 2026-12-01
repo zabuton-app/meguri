@@ -1840,6 +1840,11 @@ export const fr: Catalog = {
     "Votre téléphone signalera le certificat une seule fois. Si l'avertissement de votre téléphone affiche une empreinte, vérifiez qu'elle correspond avant de continuer. Un téléphone associé via une adresse ne fonctionne qu'avec cette adresse.",
   "settings.remoteAddress": "Adresse",
   "settings.remoteQrAlt": "Code QR pour {address}",
+  "settings.remoteOpen": "Ouvrir sur un téléphone",
+  "settings.remoteOpenDesc":
+    "Scannez-le avec un téléphone appairé pour ouvrir votre bibliothèque. Cela n’appaire aucun téléphone.",
+  "settings.remoteOpenQrAlt":
+    "Code QR pour ouvrir votre bibliothèque à {address}",
   "settings.remoteExpires": "Expire dans {time}",
   "settings.remoteFingerprint": "Empreinte",
   "settings.remoteDevices": "Appareils associés",

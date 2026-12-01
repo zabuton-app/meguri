@@ -815,5 +815,6 @@ What a remote channel must never do:
   name a path (it names a file by ID only).
 
 The Settings handlers (`remote_access_*`, `remote_pairing_start`,
+`remote_open_codes` (the app's address per reachable address, without a secret),
 `remote_device_revoke`) are ordinary IPC channels for the renderer, not
 remote channels.

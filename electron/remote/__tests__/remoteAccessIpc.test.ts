@@ -118,6 +118,37 @@ describe("remote access IPC handlers", () => {
     expect(pairing.redeem(secret)).toBe(true);
   });
 
+  it("open codes give the app's URL per reachable address, with no secret", async () => {
+    const { ipc, config, pairing } = await fresh();
+    config.setRemoteAccess({ enabled: true, port: 50000 });
+    const addresses = [
+      addr("192.168.1.5"),
+      addr("fd00::5", { family: 6 }),
+      addr("fe80::1%2", { family: 6, linkLocal: true }),
+    ];
+    const { deps } = makeDeps(pairing, {
+      status: addresses.map((a) => ({ address: a.address, error: null })),
+      addresses,
+      fingerprint: "AA:BB",
+    });
+    const res = await ipc.remoteOpenCodes(deps);
+    expect(res.codes.map((c) => c.url)).toEqual([
+      "https://192.168.1.5:50000/",
+      "https://[fd00::5]:50000/",
+    ]);
+    expect(res.codes[0].qr).toMatch(/^data:image\/png;base64,/);
+  });
+
+  it("open codes are refused while off", async () => {
+    const { ipc, pairing } = await fresh();
+    const { deps } = makeDeps(pairing, {
+      status: [{ address: "192.168.1.5", error: null }],
+      addresses: [addr("192.168.1.5")],
+      fingerprint: "AA",
+    });
+    await expect(ipc.remoteOpenCodes(deps)).rejects.toThrow();
+  });
+
   it("pairing is refused while off", async () => {
     const { ipc, pairing } = await fresh();
     const { deps } = makeDeps(pairing, {

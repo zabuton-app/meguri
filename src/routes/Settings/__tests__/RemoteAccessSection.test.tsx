@@ -1,12 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import type { RemoteAccessState, RemotePairing } from "@shared/ipc/schema";
+import type {
+  RemoteAccessState,
+  RemoteOpenCodes,
+  RemotePairing,
+} from "@shared/ipc/schema";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 const remoteAccessGet = vi.fn<() => Promise<RemoteAccessState>>();
 const remoteAccessSet =
   vi.fn<(patch: Partial<RemoteAccessState>) => Promise<RemoteAccessState>>();
 const remotePairingStart = vi.fn<() => Promise<RemotePairing>>();
+const remoteOpenCodes = vi.fn<() => Promise<RemoteOpenCodes>>();
 const remoteDeviceRevoke = vi.fn<(id: string) => Promise<RemoteAccessState>>();
 const toastError = vi.fn<(message: string) => void>();
 vi.mock("@/ipc/client", () => ({
@@ -15,6 +20,7 @@ vi.mock("@/ipc/client", () => ({
     remoteAccessSet: (patch: Partial<RemoteAccessState>) =>
       remoteAccessSet(patch),
     remotePairingStart: () => remotePairingStart(),
+    remoteOpenCodes: () => remoteOpenCodes(),
     remoteDeviceRevoke: (id: string) => remoteDeviceRevoke(id),
     workspacesList: () =>
       Promise.resolve({
@@ -56,11 +62,13 @@ beforeEach(() => {
     remoteAccessGet,
     remoteAccessSet,
     remotePairingStart,
+    remoteOpenCodes,
     remoteDeviceRevoke,
     toastError,
   ])
     fn.mockReset();
   remoteAccessGet.mockResolvedValue(OFF);
+  remoteOpenCodes.mockResolvedValue({ codes: [] });
 });
 
 describe("RemoteAccessSection", () => {
@@ -121,6 +129,42 @@ describe("RemoteAccessSection", () => {
     renderWithProviders(<RemoteAccessSection />);
     expect(await screen.findByText("192.168.1.5")).toBeTruthy();
     expect(screen.getByText(/EADDRINUSE/)).toBeTruthy();
+  });
+
+  it("shows the open QR without a button while on, Tailscale first", async () => {
+    remoteAccessGet.mockResolvedValue(ON);
+    remoteOpenCodes.mockResolvedValue({
+      codes: [
+        {
+          address: "192.168.1.5",
+          url: "https://192.168.1.5:47823/",
+          qr: "data:image/png;base64,lan",
+          tailscale: false,
+        },
+        {
+          address: "100.64.0.9",
+          url: "https://100.64.0.9:47823/",
+          qr: "data:image/png;base64,ts",
+          tailscale: true,
+        },
+      ],
+    });
+    renderWithProviders(<RemoteAccessSection />);
+    const img = await screen.findByRole<HTMLImageElement>("img", {
+      name: "QR code to open your library at 100.64.0.9",
+    });
+    expect(img.getAttribute("src")).toBe("data:image/png;base64,ts");
+    expect(screen.getByText("https://100.64.0.9:47823/")).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: /Open on a phone/ }),
+    ).toBeNull();
+  });
+
+  it("shows no open QR while off", async () => {
+    renderWithProviders(<RemoteAccessSection />);
+    await screen.findByRole("switch");
+    expect(screen.queryByText("Open on a phone")).toBeNull();
+    expect(remoteOpenCodes).not.toHaveBeenCalled();
   });
 
   it("Pair a phone shows the QR and the fingerprint", async () => {

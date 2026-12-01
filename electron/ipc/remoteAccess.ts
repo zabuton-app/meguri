@@ -1,6 +1,7 @@
 import QRCode from "qrcode";
 import type {
   RemoteAccessState,
+  RemoteOpenCodes,
   RemotePairing,
   RemoteTheme,
 } from "../../shared/ipc/schema.js";
@@ -61,38 +62,71 @@ export async function remoteAccessSet(
   return remoteAccessState(deps);
 }
 
-export async function remotePairingStart(
+/** The addresses a phone can reach now, as hosts for a URL: bound without
+ *  error and not link-local. Throws while off or with none listening. */
+function reachableHosts(
   deps: RemoteIpcDeps,
-): Promise<RemotePairing> {
-  const { enabled, port } = loadConfig().remoteAccess;
-  const fingerprint = deps.remote.fingerprint();
+): { address: string; host: string; tailscale: boolean }[] {
+  const { enabled } = loadConfig().remoteAccess;
   const bound = new Set(
     deps.remote
       .status()
       .filter((l) => l.error === null)
       .map((l) => l.address),
   );
-  if (!enabled || fingerprint === null || bound.size === 0)
+  if (!enabled || deps.remote.fingerprint() === null || bound.size === 0)
     throw new Error("Remote access is not listening");
   const reachable = (deps.addresses ?? listenAddresses)().filter(
     (a) => !a.linkLocal && bound.has(a.address),
   );
   if (reachable.length === 0)
     throw new Error("No address a phone can reach is listening");
-  const { secret, expiresAt } = deps.pairing.start();
-  const codes = await Promise.all(
-    reachable.map(async (a) => {
-      const host = a.family === 6 ? `[${a.address}]` : a.address;
-      const url = `https://${host}:${port}/pair#${secret}`;
+  return reachable.map((a) => ({
+    address: a.address,
+    host: a.family === 6 ? `[${a.address}]` : a.address,
+    tailscale: a.tailscale,
+  }));
+}
+
+function codesFor(
+  hosts: ReturnType<typeof reachableHosts>,
+  urlOf: (host: string) => string,
+) {
+  return Promise.all(
+    hosts.map(async (h) => {
+      const url = urlOf(h.host);
       return {
-        address: a.address,
+        address: h.address,
         url,
         qr: await QRCode.toDataURL(url),
-        tailscale: a.tailscale,
+        tailscale: h.tailscale,
       };
     }),
   );
+}
+
+export async function remotePairingStart(
+  deps: RemoteIpcDeps,
+): Promise<RemotePairing> {
+  const hosts = reachableHosts(deps);
+  const { port } = loadConfig().remoteAccess;
+  const fingerprint = deps.remote.fingerprint()!;
+  const { secret, expiresAt } = deps.pairing.start();
+  const codes = await codesFor(
+    hosts,
+    (host) => `https://${host}:${port}/pair#${secret}`,
+  );
   return { expiresAt, fingerprint, codes };
+}
+
+/** The phone app's address per reachable address, for a phone already paired.
+ *  Carries no secret: an unpaired phone lands on the "not paired" page. */
+export async function remoteOpenCodes(
+  deps: RemoteIpcDeps,
+): Promise<RemoteOpenCodes> {
+  const hosts = reachableHosts(deps);
+  const { port } = loadConfig().remoteAccess;
+  return { codes: await codesFor(hosts, (host) => `https://${host}:${port}/`) };
 }
 
 export function remoteDeviceRevoke(
@@ -116,6 +150,7 @@ export function registerRemoteAccessHandlers(ctx: IpcContext): void {
   handle("remote_access_get", () => remoteAccessState(deps));
   handle("remote_access_set", (patch) => remoteAccessSet(deps, patch));
   handle("remote_pairing_start", () => remotePairingStart(deps));
+  handle("remote_open_codes", () => remoteOpenCodes(deps));
   handle("remote_device_revoke", ({ id }) => remoteDeviceRevoke(deps, id));
   handle("remote_theme_report", (theme) => deps.theme.set(theme));
 }

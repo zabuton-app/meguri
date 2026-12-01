@@ -331,6 +331,7 @@ export const api = {
   remoteAccessSet: (patch: ChannelInput<"remote_access_set">) =>
     invoke("remote_access_set", patch),
   remotePairingStart: () => invoke("remote_pairing_start"),
+  remoteOpenCodes: () => invoke("remote_open_codes"),
   remoteDeviceRevoke: (id: string) => invoke("remote_device_revoke", { id }),
   remoteThemeReport: (theme: ChannelInput<"remote_theme_report">) =>
     invoke("remote_theme_report", theme),

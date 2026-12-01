@@ -1594,6 +1594,10 @@ export const ko: Catalog = {
     "휴대폰에서 인증서에 대한 경고가 한 번 표시됩니다. 휴대폰 경고에 지문이 표시되면 계속하기 전에 일치하는지 확인하세요. 한 주소로 페어링한 휴대폰은 그 주소로만 사용할 수 있습니다.",
   "settings.remoteAddress": "주소",
   "settings.remoteQrAlt": "{address}의 QR 코드",
+  "settings.remoteOpen": "휴대폰에서 열기",
+  "settings.remoteOpenDesc":
+    "페어링된 휴대폰으로 스캔하면 라이브러리가 열립니다. 페어링은 하지 않습니다.",
+  "settings.remoteOpenQrAlt": "{address}에서 라이브러리를 여는 QR 코드",
   "settings.remoteExpires": "{time} 후 만료",
   "settings.remoteFingerprint": "지문",
   "settings.remoteDevices": "페어링한 기기",
