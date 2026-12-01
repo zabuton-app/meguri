@@ -90,24 +90,49 @@ describe("usePlayer", () => {
     expect(player.position).toBe(125);
   });
 
-  it("three quick presses make one swap to the sum and keep playing", () => {
+  it("presses within the delay make one swap to the sum and keep playing", () => {
     const { el } = setup({ remuxed: true });
+    const srcs: string[] = [];
+    const record = () => {
+      if (srcs[srcs.length - 1] !== player.src) srcs.push(player.src);
+    };
     act(() => {
       fireEvent.play(el);
     });
-    expect(player.playing).toBe(true);
+    record();
     act(() => player.seekBy(10));
+    wait(200);
+    record();
     act(() => player.seekBy(10));
+    wait(200);
+    record();
     act(() => player.seekBy(10));
     expect(player.position).toBe(30);
+    wait(REMUX_SEEK_DELAY_MS - 1);
+    record();
     expect(player.src).toBe(SRC);
-    wait();
-    expect(player.src).toBe(withStreamSeek(SRC, 30));
+    wait(1);
+    record();
+    expect(srcs).toEqual([SRC, withStreamSeek(SRC, 30)]);
     expect(playSpy).not.toHaveBeenCalled();
     act(() => {
       fireEvent.loadedMetadata(el);
     });
     expect(playSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("a pause while the swapped stream loads is not overridden", () => {
+    const { el } = setup({ remuxed: true });
+    act(() => {
+      fireEvent.play(el);
+    });
+    act(() => player.seek(10));
+    wait();
+    act(() => player.pause());
+    act(() => {
+      fireEvent.loadedMetadata(el);
+    });
+    expect(playSpy).not.toHaveBeenCalled();
   });
 
   it("does not resume a paused file after a swap", () => {

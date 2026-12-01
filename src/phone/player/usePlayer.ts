@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { withStreamSeek } from "@/lib/mediaSrc";
 
 /** Presses within this window make one remux reload instead of one each. */
@@ -67,7 +73,9 @@ export function usePlayer(opts: PlayerOptions): Player {
     timerRef.current = null;
   }, []);
 
-  useEffect(() => {
+  // A layout effect, so that no timer can fire between the commit of a new
+  // file and this reset and load the previous file.
+  useLayoutEffect(() => {
     baseRef.current = baseSrc;
     remuxedRef.current = remuxed;
     offsetRef.current = 0;
@@ -155,7 +163,11 @@ export function usePlayer(opts: PlayerOptions): Player {
   };
 
   const play = () => void elRef.current?.play().catch(() => {});
-  const pause = () => elRef.current?.pause();
+  const pause = () => {
+    // A pause while a swapped stream loads must not be undone by the resume.
+    resumeRef.current = false;
+    elRef.current?.pause();
+  };
 
   return {
     ref,
