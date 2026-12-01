@@ -12,6 +12,7 @@ import { NotPairedError, NotSharedError, selectedWorkspace } from "./bridge";
 import { PairPage } from "./PairPage";
 import { NotPaired } from "./NotPaired";
 import { LibraryPage } from "./LibraryPage";
+import type { OpenFile } from "./ResultList";
 import { FileView } from "./FileView";
 import { PANEL_SURFACE, ScreenPanel } from "./Frame";
 import { applyRemoteTheme, loadCachedTheme, useHostTheme } from "./theme";
@@ -19,9 +20,14 @@ import { useWide } from "./useWide";
 import { WorkspaceRail } from "./WorkspaceRail";
 import { Loading, LoadFailed, WorkspacePicker } from "./WorkspacePicker";
 
-function openFromUrl(): number | null {
-  const f = Number(new URLSearchParams(location.search).get("f"));
-  return Number.isInteger(f) && f > 0 ? f : null;
+// An old link has only ?f=, which meant a file of the selected workspace.
+function openFromUrl(): OpenFile | null {
+  const params = new URLSearchParams(location.search);
+  const f = Number(params.get("f"));
+  const workspaceId = params.get("w") ?? selectedWorkspace.get();
+  return Number.isInteger(f) && f > 0 && workspaceId
+    ? { workspaceId, id: f }
+    : null;
 }
 
 // The open file's layers. The same elements at either width, with only their
@@ -138,8 +144,8 @@ function Library({
             className={wide ? FILE_PANEL : undefined}
           >
             <FileView
-              workspaceId={workspace}
-              fileId={openId}
+              workspaceId={openId.workspaceId}
+              fileId={openId.id}
               onBack={back}
               label={current.label}
             />

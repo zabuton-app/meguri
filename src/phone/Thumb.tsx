@@ -8,13 +8,11 @@ import { hasThumbFile, thumbUrl } from "@/lib/thumbUrl";
 /** A file's thumbnail, or its kind's icon when it has none. */
 export function Thumb({
   file: f,
-  workspaceId,
   className,
   iconClassName,
   children,
 }: {
   file: FileRow;
-  workspaceId: string;
   /** The box: its size and corner radius. */
   className?: string;
   /** The icon's size. */
@@ -23,7 +21,7 @@ export function Thumb({
   children?: ReactNode;
 }) {
   const src = hasThumbFile(f)
-    ? thumbUrl(location.origin, workspaceId, f.id)
+    ? thumbUrl(location.origin, f.workspaceId, f.id)
     : null;
   return (
     <span className={cn("relative flex overflow-hidden bg-overlay", className)}>

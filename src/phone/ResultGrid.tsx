@@ -6,7 +6,12 @@ import { fileNameOf } from "@/lib/relPath";
 import { cn } from "@/lib/utils";
 import { FileBadges } from "./FileBadges";
 import { Panel } from "./Frame";
-import { fileLabel, NoResults, type ResultsProps } from "./ResultList";
+import {
+  fileLabel,
+  NoResults,
+  type OpenFile,
+  type ResultsProps,
+} from "./ResultList";
 import { Thumb } from "./Thumb";
 import { RESULTS_PANEL, useResultsVirtualizer } from "./useResultsVirtualizer";
 
@@ -54,7 +59,6 @@ function rowHeightFor(columns: number | "auto") {
 
 export function ResultGrid({
   files,
-  workspaceId,
   onOpen,
   onEndReached,
   resetKey,
@@ -92,9 +96,8 @@ export function ResultGrid({
               .slice(item.index * cols, item.index * cols + cols)
               .map((f) => (
                 <Tile
-                  key={f.id}
+                  key={`${f.workspaceId}:${f.id}`}
                   file={f}
-                  workspaceId={workspaceId}
                   onOpen={onOpen}
                   named={nameH > 0}
                 />
@@ -118,13 +121,11 @@ export function ResultGrid({
 
 function Tile({
   file: f,
-  workspaceId,
   onOpen,
   named,
 }: {
   file: FileRow;
-  workspaceId: string;
-  onOpen: (id: number) => void;
+  onOpen: (file: OpenFile) => void;
   /** The file name under the tile. */
   named: boolean;
 }) {
@@ -134,7 +135,6 @@ function Tile({
   const thumb = (className: string) => (
     <Thumb
       file={f}
-      workspaceId={workspaceId}
       className={cn("rounded-md", className)}
       iconClassName="h-8 w-8"
     >
@@ -148,7 +148,7 @@ function Tile({
   return named ? (
     <button
       type="button"
-      onClick={() => onOpen(f.id)}
+      onClick={() => onOpen({ workspaceId: f.workspaceId, id: f.id })}
       aria-label={label}
       className="flex min-w-0 flex-col text-left"
     >
@@ -163,7 +163,7 @@ function Tile({
   ) : (
     <button
       type="button"
-      onClick={() => onOpen(f.id)}
+      onClick={() => onOpen({ workspaceId: f.workspaceId, id: f.id })}
       aria-label={label}
       className="flex rounded-md"
     >

@@ -6,7 +6,7 @@ import { FilterBar, ViewToggle } from "./FilterBar";
 import { NO_FILTERS, toSearchQuery, type LibraryFilters } from "./filters";
 import { Panel, PhoneFrame } from "./Frame";
 import { ResultGrid } from "./ResultGrid";
-import { ResultList } from "./ResultList";
+import { ResultList, type OpenFile } from "./ResultList";
 import { ResultTable } from "./ResultTable";
 import { RESULTS_PANEL } from "./useResultsVirtualizer";
 import { useViewMode } from "./viewMode";
@@ -16,7 +16,7 @@ import { Loading, LoadFailed } from "./WorkspacePicker";
 interface Props {
   workspaceId: string;
   label: string;
-  onOpen: (fileId: number) => void;
+  onOpen: (file: OpenFile) => void;
   /** Given only when more than one workspace is shared. */
   onSwitchWorkspace?: () => void;
   /** Beside the library on a tablet, which switches workspaces instead. */
@@ -67,9 +67,13 @@ export function LibraryPage({
     if (canPage) void fetchNext();
   }, [canPage, fetchNext]);
 
-  const open = (id: number) => {
-    history.pushState({ f: id }, "", `?f=${id}`);
-    onOpen(id);
+  const open = (file: OpenFile) => {
+    history.pushState(
+      { f: file.id },
+      "",
+      `?w=${encodeURIComponent(file.workspaceId)}&f=${file.id}`,
+    );
+    onOpen(file);
   };
 
   const searchField = (className: string) => (
@@ -90,7 +94,6 @@ export function LibraryPage({
   );
   const resultsProps = {
     files,
-    workspaceId,
     onOpen: open,
     onEndReached,
     resetKey: JSON.stringify(filter),

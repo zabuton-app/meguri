@@ -12,6 +12,12 @@ export interface RemoteBridgeDeps {
   workspaceId: () => string | null;
 }
 
+function inputWorkspaceId(args: unknown): string | undefined {
+  if (typeof args !== "object" || args === null) return undefined;
+  const id = (args as { workspaceId?: unknown }).workspaceId;
+  return typeof id === "string" ? id : undefined;
+}
+
 // appName and appGlyph are what the desktop preload hands down; the phone
 // has no main process to ask, so the shared code gets them from here.
 export function createRemoteBridge(
@@ -38,7 +44,11 @@ export function createRemoteBridge(
         credentials: "same-origin",
         headers: { "Content-Type": "application/json", "X-Meguri": "1" },
         body: JSON.stringify({
-          workspaceId: deps.workspaceId() ?? undefined,
+          // A call about one file names its workspace; the host refuses a body
+          // workspace that differs from the input's. Otherwise (a search, which
+          // may span all) it is the selected one.
+          workspaceId:
+            inputWorkspaceId(args) ?? deps.workspaceId() ?? undefined,
           input: args,
         }),
       });

@@ -139,7 +139,7 @@ describe("LibraryPage", () => {
     stub({ 0: { items: [row(5)], nextCursor: null } });
     render(<App />);
     fireEvent.click(await screen.findByAltText("file5.mp4"));
-    expect(location.search).toBe("?f=5");
+    expect(location.search).toBe("?w=a&f=5");
     const back = await screen.findByRole("button", { name: "Back" });
     expect(back).toBeTruthy();
     fireEvent.click(back);

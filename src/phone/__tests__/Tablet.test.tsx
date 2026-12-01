@@ -222,7 +222,6 @@ describe("ResultTable", () => {
             file(1, { duration: null, kind: "image" }),
             file(2, { favorite: 1 }),
           ]}
-          workspaceId="a"
           onOpen={() => {}}
           onEndReached={() => {}}
           resetKey="{}"
@@ -250,7 +249,6 @@ describe("ResultTable", () => {
       <I18nProvider>
         <ResultTable
           files={[file(1, { rating: 4, favorite: 1 }), file(2)]}
-          workspaceId="a"
           onOpen={() => {}}
           onEndReached={() => {}}
           resetKey="{}"

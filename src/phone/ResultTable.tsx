@@ -6,7 +6,7 @@ import { hasTimeline } from "@/lib/mediaKind";
 import { dirOf, fileNameOf } from "@/lib/relPath";
 import { cn } from "@/lib/utils";
 import { THIN_SCROLL } from "./Frame";
-import { NoResults, type ResultsProps } from "./ResultList";
+import { NoResults, type OpenFile, type ResultsProps } from "./ResultList";
 import { Thumb } from "./Thumb";
 import { RESULTS_PANEL, useResultsVirtualizer } from "./useResultsVirtualizer";
 
@@ -26,7 +26,6 @@ const GUTTER = "[scrollbar-gutter:stable]";
 // The tablet's list: the desktop's columns, without sorting.
 export function ResultTable({
   files,
-  workspaceId,
   onOpen,
   onEndReached,
   resetKey,
@@ -78,9 +77,8 @@ export function ResultTable({
               const f = files[item.index];
               return (
                 <TableRow
-                  key={f.id}
+                  key={`${f.workspaceId}:${f.id}`}
                   file={f}
-                  workspaceId={workspaceId}
                   onOpen={onOpen}
                   top={item.start}
                 />
@@ -95,13 +93,11 @@ export function ResultTable({
 
 function TableRow({
   file: f,
-  workspaceId,
   onOpen,
   top,
 }: {
   file: FileRow;
-  workspaceId: string;
-  onOpen: (id: number) => void;
+  onOpen: (file: OpenFile) => void;
   top: number;
 }) {
   const { t } = useI18n();
@@ -111,7 +107,7 @@ function TableRow({
     // The whole row opens the file; the name's button is how a keyboard does.
     <div
       role="row"
-      onClick={() => onOpen(f.id)}
+      onClick={() => onOpen({ workspaceId: f.workspaceId, id: f.id })}
       className={cn(
         COLUMNS,
         "absolute left-0 w-full cursor-pointer text-sm hover:bg-surface",
@@ -126,7 +122,6 @@ function TableRow({
         >
           <Thumb
             file={f}
-            workspaceId={workspaceId}
             className="h-11 w-[72px] shrink-0 rounded-md"
             iconClassName="h-5 w-5"
           />

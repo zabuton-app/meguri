@@ -9,10 +9,15 @@ import { Panel } from "./Frame";
 import { Thumb } from "./Thumb";
 import { RESULTS_PANEL, useResultsVirtualizer } from "./useResultsVirtualizer";
 
+/** A file is identified by its workspace too: ids repeat across workspaces. */
+export interface OpenFile {
+  workspaceId: string;
+  id: number;
+}
+
 export interface ResultsProps {
   files: FileRow[];
-  workspaceId: string;
-  onOpen: (id: number) => void;
+  onOpen: (file: OpenFile) => void;
   onEndReached: () => void;
   resetKey: string;
 }
@@ -22,7 +27,6 @@ const rowHeight = () => ROW_H;
 
 export function ResultList({
   files,
-  workspaceId,
   onOpen,
   onEndReached,
   resetKey,
@@ -48,9 +52,8 @@ export function ResultList({
             const f = files[item.index];
             return (
               <ListRow
-                key={f.id}
+                key={`${f.workspaceId}:${f.id}`}
                 file={f}
-                workspaceId={workspaceId}
                 onOpen={onOpen}
                 top={item.start}
               />
@@ -84,13 +87,11 @@ export function NoResults({ text }: { text: string }) {
 
 function ListRow({
   file: f,
-  workspaceId,
   onOpen,
   top,
 }: {
   file: FileRow;
-  workspaceId: string;
-  onOpen: (id: number) => void;
+  onOpen: (file: OpenFile) => void;
   top: number;
 }) {
   const { t } = useI18n();
@@ -105,14 +106,13 @@ function ListRow({
   return (
     <button
       type="button"
-      onClick={() => onOpen(f.id)}
+      onClick={() => onOpen({ workspaceId: f.workspaceId, id: f.id })}
       aria-label={label}
       className="absolute left-0 flex w-full items-center gap-3 px-3 text-left"
       style={{ top, height: ROW_H }}
     >
       <Thumb
         file={f}
-        workspaceId={workspaceId}
         className="h-[60px] w-24 shrink-0 rounded-lg"
         iconClassName="h-6 w-6"
       >

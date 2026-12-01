@@ -17,6 +17,11 @@ function setup(res: Response = Response.json({ ok: 1 })) {
   return { fetch, bridge };
 }
 
+function bodyOf(fetch: { mock: { calls: unknown[][] } }) {
+  const init = fetch.mock.calls[0][1] as { body: string };
+  return JSON.parse(init.body) as { workspaceId?: string };
+}
+
 describe("remote bridge", () => {
   it("app_status is answered locally with the page origin", async () => {
     const { fetch, bridge } = setup();
@@ -43,6 +48,20 @@ describe("remote bridge", () => {
       headers: { "Content-Type": "application/json", "X-Meguri": "1" },
       body: JSON.stringify({ workspaceId: "ws-1", input: { q: "a" } }),
     });
+  });
+
+  it("sends the input's workspaceId when it names one", async () => {
+    const { fetch, bridge } = setup();
+    await bridge.invoke("file_get", { id: 5, workspaceId: "b" });
+    const body = bodyOf(fetch);
+    expect(body.workspaceId).toBe("b");
+  });
+
+  it("sends the selected workspace otherwise", async () => {
+    const { fetch, bridge } = setup();
+    await bridge.invoke("files_search", { q: "a" });
+    const body = bodyOf(fetch);
+    expect(body.workspaceId).toBe("ws-1");
   });
 
   it("401 rejects with NotPairedError", async () => {

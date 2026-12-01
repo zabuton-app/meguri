@@ -4,14 +4,18 @@ import { mediaSrcOf } from "@/lib/mediaSrc";
 import { App } from "../App";
 import { selectedWorkspace } from "../bridge";
 
-const state = vi.hoisted((): { calls: string[]; file: unknown } => ({
-  calls: [],
-  file: null,
-}));
+const state = vi.hoisted(
+  (): { calls: string[]; args: unknown[]; file: unknown } => ({
+    calls: [],
+    args: [],
+    file: null,
+  }),
+);
 vi.hoisted(() => {
   (globalThis as unknown as { api: unknown }).api = {
-    invoke: async (channel: string) => {
+    invoke: async (channel: string, args?: unknown) => {
       state.calls.push(channel);
+      state.args.push(args);
       if (channel === "workspaces_list")
         return {
           workspaces: [{ id: "a", path: "/p", label: "V", active: false }],
@@ -56,6 +60,7 @@ beforeEach(() => {
   selectedWorkspace.set("a");
   history.replaceState(null, "", "/?f=5");
   state.calls = [];
+  state.args = [];
   state.file = detail();
 });
 afterEach(cleanup);
@@ -72,6 +77,31 @@ describe("FileView", () => {
     expect(video.hasAttribute("controls")).toBe(false);
     expect(video.getAttribute("preload")).toBe("metadata");
     expect(video.hasAttribute("autoplay")).toBe(false);
+  });
+
+  it("restores an open file from ?w=&f= and uses that workspace", async () => {
+    history.replaceState(null, "", "/?w=b&f=5");
+    state.file = detail({ workspaceId: "b" });
+    const { container } = render(<App />);
+    await screen.findByText("clip.mp4");
+    expect(state.args[state.calls.indexOf("file_get")]).toEqual({
+      id: 5,
+      workspaceId: "b",
+    });
+    const video = container.querySelector("video")!;
+    expect(video.getAttribute("src")).toBe(mediaSrcOf(location.origin, "b", 5));
+    expect(
+      screen.getByRole("link", { name: /download/i }).getAttribute("href"),
+    ).toBe(`${location.origin}/ws/b/download/5`);
+  });
+
+  it("an old ?f= link opens in the selected workspace", async () => {
+    render(<App />);
+    await screen.findByText("clip.mp4");
+    expect(state.args[state.calls.indexOf("file_get")]).toEqual({
+      id: 5,
+      workspaceId: "a",
+    });
   });
 
   it("a video with a known duration has a scene strip", async () => {

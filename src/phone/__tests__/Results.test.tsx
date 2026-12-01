@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { I18nProvider } from "@/i18n/I18nProvider";
 import type { FileRow } from "@/ipc/types";
 import { ResultList } from "../ResultList";
@@ -46,7 +52,6 @@ type Props = Parameters<typeof ResultList>[0];
 function props(over: Partial<Props> = {}): Props {
   return {
     files: many(3),
-    workspaceId: "a",
     onOpen: () => {},
     onEndReached: () => {},
     resetKey: "{}",
@@ -63,6 +68,30 @@ const grid = (p: Props) => (
     <ResultGrid {...p} />
   </I18nProvider>
 );
+
+describe("results across workspaces", () => {
+  it("builds thumbnails from each row's workspace", () => {
+    render(
+      list(
+        props({
+          files: [file(1, { workspaceId: "a" }), file(1, { workspaceId: "b" })],
+        }),
+      ),
+    );
+    const srcs = screen
+      .getAllByRole("img")
+      .map((img) => (img as HTMLImageElement).src);
+    expect(srcs.some((s) => s.includes("/ws/a/thumb/1"))).toBe(true);
+    expect(srcs.some((s) => s.includes("/ws/b/thumb/1"))).toBe(true);
+  });
+
+  it("opens a row with its own workspace", () => {
+    const onOpen = vi.fn();
+    render(list(props({ files: [file(1, { workspaceId: "b" })], onOpen })));
+    fireEvent.click(screen.getAllByRole("button")[0]);
+    expect(onOpen).toHaveBeenCalledWith({ workspaceId: "b", id: 1 });
+  });
+});
 
 describe("ResultList", () => {
   it("renders a bounded number of rows for 2000 files", () => {
@@ -126,7 +155,7 @@ describe("ResultList", () => {
     const onOpen = vi.fn();
     render(list(props({ onOpen })));
     act(() => screen.getByRole("button", { name: "file2.mp4" }).click());
-    expect(onOpen).toHaveBeenCalledWith(2);
+    expect(onOpen).toHaveBeenCalledWith({ workspaceId: "a", id: 2 });
   });
 
   it("calls onEndReached near the end", () => {
