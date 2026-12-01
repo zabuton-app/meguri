@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nProvider } from "@/i18n/I18nProvider";
 import { WorkspaceRail } from "../WorkspaceRail";
@@ -74,5 +80,48 @@ describe("rail logo", () => {
     renderRail();
     expect(screen.queryByRole("img")).toBeNull();
     expect(screen.getByText("巡")).toBeTruthy();
+  });
+
+  it("falls back to the glyph when the image fails", async () => {
+    mockHost(async () => A);
+    renderRail();
+    fireEvent.error(await screen.findByRole("img"));
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.getByText("巡")).toBeTruthy();
+  });
+
+  it("tries the fetched logo after the cached one failed", async () => {
+    localStorage.setItem(KEY, A);
+    let answer: (v: string) => void = () => {};
+    mockHost(() => new Promise((r) => (answer = r)));
+    renderRail();
+    fireEvent.error(screen.getByRole("img"));
+    expect(screen.queryByRole("img")).toBeNull();
+    answer(B);
+    await waitFor(() =>
+      expect(screen.getByRole("img").getAttribute("src")).toBe(B),
+    );
+  });
+
+  it("ignores a host answer that is not a PNG data URL", async () => {
+    const invoke = vi.fn(async () => "data:image/svg+xml,<svg/>");
+    mockHost(invoke);
+    renderRail();
+    await waitFor(() => expect(invoke).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it("still shows the logo when storage throws", async () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    mockHost(async () => A);
+    renderRail();
+    expect((await screen.findByRole("img")).getAttribute("src")).toBe(A);
   });
 });

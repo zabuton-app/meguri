@@ -91,6 +91,12 @@ describe("callRemote", () => {
     expect(await call("logo_image", {})).toEqual({ status: 500 });
   });
 
+  it("logo_image takes no input", async () => {
+    expect(await call("logo_image", { input: { x: 1 } })).toEqual({
+      status: 400,
+    });
+  });
+
   it("logo_image follows a change of pick", async () => {
     await call("logo_image", {});
     logoUrl = "data:image/png;base64,BBB";
