@@ -39,7 +39,8 @@ export function FileView({ onStep, ...props }: Props) {
 }
 
 // Around every state of the file (loading, failed, gone), so a swipe also
-// passes over one that did not load.
+// passes over one that did not load. As tall as the screen, so there is
+// something to swipe on before the file arrives.
 function SwipeArea({
   onSwipe,
   children,
@@ -49,7 +50,7 @@ function SwipeArea({
 }) {
   const { ref, style } = useSwipe(onSwipe);
   return (
-    <div ref={ref} style={style}>
+    <div ref={ref} style={style} className="min-h-full">
       {children}
     </div>
   );

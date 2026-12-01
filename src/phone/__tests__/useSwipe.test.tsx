@@ -110,4 +110,22 @@ describe("useSwipe", () => {
     await drag(content, -200);
     expect(onSwipe).toHaveBeenCalledTimes(1);
   });
+
+  it("leaves pinch zoom to the browser", () => {
+    setup();
+    expect(screen.getByTestId("area").style.touchAction).toBe(
+      "pan-y pinch-zoom",
+    );
+  });
+
+  it("a gesture never released does not block the next one", async () => {
+    const { onSwipe, content } = setup();
+    // A mouse let go outside before the gesture was decided: no pointerup.
+    await act(async () => {
+      fireEvent.pointerDown(content, { ...at(300, 300), pointerId: 2 });
+      fireEvent.pointerMove(content, { ...at(303, 300), pointerId: 2 });
+    });
+    await drag(content, -200);
+    expect(onSwipe).toHaveBeenCalledWith(1);
+  });
 });

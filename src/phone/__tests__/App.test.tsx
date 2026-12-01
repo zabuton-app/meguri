@@ -547,6 +547,65 @@ describe("phone App", () => {
       expect(location.search).toBe("");
     });
 
+    it("the swipe area fills the file screen, so a loading file can be swiped", async () => {
+      serveRows(twoPages);
+      const { container } = render(<App />);
+      fireEvent.click(await screen.findByRole("button", { name: /file1a/ }));
+      await openName("file1a.jpg");
+      const area = container.querySelector<HTMLElement>(
+        '[data-library] ~ * [style*="pan-y"]',
+      );
+      expect(area?.className).toContain("min-h-full");
+      // A percentage needs every box up to the fixed screen to have a height.
+      expect(area?.parentElement?.className).toContain("min-h-full");
+    });
+
+    it("a step scrolls the file screen to the top", async () => {
+      serveRows(twoPages);
+      const { container } = render(<App />);
+      fireEvent.click(await screen.findByRole("button", { name: /file1a/ }));
+      const name = await openName("file1a.jpg");
+      const scroller =
+        container.querySelector<HTMLElement>("[data-library] + *")!;
+      scroller.scrollTop = 300;
+      await swipe(name, -200);
+      await openName("file2a.jpg");
+      expect(scroller.scrollTop).toBe(0);
+    });
+
+    it("two swipes while the next page loads step once", async () => {
+      let release: (page: unknown) => void = () => {};
+      stubApi((channel, args) => {
+        if (channel === "workspaces_list") return list(ws("a", "Videos"));
+        if (channel === "files_search") {
+          const cursor =
+            (args as { query: { cursor?: number } }).query.cursor ?? 0;
+          if (cursor === 0) return { items: [row(1), row(2)], nextCursor: 2 };
+          return new Promise((r) => (release = r));
+        }
+        if (channel === "file_get") {
+          const a = args as { id: number; workspaceId: string };
+          return detail(a.id, a.workspaceId);
+        }
+        return undefined;
+      });
+      render(<App />);
+      fireEvent.click(await screen.findByRole("button", { name: /file2a/ }));
+      const name = await openName("file2a.jpg");
+      await swipe(name, -200);
+      await swipe(name, -200);
+      await act(async () =>
+        release({ items: [row(3), row(4)], nextCursor: null }),
+      );
+      await openName("file3a.jpg");
+      await new Promise((r) => setTimeout(r, 50));
+      expect(fileGets()).toEqual([
+        { id: 2, workspaceId: "a" },
+        { id: 3, workspaceId: "a" },
+      ]);
+      expect(location.search).toBe("?w=a&f=3");
+    });
+
     it("at the first row a right swipe stays", async () => {
       serveRows(twoPages);
       render(<App />);

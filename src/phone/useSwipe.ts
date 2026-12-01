@@ -44,8 +44,9 @@ export function useSwipe(onSwipe: (dir: StepDir) => Promise<boolean>): {
   const [animate, setAnimate] = useState(false);
   // Stable, so React does not detach and reattach the element every render.
   const ref = useCallback((node: HTMLElement | null) => {
-    // Vertical scrolling stays with the browser; horizontal is ours.
-    if (node) node.style.touchAction = "pan-y";
+    // Vertical scrolling and pinch zoom stay with the browser; horizontal is
+    // ours. A pinch sends pointercancel, which springs back.
+    if (node) node.style.touchAction = "pan-y pinch-zoom";
     setEl(node);
   }, []);
   const onSwipeRef = useRef(onSwipe);
@@ -67,7 +68,9 @@ export function useSwipe(onSwipe: (dir: StepDir) => Promise<boolean>): {
     const down = (e: PointerEvent) => {
       // A click that never followed the last swipe must not eat this tap's.
       swallowClick = false;
-      if (!e.isPrimary || g || pending) return;
+      // A new primary pointer replaces a gesture whose release never came
+      // (a mouse let go outside before capture was taken).
+      if (!e.isPrimary || pending) return;
       if ((e.target as Element | null)?.closest?.("[data-no-swipe]")) return;
       g = {
         id: e.pointerId,
