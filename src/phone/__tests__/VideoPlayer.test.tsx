@@ -147,4 +147,31 @@ describe("video player", () => {
     });
     expect(video.getAttribute("src")).toMatch(/\?t=10$/);
   });
+
+  it("follows fullscreenchange, including an exit by the system", async () => {
+    HTMLElement.prototype.requestFullscreen = vi.fn(() => Promise.resolve());
+    const video = await open();
+    const wrapper = video.parentElement!;
+    const setFs = (el: Element | null) => {
+      Object.defineProperty(document, "fullscreenElement", {
+        value: el,
+        configurable: true,
+      });
+      act(() => {
+        document.dispatchEvent(new Event("fullscreenchange"));
+      });
+    };
+    try {
+      setFs(wrapper);
+      expect(
+        screen.getByRole("button", { name: "Exit fullscreen" }),
+      ).toBeTruthy();
+      expect(wrapper.className).toContain("bg-black");
+      setFs(null);
+      expect(screen.getByRole("button", { name: "Fullscreen" })).toBeTruthy();
+      expect(wrapper.className).not.toContain("bg-black");
+    } finally {
+      delete (document as { fullscreenElement?: unknown }).fullscreenElement;
+    }
+  });
 });

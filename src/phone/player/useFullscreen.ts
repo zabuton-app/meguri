@@ -22,7 +22,7 @@ export function useFullscreen(el: HTMLElement | null): {
     } else if (fallback) {
       setFallback(false);
     } else if (el && typeof el.requestFullscreen === "function") {
-      // iOS Safari rejects this for a plain element; the layer still works there.
+      // iPhone Safari has no Element.requestFullscreen and takes the layer branch below; a rejection here (e.g. a denied request) falls back the same way.
       void Promise.resolve(el.requestFullscreen()).catch(() =>
         setFallback(true),
       );

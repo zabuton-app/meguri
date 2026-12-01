@@ -5,11 +5,21 @@ import { SeekBar } from "./SeekBar";
 import { useFullscreen } from "./useFullscreen";
 import type { Player } from "./usePlayer";
 
-// Over black the theme's muted and border colors can be too dark to read.
+// The utilities read these variables directly (`@theme inline`), so they are
+// the ones to override: the theme's muted text and track can be too dark on black.
 const ON_BLACK = {
-  "--color-muted": "#d4d4d4",
-  "--color-border": "#6b7280",
+  "--c-muted": "#d4d4d4",
+  "--c-border": "#6b7280",
 } as CSSProperties;
+
+// phone.html uses viewport-fit=cover, so the layer keeps clear of the notch
+// and the home indicator itself.
+const SAFE_AREA: CSSProperties = {
+  paddingTop: "env(safe-area-inset-top)",
+  paddingRight: "env(safe-area-inset-right)",
+  paddingBottom: "env(safe-area-inset-bottom)",
+  paddingLeft: "env(safe-area-inset-left)",
+};
 
 // The phone page is a browser tab with no title bar to leave room for.
 // eslint-disable-next-line no-restricted-syntax -- see above
@@ -32,7 +42,9 @@ export function VideoPlayer({
   return (
     <div
       ref={setEl}
-      style={fs.active ? ON_BLACK : undefined}
+      style={
+        fs.active ? { ...ON_BLACK, ...(fs.fallback && SAFE_AREA) } : undefined
+      }
       className={
         fs.active
           ? `flex flex-col bg-black text-white ${fs.fallback ? LAYER : "h-full w-full"}`
