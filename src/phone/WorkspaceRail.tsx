@@ -1,10 +1,12 @@
 import { Star } from "lucide-react";
+import { useState } from "react";
 import { ALL_ID } from "@shared/workspaceIds";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { WorkspaceInfo } from "@/ipc/types";
-import { appGlyph } from "@/lib/appName";
+import { appGlyph, appName } from "@/lib/appName";
 import { cn } from "@/lib/utils";
 import { THIN_SCROLL } from "./Frame";
+import { useHostLogo } from "./logo";
 
 // The desktop's workspace rail, on the chrome beside the library panel.
 export function WorkspaceRail({
@@ -17,11 +19,24 @@ export function WorkspaceRail({
   onSelect: (id: string) => void;
 }) {
   const { t } = useI18n();
+  const logo = useHostLogo();
+  // The src that failed to load, so a new one gets its own try.
+  const [failed, setFailed] = useState<string | null>(null);
   return (
     <nav className="flex w-[76px] shrink-0 flex-col items-center gap-3 py-2">
-      <span className="text-[30px] leading-none font-bold" aria-hidden>
-        {appGlyph()}
-      </span>
+      {logo && logo !== failed ? (
+        <img
+          src={logo}
+          alt={appName()}
+          draggable={false}
+          onError={() => setFailed(logo)}
+          className="size-[50px] shrink-0"
+        />
+      ) : (
+        <span className="text-[30px] leading-none font-bold" aria-hidden>
+          {appGlyph()}
+        </span>
+      )}
       <div className="h-px w-10 shrink-0 bg-border" aria-hidden />
       <div
         className={cn(
