@@ -1,9 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { REMOTE_THEME_TOKENS } from "../../../shared/remoteTheme.js";
-import type { RemoteTheme } from "../../../shared/ipc/schema.js";
+import { ALL_ID } from "../../../shared/workspaceIds.js";
+import type {
+  RemoteTheme,
+  SearchQuery,
+  SearchResult,
+} from "../../../shared/ipc/schema.js";
+import { searchWorkspaces } from "../../core/crossWorkspace.js";
 import type { Core } from "../../core/index.js";
 import { insertFile, newDb } from "../../core/__tests__/helpers.js";
 import {
+  type CallResult,
   callRemote,
   containsHostPath,
   REMOTE_CHANNELS,
@@ -29,8 +36,9 @@ function setup() {
   const deps: RemoteDeps = {
     ws: {
       byId: (id) => cores[id] ?? null,
+      allCores: () => Object.entries(cores).map(([id, core]) => ({ id, core })),
       list: () => [
-        { id: "all", path: "", label: "All", active: false },
+        { id: ALL_ID, path: "", label: "All", active: false },
         { id: "a", path: ROOT, label: "A", active: true },
         { id: "b", path: "/other/root", label: "B", active: false },
       ],
@@ -212,6 +220,114 @@ describe("callRemote", () => {
       status: 200,
       body: { workspaces: [{ id: "b", label: "B" }] },
     });
+  });
+});
+
+describe("callRemote with ALL_ID", () => {
+  type SearchReq = { targets: { id: string }[]; query: SearchQuery };
+  let all: ReturnType<typeof setupAll>;
+
+  // Three registered workspaces with one file each; the query client runs the
+  // real cross-workspace merge so the rows show which workspaces were searched.
+  function setupAll() {
+    const cores: Record<string, Core> = {};
+    for (const id of ["a", "b", "c"]) {
+      const { db, rootId } = newDb();
+      insertFile(db, rootId, {
+        relPath: id === "a" ? "sub/a.mp4" : `${id}.mp4`,
+      });
+      cores[id] = { db, root: `/ws/${id}` } as Core;
+    }
+    const run = vi.fn(async (req: SearchReq) =>
+      searchWorkspaces(
+        req.targets.map((t) => ({ id: t.id, core: cores[t.id] })),
+        req.query,
+      ),
+    );
+    const deps: RemoteDeps = {
+      ws: {
+        byId: (id) => cores[id] ?? null,
+        allCores: () =>
+          Object.entries(cores).map(([id, core]) => ({ id, core })),
+        list: () => [
+          { id: ALL_ID, path: "", label: "All", active: true },
+          ...["a", "b", "c"].map((id) => ({
+            id,
+            path: `/ws/${id}`,
+            label: id.toUpperCase(),
+            active: false,
+          })),
+        ],
+      },
+      queryClient: { run } as unknown as RemoteDeps["queryClient"],
+      theme: () => null,
+    };
+    return { deps, run };
+  }
+
+  beforeEach(() => {
+    all = setupAll();
+  });
+
+  const search = (shared: readonly string[], query: SearchQuery = {}) =>
+    callRemote(
+      all.deps,
+      "files_search",
+      { workspaceId: ALL_ID, input: { query } },
+      shared,
+    );
+  const rowsOf = (r: CallResult) =>
+    (r as { body: SearchResult }).body.items.map((f) => f.workspaceId).sort();
+
+  it("lists All first when two or more are shared", async () => {
+    const ids = async (shared: readonly string[]) => {
+      const r = await callRemote(all.deps, "workspaces_list", {}, shared);
+      return (r as { body: { workspaces: { id: string }[] } }).body.workspaces;
+    };
+    expect(await ids(["a", "b"])).toEqual([
+      { id: ALL_ID, label: "All" },
+      { id: "a", label: "A" },
+      { id: "b", label: "B" },
+    ]);
+    expect((await ids(["a"])).map((w) => w.id)).toEqual(["a"]);
+  });
+
+  it("searches every shared workspace for ALL_ID", async () => {
+    const r = await search(["a", "b"]);
+    expect(r.status).toBe(200);
+    expect(rowsOf(r)).toEqual(["a", "b"]);
+  });
+
+  it("never searches an unshared workspace through ALL_ID", async () => {
+    const r = await search(["a", "b"]);
+    expect(rowsOf(r)).not.toContain("c");
+    const req = all.run.mock.calls[0]?.[0];
+    expect(req?.targets.map((t) => t.id).sort()).toEqual(["a", "b"]);
+  });
+
+  it("refuses ALL_ID with fewer than two shared", async () => {
+    expect(await search(["a"])).toEqual({ status: 404 });
+    expect(await search([])).toEqual({ status: 404 });
+    expect(all.run).not.toHaveBeenCalled();
+  });
+
+  it("drops folder for ALL_ID", async () => {
+    // "sub" exists only in a; a folder path means nothing across workspaces.
+    const r = await search(["a", "b"], {
+      folder: { path: "sub", recursive: true },
+    });
+    expect(rowsOf(r)).toEqual(["a", "b"]);
+    expect(all.run.mock.calls[0]?.[0].query.folder).toBeUndefined();
+  });
+
+  it("refuses ALL_ID on file_get", async () => {
+    const r = await callRemote(
+      all.deps,
+      "file_get",
+      { workspaceId: ALL_ID, input: { id: 1, workspaceId: ALL_ID } },
+      ["a", "b"],
+    );
+    expect(r).toEqual({ status: 404 });
   });
 });
 

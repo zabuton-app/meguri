@@ -1,7 +1,9 @@
 // The only channels a paired phone can reach, and the scrubbing around them.
-// Each entry is read-only and bound to one shared workspace; anything not in
-// REMOTE_CHANNELS is unreachable. Outputs are re-parsed through a schema that
-// drops host-only keys (absPath), then scanned for any leaked host path.
+// Each entry is read-only and bound to one shared workspace, or, for a channel
+// marked `all`, to ALL_ID: every shared workspace at once, offered only while
+// two or more are shared. Anything not in REMOTE_CHANNELS is unreachable.
+// Outputs are re-parsed through a schema that drops host-only keys (absPath),
+// then scanned for any leaked host path.
 import type { ZodType } from "zod";
 import { z } from "zod";
 import { Core } from "../core/index.js";
@@ -11,6 +13,7 @@ import type { QueryWorkerClient } from "../core/queryWorkerClient.js";
 import type { Workspaces } from "../core/workspaces.js";
 import { queryTargets } from "../ipc/helpers.js";
 import { ChannelInputs } from "../../shared/ipc/channels.js";
+import { ALL_ID } from "../../shared/workspaceIds.js";
 import {
   FileDetailSchema,
   RemoteThemeSchema,
@@ -21,7 +24,7 @@ import {
 } from "../../shared/ipc/schema.js";
 
 export interface RemoteDeps {
-  ws: Pick<Workspaces, "byId" | "list">;
+  ws: Pick<Workspaces, "allCores" | "byId" | "list">;
   queryClient: Pick<QueryWorkerClient, "run">;
   /** The last theme the desktop reported, or null before any report. */
   theme: () => RemoteTheme | null;
@@ -35,6 +38,8 @@ interface RemoteChannel {
   output: ZodType;
   /** Not bound to a workspace: no workspaceId is needed and none is opened. */
   global?: true;
+  /** Also accepts ALL_ID, run with no core over every shared workspace. */
+  all?: true;
   run(
     core: Core | null,
     workspaceId: string,
@@ -55,7 +60,11 @@ export const REMOTE_CHANNELS = {
     // A phone cannot know a workspace ID before it has listed them.
     global: true,
     run: (_core, _id, _input, deps, shared) => ({
-      workspaces: deps.ws.list().filter((w) => shared.includes(w.id)),
+      workspaces: deps.ws
+        .list()
+        .filter((w) =>
+          w.id === ALL_ID ? shared.length >= 2 : shared.includes(w.id),
+        ),
     }),
   },
   theme_get: {
@@ -68,17 +77,29 @@ export const REMOTE_CHANNELS = {
   files_search: {
     input: ChannelInputs.files_search,
     output: SearchResultSchema,
+    all: true,
     run: (
-      core: Core,
+      core: Core | null,
       id,
       input: z.infer<typeof ChannelInputs.files_search>,
       deps,
+      shared,
     ) =>
-      deps.queryClient.run<SearchResult>({
-        kind: "search",
-        targets: queryTargets([{ id, core }]),
-        query: input.query,
-      }),
+      id === ALL_ID
+        ? deps.queryClient.run<SearchResult>({
+            kind: "search",
+            targets: queryTargets(
+              deps.ws.allCores().filter((c) => shared.includes(c.id)),
+            ),
+            // A folder path belongs to one workspace; across several it would
+            // match unrelated folders that happen to share the name.
+            query: { ...input.query, folder: undefined },
+          })
+        : deps.queryClient.run<SearchResult>({
+            kind: "search",
+            targets: queryTargets(core ? [{ id, core }] : []),
+            query: input.query,
+          }),
   },
   file_get: {
     input: ChannelInputs.file_get,
@@ -168,8 +189,12 @@ export async function callRemote(
   if (!entry.global) {
     if (typeof body.workspaceId !== "string") return { status: 400 };
     workspaceId = body.workspaceId;
-    core = shared.includes(workspaceId) ? deps.ws.byId(workspaceId) : null;
-    if (!core) return { status: 404 };
+    if (workspaceId === ALL_ID) {
+      if (!entry.all || shared.length < 2) return { status: 404 };
+    } else {
+      core = shared.includes(workspaceId) ? deps.ws.byId(workspaceId) : null;
+      if (!core) return { status: 404 };
+    }
   }
 
   const parsed = entry.input.safeParse(body.input);
