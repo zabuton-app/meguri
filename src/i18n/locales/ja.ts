@@ -1647,6 +1647,7 @@ export const ja = {
   "phone.colRating": "レート",
   "phone.colDuration": "長さ",
   "phone.colSize": "サイズ",
+  "phone.seek": "再生位置",
 } as const;
 
 export type TranslationKey = keyof typeof ja;

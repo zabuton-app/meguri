@@ -1794,4 +1794,5 @@ export const en: Catalog = {
   "phone.colRating": "Rating",
   "phone.colDuration": "Duration",
   "phone.colSize": "Size",
+  "phone.seek": "Seek",
 };

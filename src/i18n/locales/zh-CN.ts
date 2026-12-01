@@ -1573,4 +1573,5 @@ export const zhCN: Catalog = {
   "phone.colRating": "评分",
   "phone.colDuration": "时长",
   "phone.colSize": "大小",
+  "phone.seek": "播放位置",
 };

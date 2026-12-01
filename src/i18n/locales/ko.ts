@@ -1639,4 +1639,5 @@ export const ko: Catalog = {
   "phone.colRating": "별점",
   "phone.colDuration": "길이",
   "phone.colSize": "크기",
+  "phone.seek": "재생 위치",
 };

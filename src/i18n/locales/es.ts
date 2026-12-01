@@ -1880,4 +1880,5 @@ export const es: Catalog = {
   "phone.colRating": "Valoración",
   "phone.colDuration": "Duración",
   "phone.colSize": "Tamaño",
+  "phone.seek": "Posición",
 };
