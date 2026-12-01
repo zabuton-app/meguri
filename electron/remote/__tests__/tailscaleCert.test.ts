@@ -105,7 +105,7 @@ describe("TailscaleCert", () => {
     expect(tc.contextFor(`${NAME.toUpperCase()}.`)).not.toBeNull();
     expect(tc.contextFor("other.ts.net")).toBeNull();
     expect(tc.contextFor(undefined)).toBeNull();
-    expect(tc.status(true, true)).toEqual({
+    expect(tc.status(true, true, true)).toEqual({
       reason: "in-use",
       name: NAME,
       expiresAt: pems.validTo,
@@ -120,7 +120,7 @@ describe("TailscaleCert", () => {
     now = pems.validTo + 1;
     expect(tc.usable()).toBeNull();
     expect(tc.contextFor(NAME)).toBeNull();
-    expect(tc.status(true, true).reason).not.toBe("in-use");
+    expect(tc.status(true, true, true).reason).not.toBe("in-use");
   });
 
   it("a failed refresh keeps the loaded certificate and records the message", async () => {
@@ -132,7 +132,7 @@ describe("TailscaleCert", () => {
     fail = true;
     await tc.refresh();
     expect(tc.usable()).toEqual({ name: NAME });
-    expect(tc.status(true, true)).toEqual({
+    expect(tc.status(true, true, true)).toEqual({
       reason: "in-use",
       name: NAME,
       expiresAt: pems.validTo,
@@ -151,7 +151,7 @@ describe("TailscaleCert", () => {
     fail = true;
     now = pems.validTo + 1;
     await tc.refresh();
-    expect(tc.status(true, true)).toEqual({
+    expect(tc.status(true, true, true)).toEqual({
       reason: "not-permitted",
       name: null,
       expiresAt: null,
@@ -182,16 +182,48 @@ describe("TailscaleCert", () => {
     expect(fs.existsSync(keyFile())).toBe(false);
   });
 
+  it("a refresh started while drop is finishing is dropped too", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    let calls = 0;
+    const tc = holder(
+      fakeExec({ cert: () => (++calls === 1 ? gate : Promise.resolve()) }),
+    );
+    const first = tc.refresh();
+    await new Promise((r) => setTimeout(r, 10));
+    const dropping = tc.drop();
+    release();
+    await first;
+    // drop has seen the first run end; a second one starts before it is done.
+    const second = tc.refresh();
+    await Promise.all([second, dropping]);
+    expect(calls).toBe(2);
+    expect(tc.usable()).toBeNull();
+    expect(fs.existsSync(certFile())).toBe(false);
+    expect(fs.existsSync(keyFile())).toBe(false);
+  });
+
+  it("is not in use while no Tailscale address is bound", async () => {
+    const tc = holder(fakeExec());
+    await tc.refresh();
+    expect(tc.status(true, true, false)).toEqual({
+      reason: "not-connected",
+      name: null,
+      expiresAt: null,
+      message: null,
+    });
+  });
+
   it("drop with no files is fine", async () => {
     await expect(holder(fakeExec()).drop()).resolves.toBeUndefined();
   });
 
   it("status reasons", async () => {
     const tc = holder(fakeExec());
-    expect(tc.status(true, false).reason).toBe("off");
-    expect(tc.status(false, true).reason).toBe("waiting");
+    expect(tc.status(true, false, true).reason).toBe("off");
+    expect(tc.status(false, true, true).reason).toBe("waiting");
     // Not refreshed yet: it starts with the server.
-    expect(tc.status(true, true).reason).toBe("waiting");
+    expect(tc.status(true, true, true).reason).toBe("waiting");
 
     const missing = new TailscaleCert({
       dir,
@@ -199,7 +231,7 @@ describe("TailscaleCert", () => {
       findCli: async () => null,
     });
     await missing.refresh();
-    expect(missing.status(true, true)).toMatchObject({
+    expect(missing.status(true, true, true)).toMatchObject({
       reason: "not-found",
       name: null,
       expiresAt: null,
@@ -211,12 +243,12 @@ describe("TailscaleCert", () => {
       }),
     );
     await stopped.refresh();
-    expect(stopped.status(true, true).reason).toBe("not-connected");
+    expect(stopped.status(true, true, true).reason).toBe("not-connected");
 
     const broken = holder(fakeExec({ cert: () => Promise.resolve() }));
     // A cert call that "succeeds" without writing a readable pair.
     fs.mkdirSync(certFile());
     await broken.refresh();
-    expect(broken.status(true, true).reason).toBe("error");
+    expect(broken.status(true, true, true).reason).toBe("error");
   });
 });

@@ -813,6 +813,64 @@ describe("RemoteServer with the Tailscale certificate", () => {
     expect(tc.mock.refresh).toHaveBeenCalledTimes(3);
   });
 
+  it("a hung refresh does not hold up turning remote access off", async () => {
+    const tc = stub();
+    const hung = new Promise<void>(() => {});
+    tc.mock.refresh.mockImplementation(() => hung);
+    const { remote } = await start({
+      addresses: () => [TS],
+      tailscaleCert: tc,
+      useTailscaleCert: true,
+    });
+    expect(tc.mock.refresh).toHaveBeenCalledTimes(1);
+    cfg = { ...cfg, enabled: false };
+    await remote.apply();
+    expect(remote.status()).toEqual([]);
+  });
+
+  it("reports whether a Tailscale address is bound", async () => {
+    const tc = stub();
+    const { remote } = await start({
+      addresses: () => [TS],
+      tailscaleCert: tc,
+    });
+    expect(remote.tailscaleBound()).toBe(true);
+    await remote.stop();
+    const lan = await start({ addresses: () => [LOCAL], tailscaleCert: tc });
+    expect(lan.remote.tailscaleBound()).toBe(false);
+  });
+
+  it("a Tailscale address that failed to bind does not count", async (ctx) => {
+    const blocker = net.createServer();
+    const bound = await new Promise<boolean>((resolve) => {
+      blocker.once("error", () => resolve(false));
+      blocker.listen(0, "127.0.0.2", () => resolve(true));
+    });
+    if (!bound) ctx.skip();
+    cleanups.push(() => new Promise((r) => blocker.close(() => r())));
+    const port = (blocker.address() as net.AddressInfo).port;
+    const { remote } = await start({
+      addresses: () => [LOCAL, { ...TS, address: "127.0.0.2" }],
+      tailscaleCert: stub(),
+    });
+    cfg.port = port;
+    await remote.apply();
+    expect(remote.tailscaleBound()).toBe(false);
+  });
+
+  it("switching off drops again after a refresh while remote access was off", async () => {
+    const tc = stub();
+    const { remote } = await start({ enabled: false, tailscaleCert: tc });
+    expect(tc.mock.drop).toHaveBeenCalledTimes(1);
+    cfg = { ...cfg, tailscaleCert: true };
+    await remote.apply();
+    // A refresh from elsewhere (Settings' "Check again") loads it.
+    await tc.mock.refresh();
+    cfg = { ...cfg, tailscaleCert: false };
+    await remote.apply();
+    expect(tc.mock.drop).toHaveBeenCalledTimes(2);
+  });
+
   it("turning the switch on refreshes at once", async () => {
     const tc = stub();
     const { remote } = await start({

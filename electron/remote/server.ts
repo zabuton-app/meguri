@@ -63,6 +63,7 @@ export interface RemoteServerOptions {
 }
 
 interface Listener {
+  tailscale: boolean;
   server: https.Server | null;
   error: string | null;
   sockets: Set<net.Socket>;
@@ -112,6 +113,13 @@ export class RemoteServer {
     return this.o.tailscaleCert ?? null;
   }
 
+  /** Whether a listener on a Tailscale address is up, for the cert status. */
+  tailscaleBound(): boolean {
+    return [...this.listeners.values()].some(
+      (l) => l.tailscale && l.server !== null,
+    );
+  }
+
   /** Null until a certificate has been loaded, i.e. until first enabled. */
   fingerprint(): string | null {
     return this.certFingerprint;
@@ -139,6 +147,9 @@ export class RemoteServer {
       this.tsDropped = true;
       this.tsRefreshedAt = null;
     }
+    // While it is on, any refresh (this one or Settings' "Check again") can
+    // load it, so the next off must drop again.
+    if (tailscaleCert) this.tsDropped = false;
     if (!enabled) return this.doStop();
     // Once per lifetime: concurrent first calls would race on the cert files.
     this.certPromise ??= this.o.cert().catch((e: unknown) => {
@@ -161,7 +172,9 @@ export class RemoteServer {
         .filter((a) => !this.listeners.has(a.address))
         .map((a) => this.bind(a, port, cert)),
     );
-    // After binding, so a slow CLI does not hold the listeners back.
+    // Not awaited: a hung CLI must not hold up turning remote access off,
+    // which waits in the same queue. refresh() never rejects, and the
+    // listeners ask the holder per handshake, so a late result still applies.
     if (tailscaleCert && this.o.tailscaleCert) {
       const now = this.now();
       if (
@@ -169,8 +182,7 @@ export class RemoteServer {
         now - this.tsRefreshedAt >= TAILSCALE_REFRESH_MS
       ) {
         this.tsRefreshedAt = now;
-        this.tsDropped = false;
-        await this.o.tailscaleCert.refresh();
+        void this.o.tailscaleCert.refresh();
       }
     }
     if (!this.timer) {
@@ -221,7 +233,12 @@ export class RemoteServer {
         });
       },
     );
-    const listener: Listener = { server, error: null, sockets: new Set() };
+    const listener: Listener = {
+      tailscale,
+      server,
+      error: null,
+      sockets: new Set(),
+    };
     this.listeners.set(address, listener);
     server.on("connection", (socket: net.Socket) => {
       listener.sockets.add(socket);

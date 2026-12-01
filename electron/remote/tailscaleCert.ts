@@ -73,14 +73,17 @@ export class TailscaleCert {
   }
 
   async drop(): Promise<void> {
-    // A refresh still running would load the certificate and leave its files
-    // after the user turned it off.
-    await this.running;
-    this.loaded = null;
-    this.failure = null;
-    await Promise.all(
-      [this.certFile, this.keyFile].map((f) => fs.rm(f, { force: true })),
-    );
+    // A refresh still running, or one started while the files are being
+    // deleted, would load the certificate and leave its files after the user
+    // turned it off. Only an idle holder with no files counts as dropped.
+    do {
+      while (this.running) await this.running;
+      this.loaded = null;
+      this.failure = null;
+      await Promise.all(
+        [this.certFile, this.keyFile].map((f) => fs.rm(f, { force: true })),
+      );
+    } while (this.running);
   }
 
   contextFor(servername: string | undefined): tls.SecureContext | null {
@@ -96,10 +99,24 @@ export class TailscaleCert {
     return l && this.now() < l.expiresAt ? { name: l.name } : null;
   }
 
-  status(remoteOn: boolean, wanted: boolean): TailscaleCertStatus {
+  /** `tailscaleBound`: a listener on a Tailscale address is up. */
+  status(
+    remoteOn: boolean,
+    wanted: boolean,
+    tailscaleBound: boolean,
+  ): TailscaleCertStatus {
     const none = { name: null, expiresAt: null };
     if (!wanted) return { reason: "off", ...none, message: null };
     if (!remoteOn) return { reason: "waiting", ...none, message: null };
+    // Without a Tailscale address no phone can reach the name, so links keep
+    // the IP; most often Tailscale went down after the last refresh.
+    if (this.usable() && !tailscaleBound) {
+      return {
+        reason: "not-connected",
+        ...none,
+        message: null,
+      };
+    }
     if (this.usable()) {
       return {
         reason: "in-use",
@@ -138,7 +155,7 @@ export class TailscaleCert {
     this.loaded = {
       name: named.name,
       context: tls.createSecureContext({ cert, key }),
-      expiresAt: Date.parse(new crypto.X509Certificate(cert).validTo),
+      expiresAt: new crypto.X509Certificate(cert).validToDate.getTime(),
     };
     this.failure = null;
   }
