@@ -239,4 +239,12 @@ describe("RemoteAccessSection", () => {
     fireEvent.click(buttons[buttons.length - 1]);
     await waitFor(() => expect(remoteDeviceRevoke).toHaveBeenCalledWith("d1"));
   });
+
+  it("a device can be revoked while remote access is off", async () => {
+    remoteAccessGet.mockResolvedValue({ ...ON, enabled: false });
+    renderWithProviders(<RemoteAccessSection />);
+    expect(await screen.findByText("Pixel")).toBeTruthy();
+    const button = screen.getByRole("button", { name: "Revoke" });
+    expect((button as HTMLButtonElement).disabled).toBe(false);
+  });
 });

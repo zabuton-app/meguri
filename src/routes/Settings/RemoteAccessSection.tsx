@@ -359,7 +359,9 @@ export function RemoteAccessSection() {
               variant="outline"
               size="sm"
               className="shrink-0"
-              disabled={disabled}
+              // Not tied to the switch: a lost phone is revoked without
+              // turning remote access on first.
+              disabled={!data || revoke.isPending}
               onClick={() => void askRevoke(d.id, d.name)}
             >
               {t("settings.remoteRevoke")}
