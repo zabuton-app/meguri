@@ -24,11 +24,12 @@ export interface RemoteIpcDeps {
 }
 
 export function remoteAccessState(deps: RemoteIpcDeps): RemoteAccessState {
-  const { enabled, port, sharedWorkspaceIds, devices } =
+  const { enabled, port, shareAll, sharedWorkspaceIds, devices } =
     loadConfig().remoteAccess;
   return {
     enabled,
     port,
+    shareAll,
     sharedWorkspaceIds,
     listening: deps.remote.status(),
     fingerprint: deps.remote.fingerprint(),
@@ -47,6 +48,7 @@ export async function remoteAccessSet(
   patch: {
     enabled?: boolean;
     port?: number;
+    shareAll?: boolean;
     sharedWorkspaceIds?: string[];
   },
 ): Promise<RemoteAccessState> {

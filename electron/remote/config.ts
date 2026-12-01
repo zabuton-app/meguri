@@ -18,7 +18,10 @@ function updateRemote(
 
 export function setRemoteAccess(
   patch: Partial<
-    Pick<RemoteAccessConfig, "enabled" | "port" | "sharedWorkspaceIds">
+    Pick<
+      RemoteAccessConfig,
+      "enabled" | "port" | "shareAll" | "sharedWorkspaceIds"
+    >
   >,
 ): RemoteAccessConfig {
   updateRemote((r) => ({ ...r, ...patch }));

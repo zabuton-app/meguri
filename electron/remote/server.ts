@@ -20,6 +20,7 @@ import {
   type ListenAddress,
 } from "./ranges.js";
 import { relayMedia } from "./relay.js";
+import { sharedIds } from "./shared.js";
 import type { StaticFiles } from "./static.js";
 import { findDevice, hashToken, newToken } from "./tokens.js";
 
@@ -222,7 +223,7 @@ export class RemoteServer {
         this.o.deps,
         call[1],
         body.value,
-        fresh.sharedWorkspaceIds,
+        sharedIds(fresh, this.o.deps.ws.list()),
       );
       return result.status === 200
         ? sendJson(res, 200, result.body)
@@ -231,7 +232,8 @@ export class RemoteServer {
     if (req.method === "GET" && media) {
       if (!this.authenticate(req, config)) return send(res, 401);
       const [, wsId, kind, fileId] = media;
-      if (!config.sharedWorkspaceIds.includes(wsId)) return send(res, 404);
+      if (!sharedIds(config, this.o.deps.ws.list()).includes(wsId))
+        return send(res, 404);
       const base = this.o.mediaBase();
       if (!base) return send(res, 503);
       return relayMedia(

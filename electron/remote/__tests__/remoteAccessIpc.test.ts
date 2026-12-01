@@ -245,6 +245,25 @@ describe("remote access IPC handlers", () => {
     expect(remote.apply).toHaveBeenCalledOnce();
   });
 
+  it("saves share all and keeps the checked list", async () => {
+    const { ipc, pairing } = await fresh();
+    const { deps } = makeDeps(pairing, { workspaces: ["a", "b"] });
+    await ipc.remoteAccessSet(deps, { sharedWorkspaceIds: ["a"] });
+    const state = await ipc.remoteAccessSet(deps, { shareAll: true });
+    expect(state.shareAll).toBe(true);
+    expect(state.sharedWorkspaceIds).toEqual(["a"]);
+  });
+
+  it("turning share all off returns to the list", async () => {
+    const { ipc, pairing } = await fresh();
+    const { deps } = makeDeps(pairing, { workspaces: ["a", "b"] });
+    await ipc.remoteAccessSet(deps, { sharedWorkspaceIds: ["a"] });
+    await ipc.remoteAccessSet(deps, { shareAll: true });
+    const state = await ipc.remoteAccessSet(deps, { shareAll: false });
+    expect(state.shareAll).toBe(false);
+    expect(state.sharedWorkspaceIds).toEqual(["a"]);
+  });
+
   it("the channel schema rejects ports outside 1024-65535", async () => {
     const { ChannelInputs } = await import("../../../shared/ipc/channels.js");
     const s = ChannelInputs.remote_access_set;

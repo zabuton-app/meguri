@@ -724,6 +724,7 @@ export type ExclusionPattern = z.infer<typeof ExclusionPatternSchema>;
 export const RemoteAccessStateSchema = z.object({
   enabled: z.boolean(),
   port: z.number(),
+  shareAll: z.boolean(),
   sharedWorkspaceIds: z.array(z.string()),
   /** One entry per address the host tried to bind; error is a code such as EADDRINUSE. */
   listening: z.array(

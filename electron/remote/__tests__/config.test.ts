@@ -41,6 +41,7 @@ describe("the remote access settings", () => {
     expect(app.loadConfig().remoteAccess).toEqual({
       enabled: false,
       port: 47823,
+      shareAll: false,
       sharedWorkspaceIds: [],
       devices: [],
     });
@@ -52,6 +53,7 @@ describe("the remote access settings", () => {
       remoteAccess: {
         enabled: "yes",
         port: 80,
+        shareAll: "yes",
         sharedWorkspaceIds: ["a", 7, null, "b"],
         devices: [device("ok"), { ...device("bad"), tokenHash: undefined }],
       },
@@ -60,6 +62,7 @@ describe("the remote access settings", () => {
     expect(app.loadConfig().remoteAccess).toEqual({
       enabled: false,
       port: 47823,
+      shareAll: false,
       sharedWorkspaceIds: ["a", "b"],
       devices: [device("ok")],
     });
@@ -81,6 +84,7 @@ describe("the remote access settings", () => {
     expect(app.loadConfig().remoteAccess).toEqual({
       enabled: false,
       port: 50000,
+      shareAll: false,
       sharedWorkspaceIds: ["w"],
       devices: [device("a")],
     });

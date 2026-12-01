@@ -707,6 +707,7 @@ export const ChannelInputs = {
   remote_access_set: z.object({
     enabled: z.boolean().optional(),
     port: z.number().int().min(1024).max(65535).optional(),
+    shareAll: z.boolean().optional(),
     sharedWorkspaceIds: z.array(z.string().max(64)).max(1000).optional(),
   }),
   remote_pairing_start: z.void(),

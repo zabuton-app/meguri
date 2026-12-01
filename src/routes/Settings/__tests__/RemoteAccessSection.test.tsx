@@ -39,6 +39,7 @@ const { RemoteAccessSection } =
 const OFF: RemoteAccessState = {
   enabled: false,
   port: 47823,
+  shareAll: false,
   sharedWorkspaceIds: [],
   listening: [],
   fingerprint: null,

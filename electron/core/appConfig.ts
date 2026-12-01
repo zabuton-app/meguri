@@ -96,7 +96,10 @@ export interface RemoteAccessConfig {
   /** Off until the user turns it on; nothing listens while it is off. */
   enabled: boolean;
   port: number;
-  /** Workspaces the remote API serves. */
+  /** Serve every registered workspace, including ones added later. The
+   *  checked list below is kept while this is on. */
+  shareAll: boolean;
+  /** Workspaces the remote API serves while shareAll is off. */
   sharedWorkspaceIds: string[];
   devices: RemoteDevice[];
 }
@@ -476,6 +479,7 @@ function parseRemoteAccess(value: unknown): RemoteAccessConfig {
       r.port <= 65535
         ? r.port
         : DEFAULT_REMOTE_PORT,
+    shareAll: r.shareAll === true,
     sharedWorkspaceIds: Array.isArray(r.sharedWorkspaceIds)
       ? r.sharedWorkspaceIds.filter((x: unknown) => typeof x === "string")
       : [],
