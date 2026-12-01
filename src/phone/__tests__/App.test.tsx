@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -11,13 +12,13 @@ import { REMOTE_THEME_TOKENS } from "@shared/remoteTheme";
 import { App } from "../App";
 import { NotPairedError, NotSharedError, selectedWorkspace } from "../bridge";
 
-type Handler = (channel: string) => unknown;
+type Handler = (channel: string, args?: unknown) => unknown;
 
 // src/ipc/client captures window.api when it is first imported, so the stub
 // is installed before that and forwards to a handler each test replaces.
 const state = vi.hoisted(
   (): {
-    handler: (channel: string) => unknown;
+    handler: Handler;
     calls: { channel: string; args: unknown }[];
   } => ({ handler: () => undefined, calls: [] }),
 );
@@ -25,7 +26,7 @@ vi.hoisted(() => {
   (globalThis as unknown as { api: unknown }).api = {
     invoke: async (channel: string, args?: unknown) => {
       state.calls.push({ channel, args });
-      return state.handler(channel);
+      return state.handler(channel, args);
     },
     on: () => () => {},
   };
@@ -55,7 +56,7 @@ beforeEach(() => {
   (globalThis as unknown as { api: unknown }).api = {
     invoke: async (channel: string, args?: unknown) => {
       state.calls.push({ channel, args });
-      return state.handler(channel);
+      return state.handler(channel, args);
     },
     on: () => () => {},
   };
@@ -69,6 +70,70 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
+
+// The search's rows and a file_get answer for any of them.
+const row = (id: number, workspaceId = "a") => ({
+  id,
+  workspaceId,
+  relPath: `dir/file${id}${workspaceId}.jpg`,
+  kind: "image",
+  ext: "jpg",
+  duration: null,
+  thumbStatus: "done",
+  hasThumb: 1,
+});
+const detail = (id: number, workspaceId: string) => ({
+  ...row(id, workspaceId),
+  size: 1,
+  width: 1,
+  height: 1,
+  tags: [],
+  bookmarks: [],
+  note: "",
+});
+function serveRows(
+  pages: Record<number, { items: unknown[]; nextCursor: number | null }>,
+  workspaces = [ws("a", "Videos")],
+) {
+  stubApi((channel, args) => {
+    if (channel === "workspaces_list") return list(...workspaces);
+    if (channel === "files_search") {
+      const cursor = (args as { query: { cursor?: number } }).query.cursor ?? 0;
+      return pages[cursor] ?? { items: [], nextCursor: null };
+    }
+    if (channel === "file_get") {
+      const a = args as { id: number; workspaceId: string };
+      return detail(a.id, a.workspaceId);
+    }
+    return undefined;
+  });
+}
+const twoPages = {
+  0: { items: [row(1), row(2)], nextCursor: 2 },
+  2: { items: [row(3)], nextCursor: null },
+};
+const fileGets = () =>
+  state.calls
+    .filter((c) => c.channel === "file_get")
+    .map((c) => c.args as { id: number; workspaceId: string });
+
+const at = (clientX: number) => ({
+  clientX,
+  clientY: 300,
+  pointerId: 1,
+  isPrimary: true,
+});
+async function swipe(el: Element, dx: number) {
+  await act(async () => {
+    fireEvent.pointerDown(el, at(300));
+    fireEvent.pointerMove(el, at(300 + dx / 2));
+    fireEvent.pointerMove(el, at(300 + dx));
+    fireEvent.pointerUp(el, at(300 + dx));
+  });
+}
+// The open file's name, which sits inside the swipe area.
+const openName = (name: string) =>
+  screen.findByText(name, { selector: "[data-library] ~ * *" });
 
 describe("phone App", () => {
   it("a single shared workspace opens without asking", async () => {
@@ -399,5 +464,99 @@ describe("phone App", () => {
     stubApi(() => new Promise(() => {}));
     render(<App />);
     expect(await screen.findByText("Loading…")).toBeTruthy();
+  });
+
+  describe("stepping through the list", () => {
+    beforeEach(() => selectedWorkspace.set("a"));
+
+    it("a left swipe on the file opens the next row and replaces the history entry", async () => {
+      serveRows(twoPages);
+      render(<App />);
+      fireEvent.click(await screen.findByRole("button", { name: /file1a/ }));
+      const name = await openName("file1a.jpg");
+      const length = history.length;
+      await swipe(name, -200);
+      await waitFor(() =>
+        expect(fileGets().at(-1)).toEqual({ id: 2, workspaceId: "a" }),
+      );
+      await openName("file2a.jpg");
+      expect(history.length).toBe(length);
+      expect(location.search).toBe("?w=a&f=2");
+    });
+
+    it("back after swiping returns to the list", async () => {
+      serveRows(twoPages);
+      render(<App />);
+      fireEvent.click(await screen.findByRole("button", { name: /file1a/ }));
+      await swipe(await openName("file1a.jpg"), -200);
+      await openName("file2a.jpg");
+      fireEvent.click(await screen.findByRole("button", { name: "Back" }));
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: /file2a/ }).closest("[inert]"),
+        ).toBeNull(),
+      );
+      expect(
+        screen.queryByText("file2a.jpg", { selector: "[data-library] ~ * *" }),
+      ).toBeNull();
+      expect(location.search).toBe("");
+    });
+
+    it("the last loaded row loads the next page before stepping", async () => {
+      serveRows(twoPages);
+      render(<App />);
+      fireEvent.click(await screen.findByRole("button", { name: /file2a/ }));
+      await swipe(await openName("file2a.jpg"), -200);
+      await waitFor(() =>
+        expect(fileGets().at(-1)).toEqual({ id: 3, workspaceId: "a" }),
+      );
+      expect(
+        state.calls.some(
+          (c) =>
+            c.channel === "files_search" &&
+            (c.args as { query: { cursor?: number } }).query.cursor === 2,
+        ),
+      ).toBe(true);
+      expect(location.search).toBe("?w=a&f=3");
+    });
+
+    it("at the first row a right swipe stays", async () => {
+      serveRows(twoPages);
+      render(<App />);
+      fireEvent.click(await screen.findByRole("button", { name: /file1a/ }));
+      await swipe(await openName("file1a.jpg"), 200);
+      await new Promise((r) => setTimeout(r, 50));
+      expect(await openName("file1a.jpg")).toBeTruthy();
+      expect(fileGets()).toEqual([{ id: 1, workspaceId: "a" }]);
+      expect(location.search).toBe("?w=a&f=1");
+    });
+
+    it("under All the next row's workspace is used", async () => {
+      selectedWorkspace.set("__all__");
+      serveRows({ 0: { items: [row(1), row(1, "b")], nextCursor: null } }, [
+        ws("__all__", "All"),
+        ws("a", "Videos"),
+        ws("b", "Beta"),
+      ]);
+      render(<App />);
+      fireEvent.click(await screen.findByRole("button", { name: /file1a/ }));
+      await swipe(await openName("file1a.jpg"), -200);
+      await waitFor(() =>
+        expect(fileGets().at(-1)).toEqual({ id: 1, workspaceId: "b" }),
+      );
+      expect(location.search).toBe("?w=b&f=1");
+    });
+
+    it("a file opened from a link does not swipe", async () => {
+      history.replaceState(null, "", "/?w=a&f=9");
+      serveRows(twoPages);
+      render(<App />);
+      await screen.findByRole("button", { name: /file2a/, hidden: true });
+      await swipe(await openName("file9a.jpg"), -200);
+      await new Promise((r) => setTimeout(r, 50));
+      expect(await openName("file9a.jpg")).toBeTruthy();
+      expect(fileGets()).toEqual([{ id: 9, workspaceId: "a" }]);
+      expect(location.search).toBe("?w=a&f=9");
+    });
   });
 });

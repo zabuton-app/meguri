@@ -13,17 +13,21 @@ import { App } from "../App";
 import { selectedWorkspace } from "../bridge";
 import { ResultTable } from "../ResultTable";
 
-const state = vi.hoisted((): { handler: (channel: string) => unknown } => ({
-  handler: () => undefined,
-}));
+const state = vi.hoisted(
+  (): { handler: (channel: string, args?: unknown) => unknown } => ({
+    handler: () => undefined,
+  }),
+);
 const stubApi = () => ({
-  invoke: async (channel: string) => state.handler(channel),
+  invoke: async (channel: string, args?: unknown) =>
+    state.handler(channel, args),
   on: () => () => {},
   appGlyph: "巡",
 });
 vi.hoisted(() => {
   (globalThis as unknown as { api: unknown }).api = {
-    invoke: async (channel: string) => state.handler(channel),
+    invoke: async (channel: string, args?: unknown) =>
+      state.handler(channel, args),
     on: () => () => {},
   };
 });
@@ -190,6 +194,68 @@ describe("tablet layout", () => {
     setWide(true);
     expect(name.isConnected).toBe(true);
     expect(container.querySelector("video")).toBe(video);
+  });
+});
+
+describe("stepping on the tablet", () => {
+  // Videos, so the file has a seek bar.
+  const detail = (id: number) => ({
+    id,
+    workspaceId: "a",
+    relPath: `dir/file${id}.mp4`,
+    kind: "video",
+    ext: "mp4",
+    size: 1,
+    width: 1920,
+    height: 1080,
+    duration: 65,
+    thumbStatus: "done",
+    hasThumb: 1,
+    tags: [],
+    bookmarks: [],
+    note: "",
+  });
+  beforeEach(() => {
+    selectedWorkspace.set("a");
+    state.handler = (channel, args) => {
+      if (channel === "workspaces_list")
+        return { workspaces: [ws("a", "Videos")], collections: [] };
+      if (channel === "files_search")
+        return { items: [file(1), file(2)], nextCursor: null };
+      if (channel === "file_get") return detail((args as { id: number }).id);
+      return null;
+    };
+  });
+  // The open file's name in the dialog, not the library's row behind it.
+  const inDialog = (name: string) =>
+    screen.findByText(name, { selector: "[data-library] ~ * *" });
+  // Opened from the list, which is how a file gets neighbors.
+  async function openFirst() {
+    history.pushState({ f: 1 }, "", "/?w=a&f=1");
+    render(<App />);
+    await inDialog("file1.mp4");
+    // The library's rows have loaded behind the dialog.
+    await screen.findAllByText("file2.mp4");
+  }
+
+  it("arrow keys step through the list while the file dialog is open", async () => {
+    await openFirst();
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    await inDialog("file2.mp4");
+    expect(location.search).toBe("?w=a&f=2");
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+    await inDialog("file1.mp4");
+    expect(location.search).toBe("?w=a&f=1");
+  });
+
+  it("arrow keys on the seek bar do not change the file", async () => {
+    await openFirst();
+    fireEvent.keyDown(await screen.findByRole("slider"), {
+      key: "ArrowRight",
+    });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(await inDialog("file1.mp4")).toBeTruthy();
+    expect(location.search).toBe("?w=a&f=1");
   });
 });
 

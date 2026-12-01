@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   QueryCache,
   QueryClient,
@@ -15,6 +15,7 @@ import { NotPaired } from "./NotPaired";
 import { LibraryPage } from "./LibraryPage";
 import type { OpenFile } from "./ResultList";
 import { FileView } from "./FileView";
+import { neighborOf, type ResultsHandle, type StepDir } from "./neighbors";
 import { PANEL_SURFACE, ScreenPanel } from "./Frame";
 import { applyRemoteTheme, loadCachedTheme, useHostTheme } from "./theme";
 import { useWide } from "./useWide";
@@ -34,11 +35,19 @@ function openFromUrl(): OpenFile | null {
 // The open file's layers. The same elements at either width, with only their
 // classes changing, so rotating the tablet does not remount the player.
 // The phone page is a browser tab with no title bar to leave room for.
+// The scrollers clip sideways: a file sliding away on a swipe would otherwise
+// widen them and scroll.
 /* eslint-disable no-restricted-syntax -- see above */
-const FILE_SCREEN = "fixed inset-0 z-10 overflow-y-auto bg-chrome text-fg";
+const FILE_SCREEN =
+  "fixed inset-0 z-10 overflow-x-hidden overflow-y-auto bg-chrome text-fg";
 const FILE_BACKDROP = "fixed inset-0 z-10 bg-black/50";
 /* eslint-enable no-restricted-syntax */
-const FILE_PANEL = `${PANEL_SURFACE} fixed inset-6 overflow-y-auto text-fg`;
+const FILE_PANEL = `${PANEL_SURFACE} fixed inset-6 overflow-x-hidden overflow-y-auto text-fg`;
+
+const isTyping = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable ||
+    ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
 // workspaces_list is not bound to the workspace, so the host never answers
 // 404 for it: a workspace that is no longer shared is just missing here.
@@ -78,6 +87,48 @@ function Library({
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
+  const resultsRef = useRef<ResultsHandle | null>(null);
+  // The file screen's scroller: the screen on the phone, the dialog on the tablet.
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  // One step at a time, whether from a swipe or a key.
+  const stepping = useRef(false);
+  // The open file as of the last commit, to see a step was not overtaken.
+  const openRef = useRef(openId);
+  useEffect(() => {
+    openRef.current = openId;
+  });
+
+  const step = useCallback(async (dir: StepDir) => {
+    const from = openRef.current;
+    const results = resultsRef.current;
+    if (!from || !results || stepping.current) return false;
+    stepping.current = true;
+    try {
+      let next = neighborOf(results.files, from, dir, results.hasMore);
+      if (next === "more") {
+        const files = await results.loadMore();
+        // Closed or changed while the page loaded.
+        if (openRef.current !== from) return false;
+        // Without hasMore, so a page that added nothing ends the step.
+        next = neighborOf(files, from, dir, false);
+      }
+      if (!next || next === "more") return false;
+      // Replaced, not pushed: back still leaves the file for the list.
+      history.replaceState(
+        { f: next.id },
+        "",
+        `?w=${encodeURIComponent(next.workspaceId)}&f=${next.id}`,
+      );
+      setOpenId(next);
+      // Now, not after the commit: a held key's next press may come first.
+      openRef.current = next;
+      if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
+      return true;
+    } finally {
+      stepping.current = false;
+    }
+  }, []);
+
   const back = useCallback(() => {
     // Opened by a link, so there is no grid entry to go back to.
     if ((history.state as { f?: number } | null)?.f) history.back();
@@ -94,10 +145,21 @@ function Library({
     if (!overlay) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !e.repeat) back();
+      else if (
+        (e.key === "ArrowRight" || e.key === "ArrowLeft") &&
+        // Held down steps on, one file at a time. Not a key a control (the
+        // seek bar) already used, nor Alt+Left, the browser's back.
+        !e.defaultPrevented &&
+        !e.altKey &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !isTyping(e.target)
+      )
+        void step(e.key === "ArrowRight" ? 1 : -1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [overlay, back]);
+  }, [overlay, back, step]);
 
   // A failed recheck (on return to the page) keeps what is on screen.
   if (q.isError && !q.data)
@@ -128,6 +190,7 @@ function Library({
           workspaceId={workspace}
           label={workspace === ALL_ID ? t("workspace.all") : current.label}
           onOpen={setOpenId}
+          resultsRef={resultsRef}
           onSwitchWorkspace={(q.data?.length ?? 0) > 1 ? onSwitch : undefined}
           rail={
             <WorkspaceRail
@@ -141,20 +204,25 @@ function Library({
       {openId !== null && (
         // A tap on the dimmed library closes the file, as on the desktop.
         <div
+          ref={wide ? undefined : scrollerRef}
           className={wide ? FILE_BACKDROP : FILE_SCREEN}
           onClick={(e) => {
             if (wide && e.target === e.currentTarget) back();
           }}
         >
           <div
+            ref={wide ? scrollerRef : undefined}
             data-panel={wide || undefined}
             className={wide ? FILE_PANEL : undefined}
           >
             <FileView
+              // A fresh player for each file a step opens.
+              key={`${openId.workspaceId}:${openId.id}`}
               workspaceId={openId.workspaceId}
               fileId={openId.id}
               onBack={back}
               label={(fileWorkspace ?? current).label}
+              onStep={step}
             />
           </div>
         </div>

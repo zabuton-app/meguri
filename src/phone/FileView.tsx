@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ChevronLeft } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/ipc/client";
@@ -15,6 +16,8 @@ import { SceneStrip, sceneTimes } from "./player/SceneStrip";
 import { VideoPlayer } from "./player/VideoPlayer";
 import { frameUrl } from "./player/framePreview";
 import { usePlayer } from "./player/usePlayer";
+import type { StepDir } from "./neighbors";
+import { useSwipe } from "./useSwipe";
 
 interface Props {
   workspaceId: string;
@@ -22,9 +25,42 @@ interface Props {
   onBack: () => void;
   /** The workspace's name, shown in the top bar. */
   label?: string;
+  /** Opens the next (1) or previous (-1) file; resolves false when there is none. */
+  onStep?: (dir: StepDir) => Promise<boolean>;
 }
 
-export function FileView({ workspaceId, fileId, onBack, label }: Props) {
+export function FileView({ onStep, ...props }: Props) {
+  if (!onStep) return <FileContent {...props} />;
+  return (
+    <SwipeArea onSwipe={onStep}>
+      <FileContent {...props} />
+    </SwipeArea>
+  );
+}
+
+// Around every state of the file (loading, failed, gone), so a swipe also
+// passes over one that did not load.
+function SwipeArea({
+  onSwipe,
+  children,
+}: {
+  onSwipe: (dir: StepDir) => Promise<boolean>;
+  children: ReactNode;
+}) {
+  const { ref, style } = useSwipe(onSwipe);
+  return (
+    <div ref={ref} style={style}>
+      {children}
+    </div>
+  );
+}
+
+function FileContent({
+  workspaceId,
+  fileId,
+  onBack,
+  label,
+}: Omit<Props, "onStep">) {
   const { t } = useI18n();
   const q = useQuery({
     queryKey: ["file_get", workspaceId, fileId],
