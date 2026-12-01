@@ -59,6 +59,8 @@ import { loadOrCreateCert } from "./remote/cert.js";
 import { addDevice, touchDevice } from "./remote/config.js";
 import { PairingCodes } from "./remote/pairing.js";
 import { RemoteServer } from "./remote/server.js";
+import { execTailscale, findTailscale } from "./remote/tailscale.js";
+import { TailscaleCert } from "./remote/tailscaleCert.js";
 import { createRemoteThemeStore } from "./remote/theme.js";
 import { loadStaticFiles } from "./remote/static.js";
 import { registerIpc, type IpcContext } from "./ipc/index.js";
@@ -988,6 +990,20 @@ export function startApp(options: AppOptions): void {
       pairing,
       addDevice,
       touchDevice,
+      tailscaleCert: new TailscaleCert({
+        dir: baseDataDir(),
+        exec: execTailscale,
+        findCli: () =>
+          findTailscale({
+            platform: process.platform,
+            env: process.env,
+            exists: (p) =>
+              fs.promises.access(p, fs.constants.X_OK).then(
+                () => true,
+                () => false,
+              ),
+          }),
+      }),
     });
     // A failure must not hold up the window: the feature is off by default
     // and the settings screen shows what went wrong.

@@ -40,6 +40,7 @@ describe("the remote access settings", () => {
     const { app } = await fresh();
     expect(app.loadConfig().remoteAccess).toEqual({
       enabled: false,
+      tailscaleCert: false,
       port: 47823,
       shareAll: false,
       sharedWorkspaceIds: [],
@@ -52,6 +53,7 @@ describe("the remote access settings", () => {
     writeStoredSettings(userData, {
       remoteAccess: {
         enabled: "yes",
+        tailscaleCert: "yes",
         port: 80,
         shareAll: "yes",
         sharedWorkspaceIds: ["a", 7, null, "b"],
@@ -61,6 +63,7 @@ describe("the remote access settings", () => {
     const { app } = await fresh();
     expect(app.loadConfig().remoteAccess).toEqual({
       enabled: false,
+      tailscaleCert: false,
       port: 47823,
       shareAll: false,
       sharedWorkspaceIds: ["a", "b"],
@@ -83,11 +86,22 @@ describe("the remote access settings", () => {
     remote.setRemoteAccess({ port: 50000, sharedWorkspaceIds: ["w"] });
     expect(app.loadConfig().remoteAccess).toEqual({
       enabled: false,
+      tailscaleCert: false,
       port: 50000,
       shareAll: false,
       sharedWorkspaceIds: ["w"],
       devices: [device("a")],
     });
+  });
+
+  it("tailscaleCert keeps a stored true and is set through setRemoteAccess", async () => {
+    writeStoredSettings(userData, { remoteAccess: { tailscaleCert: true } });
+    const { app, remote } = await fresh();
+    expect(app.loadConfig().remoteAccess.tailscaleCert).toBe(true);
+    expect(remote.setRemoteAccess({ tailscaleCert: false }).tailscaleCert).toBe(
+      false,
+    );
+    expect(app.loadConfig().remoteAccess.tailscaleCert).toBe(false);
   });
 
   it("touchDevice writes at most once a minute", async () => {

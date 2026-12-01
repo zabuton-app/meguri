@@ -4,6 +4,8 @@ import https from "node:https";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
+import tls from "node:tls";
+import selfsigned from "selfsigned";
 import {
   afterAll,
   afterEach,
@@ -27,6 +29,7 @@ import { RemoteServer, type RemoteServerOptions } from "../server.js";
 import { TOUCH_INTERVAL_SECONDS } from "../config.js";
 import { ALL_ID } from "../../../shared/workspaceIds.js";
 import type { StaticFiles } from "../static.js";
+import type { TailscaleCert } from "../tailscaleCert.js";
 import { hashToken } from "../tokens.js";
 
 vi.mock("../../core/logger.js", () => {
@@ -108,11 +111,15 @@ function device(): RemoteDevice {
 }
 
 async function start(
-  over: Partial<RemoteServerOptions> & { enabled?: boolean } = {},
+  over: Partial<RemoteServerOptions> & {
+    enabled?: boolean;
+    useTailscaleCert?: boolean;
+  } = {},
 ) {
-  const { enabled = true, ...rest } = over;
+  const { enabled = true, useTailscaleCert = false, ...rest } = over;
   cfg = {
     enabled,
+    tailscaleCert: useTailscaleCert,
     port: await freePort(),
     shareAll: false,
     sharedWorkspaceIds: [WS],
@@ -673,5 +680,147 @@ describe("RemoteServer", () => {
     expect((await request("GET", "/api/call/workspaces_list")).status).toBe(
       404,
     );
+  });
+});
+
+describe("RemoteServer with the Tailscale certificate", () => {
+  const NAME = "arch-desk.taila770d4.ts.net";
+  const TS: ListenAddress = { ...LOCAL, tailscale: true };
+  let tsPems: { key: string; cert: string; fingerprint: string };
+
+  beforeAll(async () => {
+    const g = await selfsigned.generate([{ name: "commonName", value: NAME }], {
+      keySize: 2048,
+      algorithm: "sha256",
+    });
+    tsPems = {
+      key: g.private,
+      cert: g.cert,
+      fingerprint: new (await import("node:crypto")).X509Certificate(g.cert)
+        .fingerprint256,
+    };
+  });
+
+  /** Stands in for the holder: serves the test pair for NAME while loaded. */
+  function stub() {
+    let ctx: tls.SecureContext | null = null;
+    const tc = {
+      refresh: vi.fn(async () => {
+        ctx = tls.createSecureContext({ key: tsPems.key, cert: tsPems.cert });
+      }),
+      drop: vi.fn(async () => {
+        ctx = null;
+      }),
+      contextFor: vi.fn((name: string | undefined) =>
+        name === NAME ? ctx : null,
+      ),
+    };
+    return Object.assign(tc as unknown as TailscaleCert, { mock: tc });
+  }
+
+  function peer(servername?: string): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const s = tls.connect(
+        {
+          host: "127.0.0.1",
+          port: cfg.port,
+          servername,
+          rejectUnauthorized: false,
+        },
+        () => {
+          const fp = s.getPeerCertificate().fingerprint256;
+          s.end();
+          resolve(fp);
+        },
+      );
+      s.on("error", reject);
+    });
+  }
+
+  it("a Tailscale listener serves it to the name and the self-signed one otherwise", async () => {
+    const tc = stub();
+    const { remote } = await start({
+      addresses: () => [TS],
+      tailscaleCert: tc,
+      useTailscaleCert: true,
+    });
+    expect(tc.mock.refresh).toHaveBeenCalledTimes(1);
+    expect(remote.tailscaleCert()).toBe(tc);
+    expect(await peer(NAME)).toBe(tsPems.fingerprint);
+    // A phone that pairs by IP sends no SNI and sees what it pinned.
+    expect(await peer()).toBe(hostCert.fingerprint);
+    expect(await peer("other.example")).toBe(hostCert.fingerprint);
+  });
+
+  it("a certificate loaded or dropped later applies without rebinding", async () => {
+    const tc = stub();
+    const { remote } = await start({
+      addresses: () => [TS],
+      tailscaleCert: tc,
+    });
+    expect(await peer(NAME)).toBe(hostCert.fingerprint);
+    await tc.mock.refresh();
+    expect(await peer(NAME)).toBe(tsPems.fingerprint);
+    await tc.mock.drop();
+    expect(await peer(NAME)).toBe(hostCert.fingerprint);
+    expect(remote.status()).toEqual([{ address: "127.0.0.1", error: null }]);
+  });
+
+  it("a LAN listener never consults it", async () => {
+    const tc = stub();
+    await start({
+      addresses: () => [LOCAL],
+      tailscaleCert: tc,
+      useTailscaleCert: true,
+    });
+    expect(await peer(NAME)).toBe(hostCert.fingerprint);
+    expect(tc.mock.contextFor).not.toHaveBeenCalled();
+  });
+
+  it("with the switch off apply drops it and runs no refresh", async () => {
+    const tc = stub();
+    await start({ addresses: () => [TS], tailscaleCert: tc });
+    expect(tc.mock.drop).toHaveBeenCalled();
+    expect(tc.mock.refresh).not.toHaveBeenCalled();
+  });
+
+  it("the switch off drops it even while remote access is off", async () => {
+    const tc = stub();
+    await start({ enabled: false, tailscaleCert: tc });
+    expect(tc.mock.drop).toHaveBeenCalled();
+    expect(tc.mock.refresh).not.toHaveBeenCalled();
+  });
+
+  it("refreshes once a day on resync, and again after a restart", async () => {
+    let now = 1_000_000;
+    const tc = stub();
+    const { remote } = await start({
+      addresses: () => [TS],
+      tailscaleCert: tc,
+      useTailscaleCert: true,
+      now: () => now,
+    });
+    now += 24 * 3600_000 - 1;
+    await remote.apply();
+    expect(tc.mock.refresh).toHaveBeenCalledTimes(1);
+    now += 1;
+    await remote.apply();
+    expect(tc.mock.refresh).toHaveBeenCalledTimes(2);
+    cfg = { ...cfg, enabled: false };
+    await remote.apply();
+    cfg = { ...cfg, enabled: true };
+    await remote.apply();
+    expect(tc.mock.refresh).toHaveBeenCalledTimes(3);
+  });
+
+  it("turning the switch on refreshes at once", async () => {
+    const tc = stub();
+    const { remote } = await start({
+      addresses: () => [TS],
+      tailscaleCert: tc,
+    });
+    cfg = { ...cfg, tailscaleCert: true };
+    await remote.apply();
+    expect(tc.mock.refresh).toHaveBeenCalledTimes(1);
   });
 });

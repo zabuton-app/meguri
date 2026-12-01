@@ -6,6 +6,7 @@ import crypto from "node:crypto";
 import http from "node:http";
 import https from "node:https";
 import type net from "node:net";
+import type tls from "node:tls";
 import type { RemoteAccessConfig, RemoteDevice } from "../core/appConfig.js";
 import { nowUnix } from "../core/db.js";
 import { scopedLog } from "../core/logger.js";
@@ -22,6 +23,7 @@ import {
 import { relayMedia } from "./relay.js";
 import { sharedIds } from "./shared.js";
 import type { StaticFiles } from "./static.js";
+import type { TailscaleCert } from "./tailscaleCert.js";
 import { findDevice, hashToken, newToken } from "./tokens.js";
 
 const log = scopedLog("remote");
@@ -31,6 +33,9 @@ const COOKIE = "meguri_token";
 const COOKIE_ATTRS =
   "HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=315360000";
 const MAX_NAME_LENGTH = 64;
+// tailscaled renews the certificate on its own; a daily look picks it up well
+// before the old one expires.
+const TAILSCALE_REFRESH_MS = 24 * 3600_000;
 const CALL_ROUTE = /^\/api\/call\/([a-z_]+)$/;
 const MEDIA_ROUTE = /^\/ws\/([0-9a-f]+)\/(thumb|media|frame|download)\/(\d+)$/;
 
@@ -52,6 +57,9 @@ export interface RemoteServerOptions {
   addresses?: () => ListenAddress[];
   isAllowed?: (remote: string) => boolean;
   resyncMs?: number;
+  /** Serves Tailscale's certificate on Tailscale listeners when opted in. */
+  tailscaleCert?: TailscaleCert;
+  now?: () => number;
 }
 
 interface Listener {
@@ -64,6 +72,7 @@ export class RemoteServer {
   private readonly addresses: () => ListenAddress[];
   private readonly isAllowed: (remote: string) => boolean;
   private readonly resyncMs: number;
+  private readonly now: () => number;
   private readonly listeners = new Map<string, Listener>();
   private readonly deviceSockets = new Map<string, Set<net.Socket>>();
   private certPromise: Promise<HostCert> | null = null;
@@ -71,6 +80,10 @@ export class RemoteServer {
   private port: number | null = null;
   private certFingerprint: string | null = null;
   private timer: NodeJS.Timeout | null = null;
+  // Null until the first refresh after a start; a start refreshes at once.
+  private tsRefreshedAt: number | null = null;
+  // Set once the copy is deleted, so the resync does not delete it again.
+  private tsDropped = false;
   // apply() and stop() run one at a time; the resync timer and the settings
   // screen can both call them.
   private queue: Promise<void> = Promise.resolve();
@@ -79,6 +92,7 @@ export class RemoteServer {
     this.addresses = o.addresses ?? listenAddresses;
     this.isAllowed = o.isAllowed ?? isAllowedAddress;
     this.resyncMs = o.resyncMs ?? 30_000;
+    this.now = o.now ?? Date.now;
   }
 
   apply(): Promise<void> {
@@ -92,6 +106,10 @@ export class RemoteServer {
   dropDevice(id: string): void {
     for (const socket of this.deviceSockets.get(id) ?? []) socket.destroy();
     this.deviceSockets.delete(id);
+  }
+
+  tailscaleCert(): TailscaleCert | null {
+    return this.o.tailscaleCert ?? null;
   }
 
   /** Null until a certificate has been loaded, i.e. until first enabled. */
@@ -113,7 +131,14 @@ export class RemoteServer {
   }
 
   private async doApply(): Promise<void> {
-    const { enabled, port } = this.o.config();
+    const { enabled, port, tailscaleCert } = this.o.config();
+    // Before the enabled check: switching it off while remote access is off
+    // still deletes the copy.
+    if (!tailscaleCert && this.o.tailscaleCert && !this.tsDropped) {
+      await this.o.tailscaleCert.drop();
+      this.tsDropped = true;
+      this.tsRefreshedAt = null;
+    }
     if (!enabled) return this.doStop();
     // Once per lifetime: concurrent first calls would race on the cert files.
     this.certPromise ??= this.o.cert().catch((e: unknown) => {
@@ -126,16 +151,28 @@ export class RemoteServer {
       await Promise.all([...this.listeners.keys()].map((a) => this.unbind(a)));
       this.port = port;
     }
-    const wanted = new Set(this.addresses().map((a) => a.address));
+    const wanted = new Map(this.addresses().map((a) => [a.address, a]));
     const stale = [...this.listeners].filter(
       ([address, l]) => !wanted.has(address) || l.server === null,
     );
     await Promise.all(stale.map(([address]) => this.unbind(address)));
     await Promise.all(
-      [...wanted]
-        .filter((address) => !this.listeners.has(address))
-        .map((address) => this.bind(address, port, cert)),
+      [...wanted.values()]
+        .filter((a) => !this.listeners.has(a.address))
+        .map((a) => this.bind(a, port, cert)),
     );
+    // After binding, so a slow CLI does not hold the listeners back.
+    if (tailscaleCert && this.o.tailscaleCert) {
+      const now = this.now();
+      if (
+        this.tsRefreshedAt === null ||
+        now - this.tsRefreshedAt >= TAILSCALE_REFRESH_MS
+      ) {
+        this.tsRefreshedAt = now;
+        this.tsDropped = false;
+        await this.o.tailscaleCert.refresh();
+      }
+    }
     if (!this.timer) {
       this.timer = setInterval(() => {
         this.apply().catch((e) => log.warn("resync failed:", e));
@@ -151,11 +188,32 @@ export class RemoteServer {
     await Promise.all([...this.listeners.keys()].map((a) => this.unbind(a)));
     this.deviceSockets.clear();
     this.port = null;
+    this.tsRefreshedAt = null;
   }
 
-  private bind(address: string, port: number, cert: HostCert): Promise<void> {
+  private bind(
+    { address, tailscale }: ListenAddress,
+    port: number,
+    cert: HostCert,
+  ): Promise<void> {
+    const tc = this.o.tailscaleCert;
     const server = https.createServer(
-      { key: cert.key, cert: cert.cert },
+      {
+        key: cert.key,
+        cert: cert.cert,
+        // The ts.net name resolves only to Tailscale addresses, so only their
+        // listeners answer with it. Asked per handshake, so a refreshed or
+        // dropped certificate applies without rebinding; no context falls
+        // back to the self-signed one, which a phone paired by IP pinned.
+        ...(tailscale && tc
+          ? {
+              SNICallback: (
+                name: string,
+                cb: (err: Error | null, ctx?: tls.SecureContext) => void,
+              ) => cb(null, tc.contextFor(name) ?? undefined),
+            }
+          : {}),
+      },
       (req, res) => {
         this.handle(req, res).catch(() => {
           if (!res.headersSent) send(res, 500);

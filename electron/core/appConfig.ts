@@ -95,6 +95,9 @@ export interface RemoteDevice {
 export interface RemoteAccessConfig {
   /** Off until the user turns it on; nothing listens while it is off. */
   enabled: boolean;
+  /** Serve Tailscale's certificate to phones that connect by the ts.net
+   *  name. Off until the user opts in: the name goes into public CT logs. */
+  tailscaleCert: boolean;
   port: number;
   /** Serve every registered workspace, including ones added later. The
    *  checked list below is kept while this is on. */
@@ -472,6 +475,7 @@ function parseRemoteAccess(value: unknown): RemoteAccessConfig {
       : {};
   return {
     enabled: r.enabled === true,
+    tailscaleCert: r.tailscaleCert === true,
     port:
       typeof r.port === "number" &&
       Number.isInteger(r.port) &&

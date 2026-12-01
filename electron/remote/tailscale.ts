@@ -17,7 +17,13 @@ const execFileAsync = promisify(execFile);
 
 /** No shell: the arguments reach the CLI untouched. */
 export const execTailscale: Exec = (file, args) =>
-  execFileAsync(file, args, { encoding: "utf8", windowsHide: true });
+  execFileAsync(file, args, {
+    encoding: "utf8",
+    windowsHide: true,
+    // A hung tailscaled would otherwise hold the refresh, and the server's
+    // apply queue behind it, forever. `cert` can wait on the ACME issuer.
+    timeout: 60_000,
+  });
 
 export async function findTailscale(opts: {
   platform: NodeJS.Platform;
