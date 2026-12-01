@@ -25,6 +25,7 @@ import { REMOTE_PROTOCOL } from "../protocol.js";
 import type { ListenAddress } from "../ranges.js";
 import { RemoteServer, type RemoteServerOptions } from "../server.js";
 import { TOUCH_INTERVAL_SECONDS } from "../config.js";
+import { ALL_ID } from "../../../shared/workspaceIds.js";
 import type { StaticFiles } from "../static.js";
 import { hashToken } from "../tokens.js";
 
@@ -511,6 +512,14 @@ describe("RemoteServer", () => {
     cfg.shareAll = false;
     expect((await searchWs()).status).toBe(404);
     expect((await mediaWs()).status).toBe(404);
+  });
+
+  it("media under the All view's ID is 404 even with share all on", async () => {
+    await start();
+    cfg.shareAll = true;
+    registered.push({ id: ALL_ID, path: "", label: "All", active: false });
+    const r = await request("GET", `/ws/${ALL_ID}/media/${fileId}`, bearer);
+    expect(r.status).toBe(404);
   });
 
   it("revoking a device destroys its open streams", async () => {

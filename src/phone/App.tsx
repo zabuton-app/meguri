@@ -61,11 +61,11 @@ function Library({
     select: (d) => d.workspaces,
   });
   const current = q.data?.find((w) => w.id === workspace);
-  // Under All the file's own workspace is the useful name.
-  const fileWorkspace =
-    openId && workspace === ALL_ID
-      ? q.data?.find((w) => w.id === openId.workspaceId)
-      : current;
+  // The open file's own workspace: under All, or for a link or a history
+  // entry from another workspace, it is not the selected one.
+  const fileWorkspace = openId
+    ? q.data?.find((w) => w.id === openId.workspaceId)
+    : current;
 
   useEffect(() => {
     if (q.data && !current) onSwitch();

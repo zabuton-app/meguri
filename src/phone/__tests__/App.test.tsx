@@ -185,6 +185,35 @@ describe("phone App", () => {
     ).toBeTruthy();
   });
 
+  it("a file from another workspace names its own workspace", async () => {
+    selectedWorkspace.set("a");
+    history.replaceState(null, "", "/?w=b&f=5");
+    stubApi((channel) => {
+      if (channel === "files_search") return { items: [], nextCursor: null };
+      if (channel === "file_get")
+        return {
+          id: 5,
+          workspaceId: "b",
+          relPath: "dir/pic.jpg",
+          kind: "image",
+          ext: "jpg",
+          size: 1,
+          width: 1,
+          height: 1,
+          duration: null,
+          thumbStatus: "done",
+          hasThumb: 1,
+          tags: [],
+          bookmarks: [],
+          note: "",
+        };
+      return list(ws("a", "Alpha"), ws("b", "Beta"));
+    });
+    render(<App />);
+    expect(await screen.findByText("pic.jpg")).toBeTruthy();
+    expect(await screen.findByText("Beta")).toBeTruthy();
+  });
+
   it("nothing shared explains what to do", async () => {
     stubApi(() => list());
     render(<App />);
