@@ -103,7 +103,7 @@ function reachableHosts(deps: RemoteIpcDeps): {
   tailscale: boolean;
   trusted: boolean;
 }[] {
-  const { enabled } = loadConfig().remoteAccess;
+  const { enabled, tailscaleCert } = loadConfig().remoteAccess;
   const bound = new Set(
     deps.remote
       .status()
@@ -126,7 +126,8 @@ function reachableHosts(deps: RemoteIpcDeps): {
   // The name resolves to this machine's Tailscale addresses only, and the
   // listeners present the certificate only there, so it stands in for every
   // Tailscale entry (they would all give the same URL) and nothing else.
-  const usable = deps.remote.tailscaleCert()?.usable();
+  // The switch too: right after it goes off, the drop may still be running.
+  const usable = tailscaleCert ? deps.remote.tailscaleCert()?.usable() : null;
   if (
     !usable ||
     !deps.remote.tailscaleBound() ||

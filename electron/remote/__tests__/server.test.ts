@@ -714,6 +714,7 @@ describe("RemoteServer with the Tailscale certificate", () => {
       contextFor: vi.fn((name: string | undefined) =>
         name === NAME ? ctx : null,
       ),
+      usable: vi.fn(() => (ctx ? { name: NAME } : null)),
     };
     return Object.assign(tc as unknown as TailscaleCert, { mock: tc });
   }
@@ -869,6 +870,32 @@ describe("RemoteServer with the Tailscale certificate", () => {
     cfg = { ...cfg, tailscaleCert: false };
     await remote.apply();
     expect(tc.mock.drop).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries on each resync until usable, then once a day", async () => {
+    let now = 1_000_000;
+    const tc = stub();
+    const load = tc.mock.refresh.getMockImplementation()!;
+    // Tailscale not up yet: the refresh fails and nothing loads.
+    tc.mock.refresh.mockImplementation(async () => {});
+    const { remote } = await start({
+      addresses: () => [TS],
+      tailscaleCert: tc,
+      useTailscaleCert: true,
+      now: () => now,
+    });
+    expect(tc.mock.refresh).toHaveBeenCalledTimes(1);
+    now += 30_000;
+    tc.mock.refresh.mockImplementation(load);
+    await remote.apply();
+    expect(tc.mock.refresh).toHaveBeenCalledTimes(2);
+    expect(await peer(NAME)).toBe(tsPems.fingerprint);
+    now += 3600_000;
+    await remote.apply();
+    expect(tc.mock.refresh).toHaveBeenCalledTimes(2);
+    now += 24 * 3600_000;
+    await remote.apply();
+    expect(tc.mock.refresh).toHaveBeenCalledTimes(3);
   });
 
   it("turning the switch on refreshes at once", async () => {

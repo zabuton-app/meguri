@@ -175,10 +175,13 @@ export class RemoteServer {
     // Not awaited: a hung CLI must not hold up turning remote access off,
     // which waits in the same queue. refresh() never rejects, and the
     // listeners ask the holder per handshake, so a late result still applies.
+    // Until it is usable, every resync tries again: at login Meguri can start
+    // before tailscaled is up. A run still in flight is shared, not repeated.
     if (tailscaleCert && this.o.tailscaleCert) {
       const now = this.now();
       if (
         this.tsRefreshedAt === null ||
+        !this.o.tailscaleCert.usable() ||
         now - this.tsRefreshedAt >= TAILSCALE_REFRESH_MS
       ) {
         this.tsRefreshedAt = now;

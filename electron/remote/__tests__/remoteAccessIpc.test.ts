@@ -336,7 +336,11 @@ describe("remote access IPC handlers", () => {
 
     it("links use the name, first and trusted, while the certificate is in use", async () => {
       const { ipc, config, pairing } = await fresh();
-      config.setRemoteAccess({ enabled: true, port: 50000 });
+      config.setRemoteAccess({
+        enabled: true,
+        port: 50000,
+        tailscaleCert: true,
+      });
       const { deps } = makeDeps(pairing, {
         status: listening,
         addresses: tsAddresses,
@@ -355,6 +359,28 @@ describe("remote access IPC handlers", () => {
         new RegExp(`^https://${NAME.replace(/\./g, "\\.")}:50000/pair#`),
       );
       expect(pair.codes.map((c) => c.trusted)).toEqual([true, false]);
+    });
+
+    it("links keep the Tailscale IPs once the switch is off, before the drop ends", async () => {
+      const { ipc, config, pairing } = await fresh();
+      config.setRemoteAccess({
+        enabled: true,
+        port: 50000,
+        tailscaleCert: false,
+      });
+      const { deps } = makeDeps(pairing, {
+        status: listening,
+        addresses: tsAddresses,
+        fingerprint: "AA",
+        tsName: NAME,
+        tailscaleBound: true,
+      });
+      const open = await ipc.remoteOpenCodes(deps);
+      expect(open.codes.map((c) => [c.url, c.trusted])).toEqual([
+        ["https://192.168.1.5:50000/", false],
+        ["https://100.64.0.9:50000/", false],
+        ["https://[fd7a:115c:a1e0::9]:50000/", false],
+      ]);
     });
 
     it("links keep the Tailscale IPs while the certificate is not usable", async () => {
