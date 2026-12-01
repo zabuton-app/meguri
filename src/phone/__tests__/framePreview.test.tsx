@@ -83,6 +83,15 @@ describe("useFramePreview", () => {
     expect(result.current).toBe("B");
   });
 
+  it("does not ask for a failed frame again while it stays wanted", () => {
+    const { rerender } = setup("A");
+    act(() => {
+      FakeImage.instances[0].onerror?.();
+    });
+    rerender({ url: "A" });
+    expect(FakeImage.instances).toHaveLength(1);
+  });
+
   it("is empty when nothing is wanted", () => {
     const { result, rerender } = setup("A");
     finish(0);

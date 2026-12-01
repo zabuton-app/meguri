@@ -31,6 +31,8 @@ export function useFramePreview(wanted: string | null): string | null {
   const [shown, setShown] = useState<string | null>(null);
   // Mutated as frames load; read in render, so it lives in state, not a ref.
   const [loaded] = useState(() => new Set<string>());
+  // A failed frame is not asked again, or a resting finger would re-request it forever.
+  const failed = useRef(new Set<string>());
   const latest = useRef<string | null>(null);
   const busy = useRef(false);
   const alive = useRef(true);
@@ -48,7 +50,13 @@ export function useFramePreview(wanted: string | null): string | null {
 
     function pump() {
       const url = latest.current;
-      if (busy.current || url === null || loaded.has(url)) return;
+      if (
+        busy.current ||
+        url === null ||
+        loaded.has(url) ||
+        failed.current.has(url)
+      )
+        return;
       busy.current = true;
       const img = new Image();
       img.onload = () => {
@@ -61,6 +69,7 @@ export function useFramePreview(wanted: string | null): string | null {
       };
       img.onerror = () => {
         busy.current = false;
+        failed.current.add(url);
         if (alive.current) pump();
       };
       img.src = url;

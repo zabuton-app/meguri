@@ -92,7 +92,8 @@ export function SeekBar({
     onSeek(Math.min(total, Math.max(0, target)));
   }
 
-  const half = frameAt ? 64 : 28;
+  // Half the bubble: the 128 px frame plus 4 px padding on each side.
+  const half = frameAt ? 68 : 28;
 
   return (
     <div className="w-full select-none">
