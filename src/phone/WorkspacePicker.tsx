@@ -42,7 +42,8 @@ export function WorkspacePicker({
     if (only) onSelect(only);
   }, [only, onSelect]);
 
-  if (q.isError) return <LoadFailed onRetry={() => void q.refetch()} />;
+  if (q.isError && !q.data)
+    return <LoadFailed onRetry={() => void q.refetch()} />;
   if (!q.data || only) return <Loading />;
   if (q.data.length === 0)
     return <p className="p-4">{t("phone.nothingShared")}</p>;

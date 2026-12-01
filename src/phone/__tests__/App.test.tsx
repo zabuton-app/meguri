@@ -121,11 +121,47 @@ describe("phone App", () => {
         }
         return { items: [], nextCursor: null };
       }
-      return list(ws("a", "Videos"), ws("b", "Photos"));
+      // The host drops a workspace it stops sharing from the list too.
+      return shared
+        ? list(ws("a", "Videos"), ws("b", "Photos"))
+        : list(ws("b", "Photos"), ws("c", "Music"));
     });
     render(<App />);
     expect(await screen.findByRole("button", { name: "Photos" })).toBeTruthy();
     expect(selectedWorkspace.get()).toBeNull();
+  });
+
+  it("a shared workspace the host cannot open offers a retry, not a loop", async () => {
+    selectedWorkspace.set("a");
+    const calls: Record<string, number> = {};
+    stubApi((channel) => {
+      calls[channel] = (calls[channel] ?? 0) + 1;
+      if (channel === "files_search") throw new NotSharedError("Not shared");
+      return list(ws("a", "Videos"));
+    });
+    render(<App />);
+    expect(await screen.findByRole("button", { name: "Retry" })).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 100));
+    expect(calls.files_search).toBe(1);
+    expect(selectedWorkspace.get()).toBe("a");
+  });
+
+  it("a failed recheck on return keeps the library on screen", async () => {
+    let fail = false;
+    stubApi((channel) => {
+      if (channel === "files_search") return { items: [], nextCursor: null };
+      if (fail) throw new Error("HTTP 503");
+      return list(ws("a", "Videos"), ws("b", "Photos"));
+    });
+    selectedWorkspace.set("a");
+    render(<App />);
+    expect(await screen.findByText("Videos")).toBeTruthy();
+    fail = true;
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(screen.getByText("Videos")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("a file left open when the workspace is lost is not opened in the next one", async () => {

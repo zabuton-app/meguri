@@ -49,7 +49,9 @@ function Library({
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
-  if (q.isError) return <LoadFailed onRetry={() => void q.refetch()} />;
+  // A failed recheck (on return to the page) keeps what is on screen.
+  if (q.isError && !q.data)
+    return <LoadFailed onRetry={() => void q.refetch()} />;
   if (!current) return <Loading />;
   const back = () => {
     // Opened by a link, so there is no grid entry to go back to.
@@ -105,8 +107,12 @@ export function App() {
       queryCache: new QueryCache({
         onError: (error) => {
           if (error instanceof NotPairedError) setNotPaired(true);
-          // The host no longer shares it: back to the picker.
-          else if (error instanceof NotSharedError) choose(null);
+          // Recheck the list: Library leaves a workspace that is no longer on
+          // it. One still listed (shared but the host cannot open it, such as
+          // an unplugged drive) keeps its retry instead of bouncing through
+          // the picker and back.
+          else if (error instanceof NotSharedError)
+            void client.invalidateQueries({ queryKey: ["workspaces_list"] });
         },
       }),
     });
