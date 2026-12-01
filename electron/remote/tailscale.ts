@@ -25,6 +25,9 @@ export const execTailscale: Exec = (file, args) =>
     timeout: 60_000,
   });
 
+const DNS_NAME =
+  /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
+
 export async function findTailscale(opts: {
   platform: NodeJS.Platform;
   env: NodeJS.ProcessEnv;
@@ -36,14 +39,22 @@ export async function findTailscale(opts: {
   const exe = platform === "win32" ? "tailscale.exe" : "tailscale";
   // Windows environment variable names are case-insensitive.
   const pathVar = env.PATH ?? env.Path ?? "";
+  // Absolute entries only: a relative one would resolve against wherever
+  // the app happens to run.
   const candidates = pathVar
     .split(p.delimiter)
-    .filter(Boolean)
+    .filter((dir) => p.isAbsolute(dir))
     .map((dir) => p.join(dir, exe));
   if (platform === "linux") {
     candidates.push("/usr/bin/tailscale", "/usr/local/bin/tailscale");
   } else if (platform === "darwin") {
-    candidates.push("/Applications/Tailscale.app/Contents/MacOS/Tailscale");
+    // A GUI launch has a short PATH: the app bundle, then Homebrew's and the
+    // standalone app's "Install CLI" locations.
+    candidates.push(
+      "/Applications/Tailscale.app/Contents/MacOS/Tailscale",
+      "/opt/homebrew/bin/tailscale",
+      "/usr/local/bin/tailscale",
+    );
   } else if (platform === "win32" && env.ProgramFiles) {
     candidates.push(p.join(env.ProgramFiles, "Tailscale", "tailscale.exe"));
   }
@@ -67,6 +78,9 @@ function failure(err: unknown): Failure {
   if (/access denied|must be root/i.test(stderr)) {
     return { ok: false, reason: "not-permitted", message };
   }
+  if (/failed to connect to local tailscaled/i.test(stderr)) {
+    return { ok: false, reason: "not-connected", message };
+  }
   return { ok: false, reason: "error", message };
 }
 
@@ -76,7 +90,8 @@ export async function tailscaleName(
 ): Promise<{ ok: true; name: string } | Failure> {
   let out: string;
   try {
-    out = (await exec(cli, ["status", "--json"])).stdout;
+    // Without peers: a large tailnet's would overflow execFile's output limit.
+    out = (await exec(cli, ["status", "--json", "--peers=false"])).stdout;
   } catch (err) {
     return failure(err);
   }
@@ -107,6 +122,15 @@ export async function tailscaleName(
   const domains = Array.isArray(status.CertDomains)
     ? status.CertDomains.map((d) => String(d).replace(/\.$/, "").toLowerCase())
     : [];
+  // It goes into the CLI's arguments and into the links, so only a plain
+  // DNS name: no leading dash, no "/", "@" or ":".
+  if (name && !DNS_NAME.test(name)) {
+    return {
+      ok: false,
+      reason: "error",
+      message: "Tailscale reported an unexpected machine name",
+    };
+  }
   if (!name || !domains.includes(name)) {
     return {
       ok: false,

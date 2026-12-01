@@ -37,6 +37,29 @@ describe("findTailscale", () => {
     expect(found).toBe(app);
   });
 
+  it("falls back to Homebrew and the standalone CLI on macOS", async () => {
+    for (const cli of [
+      "/opt/homebrew/bin/tailscale",
+      "/usr/local/bin/tailscale",
+    ]) {
+      const found = await findTailscale({
+        platform: "darwin",
+        env: { PATH: "/usr/bin" },
+        exists: existsIn([cli]),
+      });
+      expect(found).toBe(cli);
+    }
+  });
+
+  it("ignores relative PATH entries", async () => {
+    const found = await findTailscale({
+      platform: "linux",
+      env: { PATH: ".:bin" },
+      exists: existsIn(["tailscale", "bin/tailscale"]),
+    });
+    expect(found).toBeNull();
+  });
+
   it("looks for tailscale.exe under ProgramFiles on Windows", async () => {
     const exe = "C:\\Program Files\\Tailscale\\tailscale.exe";
     const found = await findTailscale({
@@ -83,9 +106,11 @@ describe("tailscaleName", () => {
     const exec = vi.fn(ok(status()));
     const r = await tailscaleName(exec, "/usr/bin/tailscale");
     expect(r).toEqual({ ok: true, name: "arch-desk.taila770d4.ts.net" });
+    // Only this machine: a large tailnet's peers would overflow the output.
     expect(exec).toHaveBeenCalledWith("/usr/bin/tailscale", [
       "status",
       "--json",
+      "--peers=false",
     ]);
   });
 
@@ -105,6 +130,28 @@ describe("tailscaleName", () => {
       "ts",
     );
     expect(missing).toMatchObject({ ok: false, reason: "https-disabled" });
+  });
+
+  it("reports error for a name that is not a DNS name", async () => {
+    for (const bad of ["-x.ts.net", "a.ts.net/evil", "user@a.ts.net", "a"]) {
+      const r = await tailscaleName(
+        ok(status({ Self: { DNSName: bad }, CertDomains: [bad] })),
+        "ts",
+      );
+      expect(r).toMatchObject({ ok: false, reason: "error" });
+    }
+  });
+
+  it("reports not-connected when tailscaled is not running", async () => {
+    const exec: Exec = async () => {
+      throw Object.assign(new Error("Command failed"), {
+        code: 1,
+        stderr:
+          "failed to connect to local tailscaled; it doesn't appear to be running\n",
+      });
+    };
+    const r = await tailscaleName(exec, "ts");
+    expect(r).toMatchObject({ ok: false, reason: "not-connected" });
   });
 
   it("reports error for invalid JSON", async () => {
