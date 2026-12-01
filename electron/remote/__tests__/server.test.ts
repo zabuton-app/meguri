@@ -355,13 +355,32 @@ describe("RemoteServer", () => {
       listBody,
     );
     expect(text.status).toBe(415);
-    const big = await request(
-      "POST",
-      "/api/call/workspaces_list",
-      callHeaders,
-      JSON.stringify({ workspaceId: WS, pad: "x".repeat(1024 * 1024) }),
-    );
-    expect(big.status).toBe(413);
+    // Only the headers go out: the host answers 413 without reading a body,
+    // and a body still being written would race its close (a reset on Windows).
+    const { req: bigReq, res: big } = await new Promise<{
+      req: http.ClientRequest;
+      res: http.IncomingMessage;
+    }>((resolve, reject) => {
+      const req = https.request({
+        host: "127.0.0.1",
+        port: cfg.port,
+        path: "/api/call/workspaces_list",
+        method: "POST",
+        headers: { ...callHeaders, "Content-Length": String(1024 * 1024 + 1) },
+        agent: false,
+        ca: hostCert.cert,
+        allowPartialTrustChain: true,
+        checkServerIdentity: (_host, peer) =>
+          peer.fingerprint256 === hostCert.fingerprint
+            ? undefined
+            : new Error("fingerprint mismatch"),
+      });
+      req.on("response", (res) => resolve({ req, res }));
+      req.on("error", reject);
+      req.flushHeaders();
+    });
+    expect(big.statusCode).toBe(413);
+    bigReq.destroy();
     const bad = await request(
       "POST",
       "/api/call/workspaces_list",
