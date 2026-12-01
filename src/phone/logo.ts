@@ -35,7 +35,8 @@ export function useHostLogo(): string | null {
     queryFn: () => window.api.invoke("logo_image"),
     staleTime: Infinity,
     refetchOnWindowFocus: false,
-    // A host without the channel keeps the glyph; do not hammer it.
+    // A failed call keeps the glyph and is not retried. The page always comes
+    // from the host that serves the channel, so a failure is transient.
     retry: false,
     // Placeholder, not initialData: the cached logo must not count as fetched.
     placeholderData: loadCachedLogo,

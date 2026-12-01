@@ -78,7 +78,7 @@ export const REMOTE_CHANNELS = {
   },
   logo_image: {
     input: z.void(),
-    output: z.string(),
+    output: z.string().startsWith("data:image/png;base64,"),
     // Read on each call so a change of the pick shows up without a re-pair.
     global: true,
     run: (_core, _id, _input, deps) => deps.logo(),

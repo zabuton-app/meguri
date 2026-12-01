@@ -86,6 +86,11 @@ describe("callRemote", () => {
     });
   });
 
+  it("logo_image fails closed when the logo is not a PNG data URL", async () => {
+    logoUrl = "/home/user/logo.png";
+    expect(await call("logo_image", {})).toEqual({ status: 500 });
+  });
+
   it("logo_image follows a change of pick", async () => {
     await call("logo_image", {});
     logoUrl = "data:image/png;base64,BBB";
