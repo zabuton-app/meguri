@@ -18,7 +18,11 @@ const COMMIT_WIDTH = 0.25;
 /** A shorter flick commits when it moved at least this far, this fast. */
 const FLICK_PX = 30;
 const FLICK_PX_PER_MS = 0.5;
-const TRANSITION = "transform 200ms ease-out";
+/** How long the strip takes to slide on or back. */
+export const SLIDE_MS = 200;
+const TRANSITION = `transform ${SLIDE_MS}ms ease-out`;
+/** The share of the finger's travel followed where there is nothing to go to. */
+const RESISTANCE = 0.2;
 
 interface Gesture {
   id: number;
@@ -34,8 +38,13 @@ interface Gesture {
  * element that takes the gesture, `style` on the element that follows the
  * finger. `onSwipe` resolves true when it opened a neighbor, false to spring
  * back. A gesture that starts inside `[data-no-swipe]` is left alone.
+ * `canGo` false for a direction (an end of the list) makes the drag that way
+ * follow the finger only a little and always spring back.
  */
-export function useSwipe(onSwipe: (dir: StepDir) => Promise<boolean>): {
+export function useSwipe(
+  onSwipe: (dir: StepDir) => Promise<boolean>,
+  canGo?: (dir: StepDir) => boolean,
+): {
   ref: RefCallback<HTMLElement>;
   style: CSSProperties;
 } {
@@ -50,8 +59,10 @@ export function useSwipe(onSwipe: (dir: StepDir) => Promise<boolean>): {
     setEl(node);
   }, []);
   const onSwipeRef = useRef(onSwipe);
+  const canGoRef = useRef(canGo);
   useEffect(() => {
     onSwipeRef.current = onSwipe;
+    canGoRef.current = canGo;
   });
 
   useEffect(() => {
@@ -59,6 +70,8 @@ export function useSwipe(onSwipe: (dir: StepDir) => Promise<boolean>): {
     let g: Gesture | null = null;
     let pending = false;
     let swallowClick = false;
+    // A left drag (dx < 0) heads for the next file.
+    const open = (dx: number) => canGoRef.current?.(dx < 0 ? 1 : -1) ?? true;
 
     const springBack = () => {
       setAnimate(true);
@@ -97,7 +110,7 @@ export function useSwipe(onSwipe: (dir: StepDir) => Promise<boolean>): {
         }
       }
       setAnimate(false);
-      setOffset(dx);
+      setOffset(open(dx) ? dx : dx * RESISTANCE);
     };
 
     const up = (e: PointerEvent) => {
@@ -114,7 +127,7 @@ export function useSwipe(onSwipe: (dir: StepDir) => Promise<boolean>): {
       const far = dist >= Math.max(COMMIT_PX, COMMIT_WIDTH * width);
       const flick =
         dist >= FLICK_PX && (elapsed <= 0 || dist / elapsed > FLICK_PX_PER_MS);
-      if (!far && !flick) {
+      if ((!far && !flick) || !open(dx)) {
         springBack();
         return;
       }

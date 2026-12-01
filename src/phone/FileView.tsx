@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ChevronLeft } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/ipc/client";
@@ -17,7 +17,8 @@ import { VideoPlayer } from "./player/VideoPlayer";
 import { frameUrl } from "./player/framePreview";
 import { usePlayer } from "./player/usePlayer";
 import type { StepDir } from "./neighbors";
-import { useSwipe } from "./useSwipe";
+import { MediaStage } from "./MediaStage";
+import { Thumb } from "./Thumb";
 
 interface Props {
   workspaceId: string;
@@ -33,32 +34,8 @@ interface Props {
   peek?: (dir: StepDir) => FileRow | "more" | null;
 }
 
-export function FileView({ onStep, ...props }: Props) {
-  if (!onStep) return <FileContent {...props} />;
-  return (
-    <SwipeArea onSwipe={onStep}>
-      <FileContent {...props} />
-    </SwipeArea>
-  );
-}
-
-// Around every state of the file (loading, failed, gone), so a swipe also
-// passes over one that did not load. As tall as the screen, so there is
-// something to swipe on before the file arrives: flex-1 in the phone's flex
-// column, min-h-full against the tablet dialog's fixed height.
-function SwipeArea({
-  onSwipe,
-  children,
-}: {
-  onSwipe: (dir: StepDir) => Promise<boolean>;
-  children: ReactNode;
-}) {
-  const { ref, style } = useSwipe(onSwipe);
-  return (
-    <div ref={ref} style={style} className="min-h-full flex-1">
-      {children}
-    </div>
-  );
+export function FileView(props: Props) {
+  return <FileContent {...props} />;
 }
 
 function FileContent({
@@ -66,7 +43,10 @@ function FileContent({
   fileId,
   onBack,
   label,
-}: Omit<Props, "onStep">) {
+  onStep,
+  row,
+  peek,
+}: Props) {
   const { t } = useI18n();
   const q = useQuery({
     queryKey: ["file_get", workspaceId, fileId],
@@ -88,10 +68,23 @@ function FileContent({
     </div>
   );
 
+  // Only the media box takes the swipe and moves.
+  const stage = (media: ReactNode) => (
+    <Panel className="overflow-hidden">
+      <MediaStage peek={peek} onStep={onStep}>
+        {media}
+      </MediaStage>
+    </Panel>
+  );
+  // Until the file is here, its row's thumbnail holds the box, so a swipe
+  // still has something to take hold of.
+  const placeholder = row && stage(<RowThumb row={row} />);
+
   if (q.isError)
     return (
       <div className="flex flex-col gap-2 p-2">
         {back}
+        {placeholder}
         <Panel className="p-4">
           <LoadFailed onRetry={() => void q.refetch()} />
         </Panel>
@@ -101,6 +94,7 @@ function FileContent({
     return (
       <div className="flex flex-col gap-2 p-2">
         {back}
+        {placeholder}
         {q.isSuccess && (
           <Panel className="p-4">
             <p className="text-center text-muted">{t("phone.fileGone")}</p>
@@ -117,13 +111,23 @@ function FileContent({
       {back}
       {file.kind === "image" ? (
         <>
-          <Panel className="overflow-hidden">
-            <img src={src} alt={name} className="w-full object-contain" />
-          </Panel>
+          {stage(
+            <ImageMedia
+              file={file}
+              workspaceId={workspaceId}
+              src={src}
+              name={name}
+            />,
+          )}
           <FileInfo file={file} />
         </>
       ) : (
-        <PlayableFile file={file} workspaceId={workspaceId} src={src} />
+        <PlayableFile
+          file={file}
+          workspaceId={workspaceId}
+          src={src}
+          stage={stage}
+        />
       )}
       {(file.tags.length > 0 || file.note) && (
         <Panel className="flex flex-col gap-2 p-3">
@@ -150,14 +154,72 @@ function FileContent({
   );
 }
 
-function PlayableFile({
+// The row's thumbnail at the row's shape (16:9 when unknown).
+function RowThumb({ row }: { row: FileRow }) {
+  const ratio = row.width && row.height ? row.width / row.height : 16 / 9;
+  return (
+    <div className="flex w-full" style={{ aspectRatio: ratio }}>
+      <Thumb
+        file={row}
+        contain
+        className="h-full w-full bg-transparent"
+        iconClassName="h-12 w-12"
+      />
+    </div>
+  );
+}
+
+// The thumbnail sits under the full image until it loads, so a step never
+// shows an empty box.
+function ImageMedia({
   file,
   workspaceId,
   src,
+  name,
 }: {
   file: FileDetail;
   workspaceId: string;
   src: string;
+  name: string;
+}) {
+  const [loaded, setLoaded] = useState(false);
+  const under =
+    !loaded && hasThumbFile(file)
+      ? thumbUrl(location.origin, workspaceId, file.id)
+      : null;
+  // Holds the box at the image's shape while it is not there yet.
+  const ratio =
+    file.width && file.height ? file.width / file.height : undefined;
+  return (
+    <div className="relative" style={{ aspectRatio: ratio }}>
+      {under && (
+        <img
+          src={under}
+          alt=""
+          aria-hidden
+          className="absolute inset-0 h-full w-full object-contain"
+        />
+      )}
+      <img
+        src={src}
+        alt={name}
+        onLoad={() => setLoaded(true)}
+        className="relative w-full object-contain"
+      />
+    </div>
+  );
+}
+
+function PlayableFile({
+  file,
+  workspaceId,
+  src,
+  stage,
+}: {
+  file: FileDetail;
+  workspaceId: string;
+  src: string;
+  stage: (media: ReactNode) => ReactNode;
 }) {
   const player = usePlayer({
     src,
@@ -170,8 +232,8 @@ function PlayableFile({
   const bookmarks = file.bookmarks.map((b) => b.sec);
   return (
     <>
-      <Panel className="overflow-hidden">
-        {file.kind === "video" ? (
+      {stage(
+        file.kind === "video" ? (
           <VideoPlayer
             player={player}
             poster={poster}
@@ -182,8 +244,8 @@ function PlayableFile({
           />
         ) : (
           <AudioPlayer player={player} cover={poster} bookmarks={bookmarks} />
-        )}
-      </Panel>
+        ),
+      )}
       <FileInfo file={file}>
         {file.kind === "video" && player.duration !== null && (
           <SceneStrip

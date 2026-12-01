@@ -131,9 +131,12 @@ async function swipe(el: Element, dx: number) {
     fireEvent.pointerUp(el, at(300 + dx));
   });
 }
-// The open file's name, which sits inside the swipe area.
+// The open file's name, in its details.
 const openName = (name: string) =>
   screen.findByText(name, { selector: "[data-library] ~ * *" });
+// The open file's media box, which takes the swipe.
+const mediaBox = () =>
+  document.querySelector<HTMLElement>("[data-library] ~ * [data-stage]")!;
 
 describe("phone App", () => {
   it("a single shared workspace opens without asking", async () => {
@@ -473,9 +476,9 @@ describe("phone App", () => {
       serveRows(twoPages);
       render(<App />);
       fireEvent.click(await screen.findByRole("button", { name: /file1a/ }));
-      const name = await openName("file1a.jpg");
+      await openName("file1a.jpg");
       const length = history.length;
-      await swipe(name, -200);
+      await swipe(mediaBox(), -200);
       await waitFor(() =>
         expect(fileGets().at(-1)).toEqual({ id: 2, workspaceId: "a" }),
       );
@@ -488,7 +491,8 @@ describe("phone App", () => {
       serveRows(twoPages);
       render(<App />);
       fireEvent.click(await screen.findByRole("button", { name: /file1a/ }));
-      await swipe(await openName("file1a.jpg"), -200);
+      await openName("file1a.jpg");
+      await swipe(mediaBox(), -200);
       await openName("file2a.jpg");
       fireEvent.click(await screen.findByRole("button", { name: "Back" }));
       await waitFor(() =>
@@ -506,9 +510,9 @@ describe("phone App", () => {
       serveRows(twoPages);
       render(<App />);
       fireEvent.click(await screen.findByRole("button", { name: /file2a/ }));
-      const name = await openName("file2a.jpg");
+      await openName("file2a.jpg");
       const length = history.length;
-      await swipe(name, -200);
+      await swipe(mediaBox(), -200);
       await waitFor(() =>
         expect(fileGets().at(-1)).toEqual({ id: 3, workspaceId: "a" }),
       );
@@ -528,7 +532,8 @@ describe("phone App", () => {
       serveRows(twoPages);
       render(<App />);
       await screen.findByRole("button", { name: /file2a/, hidden: true });
-      await swipe(await openName("file1a.jpg"), -200);
+      await openName("file1a.jpg");
+      await swipe(mediaBox(), -200);
       await openName("file2a.jpg");
       // No list entry was pushed, so going back would leave Meguri.
       const leave = vi.spyOn(history, "back");
@@ -547,35 +552,43 @@ describe("phone App", () => {
       expect(location.search).toBe("");
     });
 
-    it("the swipe area fills the file screen, so a loading file can be swiped", async () => {
+    it("only the media box moves, and nothing outside it slides sideways", async () => {
       serveRows(twoPages);
       const { container } = render(<App />);
       fireEvent.click(await screen.findByRole("button", { name: /file1a/ }));
       await openName("file1a.jpg");
-      const area = container.querySelector<HTMLElement>(
-        '[data-library] ~ * [style*="pan-y"]',
+      const box = mediaBox();
+      await act(async () => {
+        fireEvent.pointerDown(box, at(300));
+        fireEvent.pointerMove(box, at(250));
+        fireEvent.pointerMove(box, at(200));
+      });
+      expect(box.querySelector<HTMLElement>("[style]")?.style.transform).toBe(
+        "translateX(-100px)",
       );
-      // A min-height percentage does not resolve against a parent with only a
-      // min-height, so the phone's wrapper is a flex column the area grows in.
-      const wrapper = area?.parentElement?.className.split(" ") ?? [];
-      expect(wrapper).toEqual(
-        expect.arrayContaining(["flex", "flex-col", "min-h-full"]),
-      );
-      expect(area?.className.split(" ")).toEqual(
-        expect.arrayContaining(["flex-1", "min-h-full"]),
-      );
-      expect(area?.style.transform).toBe("");
+      for (let el = box.parentElement; el; el = el.parentElement)
+        expect(el.style.transform).toBe("");
+      // Nothing outside the box moves, so the scrollers need no sideways clip.
+      const scroller =
+        container.querySelector<HTMLElement>("[data-library] + *")!;
+      expect(scroller.className).not.toContain("overflow-x-hidden");
+      await act(async () => {
+        fireEvent.pointerUp(box, at(200));
+      });
+      await openName("file2a.jpg");
+      for (const el of scroller.querySelectorAll<HTMLElement>("*"))
+        expect(el.style.transform).toBe("");
     });
 
     it("a step scrolls the file screen to the top", async () => {
       serveRows(twoPages);
       const { container } = render(<App />);
       fireEvent.click(await screen.findByRole("button", { name: /file1a/ }));
-      const name = await openName("file1a.jpg");
+      await openName("file1a.jpg");
       const scroller =
         container.querySelector<HTMLElement>("[data-library] + *")!;
       scroller.scrollTop = 300;
-      await swipe(name, -200);
+      await swipe(mediaBox(), -200);
       await openName("file2a.jpg");
       expect(scroller.scrollTop).toBe(0);
     });
@@ -598,9 +611,10 @@ describe("phone App", () => {
       });
       render(<App />);
       fireEvent.click(await screen.findByRole("button", { name: /file2a/ }));
-      const name = await openName("file2a.jpg");
-      await swipe(name, -200);
-      await swipe(name, -200);
+      await openName("file2a.jpg");
+      const box = mediaBox();
+      await swipe(box, -200);
+      await swipe(box, -200);
       await act(async () =>
         release({ items: [row(3), row(4)], nextCursor: null }),
       );
@@ -617,7 +631,8 @@ describe("phone App", () => {
       serveRows(twoPages);
       render(<App />);
       fireEvent.click(await screen.findByRole("button", { name: /file1a/ }));
-      await swipe(await openName("file1a.jpg"), 200);
+      await openName("file1a.jpg");
+      await swipe(mediaBox(), 200);
       await new Promise((r) => setTimeout(r, 50));
       expect(await openName("file1a.jpg")).toBeTruthy();
       expect(fileGets()).toEqual([{ id: 1, workspaceId: "a" }]);
@@ -633,7 +648,8 @@ describe("phone App", () => {
       ]);
       render(<App />);
       fireEvent.click(await screen.findByRole("button", { name: /file1a/ }));
-      await swipe(await openName("file1a.jpg"), -200);
+      await openName("file1a.jpg");
+      await swipe(mediaBox(), -200);
       await waitFor(() =>
         expect(fileGets().at(-1)).toEqual({ id: 1, workspaceId: "b" }),
       );
@@ -645,7 +661,8 @@ describe("phone App", () => {
       serveRows(twoPages);
       render(<App />);
       await screen.findByRole("button", { name: /file2a/, hidden: true });
-      await swipe(await openName("file9a.jpg"), -200);
+      await openName("file9a.jpg");
+      await swipe(mediaBox(), -200);
       await new Promise((r) => setTimeout(r, 50));
       expect(await openName("file9a.jpg")).toBeTruthy();
       expect(fileGets()).toEqual([{ id: 9, workspaceId: "a" }]);

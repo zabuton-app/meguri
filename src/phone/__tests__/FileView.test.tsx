@@ -1,8 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ComponentProps } from "react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { FileRow } from "@/ipc/types";
+import { I18nProvider } from "@/i18n/I18nProvider";
 import { mediaSrcOf } from "@/lib/mediaSrc";
 import { App } from "../App";
 import { selectedWorkspace } from "../bridge";
+import { FileView } from "../FileView";
+import type { StepDir } from "../neighbors";
 
 const state = vi.hoisted(
   (): { calls: string[]; args: unknown[]; file: unknown } => ({
@@ -219,5 +232,156 @@ describe("FileView", () => {
     await screen.findByText("clip.mp4");
     const known = ["workspaces_list", "files_search", "file_get"];
     expect(state.calls.filter((c) => !known.includes(c))).toEqual([]);
+  });
+});
+
+// The rows the library loaded: their thumbnails stand in for the media.
+const row = (id: number, workspaceId = "a", over: Partial<FileRow> = {}) =>
+  ({
+    id,
+    workspaceId,
+    relPath: `dir/file${id}.mp4`,
+    kind: "video",
+    width: 400,
+    height: 300,
+    thumbStatus: "done",
+    hasThumb: 1,
+    ...over,
+  }) as FileRow;
+
+function renderView(props: Partial<ComponentProps<typeof FileView>> = {}) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={client}>
+      <I18nProvider>
+        <FileView workspaceId="a" fileId={5} onBack={() => {}} {...props} />
+      </I18nProvider>
+    </QueryClientProvider>,
+  );
+}
+
+const at = (clientX: number) => ({
+  clientX,
+  clientY: 300,
+  pointerId: 1,
+  isPrimary: true,
+});
+async function press(el: Element, dx: number) {
+  await act(async () => {
+    fireEvent.pointerDown(el, at(300));
+    fireEvent.pointerMove(el, at(300 + dx / 2));
+    fireEvent.pointerMove(el, at(300 + dx));
+  });
+}
+async function release(el: Element, dx: number) {
+  await act(async () => {
+    fireEvent.pointerUp(el, at(300 + dx));
+  });
+}
+const stage = (container: HTMLElement) =>
+  container.querySelector<HTMLElement>("[data-stage]");
+const thumbOf = (workspaceId: string, id: number) =>
+  `${location.origin}/ws/${workspaceId}/thumb/${id}`;
+
+describe("FileView's swipe", () => {
+  const swipeProps = () => ({
+    row: row(5),
+    peek: vi.fn((dir: StepDir) => (dir === 1 ? row(7, "b") : row(4))),
+    onStep: vi.fn(async () => true),
+  });
+
+  it("only the media box moves; the bar and the details stay put", async () => {
+    const props = swipeProps();
+    const { container } = renderView(props);
+    await screen.findByText("clip.mp4");
+    const box = stage(container)!;
+    expect(box.querySelector("video")).toBeTruthy();
+    await press(container.querySelector("video")!, -100);
+    expect(box.querySelector<HTMLElement>("[style]")?.style.transform).toBe(
+      "translateX(-100px)",
+    );
+    // Nothing outside the box carries a transform.
+    for (const el of container.querySelectorAll<HTMLElement>("*"))
+      if (!box.contains(el)) expect(el.style.transform).toBe("");
+    await release(container.querySelector("video")!, -100);
+    await waitFor(() => expect(props.onStep).toHaveBeenCalledWith(1));
+  });
+
+  it("a drag on the details does not step", async () => {
+    const props = swipeProps();
+    const { container } = renderView(props);
+    const name = await screen.findByText("clip.mp4");
+    await press(name, -200);
+    await release(name, -200);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(props.onStep).not.toHaveBeenCalled();
+    for (const el of container.querySelectorAll<HTMLElement>("*"))
+      expect(el.style.transform).toBe("");
+  });
+
+  it("dragging brings in the neighbor's thumbnail from its own workspace", async () => {
+    const props = swipeProps();
+    const { container } = renderView(props);
+    await screen.findByText("clip.mp4");
+    const box = stage(container)!;
+    await press(box, -100);
+    const slots = box.querySelectorAll('[aria-hidden="true"]');
+    const srcs = [...box.querySelectorAll("[aria-hidden] img")].map((i) =>
+      i.getAttribute("src"),
+    );
+    expect(slots.length).toBeGreaterThanOrEqual(2);
+    expect(srcs).toContain(thumbOf("b", 7));
+    expect(srcs).toContain(thumbOf("a", 4));
+  });
+
+  it("a neighbor on the next page shows a spinner", async () => {
+    const props = { ...swipeProps(), peek: () => "more" as const };
+    const { container } = renderView(props);
+    await screen.findByText("clip.mp4");
+    const box = stage(container)!;
+    await press(box, -100);
+    expect(box.querySelector("[aria-hidden] .animate-spin")).toBeTruthy();
+  });
+
+  it("a file still loading shows its row's thumbnail, and a swipe on it steps", async () => {
+    state.file = new Promise(() => {});
+    const props = swipeProps();
+    const { container } = renderView(props);
+    const box = await waitFor(() => {
+      const el = stage(container);
+      if (!el) throw new Error("no media box yet");
+      return el;
+    });
+    expect(
+      [...box.querySelectorAll("img")].map((i) => i.getAttribute("src")),
+    ).toContain(thumbOf("a", 5));
+    await press(box, -200);
+    await release(box, -200);
+    await waitFor(() => expect(props.onStep).toHaveBeenCalledWith(1));
+  });
+
+  it("a file opened by a link shows the media alone", async () => {
+    const { container } = renderView();
+    await screen.findByText("clip.mp4");
+    expect(container.querySelector("video")).toBeTruthy();
+    expect(stage(container)).toBeNull();
+    await press(container.querySelector("video")!, -100);
+    for (const el of container.querySelectorAll<HTMLElement>("*"))
+      expect(el.style.transform).toBe("");
+  });
+
+  it("an image shows its thumbnail under it until it loads", async () => {
+    state.file = detail({ kind: "image", relPath: "p.jpg", duration: null });
+    const { container } = renderView(swipeProps());
+    const img = await screen.findByAltText<HTMLImageElement>("p.jpg");
+    const under = () =>
+      [...container.querySelectorAll("img")].filter(
+        (i) => i.getAttribute("src") === thumbOf("a", 5),
+      );
+    expect(under()).toHaveLength(1);
+    fireEvent.load(img);
+    expect(under()).toHaveLength(0);
   });
 });

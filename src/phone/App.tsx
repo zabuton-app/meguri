@@ -41,14 +41,11 @@ function openFromUrl(): OpenFile | null {
 // The open file's layers. The same elements at either width, with only their
 // classes changing, so rotating the tablet does not remount the player.
 // The phone page is a browser tab with no title bar to leave room for.
-// The scrollers clip sideways: a file sliding away on a swipe would otherwise
-// widen them and scroll.
 /* eslint-disable no-restricted-syntax -- see above */
-const FILE_SCREEN =
-  "fixed inset-0 z-10 overflow-x-hidden overflow-y-auto bg-chrome text-fg";
+const FILE_SCREEN = "fixed inset-0 z-10 overflow-y-auto bg-chrome text-fg";
 const FILE_BACKDROP = "fixed inset-0 z-10 bg-black/50";
 /* eslint-enable no-restricted-syntax */
-const FILE_PANEL = `${PANEL_SURFACE} fixed inset-6 overflow-x-hidden overflow-y-auto text-fg`;
+const FILE_PANEL = `${PANEL_SURFACE} fixed inset-6 overflow-y-auto text-fg`;
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
@@ -246,10 +243,7 @@ function Library({
           <div
             ref={wide ? scrollerRef : undefined}
             data-panel={wide || undefined}
-            // On the phone, a flex column at least the screen's height for the
-            // swipe area to grow in: its min-h-full would not resolve against
-            // a parent that has only a min-height.
-            className={wide ? FILE_PANEL : "flex min-h-full flex-col"}
+            className={wide ? FILE_PANEL : undefined}
           >
             <FileView
               // A fresh player for each file a step opens.

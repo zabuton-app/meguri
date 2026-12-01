@@ -10,6 +10,7 @@ export function Thumb({
   file: f,
   className,
   iconClassName,
+  contain = false,
   children,
 }: {
   file: FileRow;
@@ -17,6 +18,8 @@ export function Thumb({
   className?: string;
   /** The icon's size. */
   iconClassName: string;
+  /** Show the whole picture, letterboxed, instead of filling the box. */
+  contain?: boolean;
   /** Badges drawn over the thumbnail. */
   children?: ReactNode;
 }) {
@@ -30,7 +33,10 @@ export function Thumb({
           src={src}
           alt={fileNameOf(f.relPath)}
           loading="lazy"
-          className="h-full w-full object-cover"
+          className={cn(
+            "h-full w-full",
+            contain ? "object-contain" : "object-cover",
+          )}
         />
       ) : (
         createElement(kindIcon(f.kind), {

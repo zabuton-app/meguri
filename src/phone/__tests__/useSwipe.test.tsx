@@ -14,11 +14,13 @@ afterEach(cleanup);
 function Swipeable({
   onSwipe,
   onTap,
+  canGo,
 }: {
   onSwipe: (dir: StepDir) => Promise<boolean>;
   onTap: () => void;
+  canGo?: (dir: StepDir) => boolean;
 }) {
-  const { ref, style } = useSwipe(onSwipe);
+  const { ref, style } = useSwipe(onSwipe, canGo);
   return (
     <div ref={ref} style={style} data-testid="area">
       <button type="button" data-no-swipe>
@@ -33,9 +35,10 @@ function Swipeable({
 
 function setup(
   onSwipe = vi.fn<(dir: StepDir) => Promise<boolean>>(async () => true),
+  canGo?: (dir: StepDir) => boolean,
 ) {
   const onTap = vi.fn();
-  render(<Swipeable onSwipe={onSwipe} onTap={onTap} />);
+  render(<Swipeable onSwipe={onSwipe} onTap={onTap} canGo={canGo} />);
   return {
     onSwipe,
     onTap,
@@ -109,6 +112,26 @@ describe("useSwipe", () => {
     await drag(content, -200);
     await drag(content, -200);
     expect(onSwipe).toHaveBeenCalledTimes(1);
+  });
+
+  it("with nothing that way, the drag moves a fifth as far and springs back", async () => {
+    const { onSwipe, content } = setup(undefined, (dir) => dir === -1);
+    const area = screen.getByTestId("area");
+    await act(async () => {
+      fireEvent.pointerDown(content, at(300, 300));
+      fireEvent.pointerMove(content, at(200, 300));
+      fireEvent.pointerMove(content, at(100, 300));
+    });
+    expect(area.style.transform).toBe("translateX(-40px)");
+    await act(async () => {
+      fireEvent.pointerUp(content, at(100, 300));
+    });
+    expect(onSwipe).not.toHaveBeenCalled();
+    expect(area.style.transform).toBe("");
+
+    // The other way still follows the finger and steps.
+    await drag(content, 200);
+    expect(onSwipe).toHaveBeenCalledWith(-1);
   });
 
   it("leaves pinch zoom to the browser", () => {
