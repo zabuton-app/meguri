@@ -187,9 +187,14 @@ function ImageMedia({
     !loaded && hasThumbFile(file)
       ? thumbUrl(location.origin, workspaceId, file.id)
       : null;
-  // Holds the box at the image's shape while it is not there yet.
+  // Holds the box at the image's shape (16:9 when unknown) while it is not
+  // there yet; once loaded, an unknown shape is the image's own.
   const ratio =
-    file.width && file.height ? file.width / file.height : undefined;
+    file.width && file.height
+      ? file.width / file.height
+      : loaded
+        ? undefined
+        : 16 / 9;
   return (
     <div className="relative" style={{ aspectRatio: ratio }}>
       {under && (

@@ -336,6 +336,42 @@ describe("FileView's swipe", () => {
     expect(srcs).toContain(thumbOf("a", 4));
   });
 
+  it("a swipe whose file view is gone before it slid on does not step", async () => {
+    const props = swipeProps();
+    const { container, unmount } = renderView(props);
+    await screen.findByText("clip.mp4");
+    const box = stage(container)!;
+    await press(box, -200);
+    await release(box, -200);
+    // A key step or back closed this file view during the slide.
+    unmount();
+    await new Promise((r) => setTimeout(r, 300));
+    expect(props.onStep).not.toHaveBeenCalled();
+  });
+
+  it("the neighbors' thumbnails load before they are dragged into view", async () => {
+    const { container } = renderView(swipeProps());
+    await screen.findByText("clip.mp4");
+    const box = stage(container)!;
+    await press(box, -100);
+    const imgs = [...box.querySelectorAll("[aria-hidden] img")];
+    expect(imgs.length).toBe(2);
+    for (const img of imgs) expect(img.getAttribute("loading")).toBe("eager");
+  });
+
+  it("an image of unknown size still holds a box for its thumbnail", async () => {
+    state.file = detail({
+      kind: "image",
+      relPath: "p.jpg",
+      duration: null,
+      width: null,
+      height: null,
+    });
+    renderView(swipeProps());
+    const img = await screen.findByAltText<HTMLImageElement>("p.jpg");
+    expect(img.parentElement!.style.aspectRatio).not.toBe("");
+  });
+
   it("a neighbor on the next page shows a spinner", async () => {
     const props = { ...swipeProps(), peek: () => "more" as const };
     const { container } = renderView(props);

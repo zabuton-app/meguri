@@ -11,6 +11,7 @@ export function Thumb({
   className,
   iconClassName,
   contain = false,
+  loading = "lazy",
   children,
 }: {
   file: FileRow;
@@ -20,6 +21,7 @@ export function Thumb({
   iconClassName: string;
   /** Show the whole picture, letterboxed, instead of filling the box. */
   contain?: boolean;
+  loading?: "lazy" | "eager";
   /** Badges drawn over the thumbnail. */
   children?: ReactNode;
 }) {
@@ -32,7 +34,7 @@ export function Thumb({
         <img
           src={src}
           alt={fileNameOf(f.relPath)}
-          loading="lazy"
+          loading={loading}
           className={cn(
             "h-full w-full",
             contain ? "object-contain" : "object-cover",
