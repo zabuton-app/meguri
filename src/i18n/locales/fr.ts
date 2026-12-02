@@ -1882,6 +1882,8 @@ export const fr: Catalog = {
     "Scannez le code QR avec l’appareil photo du téléphone.",
   "settings.remoteModePair": "Associer un nouveau téléphone",
   "settings.remoteModeOpen": "Ouvrir sur un téléphone associé",
+  "settings.remoteRouteFailed":
+    "Impossible d’obtenir les adresses de connexion.",
   "settings.remoteRoute": "Adresse de connexion",
   "settings.remoteRecommended": "Recommandée",
   "settings.remoteRouteTrusted":

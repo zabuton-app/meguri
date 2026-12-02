@@ -187,6 +187,29 @@ describe("RemoteAccessSection", () => {
     ).toEqual(["Tailscale · pc.tail.ts.net", "192.168.1.5"]);
   });
 
+  it("an interface with only IPv6 still gets its chip", async () => {
+    remoteAccessGet.mockResolvedValue({
+      ...ON,
+      listening: [
+        { address: "fd00::5", error: null, iface: "eth1", tailscale: false },
+        {
+          address: "192.168.1.5",
+          error: null,
+          iface: "eth0",
+          tailscale: false,
+        },
+        { address: "fd00::6", error: null, iface: "eth0", tailscale: false },
+      ],
+    });
+    renderWithProviders(<RemoteAccessSection />);
+    const list = await screen.findByRole("list", {
+      name: "Listening addresses",
+    });
+    expect(
+      [...list.querySelectorAll("li")].map((li) => li.textContent),
+    ).toEqual(["fd00::5", "192.168.1.5"]);
+  });
+
   it("checking a workspace saves the shared list", async () => {
     remoteAccessGet.mockResolvedValue(ON);
     remoteAccessSet.mockResolvedValue({ ...ON, sharedWorkspaceIds: ["ws-b"] });
@@ -335,11 +358,47 @@ describe("RemoteAccessSection", () => {
       );
     });
 
-    it("shows nothing to connect when the codes cannot be had", async () => {
-      remoteOpenCodes.mockRejectedValue(new Error("not listening"));
+    it("says so when the addresses cannot be had, and asks again on retry", async () => {
+      remoteOpenCodes.mockRejectedValueOnce(new Error("not listening"));
       renderWithProviders(<RemoteAccessSection />);
-      await waitFor(() => expect(remoteOpenCodes).toHaveBeenCalled());
-      expect(screen.queryByText("Connect a phone")).toBeNull();
+      expect(
+        await screen.findByText(/Could not get the addresses/),
+      ).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      expect(await screen.findAllByRole("radio")).toHaveLength(2);
+    });
+
+    it("an expired pairing code gives way to the button again", async () => {
+      remotePairingStart.mockResolvedValue({
+        ...pairingOf(LAN, TS),
+        expiresAt: Date.now() + 1500,
+      });
+      renderWithProviders(<RemoteAccessSection />);
+      await showQr();
+      await screen.findByRole("img", { name: /QR/ });
+      expect(
+        await screen.findByRole(
+          "button",
+          { name: "Show QR code" },
+          { timeout: 4000 },
+        ),
+      ).toBeTruthy();
+      expect(screen.queryByRole("img", { name: /QR/ })).toBeNull();
+    });
+
+    it("a new port drops the pairing code made for the old one", async () => {
+      remotePairingStart.mockResolvedValue(pairingOf(LAN, TS));
+      remoteAccessSet.mockResolvedValue({ ...ON, port: 50000 });
+      renderWithProviders(<RemoteAccessSection />);
+      await showQr();
+      await screen.findByRole("img", { name: /QR/ });
+      await openAdvanced();
+      const input = screen.getByRole("spinbutton");
+      fireEvent.change(input, { target: { value: "50000" } });
+      fireEvent.blur(input);
+      expect(
+        await screen.findByRole("button", { name: "Show QR code" }),
+      ).toBeTruthy();
     });
   });
 

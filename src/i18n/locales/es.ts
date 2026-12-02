@@ -1873,6 +1873,8 @@ export const es: Catalog = {
     "Escanea el código QR con la cámara del teléfono.",
   "settings.remoteModePair": "Vincular un teléfono nuevo",
   "settings.remoteModeOpen": "Abrir en un teléfono vinculado",
+  "settings.remoteRouteFailed":
+    "No se pudieron obtener las direcciones para conectarse.",
   "settings.remoteRoute": "Dirección para conectarse",
   "settings.remoteRecommended": "Recomendada",
   "settings.remoteRouteTrusted":

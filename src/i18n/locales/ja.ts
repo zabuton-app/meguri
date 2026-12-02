@@ -1639,6 +1639,7 @@ export const ja = {
   "settings.remoteConnectDesc": "スマホのカメラでQRコードを読み取ります。",
   "settings.remoteModePair": "新しいスマホをペアリング",
   "settings.remoteModeOpen": "ペアリング済みのスマホで開く",
+  "settings.remoteRouteFailed": "つなぐアドレスを取得できませんでした。",
   "settings.remoteRoute": "つなぐアドレス",
   "settings.remoteRecommended": "おすすめ",
   "settings.remoteRouteTrusted":

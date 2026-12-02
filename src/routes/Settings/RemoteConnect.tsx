@@ -73,7 +73,31 @@ export function RemoteConnect({
       .catch(onPairingError);
   };
 
-  if (!route) return null;
+  if (!route) {
+    if (!open.isError) return null;
+    // Without the addresses there is nothing to pick or scan; say so rather
+    // than hide the section, and let the user ask again.
+    return (
+      <section className="flex items-center justify-between gap-3 border-b border-border py-3">
+        <div className="flex flex-col">
+          <span className="text-sm font-semibold text-bright-fg">
+            {t("settings.remoteConnect")}
+          </span>
+          <span className="text-xs text-error">
+            {t("settings.remoteRouteFailed")}
+          </span>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          className="shrink-0"
+          onClick={() => void open.refetch()}
+        >
+          {t("common.retry")}
+        </Button>
+      </section>
+    );
+  }
   const pairCode = live?.codes.find((c) => c.address === route.address);
   const code = mode === "open" ? route : pairCode;
 
@@ -95,7 +119,11 @@ export function RemoteConnect({
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-3">
-          <div className="grid grid-cols-2 gap-1 rounded-card border border-border bg-bg p-1">
+          <div
+            role="group"
+            aria-label={t("settings.remoteConnect")}
+            className="grid grid-cols-2 gap-1 rounded-card border border-border bg-bg p-1"
+          >
             {(["pair", "open"] as const).map((m) => (
               <button
                 key={m}

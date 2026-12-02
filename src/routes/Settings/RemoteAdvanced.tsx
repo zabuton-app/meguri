@@ -185,11 +185,14 @@ export function RemoteAdvanced({
                     {data.listening.map((l) => (
                       <tr key={l.address}>
                         <td className="pr-4 text-fg">
-                          {t(
-                            l.tailscale
-                              ? "settings.remoteNetTailscale"
-                              : "settings.remoteNetHome",
-                          )}
+                          {/* An interface that went away tells nothing. */}
+                          {l.iface === null
+                            ? ""
+                            : t(
+                                l.tailscale
+                                  ? "settings.remoteNetTailscale"
+                                  : "settings.remoteNetHome",
+                              )}
                         </td>
                         <td className="pr-4 font-mono text-fg">
                           {l.iface ?? ""}

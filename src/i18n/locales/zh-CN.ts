@@ -1564,6 +1564,7 @@ export const zhCN: Catalog = {
   "settings.remoteConnectDesc": "用手机相机扫描二维码。",
   "settings.remoteModePair": "配对新手机",
   "settings.remoteModeOpen": "在已配对的手机上打开",
+  "settings.remoteRouteFailed": "无法获取连接所用的地址。",
   "settings.remoteRoute": "连接所用的地址",
   "settings.remoteRecommended": "推荐",
   "settings.remoteRouteTrusted": "在外面也能连接。不会出现证书警告。",

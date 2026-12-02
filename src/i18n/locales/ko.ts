@@ -1632,6 +1632,7 @@ export const ko: Catalog = {
   "settings.remoteConnectDesc": "휴대폰 카메라로 QR 코드를 스캔합니다.",
   "settings.remoteModePair": "새 휴대폰 페어링",
   "settings.remoteModeOpen": "페어링된 휴대폰에서 열기",
+  "settings.remoteRouteFailed": "연결할 주소를 가져오지 못했습니다.",
   "settings.remoteRoute": "연결할 주소",
   "settings.remoteRecommended": "추천",
   "settings.remoteRouteTrusted":

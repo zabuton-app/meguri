@@ -1783,6 +1783,8 @@ export const en: Catalog = {
   "settings.remoteConnectDesc": "Scan the QR code with the phone's camera.",
   "settings.remoteModePair": "Pair a new phone",
   "settings.remoteModeOpen": "Open on a paired phone",
+  "settings.remoteRouteFailed":
+    "Could not get the addresses to connect through.",
   "settings.remoteRoute": "Address to connect through",
   "settings.remoteRecommended": "Recommended",
   "settings.remoteRouteTrusted":

@@ -30,8 +30,14 @@ function networksOf(data: RemoteAccessState): string[] {
       data.tailscale.reason === "in-use" ? data.tailscale.name : null;
     out.push(`Tailscale · ${name ?? ts.address}`);
   }
-  for (const l of bound)
-    if (!l.tailscale && !l.address.includes(":")) out.push(l.address);
+  // One chip per address of the home network; an interface's IPv6 address
+  // only when it has no IPv4 one, as for the QR codes.
+  const home = bound.filter((l) => !l.tailscale);
+  const withV4 = new Set(
+    home.filter((l) => !l.address.includes(":")).map((l) => l.iface),
+  );
+  for (const l of home)
+    if (!l.address.includes(":") || !withV4.has(l.iface)) out.push(l.address);
   return out;
 }
 
