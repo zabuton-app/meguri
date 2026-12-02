@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
@@ -9,11 +9,30 @@ export function ScaleMenu() {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [scale, setScale] = useScale();
+  const ref = useRef<HTMLDivElement>(null);
+  // A tap anywhere else closes it (and still does what it was for, such as
+  // opening a file), as does Escape: the panel must never outlive the screen
+  // it was opened on.
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown, true);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
   const i = SCALES.indexOf(scale);
   const step =
     "flex h-11 w-11 items-center justify-center rounded-[10px] bg-surface disabled:opacity-40";
   return (
-    <div className="relative shrink-0">
+    <div ref={ref} className="relative shrink-0">
       <button
         type="button"
         aria-label={t("phone.textSize")}

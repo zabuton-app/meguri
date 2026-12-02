@@ -10,6 +10,7 @@ const zoom = () => document.documentElement.style.zoom;
 beforeEach(() => {
   localStorage.clear();
   document.documentElement.style.zoom = "";
+  document.documentElement.style.removeProperty("--phone-scale");
 });
 afterEach(cleanup);
 
@@ -31,6 +32,28 @@ describe("phone scale", () => {
     localStorage.setItem(KEY, "1.3");
     applyStoredScale();
     expect(zoom()).toBe("1.3");
+    // Heights taken from the screen divide by it, so the frame still fills it.
+    expect(
+      document.documentElement.style.getPropertyValue("--phone-scale"),
+    ).toBe("1.3");
+  });
+
+  it("closes on a tap outside, or Escape", () => {
+    renderMenu();
+    expect(screen.getByText("100%")).toBeTruthy();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByText("100%")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Text size" }));
+    expect(screen.getByText("100%")).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByText("100%")).toBeNull();
+  });
+
+  it("a tap inside the panel keeps it open", () => {
+    renderMenu();
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Larger" }));
+    fireEvent.click(screen.getByRole("button", { name: "Larger" }));
+    expect(screen.getByText("110%")).toBeTruthy();
   });
 
   it("ignores a stored value that is not one of the steps", () => {

@@ -17,7 +17,13 @@ function load(): number {
 }
 
 function apply(scale: number): void {
-  document.documentElement.style.zoom = scale === 1 ? "" : String(scale);
+  const root = document.documentElement.style;
+  root.zoom = scale === 1 ? "" : String(scale);
+  // Zoom scales viewport units too: a height of 100dvh would end short of the
+  // screen when smaller and run past it when larger. Heights taken from the
+  // screen divide by this to undo it.
+  if (scale === 1) root.removeProperty("--phone-scale");
+  else root.setProperty("--phone-scale", String(scale));
 }
 
 /** Before the first render, so the app never draws at the wrong size. */
