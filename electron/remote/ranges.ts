@@ -54,10 +54,14 @@ export interface ListenAddress {
 }
 
 // Interfaces no phone reaches: container and VM bridges and their host-only
-// adapters. Hyper-V's own switches too, but not a vEthernet adapter bound to
-// a real network (an external switch), which carries the LAN.
+// adapters, by the names their tools give them. Case-sensitive, so a bridge
+// the user named ("bridge0", "Bridged LAN") that carries the LAN stays. On
+// Windows, Hyper-V's own switches go too, but not a vEthernet adapter bound
+// to a real network (an external switch), which carries the LAN.
 const VIRTUAL =
-  /^(?:docker|br-|virbr|vmnet|vboxnet|veth(?!ernet)|lxcbr|cni|flannel|cali|bridge)|VMware Network Adapter|VirtualBox Host-Only|^vEthernet \((?:Default Switch|WSL)/i;
+  /^(?:docker|br-|virbr|vmnet|vboxnet|veth|lxcbr|cni|flannel|cali)/;
+const VIRTUAL_WINDOWS =
+  /^VMware Network Adapter|^VirtualBox Host-Only|^vEthernet \((?:Default Switch|WSL)/i;
 const LINK_LOCAL = listOf([["169.254.0.0", 16]], [["fe80::", 10]]);
 
 /**
@@ -73,7 +77,11 @@ export function scanAddresses(
   for (const [iface, infos] of Object.entries(ifaces)) {
     for (const info of infos ?? []) {
       if (info.internal || !isAllowedAddress(info.address)) continue;
-      if (VIRTUAL.test(iface) || matches(LINK_LOCAL, info.address)) {
+      if (
+        VIRTUAL.test(iface) ||
+        VIRTUAL_WINDOWS.test(iface) ||
+        matches(LINK_LOCAL, info.address)
+      ) {
         skipped++;
         continue;
       }

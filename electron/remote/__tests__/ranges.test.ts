@@ -59,6 +59,30 @@ describe("listenAddresses", () => {
     ]);
   });
 
+  it("keeps real interfaces whose names only look virtual", () => {
+    const scan = scanAddresses({
+      bridge0: [v4("192.168.1.5")],
+      bridge100: [v4("192.168.2.1")],
+      "Bridged LAN": [v4("192.168.3.4")],
+      br0: [v4("192.168.4.4")],
+      Tailscale: [v4("100.64.0.9")],
+      utun3: [v6("fd7a:115c:a1e0::9")],
+      "vEthernet (External Switch)": [v4("10.0.0.7")],
+    });
+    expect(scan.addresses).toHaveLength(7);
+    expect(scan.skipped).toBe(0);
+  });
+
+  it("skips Hyper-V's own switches, WSL's included", () => {
+    const scan = scanAddresses({
+      "vEthernet (WSL (Hyper-V firewall))": [v4("172.20.0.1")],
+      "vEthernet (Default Switch)": [v4("172.21.0.1")],
+      "VirtualBox Host-Only Ethernet Adapter": [v4("192.168.56.1")],
+    });
+    expect(scan.addresses).toEqual([]);
+    expect(scan.skipped).toBe(3);
+  });
+
   it("skips virtual interfaces and link-local addresses, and counts them", () => {
     const scan = scanAddresses({
       enp8s0: [v4("192.168.11.5"), v6("fe80::1", 2)],
