@@ -734,7 +734,13 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
 
 - **Listening.** `RemoteServer` ([server.ts](../electron/remote/server.ts))
   binds one server per private or Tailscale address the host has, never a
-  wildcard ([ranges.ts](../electron/remote/ranges.ts)). One address failing
+  wildcard ([ranges.ts](../electron/remote/ranges.ts)). Addresses of virtual
+  interfaces (by name: `docker`, `br-`, `veth`, `virbr`, VMware and VirtualBox
+  host adapters, Hyper-V's own switches) and link-local ones are skipped, and
+  counted for the settings; each address carries its interface name. A phone
+  is told an interface's IPv6 address only when it has no IPv4 one. Each
+  device records the host it paired through (the TLS server name, else the
+  local IP). One address failing
   to bind leaves the others up. A timer re-reads the interface list, so a new
   address is picked up without a restart. The certificate is self-signed,
   created on first use and kept ([cert.ts](../electron/remote/cert.ts)); its

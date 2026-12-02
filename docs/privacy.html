@@ -49,7 +49,7 @@
   <header>
     <a href="./index.html"><img class="logo" src="./assets/icon.png" alt="Meguri logo"></a>
     <h1>Privacy Policy</h1>
-    <p class="meta">Effective date: November 30, 2026</p>
+    <p class="meta">Effective date: December 2, 2026</p>
   </header>
 
   <div class="summary">
@@ -115,9 +115,10 @@
   third party, and no server of ours is involved.</p>
   <ul>
     <li><strong>Who can connect.</strong> Meguri listens only on private
-    addresses (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, link-local, and
-    fc00::/7) and Tailscale addresses (100.64.0.0/10 and
-    fd7a:115c:a1e0::/48), on port 47823 unless you change it. It never
+    addresses (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, and fc00::/7) and
+    Tailscale addresses (100.64.0.0/10 and fd7a:115c:a1e0::/48) of real
+    network interfaces, on port 47823 unless you change it. It skips
+    link-local addresses and virtual networks such as Docker's. It never
     listens on a public address. A device must be paired first: you scan a QR
     code shown in the settings, which is valid for five minutes and works
     once.</li>
