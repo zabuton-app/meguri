@@ -1,0 +1,28 @@
+Meguri est une médiathèque locale pour vos vidéos et vos photos. Indiquez-lui un dossier et elle crée un catalogue rapide, consultable et soigné de tout son contenu : miniatures, métadonnées, tags et notes, le tout stocké sur votre PC. Pas de compte, pas de cloud, pas d'envoi en ligne.
+
+PARCOUREZ À VOTRE FAÇON
+• Affichages en grille, en liste et en tableau, avec un défilement virtualisé d'une grande fluidité
+• Miniatures automatiques pour les vidéos comme pour les images
+• Plusieurs bibliothèques (« espaces de travail ») à basculer en un clic ; chaque dossier a sa propre base de données indépendante
+
+TROUVEZ TOUT, TOUT DE SUITE
+• Recherche en texte intégral dans les noms de fichiers et les tags
+• Filtrez et triez par type, note, tags et date de prise de vue
+• Les conditions de recherche s'affichent sous forme de badges, à retirer un par un
+• Enregistrez vos recherches comme collections intelligentes
+
+LISEZ SANS ACCROC
+• Lecteur intégré avec navigation complète, aperçu des scènes et signets de scènes
+• Lit les MP4, WebM, MKV, AVI et plus ; les formats que le lecteur ne gère pas s'ouvrent dans votre application par défaut
+• L'historique de lecture et la reprise sont conservés d'un redémarrage à l'autre
+
+FAITES-LA VÔTRE
+• Tags manuels avec saisie semi-automatique et notes en étoiles
+• Les tags, notes et historiques survivent aux déplacements et renommages de fichiers
+• Le mode Découverte fait ressurgir des trouvailles au hasard dans votre bibliothèque : redécouvrez ce que vous aviez oublié
+• Une douzaine de thèmes de couleurs (gruvbox, nord, solarized, dracula et d'autres)
+
+VOS FICHIERS RESTENT LES VÔTRES
+Meguri ne modifie jamais vos médias. Elle lit uniquement les dossiers que vous choisissez et conserve ses propres données (miniatures et métadonnées) à part, dans son dossier de données. Désinstallez Meguri et vos fichiers sont exactement comme avant.
+
+Meguri est libre, gratuite et open source. Code source, signalements et suggestions : https://github.com/zabuton-app/meguri

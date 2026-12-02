@@ -1,0 +1,28 @@
+Meguri is a local-first media library for your videos and photos. Point it at any folder and it builds a fast, searchable, beautiful catalog of everything inside — thumbnails, metadata, tags, and ratings — all stored locally on your PC. No account, no cloud, no uploads.
+
+BROWSE YOUR WAY
+• Grid, list, and table layouts with buttery-smooth virtualized scrolling
+• Automatic thumbnails for both videos and images
+• Multiple libraries ("workspaces") with one-click switching — each folder gets its own independent database
+
+FIND ANYTHING INSTANTLY
+• Full-text search across file names and tags
+• Filter and sort by type, rating, tags, and capture date
+• Search conditions appear as badges you can remove one by one
+• Save searches as smart collections
+
+PLAY WITHOUT FRICTION
+• Built-in player with full seeking, scene previews, and scene bookmarks
+• Plays MP4, WebM, MKV, AVI, and more — formats the player can't handle open in your default app
+• Playback history and resume, kept across restarts
+
+MAKE IT YOURS
+• Manual tags with autocomplete and star ratings
+• Tags, ratings, and history survive file moves and renames
+• Discovery mode resurfaces random finds from your library — rediscover what you forgot you had
+• A dozen color themes (gruvbox, nord, solarized, dracula, and more)
+
+YOUR FILES STAY YOURS
+Meguri never modifies your media. It only reads the folders you choose, and keeps its own data (thumbnails and metadata) separately in its app data folder. Remove Meguri and your files are exactly as they were.
+
+Meguri is free and open source. Source code, issues, and feature requests: https://github.com/zabuton-app/meguri
