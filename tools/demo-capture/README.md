@@ -41,6 +41,24 @@ node tools/demo-capture/shoot-photo-details.mjs # photo-details.png — a photo'
 node tools/demo-capture/shoot-social-preview.mjs # social-preview.png — the repository's social preview
 ```
 
+Remote access runs in a network of its own, with made-up interfaces, so the
+captures show no real address, Docker bridge or tailnet name
+(`fake-network.sh`; needs unprivileged user namespaces, no `sudo`):
+
+```bash
+tools/demo-capture/fake-network.sh xvfb-run -a -s "-screen 0 1920x1200x24" \
+  env MEGURI_DEMO_MEDIA=/tmp/Videos node tools/demo-capture/record-remote.mjs
+# remote-settings.png, phone-pair.png, phone-list.png, phone-grid.png,
+# phone-player.png, phone.gif, remote-phone.png, tablet.png
+```
+
+`record-remote.mjs` turns remote access on, pairs a mobile-sized Chromium
+(Playwright's; `npx playwright install chromium` once) through the made-up home
+network address, and shoots both sides. It rates and favorites a few sample
+files first, so the lists show stars and hearts. Tailscale's certificate stays
+off: the Tailscale CLI talks to the real tailscaled and would report the real
+machine's name.
+
 `record-graph.mjs`, `record-folders.mjs`, `record-bulk-edit.mjs` and
 `record-pet.mjs` tag the sample library first (`lib.mjs#seedTags`, by file
 name), so the cards carry tag chips and the graph has hubs to draw. The first
