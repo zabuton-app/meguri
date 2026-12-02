@@ -32,6 +32,7 @@ beforeEach(() => {
   localStorage.clear();
   document.documentElement.removeAttribute("style");
   delete document.documentElement.dataset.appearance;
+  document.head.innerHTML = '<meta name="theme-color" content="#282828">';
   invoke.mockReset();
 });
 afterEach(cleanup);
@@ -44,6 +45,17 @@ describe("phone theme", () => {
       expect(root.style.getPropertyValue(`--c-${t}`)).toBe("#abcdef");
     expect(root.dataset.appearance).toBe("light");
     expect(root.style.backgroundColor).toBe("#abcdef");
+  });
+
+  it("paints the phone's status bar in the frame's color", () => {
+    const t = theme("light", "#abcdef");
+    t.vars.chrome = "#fedcba";
+    applyRemoteTheme(t);
+    expect(
+      document
+        .querySelector('meta[name="theme-color"]')
+        ?.getAttribute("content"),
+    ).toBe("#fedcba");
   });
 
   it("ignores a cached value that fails validation", () => {
