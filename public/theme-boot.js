@@ -5,14 +5,21 @@
   var DEFAULT_THEME = "gruvbox-dark";
   var DEFAULT_BG = "#282828";
   try {
-    document.documentElement.setAttribute(
-      "data-theme",
-      localStorage.getItem("meguri.theme") || DEFAULT_THEME,
-    );
+    var theme = localStorage.getItem("meguri.theme") || DEFAULT_THEME;
     // The palettes live in the bundle, which has not been evaluated yet, so the variables the
     // stylesheet refers to do not resolve on the very first paint. ThemeProvider mirrors the
     // active background here so that moment shows the theme's own color instead of white.
     var bg = localStorage.getItem("meguri.theme.bg") || DEFAULT_BG;
+    // Under System, open on the family's variant for the computer's setting (ThemeProvider
+    // mirrors the pair; keep the keys in sync with it).
+    if (localStorage.getItem("meguri.appearance") === "system") {
+      var member = systemMember();
+      if (member) {
+        theme = member.id;
+        bg = member.bg;
+      }
+    }
+    document.documentElement.setAttribute("data-theme", theme);
     if (randomThemeOnStartup()) {
       // The renderer is about to pick another theme, so the previous theme's color would only
       // flash. Paint a neutral gray of the same lightness instead and let the new theme fade in.
@@ -23,6 +30,23 @@
   } catch {
     document.documentElement.setAttribute("data-theme", DEFAULT_THEME);
     document.documentElement.style.backgroundColor = DEFAULT_BG;
+  }
+
+  function systemMember() {
+    try {
+      var pair = JSON.parse(
+        localStorage.getItem("meguri.theme.pair") || "null",
+      );
+      var dark =
+        !!window.matchMedia &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches;
+      var m = pair && (dark ? pair.dark : pair.light);
+      return m && typeof m.id === "string" && typeof m.bg === "string"
+        ? m
+        : null;
+    } catch {
+      return null;
+    }
   }
 
   // Reads the preference PreferencesProvider stores (keep the key and field in sync). A

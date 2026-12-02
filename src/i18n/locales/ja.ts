@@ -34,9 +34,10 @@ export const ja = {
   "settings.title": "設定",
   "settings.appearance": "外観",
   "settings.appearanceDesc":
-    "ライト / ダークを切り替えます（テーマの色合いは維持）。",
+    "ライト / ダーク、またはパソコンの設定に合わせます（テーマの色合いは維持）。",
   "settings.light": "ライト",
   "settings.dark": "ダーク",
+  "settings.system": "システム",
   "settings.theme": "テーマ",
   "settings.randomThemeOnStartup": "起動時にランダムなテーマを選ぶ",
   "settings.randomThemeOnStartupDesc":

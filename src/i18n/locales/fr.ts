@@ -35,9 +35,10 @@ export const fr: Catalog = {
   "settings.title": "Paramètres",
   "settings.appearance": "Apparence",
   "settings.appearanceDesc":
-    "Basculer entre clair et sombre (la palette du thème est conservée).",
+    "Clair, sombre ou selon le réglage de l'ordinateur (la palette du thème est conservée).",
   "settings.light": "Clair",
   "settings.dark": "Sombre",
+  "settings.system": "Système",
   "settings.theme": "Thème",
   "settings.randomThemeOnStartup": "Thème aléatoire au démarrage",
   "settings.randomThemeOnStartupDesc":

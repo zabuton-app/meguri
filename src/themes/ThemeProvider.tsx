@@ -14,8 +14,14 @@ import { DEFAULT_THEME, SCHEMES } from "./schemes";
 
 const LS_KEY = "meguri.theme";
 const LS_BG_KEY = "meguri.theme.bg";
+// public/theme-boot.js reads these two as well; keep the keys in sync.
+const LS_APPEARANCE_KEY = "meguri.appearance";
+const LS_PAIR_KEY = "meguri.theme.pair";
+const DARK_QUERY = "(prefers-color-scheme: dark)";
 
 export type Appearance = "light" | "dark";
+/** What the user picked: an appearance, or "system" to follow the computer's setting. */
+export type AppearancePreference = "system" | Appearance;
 
 export interface ThemeFamily {
   id: string;
@@ -50,8 +56,11 @@ interface ThemeCtx {
   mode: Appearance;
   /** Current family id. */
   familyId: string;
-  /** Switch appearance (applies the same family's counterpart if available). */
+  /** Switch appearance (applies the same family's counterpart if available). Leaves System. */
   setMode: (mode: Appearance) => void;
+  /** Light, Dark, or follow the system. */
+  preference: AppearancePreference;
+  setPreference: (p: AppearancePreference) => void;
   /** Select a family (applies the variant for the current appearance, or the paired variant if absent). */
   setFamily: (familyId: string) => void;
 }
@@ -73,11 +82,42 @@ function storedScheme() {
   return SCHEMES.find((s) => s.id === stored) ?? defaultScheme;
 }
 
+function systemAppearance(): Appearance {
+  return typeof window !== "undefined" &&
+    window.matchMedia?.(DARK_QUERY)?.matches
+    ? "dark"
+    : "light";
+}
+
+function storedPreference(): AppearancePreference {
+  let raw: string | null = null;
+  let hasTheme = false;
+  try {
+    raw = localStorage.getItem(LS_APPEARANCE_KEY);
+    hasTheme = localStorage.getItem(LS_KEY) !== null;
+  } catch {
+    // ignore
+  }
+  if (raw === "system" || raw === "light" || raw === "dark") return raw;
+  // A new install follows the system; an existing user keeps what they see.
+  return hasTheme ? storedScheme().appearance : "system";
+}
+
+function resolveAppearance(p: AppearancePreference): Appearance {
+  return p === "system" ? systemAppearance() : p;
+}
+
+/** The same family's variant for `mode`, or the theme itself when it has none. */
+function counterpart(id: string, mode: Appearance): string {
+  const scheme = SCHEMES.find((s) => s.id === id);
+  if (!scheme) return id;
+  return FAMILIES.find((f) => f.id === scheme.family)?.[mode]?.id ?? id;
+}
+
 export function randomStartupTheme(): string {
   const current = storedScheme();
-  const sameAppearance = SCHEMES.filter(
-    (s) => s.appearance === current.appearance,
-  );
+  const appearance = resolveAppearance(storedPreference());
+  const sameAppearance = SCHEMES.filter((s) => s.appearance === appearance);
   const alternatives = sameAppearance.filter((s) => s.id !== current.id);
   const candidates = alternatives.length ? alternatives : sameAppearance;
   return candidates[Math.floor(Math.random() * candidates.length)].id;
@@ -91,6 +131,18 @@ export function applyTheme(theme: string): void {
   try {
     localStorage.setItem(LS_KEY, theme);
     if (bg) localStorage.setItem(LS_BG_KEY, bg);
+    // Both variants of the family, so the boot script can open on the system's
+    // one under System without the bundle.
+    if (scheme) {
+      const member = (mode: Appearance) => {
+        const s = SCHEMES.find((x) => x.id === counterpart(theme, mode))!;
+        return { id: s.id, bg: deriveTokens(s).bg };
+      };
+      localStorage.setItem(
+        LS_PAIR_KEY,
+        JSON.stringify({ light: member("light"), dark: member("dark") }),
+      );
+    }
   } catch {
     // ignore
   }
@@ -139,9 +191,25 @@ export function ThemeProvider({
   children: ReactNode;
   initialTheme?: string;
 }) {
-  const [theme, setThemeState] = useState<string>(
-    () => SCHEMES.find((s) => s.id === initialTheme)?.id ?? storedScheme().id,
-  );
+  const [preference, setPreferenceState] =
+    useState<AppearancePreference>(storedPreference);
+  // Under System the first render already shows the system's variant: no fade at start.
+  const [theme, setThemeState] = useState<string>(() => {
+    const base =
+      SCHEMES.find((s) => s.id === initialTheme)?.id ?? storedScheme().id;
+    const p = storedPreference();
+    return p === "system" ? counterpart(base, systemAppearance()) : base;
+  });
+
+  // Written on the first render too: a new install's "system" must survive the
+  // next start, when a stored theme would otherwise read as an existing user.
+  useEffect(() => {
+    try {
+      localStorage.setItem(LS_APPEARANCE_KEY, preference);
+    } catch {
+      // ignore
+    }
+  }, [preference]);
 
   // Apply data-theme + save the LS mirror.
   useEffect(() => {
@@ -187,11 +255,33 @@ export function ThemeProvider({
   const mode: Appearance = current.appearance;
   const familyId = current.family;
 
-  const setMode = (m: Appearance) => {
+  const applyMode = (m: Appearance) => {
     const fam = FAMILIES.find((f) => f.id === familyId);
     const next = fam?.[m] ?? fam?.dark ?? fam?.light;
     if (next) switchTheme(next.id);
   };
+
+  const setMode = (m: Appearance) => {
+    setPreferenceState(m);
+    applyMode(m);
+  };
+
+  const setPreference = (p: AppearancePreference) => {
+    setPreferenceState(p);
+    applyMode(resolveAppearance(p));
+  };
+
+  // Under System, follow the computer's setting while the app is open.
+  useEffect(() => {
+    if (preference !== "system") return;
+    const media = window.matchMedia?.(DARK_QUERY);
+    if (!media?.addEventListener) return;
+    const onChange = () => applyMode(media.matches ? "dark" : "light");
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+    // applyMode closes over theme / familyId; re-subscribing on theme covers both.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preference, theme]);
 
   const setFamily = (fid: string) => {
     const fam = FAMILIES.find((f) => f.id === fid);
@@ -208,13 +298,15 @@ export function ThemeProvider({
       mode,
       familyId,
       setMode,
+      preference,
+      setPreference,
       setFamily,
     }),
     // setMode/setFamily are re-created each render; listing them would defeat the
     // memo. They close over `mode`/`familyId`, which are in the deps, so the value
     // stays correct.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [theme, mode, familyId],
+    [theme, mode, familyId, preference],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
