@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vitepress";
 import { en } from "./labels/en.mts";
+import { es } from "./labels/es.mts";
 import { fr } from "./labels/fr.mts";
 import { ja } from "./labels/ja.mts";
 import { ko } from "./labels/ko.mts";
@@ -32,6 +33,7 @@ export default defineConfig({
           "zh-CN": { translations: zhCN.search.translations },
           ko: { translations: ko.search.translations },
           fr: { translations: fr.search.translations },
+          es: { translations: es.search.translations },
         },
       },
     },
@@ -69,6 +71,13 @@ export default defineConfig({
       description:
         "Utiliser Meguri : ajoutez des dossiers, parcourez, cherchez, taguez et lisez vos vidéos, photos et fichiers audio locaux. Sans cloud, sans compte.",
       themeConfig: { ...fr.theme, sidebar: sidebar("/fr/", fr) },
+    },
+    es: {
+      label: "Español",
+      lang: "es",
+      description:
+        "Cómo usar Meguri: añade carpetas y explora, busca, etiqueta y reproduce tus vídeos, fotos y audio locales. Sin nube ni cuenta.",
+      themeConfig: { ...es.theme, sidebar: sidebar("/es/", es) },
     },
   },
 });
