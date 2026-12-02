@@ -1,0 +1,5 @@
+Version 0.16.0
+
+• Remote access: browse, search, and play your library from your phone. Turn it on in Settings → Remote access, scan the QR code, and choose which workspaces to share. Off by default, private networks only, read-only
+• The tray icon shows a dot while remote access is on
+• Appearance: Light, Dark, or follow Windows

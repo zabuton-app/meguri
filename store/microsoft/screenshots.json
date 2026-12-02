@@ -142,5 +142,57 @@
       "Votre musique aussi.",
       "Écoutez vos fichiers audio à côté de vos vidéos et photos."
     ]
+  },
+  "remote": {
+    "en": [
+      "Your library, on your phone.",
+      "Turn it on in Settings and scan the QR code. It answers only on your home network and Tailscale."
+    ],
+    "ja": [
+      "スマホでも、あなたのライブラリを。",
+      "設定でオンにして、QRコードを読み取るだけ。応えるのは家のネットワークとTailscaleだけ。"
+    ],
+    "ko": [
+      "휴대폰에서도 내 라이브러리를.",
+      "설정에서 켜고 QR 코드를 스캔하세요. 집 네트워크와 Tailscale에서만 응답합니다."
+    ],
+    "zh-CN": [
+      "你的媒体库，随手可看。",
+      "在设置中开启并扫描二维码。只在家庭网络和 Tailscale 上响应。"
+    ],
+    "es": [
+      "Tu biblioteca, en tu móvil.",
+      "Actívalo en Ajustes y escanea el código QR. Solo responde en tu red de casa y en Tailscale."
+    ],
+    "fr": [
+      "Votre bibliothèque, sur votre téléphone.",
+      "Activez-le dans les Paramètres et scannez le QR code. Il ne répond que chez vous et via Tailscale."
+    ]
+  },
+  "phone": {
+    "en": [
+      "Browse and play from the couch.",
+      "Search, play and seek on your phone. It can look, but never changes a thing."
+    ],
+    "ja": [
+      "ソファから、眺めて再生。",
+      "スマホで検索も再生もシークも。見るだけで、何も書き換えません。"
+    ],
+    "ko": [
+      "소파에서 둘러보고 재생하세요.",
+      "휴대폰에서 검색, 재생, 탐색까지. 보기만 할 뿐 아무것도 바꾸지 않습니다."
+    ],
+    "zh-CN": [
+      "窝在沙发上，浏览和播放。",
+      "在手机上搜索、播放和拖动进度。只能查看，不会更改任何内容。"
+    ],
+    "es": [
+      "Explora y reproduce desde el sofá.",
+      "Busca, reproduce y avanza en el móvil. Puede mirar, pero nunca cambia nada."
+    ],
+    "fr": [
+      "Parcourez et lisez depuis le canapé.",
+      "Cherchez, lisez et avancez dans vos vidéos sur votre téléphone. Il regarde, sans jamais rien modifier."
+    ]
   }
 }

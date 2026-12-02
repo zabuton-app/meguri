@@ -20,9 +20,17 @@ MAKE IT YOURS
 • Manual tags with autocomplete and star ratings
 • Tags, ratings, and history survive file moves and renames
 • Discovery mode resurfaces random finds from your library — rediscover what you forgot you had
-• A dozen color themes (gruvbox, nord, solarized, dracula, and more)
+• A dozen color themes (gruvbox, nord, solarized, dracula, and more), in light, dark, or following Windows
+
+YOUR LIBRARY ON YOUR PHONE
+• Turn on remote access, scan a QR code, and browse, search, and play your library from your phone's browser
+• Works on your home Wi-Fi or over Tailscale, and the phone can install it like an app
+• You choose which workspaces are shared; the phone can look but never change anything
+• Every paired phone is listed, and you can revoke any of them at any time
 
 YOUR FILES STAY YOURS
 Meguri never modifies your media. It only reads the folders you choose, and keeps its own data (thumbnails and metadata) separately in its app data folder. Remove Meguri and your files are exactly as they were.
+
+Remote access is off until you turn it on, and then listens only on your private network, never on the internet, and nothing it shares goes to the Meguri project or anyone else.
 
 Meguri is free and open source. Source code, issues, and feature requests: https://github.com/zabuton-app/meguri

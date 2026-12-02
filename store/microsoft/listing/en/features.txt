@@ -1,1 +1,2 @@
 A fast, local-first library for your videos and photos — browse, search, tag, and play. No cloud, no account.
+Browse and play your library from your phone over your home network or Tailscale, off until you turn it on.

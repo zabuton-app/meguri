@@ -1,0 +1,49 @@
+No account or sign-in is required. The app works offline. Its only network
+features are an optional update check and remote access (new in 0.16.0),
+which is off by default.
+
+IMPORTANT: The app catalogs local video/image files, so you need a folder
+containing a few media files (e.g. .mp4, .jpg, .png) to test it. Any videos
+or images already on the test machine (e.g. the Videos or Pictures folder)
+will work.
+
+Test steps:
+1. Launch Meguri. On first launch, a screen prompts you to add a folder.
+2. Click the "+" button and select a folder containing videos/images.
+3. Scanning starts automatically. Thumbnails appear within a few seconds to
+   a couple of minutes depending on the number of files (progress is shown
+   in the status bar at the bottom).
+4. Browse: switch between grid / list / table layouts using the buttons at
+   the top right of the header.
+5. Search: type a file name in the search box at the top. Filters for type
+   and rating are next to it.
+6. Play: click any video thumbnail to open the detail view and play it
+   in the built-in player.
+7. Tag / rate: in the detail view, add a tag in the "Tags" field or click
+   the stars to rate.
+8. Discovery: click the sparkle icon (bottom right) to open Discovery,
+   which shows random picks from the library. Use arrow keys or the
+   on-screen arrows to navigate, and "Reshuffle" to draw again.
+9. Settings: the gear icon (bottom left) opens settings, including the
+   appearance (Light / Dark / System), the theme and the language
+   (English/Japanese/Spanish/French/Korean/Chinese).
+
+Remote access (optional, new in 0.16.0):
+10. In Settings, open the "Remote access" tab and turn it on. Windows
+    Defender Firewall asks once whether to allow Meguri; choose "Allow".
+    Without it, other devices cannot connect, and the rest of the app is
+    unaffected. While remote access is on, the tray icon shows a dot.
+11. Meguri listens only on private network addresses (home network and
+    Tailscale), never on a public address. If the test machine has none,
+    the tab says "No address to listen on".
+12. To connect, a phone on the same network scans the QR code under
+    "Connect a phone", accepts the certificate warning once (the
+    certificate is created by Meguri on this PC), names the device and
+    taps "Pair". The phone's browser then shows the shared workspaces,
+    read-only.
+13. The paired phone appears under "Paired devices" and can be revoked
+    there. Turning remote access off stops listening at once.
+
+Note: closing the window minimizes the app to the system tray instead of
+quitting (by design). To exit completely, right-click the tray icon and
+choose "Quit".

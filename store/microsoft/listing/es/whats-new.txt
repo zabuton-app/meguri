@@ -1,0 +1,5 @@
+Versión 0.16.0
+
+• Acceso remoto: explora, busca y reproduce tu biblioteca desde el móvil. Actívalo en Ajustes → Acceso remoto, escanea el código QR y elige qué espacios de trabajo compartir. Desactivado por defecto, solo en redes privadas y de solo lectura
+• El icono de la bandeja muestra un punto mientras el acceso remoto está activado
+• Apariencia: claro, oscuro o siguiendo a Windows

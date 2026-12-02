@@ -1,0 +1,5 @@
+Version 0.16.0
+
+• Accès à distance : parcourez, cherchez et lisez votre bibliothèque depuis votre téléphone. Activez-le dans Paramètres → Accès à distance, scannez le QR code et choisissez les espaces de travail à partager. Désactivé par défaut, réseaux privés uniquement, en lecture seule
+• L'icône de la zone de notification affiche un point tant que l'accès à distance est activé
+• Apparence : clair, sombre ou selon Windows
