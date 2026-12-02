@@ -46,7 +46,7 @@ import {
   type RemoteAccessState,
   type RemoteOpenCodes,
   type RemotePairing,
-  RemoteThemeSchema,
+  RemoteThemesSchema,
   TagRefSchema,
 } from "./schema.js";
 import {
@@ -715,7 +715,7 @@ export const ChannelInputs = {
   remote_pairing_start: z.void(),
   remote_open_codes: z.void(),
   remote_device_revoke: z.object({ id: z.string() }),
-  remote_theme_report: RemoteThemeSchema,
+  remote_theme_report: RemoteThemesSchema,
   css_themes_get: z.void(),
   // A plain file name inside the themes directory, or null for none. Main
   // also checks that it is one of the listed files before reading it.

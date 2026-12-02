@@ -3,6 +3,7 @@ import { REMOTE_THEME_TOKENS } from "../../../shared/remoteTheme.js";
 import { ALL_ID } from "../../../shared/workspaceIds.js";
 import type {
   RemoteTheme,
+  RemoteThemes,
   SearchQuery,
   SearchResult,
 } from "../../../shared/ipc/schema.js";
@@ -24,7 +25,7 @@ vi.mock("../../core/logger.js", () => ({
 
 const ROOT = "/fake/root";
 let fx: ReturnType<typeof setup>;
-let themeReport: RemoteTheme | null = null;
+let themeReport: RemoteThemes | null = null;
 
 function setup() {
   const { db, rootId } = newDb();
@@ -67,11 +68,12 @@ describe("callRemote", () => {
       status: 200,
       body: null,
     });
+    const vars = Object.fromEntries(
+      REMOTE_THEME_TOKENS.map((t) => [t, "rgb(1, 2, 3)"]),
+    ) as RemoteTheme["vars"];
     themeReport = {
-      appearance: "light",
-      vars: Object.fromEntries(
-        REMOTE_THEME_TOKENS.map((t) => [t, "rgb(1, 2, 3)"]),
-      ) as RemoteTheme["vars"],
+      light: { appearance: "light", vars },
+      dark: { appearance: "dark", vars },
     };
     expect(await call("theme_get", {})).toEqual({
       status: 200,
