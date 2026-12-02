@@ -3,7 +3,16 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import selfsigned from "selfsigned";
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import fsp from "node:fs/promises";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import type { Exec } from "../tailscale.js";
 import { TailscaleCert } from "../tailscaleCert.js";
 
@@ -198,6 +207,27 @@ describe("TailscaleCert", () => {
     const second = tc.refresh();
     await Promise.all([second, dropping]);
     expect(calls).toBe(2);
+    expect(tc.usable()).toBeNull();
+    expect(fs.existsSync(certFile())).toBe(false);
+    expect(fs.existsSync(keyFile())).toBe(false);
+  });
+
+  it("a refresh that starts and ends while drop deletes the files is dropped too", async () => {
+    const tc = holder(fakeExec());
+    await tc.refresh();
+    // Deleting is slow (Windows): a whole refresh fits in it.
+    const rm = fsp.rm.bind(fsp);
+    let second: Promise<void> | null = null;
+    const spy = vi.spyOn(fsp, "rm").mockImplementation(async (...args) => {
+      second ??= tc.refresh();
+      await second;
+      return rm(...args);
+    });
+    try {
+      await tc.drop();
+    } finally {
+      spy.mockRestore();
+    }
     expect(tc.usable()).toBeNull();
     expect(fs.existsSync(certFile())).toBe(false);
     expect(fs.existsSync(keyFile())).toBe(false);

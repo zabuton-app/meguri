@@ -42,6 +42,8 @@ export class TailscaleCert {
   private loaded: Loaded | null = null;
   private failure: { reason: TailscaleReason; message: string } | null = null;
   private running: Promise<void> | null = null;
+  /** Counts the runs started, so drop sees one that began and ended meanwhile. */
+  private started = 0;
 
   constructor(
     private readonly o: {
@@ -59,6 +61,7 @@ export class TailscaleCert {
   /** Never rejects: a failure is kept for status(). */
   refresh(): Promise<void> {
     // One run at a time: two `tailscale cert` calls would write the same files.
+    if (!this.running) this.started++;
     this.running ??= this.doRefresh()
       .catch((e: unknown) =>
         this.fail({
@@ -75,15 +78,19 @@ export class TailscaleCert {
   async drop(): Promise<void> {
     // A refresh still running, or one started while the files are being
     // deleted, would load the certificate and leave its files after the user
-    // turned it off. Only an idle holder with no files counts as dropped.
+    // turned it off. Only an idle holder with no files counts as dropped,
+    // including after a refresh that started and ended while deleting (slow
+    // on Windows), which `running` alone would no longer show.
+    let seen: number;
     do {
       while (this.running) await this.running;
+      seen = this.started;
       this.loaded = null;
       this.failure = null;
       await Promise.all(
         [this.certFile, this.keyFile].map((f) => fs.rm(f, { force: true })),
       );
-    } while (this.running);
+    } while (this.running || this.started !== seen);
   }
 
   contextFor(servername: string | undefined): tls.SecureContext | null {
