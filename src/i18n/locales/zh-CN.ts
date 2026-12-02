@@ -33,9 +33,10 @@ export const zhCN: Catalog = {
   // settings
   "settings.title": "设置",
   "settings.appearance": "外观",
-  "settings.appearanceDesc": "在浅色与深色之间切换（保留主题配色）。",
+  "settings.appearanceDesc": "浅色、深色或跟随电脑设置（保留主题配色）。",
   "settings.light": "浅色",
   "settings.dark": "深色",
+  "settings.system": "跟随系统",
   "settings.theme": "主题",
   "settings.randomThemeOnStartup": "启动时随机选择主题",
   "settings.randomThemeOnStartupDesc":

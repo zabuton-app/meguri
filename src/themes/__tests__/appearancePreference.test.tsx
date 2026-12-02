@@ -92,7 +92,10 @@ describe("appearance preference", () => {
   it("mirrors the family's pair for the boot script", () => {
     localStorage.setItem("meguri.theme", "nord-light");
     renderTheme();
-    const pair = JSON.parse(localStorage.getItem("meguri.theme.pair") ?? "{}");
+    type Member = { id: string; bg: string };
+    const pair = JSON.parse(
+      localStorage.getItem("meguri.theme.pair") ?? "{}",
+    ) as { light: Member; dark: Member };
     expect(pair.light.id).toBe("nord-light");
     expect(pair.dark.id).toBe("nord-dark");
     expect(pair.dark.bg).toMatch(/^#/);

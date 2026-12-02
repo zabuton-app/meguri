@@ -2,7 +2,7 @@
 // (as a modal) over the list.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { Coffee, Moon, Sun, X } from "lucide-react";
+import { Coffee, Monitor, Moon, Sun, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/ipc/client";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -159,7 +159,7 @@ const OWN_TABS: readonly TabId[] = [
 ];
 
 export default function Settings() {
-  const { mode, setMode } = useTheme();
+  const { preference, setPreference } = useTheme();
   const { lang, setLang, t } = useI18n();
   const extraSections = useExtraSettingsSections();
   const tabs = useMemo<readonly SettingsTab<TabId>[]>(
@@ -344,32 +344,29 @@ export default function Settings() {
                   </span>
                 </div>
                 <div className="flex overflow-hidden rounded-control border border-border">
-                  <button
-                    type="button"
-                    onClick={() => setMode("light")}
-                    className={
-                      "flex items-center gap-1.5 px-3 py-1.5 text-sm transition " +
-                      (mode === "light"
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-bg text-muted hover:text-fg")
-                    }
-                  >
-                    <Sun className="size-4" />
-                    {t("settings.light")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMode("dark")}
-                    className={
-                      "flex items-center gap-1.5 px-3 py-1.5 text-sm transition " +
-                      (mode === "dark"
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-bg text-muted hover:text-fg")
-                    }
-                  >
-                    <Moon className="size-4" />
-                    {t("settings.dark")}
-                  </button>
+                  {(
+                    [
+                      ["light", Sun, "settings.light"],
+                      ["dark", Moon, "settings.dark"],
+                      ["system", Monitor, "settings.system"],
+                    ] as const
+                  ).map(([value, Icon, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={preference === value}
+                      onClick={() => setPreference(value)}
+                      className={
+                        "flex items-center gap-1.5 px-3 py-1.5 text-sm transition " +
+                        (preference === value
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-bg text-muted hover:text-fg")
+                      }
+                    >
+                      <Icon className="size-4" />
+                      {t(label)}
+                    </button>
+                  ))}
                 </div>
               </section>
 
