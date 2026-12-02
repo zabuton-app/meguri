@@ -93,6 +93,6 @@ describe("simple screens", () => {
       </>,
     );
     expect(container.querySelector("[data-panel]")).toBeNull();
-    expect(container.querySelector(".h-dvh")).toBeNull();
+    expect(container.querySelector('[class*="100dvh"]')).toBeNull();
   });
 });

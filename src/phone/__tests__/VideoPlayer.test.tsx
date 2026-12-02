@@ -207,10 +207,14 @@ describe("video player", () => {
 
   it("limits the video height outside fullscreen only", async () => {
     const video = await open();
-    expect(video.className).toContain("max-h-[60svh]");
+    expect(video.className).toContain(
+      "max-h-[calc(60svh/var(--phone-scale,1))]",
+    );
     expect(video.className).toContain("object-contain");
     fireEvent.click(screen.getByRole("button", { name: "Fullscreen" }));
-    expect(video.className).not.toContain("max-h-[60svh]");
+    expect(video.className).not.toContain(
+      "max-h-[calc(60svh/var(--phone-scale,1))]",
+    );
   });
 
   it("without requestFullscreen the wrapper becomes a fixed layer", async () => {
