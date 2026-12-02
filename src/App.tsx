@@ -2,7 +2,7 @@
 // header), and below it the workspace rail, the router (src/appRouter.tsx)
 // and what sits beside it. The bar and the rail are one frame in the chrome
 // color (each paints it); the content is a panel set into it.
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { RouterProvider } from "react-router/dom";
 import { TitleBar } from "@/components/TitleBar";
 import { TitleBarSlot } from "@/components/titleBarSlotContext";
@@ -24,11 +24,15 @@ import { useLibraryRestoreNotifier } from "@/hooks/useLibraryRestoreNotifier";
 import { useConfigProblemNotifier } from "@/hooks/useConfigProblemNotifier";
 import type { AppRouter } from "@/appRouter";
 import { markStartup } from "@/lib/startupTiming";
+import { useSettingsOpener } from "@/hooks/useSettingsOpener";
 
 export default function App({ router }: { router: AppRouter }) {
   useContentZoom();
   useSelectAllGuard();
   useUpdateNotifier();
+  useSettingsOpener(
+    useCallback((to: string) => void router.navigate(to), [router]),
+  );
   useMutationErrorNotifier();
   useLibraryRestoreNotifier();
   useConfigProblemNotifier();

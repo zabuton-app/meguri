@@ -59,6 +59,7 @@ import { loadOrCreateCert } from "./remote/cert.js";
 import { addDevice, touchDevice } from "./remote/config.js";
 import { PairingCodes } from "./remote/pairing.js";
 import { RemoteServer } from "./remote/server.js";
+import { withBadge } from "./trayBadge.js";
 import { execTailscale, findTailscale } from "./remote/tailscale.js";
 import { TailscaleCert } from "./remote/tailscaleCert.js";
 import { createRemoteThemeStore } from "./remote/theme.js";
@@ -320,6 +321,8 @@ export function startApp(options: AppOptions): void {
   // Startup threw before it made the first window (see showWindow).
   let startupFailed = false;
   let tray: Tray | null = null;
+  // Remote access enabled and listening: the tray shows it (#815).
+  let remoteOn = false;
   // Quit lifecycle. "disposing" = async teardown in flight (see before-quit),
   // "done" = teardown finished (or skipped) and the quit may proceed. Any
   // non-idle phase means a window close must really close instead of hiding
@@ -636,9 +639,10 @@ export function startApp(options: AppOptions): void {
   });
 
   function trayImage(logo: LogoId): Electron.NativeImage {
-    return nativeImage.createFromDataURL(
+    const img = nativeImage.createFromDataURL(
       `data:image/png;base64,${options.logos.tray[logo]}`,
     );
+    return remoteOn ? withBadge(img) : img;
   }
 
   function windowImage(logo: LogoId): Electron.NativeImage {
@@ -769,11 +773,22 @@ export function startApp(options: AppOptions): void {
     mainWindow.focus();
   }
 
-  function createTray(): void {
-    if (!isTrayEnabled()) return;
-    tray = new Tray(trayImage(loadConfig().logo));
-    tray.setToolTip(options.name);
-    const menu = Menu.buildFromTemplate([
+  /** The tray menu; while remote access is on, it starts with a line saying so. */
+  function trayMenu(): Electron.Menu {
+    const remote: Electron.MenuItemConstructorOptions[] = remoteOn
+      ? [
+          {
+            label: "Remote access is on",
+            click: () => {
+              showWindow();
+              emit("settings:open", { tab: "remote" });
+            },
+          },
+          { type: "separator" },
+        ]
+      : [];
+    return Menu.buildFromTemplate([
+      ...remote,
       { label: `Show ${options.name}`, click: () => showWindow() },
       {
         label: "Check for Updates…",
@@ -809,7 +824,22 @@ export function startApp(options: AppOptions): void {
         click: () => app.quit(),
       },
     ]);
-    tray.setContextMenu(menu);
+  }
+
+  /** Redraw the tray for the remote access state: badge, tooltip, menu. */
+  function refreshTray(): void {
+    if (!tray) return;
+    tray.setImage(trayImage(loadConfig().logo));
+    tray.setToolTip(
+      remoteOn ? `${options.name} — remote access on` : options.name,
+    );
+    tray.setContextMenu(trayMenu());
+  }
+
+  function createTray(): void {
+    if (!isTrayEnabled()) return;
+    tray = new Tray(trayImage(loadConfig().logo));
+    refreshTray();
     // Left-click toggles window visibility (no-op on platforms that don't emit it).
     tray.on("click", () => {
       if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible()) {
@@ -988,6 +1018,10 @@ export function startApp(options: AppOptions): void {
       // The phone web app (npm run build:phone), read once on first use.
       staticFiles: () => loadStaticFiles(path.join(__dirname, "../phone")),
       logoId: () => loadConfig().logo,
+      onListeningChange: (on) => {
+        remoteOn = on;
+        refreshTray();
+      },
       pairing,
       addDevice,
       touchDevice,

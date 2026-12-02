@@ -255,6 +255,23 @@ function refused(port: number): Promise<boolean> {
 }
 
 describe("RemoteServer", () => {
+  it("reports when it starts and stops listening, and only on a change", async () => {
+    const onListeningChange = vi.fn();
+    const { remote } = await start({ onListeningChange });
+    expect(onListeningChange.mock.calls).toEqual([[true]]);
+    await remote.apply();
+    expect(onListeningChange.mock.calls).toEqual([[true]]);
+    cfg = { ...cfg, enabled: false };
+    await remote.apply();
+    expect(onListeningChange.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it("is not listening when no address could be bound", async () => {
+    const onListeningChange = vi.fn();
+    await start({ onListeningChange, addresses: () => [] });
+    expect(onListeningChange.mock.calls).toEqual([[false]]);
+  });
+
   it("nothing listens while disabled", async () => {
     const { opts, remote } = await start({ enabled: false });
     expect(remote.status()).toEqual([]);

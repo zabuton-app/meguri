@@ -174,6 +174,7 @@ export const EVENT_CHANNELS = [
   "scan:done",
   "workspace:changed",
   "update:available",
+  "settings:open",
   "library:merge",
   "custom-css:changed",
   "css-themes:changed",

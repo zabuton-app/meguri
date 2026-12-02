@@ -232,6 +232,10 @@ lifecycle behavior:
   tray unless the app is quitting (`isQuitting()`, derived from `quitPhase`).
 - `window-all-closed` does **not** call `app.quit()` (unless tray support is
   disabled, e.g. in Docker — then closing the last window quits).
+- While remote access is listening (`RemoteServer`'s `onListeningChange`), the
+  tray icon gets a green dot drawn over the picked logo (`electron/trayBadge.ts`),
+  the tooltip says so, and the menu starts with "Remote access is on", which
+  sends `settings:open` so the renderer opens `/settings?tab=remote`.
 - The app quits via the tray "Quit" menu item, macOS Cmd+Q, or the last window
   closing when tray support is disabled; all go through `app.quit()` and
   therefore `before-quit`, which advances `quitPhase`.
