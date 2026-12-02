@@ -31,7 +31,7 @@ from **Settings → App → Tutorial**.
 Meguri _reads_ the folders you add. It never modifies, moves, or deletes your
 media files; the one thing it writes is the new file a command makes when you
 run one (such as a conversion for editing software), next to the original or in
-the folder the command names; see [Running commands](https://zabuton-app.github.io/meguri/guide.html#commands). Everything it
+the folder the command names; see [Running commands](./commands). Everything it
 creates (thumbnails, tags, its database) is stored separately in its own
-app-data folder — see [Where your data lives](https://zabuton-app.github.io/meguri/guide.html#data).
+app-data folder — see [Where your data lives](./data).
 :::

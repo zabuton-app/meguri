@@ -15,6 +15,37 @@ export type SectionKey =
  */
 export const SECTIONS: { key: SectionKey; pages: string[] }[] = [
   { key: "gettingStarted", pages: ["getting-started"] },
+  {
+    key: "browsing",
+    pages: [
+      "browsing",
+      "folders",
+      "timeline",
+      "filmstrip",
+      "graph",
+      "discovery",
+    ],
+  },
+  {
+    key: "playing",
+    pages: [
+      "playing",
+      "photo-details",
+      "audio",
+      "compare",
+      "playlist",
+      "bookmarks",
+    ],
+  },
+  {
+    key: "organizing",
+    pages: ["search", "tags", "notes", "auto-tag", "bulk-edit", "collections"],
+  },
+  {
+    key: "advanced",
+    pages: ["commands", "workspaces", "scan-exclusions", "remote"],
+  },
+  { key: "more", pages: ["appearance", "tray", "data", "pet", "faq"] },
 ];
 
 /** What one language translates: the sidebar's words and the theme's own. */
