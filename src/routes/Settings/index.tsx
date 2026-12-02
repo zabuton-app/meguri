@@ -1,7 +1,7 @@
 // Settings screen, split into tabs by category. Like MediaDetail, it floats
 // (as a modal) over the list.
-import { useCallback, useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
 import { Coffee, Moon, Sun, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/ipc/client";
@@ -147,6 +147,17 @@ type TabId =
   | "app"
   | `extra-${string}`;
 
+const OWN_TABS: readonly TabId[] = [
+  "general",
+  "library",
+  "scan",
+  "playback",
+  "audio",
+  "commands",
+  "remote",
+  "app",
+];
+
 export default function Settings() {
   const { mode, setMode } = useTheme();
   const { lang, setLang, t } = useI18n();
@@ -211,8 +222,22 @@ export default function Settings() {
   const navigate = useNavigate();
   const { replay: replayTour } = useTour();
   // Not persisted: opening settings should always land on the first tab rather
-  // than wherever the previous visit happened to stop.
-  const [tab, setTab] = useState<TabId>("general");
+  // than wherever the previous visit happened to stop, unless the link names
+  // one (the tray's "Remote access is on" opens ?tab=remote).
+  const [searchParams, setSearchParams] = useSearchParams();
+  const askedTab = OWN_TABS.find((id) => id === searchParams.get("tab"));
+  const [tab, setTab] = useState<TabId>(askedTab ?? "general");
+  // Settings already open: a new link (the tray again) still moves to its tab.
+  const [lastAsked, setLastAsked] = useState(askedTab);
+  if (askedTab !== lastAsked) {
+    setLastAsked(askedTab);
+    if (askedTab) setTab(askedTab);
+  }
+  // Drop the parameter once read, so the same link moves to the tab again
+  // after the user has left it.
+  useEffect(() => {
+    if (searchParams.has("tab")) setSearchParams({}, { replace: true });
+  }, [searchParams, setSearchParams]);
   // Closing the modal = drop the child route and return to the list (the list stays mounted).
   const onClose = useCallback(() => navigate("/"), [navigate]);
 

@@ -393,6 +393,9 @@ export const events = {
     ),
   onUpdateAvailable: (cb: (info: UpdateInfo) => void): Unlisten =>
     bridge.on("update:available", (p) => cb(p as UpdateInfo)),
+  /** The tray asks to open Settings on a tab. */
+  onSettingsOpen: (cb: (tab: string) => void): Unlisten =>
+    bridge.on("settings:open", (p) => cb((p as { tab: string }).tab)),
   onLibraryMerge: (cb: (e: LibraryMergeEvent) => void): Unlisten =>
     bridge.on("library:merge", (p) => cb(p as LibraryMergeEvent)),
   onCssThemesChanged: (cb: (s: CssThemesState) => void): Unlisten =>
