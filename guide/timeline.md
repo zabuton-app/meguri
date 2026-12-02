@@ -1,0 +1,7 @@
+# Timeline view
+
+The third layout in the header lays your library out **by date**, newest first, in a section per day with the date and its number of files above it. The heading stays put at the top while you scroll through that day, so you always know when you are. Thumbnails look and work as they do in the grid: open, favorite, rate, select and edit files the same way, and step through them in the detail view across the days. It follows the same search and filters as the other layouts.
+
+- The **rail** down the right edge is the whole library at the height of the window, as a column of dots — a larger dot for each month, a smaller one for each day — with the years written beside it. A grip shows where you are. Drag the grip — or press anywhere on the rail — to move through the library, and a chip names the day as you go; hovering over the rail names the day under the pointer too. From the keyboard, <kbd>Tab</kbd> to the rail and the arrow keys move a month at a time.
+- **Created / Added / Captured** in the heading chooses the date the timeline runs along: when the file was created on disk (the default), when Meguri first indexed it, or when a photo or video was taken (from its metadata — many files carry none). Files with no date of that kind are gathered in a **No date** section at the end, which the rail reaches as well.
+- The sort order in the filters does not apply here — the timeline is always by date — and it is left as it was for the other layouts. The timeline has no by-folder form; folders are for the grid and the list.
