@@ -1,0 +1,37 @@
+# Getting started
+
+Install Meguri from the [download page](https://zabuton-app.github.io/meguri/),
+then launch it. On first launch the library is empty, and a screen prompts you
+to add a folder.
+
+## macOS: allow the first launch {#macos-first-launch}
+
+Meguri is not notarized by Apple (that requires a paid developer account), so
+macOS blocks the first launch with an "Apple could not verify…" dialog. Dismiss
+it, open **System Settings → Privacy & Security**, scroll down, and click
+**Open Anyway** next to the Meguri entry. This is only needed once. If macOS
+instead says the app _"is damaged and can't be opened"_, you have a build from
+v0.1.0 or earlier — download the latest release and try again.
+
+## Adding your first folder
+
+1. Click the **+** button in the left sidebar (or the prompt on the empty
+   screen) and pick a folder that contains your videos or photos.
+2. Meguri scans the folder recursively and starts generating thumbnails in the
+   background. Progress is shown while it works — you can start browsing right
+   away as items appear.
+3. That's it. The folder is remembered, and every later launch re-checks it
+   automatically for new, changed, moved, or deleted files.
+
+On first launch the pet also offers a short tour of the main screen, starting
+with a choice of language. Skip it with <kbd>Esc</kbd>, or replay it any time
+from **Settings → App → Tutorial**.
+
+::: tip Your files are safe
+Meguri _reads_ the folders you add. It never modifies, moves, or deletes your
+media files; the one thing it writes is the new file a command makes when you
+run one (such as a conversion for editing software), next to the original or in
+the folder the command names; see [Running commands](https://zabuton-app.github.io/meguri/guide.html#commands). Everything it
+creates (thumbnails, tags, its database) is stored separately in its own
+app-data folder — see [Where your data lives](https://zabuton-app.github.io/meguri/guide.html#data).
+:::
