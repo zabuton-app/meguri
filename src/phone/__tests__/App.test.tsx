@@ -327,13 +327,16 @@ describe("phone App", () => {
     });
     render(<App />);
     expect(await screen.findByText("Videos")).toBeTruthy();
-    const before = calls.length;
+    // Only the re-check counts: the start-up's other requests (the theme, the
+    // first page) may still be arriving on a slow machine.
+    const lists = () => calls.filter((c) => c === "workspaces_list").length;
+    const before = lists();
     const img = document.createElement("img");
     img.src = "/assets/logo.png";
     document.body.appendChild(img);
     img.dispatchEvent(new Event("error"));
     await new Promise((r) => setTimeout(r, 50));
-    expect(calls.length).toBe(before);
+    expect(lists()).toBe(before);
     img.remove();
   });
 
