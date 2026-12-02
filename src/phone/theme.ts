@@ -15,6 +15,11 @@ export function applyRemoteTheme(
   // ThemeProvider paints <html> with its scheme's bg; the host's wins here.
   root.style.backgroundColor = t.vars.bg;
   root.dataset.appearance = t.appearance;
+  // The phone's status bar sits right above the frame: same color, so a light
+  // theme does not get a dark bar (phone.html's value is only the default).
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", t.vars.chrome);
 }
 
 export function loadCachedTheme(): RemoteTheme | null {
