@@ -1619,17 +1619,9 @@ export const ja = {
   "settings.remotePort": "ポート",
   "settings.remotePortDesc": "{min}〜{max}。フォーカスを外すと保存されます。",
   "settings.remoteNoAddress": "待ち受けられるアドレスがありません",
-  "settings.remotePair": "スマホをペアリング",
-  "settings.remotePairDesc":
-    "あるアドレスでペアリングしたスマホは、そのアドレスでのみ使えます。",
   "settings.remotePairWarning":
     "スマホは証明書について一度だけ警告します。スマホの警告にフィンガープリントが表示されている場合は、続ける前に一致するか確認してください。",
-  "settings.remoteAddress": "アドレス",
   "settings.remoteQrAlt": "{address}のQRコード",
-  "settings.remoteOpen": "スマホで開く",
-  "settings.remoteOpenDesc":
-    "ペアリング済みのスマホで読み取ると、ライブラリを開けます。ペアリングしたときのアドレスを選んでください。ペアリングはしません。",
-  "settings.remoteOpenQrAlt": "{address}でライブラリを開くQRコード",
   "settings.remoteExpires": "あと{time}で失効します",
   "settings.remoteFingerprint": "フィンガープリント",
   "settings.remoteDevices": "ペアリング済みの端末",
@@ -1641,6 +1633,35 @@ export const ja = {
   "settings.remoteRevokeTitle": "端末のペアリングを解除",
   "settings.remoteRevokeMessage":
     "「{name}」のペアリングを解除しますか？この端末はすぐに接続できなくなります。",
+  "settings.remoteNetTailscale": "Tailscale",
+  "settings.remoteNetHome": "ホームネットワーク",
+  "settings.remoteConnect": "スマホをつなぐ",
+  "settings.remoteConnectDesc": "スマホのカメラでQRコードを読み取ります。",
+  "settings.remoteModePair": "新しいスマホをペアリング",
+  "settings.remoteModeOpen": "ペアリング済みのスマホで開く",
+  "settings.remoteRoute": "つなぐアドレス",
+  "settings.remoteRecommended": "おすすめ",
+  "settings.remoteRouteTrusted":
+    "外出先からもつながります。証明書の警告は出ません。",
+  "settings.remoteRouteTailscale":
+    "外出先からもつながります。初回に証明書の警告が出ます。",
+  "settings.remoteRouteHome":
+    "同じWi-Fiにいるときだけ。初回に証明書の警告が出ます。",
+  "settings.remoteShowQr": "QRコードを表示",
+  "settings.remotePairTitle": "新しいスマホを登録",
+  "settings.remotePairBody":
+    "スマホで読み取って、端末の名前を付けると登録されます。QRコードは1回だけ使えます。",
+  "settings.remoteOpenTitle": "ライブラリを開く",
+  "settings.remoteOpenBody":
+    "このアドレスでペアリングしたスマホで読み取ると、ライブラリが開きます。",
+  "settings.remoteDeviceVia": "{address}でペアリング",
+  "settings.remoteAdvanced": "詳細設定",
+  "settings.remoteListening": "待ち受けているアドレス",
+  "settings.remoteColNetwork": "ネットワーク",
+  "settings.remoteColInterface": "インターフェース",
+  "settings.remoteColAddress": "アドレス",
+  "settings.remoteSkipped":
+    "仮想ネットワーク（Dockerなど）とリンクローカルのアドレス{count}件は使いません。",
   "settings.remoteError": "リモートアクセスの設定を変更できませんでした",
   "phone.pairTitle": "このスマホをペアリング",
   "phone.pairName": "端末の名前",

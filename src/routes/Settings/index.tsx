@@ -251,7 +251,7 @@ export default function Settings() {
           role="tabpanel"
           id={`settings-panel-${tab}`}
           aria-labelledby={`settings-tab-${tab}`}
-          className="mx-auto flex max-w-2xl flex-col"
+          className="flex flex-col"
         >
           {tab === "general" && (
             <>
