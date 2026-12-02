@@ -48,6 +48,7 @@ const OFF: RemoteAccessState = {
   shareAll: false,
   sharedWorkspaceIds: [],
   listening: [],
+  skipped: 0,
   fingerprint: null,
   devices: [],
 };
@@ -55,8 +56,13 @@ const ON: RemoteAccessState = {
   ...OFF,
   enabled: true,
   listening: [
-    { address: "192.168.1.5", error: null },
-    { address: "100.64.0.9", error: "EADDRINUSE" },
+    { address: "192.168.1.5", error: null, iface: "eth0", tailscale: false },
+    {
+      address: "100.64.0.9",
+      error: "EADDRINUSE",
+      iface: "tailscale0",
+      tailscale: true,
+    },
   ],
   fingerprint: "AB:CD",
   devices: [
@@ -186,6 +192,7 @@ describe("RemoteAccessSection", () => {
           qr: "data:image/png;base64,lan",
           tailscale: false,
           trusted: false,
+          iface: null,
         },
         {
           address: "100.64.0.9",
@@ -193,6 +200,7 @@ describe("RemoteAccessSection", () => {
           qr: "data:image/png;base64,ts",
           tailscale: true,
           trusted: false,
+          iface: null,
         },
       ],
     });
@@ -217,6 +225,7 @@ describe("RemoteAccessSection", () => {
           qr: "data:image/png;base64,lan",
           tailscale: false,
           trusted: false,
+          iface: null,
         },
       ],
     });
@@ -252,6 +261,7 @@ describe("RemoteAccessSection", () => {
           qr: "data:image/png;base64,LAN",
           tailscale: false,
           trusted: false,
+          iface: null,
         },
         {
           address: "100.64.0.9",
@@ -259,6 +269,7 @@ describe("RemoteAccessSection", () => {
           qr: "data:image/png;base64,TS",
           tailscale: true,
           trusted: false,
+          iface: null,
         },
       ],
     });
@@ -307,6 +318,7 @@ describe("RemoteAccessSection", () => {
           qr: "data:image/png;base64,LAN",
           tailscale: false,
           trusted: false,
+          iface: null,
         },
       ],
     });
@@ -538,6 +550,7 @@ describe("RemoteAccessSection", () => {
             qr: "data:image/png;base64,TS",
             tailscale: true,
             trusted: true,
+            iface: null,
           },
           {
             address: "192.168.1.5",
@@ -545,6 +558,7 @@ describe("RemoteAccessSection", () => {
             qr: "data:image/png;base64,LAN",
             tailscale: false,
             trusted: false,
+            iface: null,
           },
         ],
       });

@@ -77,7 +77,7 @@ const LOCAL: ListenAddress = {
   address: "127.0.0.1",
   family: 4,
   tailscale: false,
-  linkLocal: false,
+  iface: "lo",
 };
 
 let cfg: RemoteAccessConfig;

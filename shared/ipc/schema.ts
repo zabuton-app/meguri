@@ -752,8 +752,16 @@ export const RemoteAccessStateSchema = z.object({
   sharedWorkspaceIds: z.array(z.string()),
   /** One entry per address the host tried to bind; error is a code such as EADDRINUSE. */
   listening: z.array(
-    z.object({ address: z.string(), error: z.string().nullable() }),
+    z.object({
+      address: z.string(),
+      error: z.string().nullable(),
+      /** Its network interface; null once the interface is gone. */
+      iface: z.string().nullable(),
+      tailscale: z.boolean(),
+    }),
   ),
+  /** Private addresses not used: virtual networks (Docker…) and link-local. */
+  skipped: z.number(),
   /** The certificate's SHA-256 fingerprint; null until it was first enabled. */
   fingerprint: z.string().nullable(),
   devices: z.array(
@@ -787,6 +795,8 @@ const RemoteCodeSchema = z.object({
   /** A data URL of the QR code for url. */
   qr: z.string(),
   tailscale: z.boolean(),
+  /** The network interface it is on; null for the Tailscale name. */
+  iface: z.string().nullable(),
   /** Served with a publicly trusted certificate: the phone shows no warning. */
   trusted: z.boolean(),
 });

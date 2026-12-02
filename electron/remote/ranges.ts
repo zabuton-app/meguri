@@ -49,27 +49,49 @@ export interface ListenAddress {
   address: string;
   family: 4 | 6;
   tailscale: boolean;
-  linkLocal: boolean;
+  /** The network interface it belongs to, as the OS names it. */
+  iface: string;
 }
 
-export function listenAddresses(
+// Interfaces no phone reaches: container and VM bridges and their host-only
+// adapters. Hyper-V's own switches too, but not a vEthernet adapter bound to
+// a real network (an external switch), which carries the LAN.
+const VIRTUAL =
+  /^(?:docker|br-|virbr|vmnet|vboxnet|veth(?!ernet)|lxcbr|cni|flannel|cali|bridge)|VMware Network Adapter|VirtualBox Host-Only|^vEthernet \((?:Default Switch|WSL)/i;
+const LINK_LOCAL = listOf([["169.254.0.0", 16]], [["fe80::", 10]]);
+
+/**
+ * The addresses to listen on: private and Tailscale ones of real interfaces,
+ * Tailscale first. Link-local ones are left out (a phone cannot open a URL
+ * with a zone), as are virtual interfaces; `skipped` counts both.
+ */
+export function scanAddresses(
   ifaces: NodeJS.Dict<os.NetworkInterfaceInfo[]> = os.networkInterfaces(),
-): ListenAddress[] {
-  const out: ListenAddress[] = [];
-  for (const infos of Object.values(ifaces)) {
+): { addresses: ListenAddress[]; skipped: number } {
+  const addresses: ListenAddress[] = [];
+  let skipped = 0;
+  for (const [iface, infos] of Object.entries(ifaces)) {
     for (const info of infos ?? []) {
       if (info.internal || !isAllowedAddress(info.address)) continue;
-      const family = info.family === "IPv6" ? 6 : 4;
-      const linkLocal = family === 6 && /^fe[89ab]/i.test(info.address);
-      out.push({
-        // A link-local address only binds with its interface's scope id.
-        address: linkLocal ? `${info.address}%${info.scopeid}` : info.address,
-        family,
+      if (VIRTUAL.test(iface) || matches(LINK_LOCAL, info.address)) {
+        skipped++;
+        continue;
+      }
+      addresses.push({
+        address: info.address,
+        family: info.family === "IPv6" ? 6 : 4,
         tailscale: matches(tailscale, info.address),
-        linkLocal,
+        iface,
       });
     }
   }
   const rank = (a: ListenAddress) => (a.tailscale ? 0 : a.family === 4 ? 1 : 2);
-  return out.sort((a, b) => rank(a) - rank(b));
+  addresses.sort((a, b) => rank(a) - rank(b));
+  return { addresses, skipped };
+}
+
+export function listenAddresses(
+  ifaces?: NodeJS.Dict<os.NetworkInterfaceInfo[]>,
+): ListenAddress[] {
+  return scanAddresses(ifaces).addresses;
 }
