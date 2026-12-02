@@ -23,7 +23,7 @@ import {
   type StepDir,
 } from "./neighbors";
 import { PANEL_SURFACE, ScreenPanel } from "./Frame";
-import { applyRemoteTheme, loadCachedTheme, useHostTheme } from "./theme";
+import { applyRemoteThemes, loadCachedTheme, useHostTheme } from "./theme";
 import { useWide } from "./useWide";
 import { WorkspaceRail } from "./WorkspaceRail";
 import { Loading, LoadFailed, WorkspacePicker } from "./WorkspacePicker";
@@ -284,7 +284,7 @@ export function App() {
   // in main.tsx; a parent's effect runs after its children's, so redo it here.
   useEffect(() => {
     const cached = loadCachedTheme();
-    if (cached) applyRemoteTheme(cached);
+    if (cached) applyRemoteThemes(cached);
   }, []);
 
   const [pairing, setPairing] = useState(location.pathname === "/pair");
@@ -355,9 +355,9 @@ export function App() {
     return () => document.removeEventListener("error", onError, true);
   }, [pairing, notPaired, queryClient]);
 
-  // The same scheme family as the host's appearance until its colors arrive.
+  // The phone's own appearance until the host's colors arrive.
   const [initialTheme] = useState(() =>
-    loadCachedTheme()?.appearance === "light"
+    window.matchMedia?.("(prefers-color-scheme: dark)").matches === false
       ? "gruvbox-light"
       : "gruvbox-dark",
   );

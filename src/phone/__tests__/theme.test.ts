@@ -3,9 +3,10 @@ import { createElement, type ReactNode } from "react";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { REMOTE_THEME_TOKENS } from "@shared/remoteTheme";
-import type { RemoteTheme } from "@shared/ipc/schema";
+import type { RemoteTheme, RemoteThemes } from "@shared/ipc/schema";
 import {
   applyRemoteTheme,
+  applyRemoteThemes,
   cacheTheme,
   loadCachedTheme,
   useHostTheme,
@@ -18,6 +19,18 @@ function theme(appearance: "light" | "dark", color = "#112233"): RemoteTheme {
     appearance,
     vars: Object.fromEntries(REMOTE_THEME_TOKENS.map((t) => [t, color])),
   } as RemoteTheme;
+}
+
+function themes(light = "#eeeeee", dark = "#111111"): RemoteThemes {
+  return { light: theme("light", light), dark: theme("dark", dark) };
+}
+
+// The phone's own light or dark setting, with a way to flip it while open.
+let darkPhone = false;
+const schemeListeners = new Set<() => void>();
+function setPhoneDark(dark: boolean) {
+  darkPhone = dark;
+  for (const l of schemeListeners) l();
 }
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -34,6 +47,20 @@ beforeEach(() => {
   delete document.documentElement.dataset.appearance;
   document.head.innerHTML = '<meta name="theme-color" content="#282828">';
   invoke.mockReset();
+  darkPhone = false;
+  schemeListeners.clear();
+  vi.spyOn(window, "matchMedia").mockImplementation(
+    (query: string) =>
+      ({
+        get matches() {
+          return query === "(prefers-color-scheme: dark)" && darkPhone;
+        },
+        media: query,
+        addEventListener: (_: string, l: () => void) => schemeListeners.add(l),
+        removeEventListener: (_: string, l: () => void) =>
+          schemeListeners.delete(l),
+      }) as unknown as MediaQueryList,
+  );
 });
 afterEach(cleanup);
 
@@ -59,13 +86,29 @@ describe("phone theme", () => {
   });
 
   it("ignores a cached value that fails validation", () => {
-    cacheTheme(theme("dark"));
-    expect(loadCachedTheme()).toEqual(theme("dark"));
+    cacheTheme(themes());
+    expect(loadCachedTheme()).toEqual(themes());
     localStorage.setItem(
       "meguri-phone-theme",
-      JSON.stringify(theme("dark", "var(--x)")),
+      JSON.stringify(themes("var(--x)")),
     );
     expect(loadCachedTheme()).toBeNull();
+  });
+
+  it("ignores a cache from before both appearances were sent", () => {
+    localStorage.setItem("meguri-phone-theme", JSON.stringify(theme("dark")));
+    expect(loadCachedTheme()).toBeNull();
+  });
+
+  it("shows the appearance the phone is set to", () => {
+    applyRemoteThemes(themes("#eeeeee", "#111111"));
+    expect(document.documentElement.dataset.appearance).toBe("light");
+    setPhoneDark(true);
+    applyRemoteThemes(themes("#eeeeee", "#111111"));
+    expect(document.documentElement.dataset.appearance).toBe("dark");
+    expect(document.documentElement.style.getPropertyValue("--c-bg")).toBe(
+      "#111111",
+    );
   });
 
   it("tolerates a throwing localStorage", () => {
@@ -76,12 +119,12 @@ describe("phone theme", () => {
       throw new Error("blocked");
     });
     expect(loadCachedTheme()).toBeNull();
-    expect(() => cacheTheme(theme("dark"))).not.toThrow();
+    expect(() => cacheTheme(themes())).not.toThrow();
     vi.restoreAllMocks();
   });
 
   it("applies and caches the host theme", async () => {
-    invoke.mockResolvedValue(theme("light", "#010203"));
+    invoke.mockResolvedValue(themes("#010203", "#0a0b0c"));
     renderHook(() => useHostTheme(true), { wrapper });
     await waitFor(() =>
       expect(document.documentElement.style.getPropertyValue("--c-bg")).toBe(
@@ -89,12 +132,36 @@ describe("phone theme", () => {
       ),
     );
     expect(invoke).toHaveBeenCalledWith("theme_get");
-    expect(loadCachedTheme()).toEqual(theme("light", "#010203"));
+    expect(loadCachedTheme()).toEqual(themes("#010203", "#0a0b0c"));
+  });
+
+  it("switches when the phone's setting changes while open", async () => {
+    invoke.mockResolvedValue(themes("#010203", "#0a0b0c"));
+    renderHook(() => useHostTheme(true), { wrapper });
+    await waitFor(() =>
+      expect(document.documentElement.style.getPropertyValue("--c-bg")).toBe(
+        "#010203",
+      ),
+    );
+    setPhoneDark(true);
+    expect(document.documentElement.style.getPropertyValue("--c-bg")).toBe(
+      "#0a0b0c",
+    );
+    expect(document.documentElement.dataset.appearance).toBe("dark");
+  });
+
+  it("switches from the cached colors before the host has answered", () => {
+    cacheTheme(themes("#010203", "#0a0b0c"));
+    renderHook(() => useHostTheme(false), { wrapper });
+    setPhoneDark(true);
+    expect(document.documentElement.style.getPropertyValue("--c-bg")).toBe(
+      "#0a0b0c",
+    );
   });
 
   it("keeps the previous colors when the host returns null or an invalid theme", async () => {
     applyRemoteTheme(theme("dark", "#0a0b0c"));
-    for (const result of [null, theme("dark", "var(--x)")]) {
+    for (const result of [null, themes("var(--x)"), theme("dark")]) {
       invoke.mockResolvedValue(result);
       renderHook(() => useHostTheme(true), { wrapper });
       await waitFor(() => expect(invoke).toHaveBeenCalled());

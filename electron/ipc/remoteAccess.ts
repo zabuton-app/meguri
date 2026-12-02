@@ -3,7 +3,7 @@ import type {
   RemoteAccessState,
   RemoteOpenCodes,
   RemotePairing,
-  RemoteTheme,
+  RemoteThemes,
 } from "../../shared/ipc/schema.js";
 import { loadConfig } from "../core/appConfig.js";
 import { handle } from "../core/ipcHandler.js";
@@ -27,7 +27,7 @@ export interface RemoteIpcDeps {
     | "tailscaleBound"
   >;
   pairing: PairingCodes;
-  theme: { set(t: RemoteTheme): void };
+  theme: { set(t: RemoteThemes): void };
   scan?: () => { addresses: ListenAddress[]; skipped: number };
 }
 

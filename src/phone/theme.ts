@@ -1,7 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { REMOTE_THEME_TOKENS } from "@shared/remoteTheme";
-import { RemoteThemeSchema, type RemoteTheme } from "@shared/ipc/schema";
+import {
+  RemoteThemesSchema,
+  type RemoteTheme,
+  type RemoteThemes,
+} from "@shared/ipc/schema";
 
 const CACHE_KEY = "meguri-phone-theme";
 
@@ -22,18 +26,26 @@ export function applyRemoteTheme(
     ?.setAttribute("content", t.vars.chrome);
 }
 
-export function loadCachedTheme(): RemoteTheme | null {
+const DARK = "(prefers-color-scheme: dark)";
+
+/** The host's theme in the appearance the phone itself is set to (#816). */
+export function applyRemoteThemes(t: RemoteThemes): void {
+  applyRemoteTheme(window.matchMedia?.(DARK).matches ? t.dark : t.light);
+}
+
+export function loadCachedTheme(): RemoteThemes | null {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
     if (!raw) return null;
-    const parsed = RemoteThemeSchema.safeParse(JSON.parse(raw));
+    // A cache from before both appearances were sent fails here and is ignored.
+    const parsed = RemoteThemesSchema.safeParse(JSON.parse(raw));
     return parsed.success ? parsed.data : null;
   } catch {
     return null;
   }
 }
 
-export function cacheTheme(t: RemoteTheme): void {
+export function cacheTheme(t: RemoteThemes): void {
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify(t));
   } catch {
@@ -50,11 +62,25 @@ export function useHostTheme(enabled: boolean): void {
     enabled,
     staleTime: Infinity,
   });
+  // The host's answer, else the cached one: what a change of the phone's
+  // setting re-applies.
+  const latest = useRef<RemoteThemes | null>(null);
   useEffect(() => {
     if (q.data == null) return;
-    const parsed = RemoteThemeSchema.safeParse(q.data);
+    const parsed = RemoteThemesSchema.safeParse(q.data);
     if (!parsed.success) return;
-    applyRemoteTheme(parsed.data);
+    latest.current = parsed.data;
+    applyRemoteThemes(parsed.data);
     cacheTheme(parsed.data);
   }, [q.data]);
+  useEffect(() => {
+    const media = window.matchMedia?.(DARK);
+    if (!media) return;
+    const onChange = () => {
+      const t = latest.current ?? loadCachedTheme();
+      if (t) applyRemoteThemes(t);
+    };
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, []);
 }

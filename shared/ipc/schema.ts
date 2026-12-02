@@ -790,6 +790,13 @@ export const RemoteThemeSchema = z.object({
 });
 export type RemoteTheme = z.infer<typeof RemoteThemeSchema>;
 
+/** Both appearances of the desktop's theme; the phone shows the one its own setting asks for. */
+export const RemoteThemesSchema = z.object({
+  light: RemoteThemeSchema.refine((t) => t.appearance === "light"),
+  dark: RemoteThemeSchema.refine((t) => t.appearance === "dark"),
+});
+export type RemoteThemes = z.infer<typeof RemoteThemesSchema>;
+
 /** A link and its QR code for one address a phone can reach. */
 const RemoteCodeSchema = z.object({
   address: z.string(),

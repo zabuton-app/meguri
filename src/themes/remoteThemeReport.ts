@@ -1,9 +1,17 @@
-// Reports the desktop's resolved theme colors to the main process, which
-// serves them to paired phones. The colors are read back from the computed
-// style, so the CSS theme and custom.css are already applied.
+// Reports the desktop's resolved theme colors, in both appearances, to the main
+// process, which serves them to paired phones; each phone shows the one its own
+// light or dark setting asks for (#816). The colors are read back from the
+// computed style, so the CSS theme and custom.css are already applied. The
+// appearance the desktop is not showing is resolved in a hidden iframe that
+// copies the page's styles, so the window itself never changes.
 import { useEffect } from "react";
 import { api } from "@/ipc/client";
-import { RemoteThemeSchema, type RemoteTheme } from "../../shared/ipc/schema";
+import {
+  RemoteThemeSchema,
+  type RemoteTheme,
+  type RemoteThemes,
+} from "../../shared/ipc/schema";
+import { SCHEMES } from "./schemes";
 import { REMOTE_THEME_TOKENS, isThemeColor } from "../../shared/remoteTheme";
 
 const DEBOUNCE_MS = 200;
@@ -54,9 +62,93 @@ export function readResolvedTheme(doc: Document): RemoteTheme | null {
   }
 }
 
+type Appearance = "light" | "dark";
+type SchemeRef = { id: string; family: string; appearance: Appearance };
+
+/** The light and dark ids of a theme's family; one id for both when it has only one. */
+export function variantIds(
+  schemeId: string,
+  schemes: readonly SchemeRef[] = SCHEMES,
+): Record<Appearance, string> | null {
+  const shown = schemes.find((s) => s.id === schemeId);
+  if (!shown) return null;
+  const pick = (a: Appearance) =>
+    schemes.find((s) => s.family === shown.family && s.appearance === a)?.id ??
+    shown.id;
+  return { light: pick("light"), dark: pick("dark") };
+}
+
+let frame: HTMLIFrameElement | null = null;
+
+/** The page's styles, applied in a hidden iframe whose <html> is the asked variant. */
+export function readInVariant(
+  doc: Document,
+  schemeId: string,
+  appearance: Appearance,
+): RemoteTheme | null {
+  if (!frame || frame.ownerDocument !== doc || !frame.isConnected) {
+    frame = doc.createElement("iframe");
+    frame.setAttribute("aria-hidden", "true");
+    frame.tabIndex = -1;
+    // Laid out (not display:none) so styles compute, but never seen.
+    frame.style.cssText =
+      "position:fixed;left:-10000px;top:0;width:1px;height:1px;border:0;visibility:hidden;pointer-events:none";
+    doc.body.appendChild(frame);
+  }
+  const inner = frame.contentDocument;
+  if (!inner?.body) return null;
+  // CSS text, not cloned <link>s: those would load after this read.
+  const css: string[] = [];
+  for (const sheet of Array.from(doc.styleSheets)) {
+    try {
+      for (const rule of Array.from(sheet.cssRules)) css.push(rule.cssText);
+    } catch {
+      // A sheet from another origin cannot be read; the app has none.
+    }
+  }
+  let style = inner.getElementById("meguri-variant-css");
+  if (!style) {
+    style = inner.createElement("style");
+    style.id = "meguri-variant-css";
+    inner.head.appendChild(style);
+  }
+  style.textContent = css.join("\n");
+  inner.documentElement.className = doc.documentElement.className;
+  inner.documentElement.dataset.theme = schemeId;
+  inner.documentElement.dataset.appearance = appearance;
+  return readResolvedTheme(inner);
+}
+
+/** Both appearances of the shown theme, or null when either cannot be read. */
+export function readResolvedThemes(
+  doc: Document,
+  readIn: typeof readInVariant = readInVariant,
+  schemes: readonly SchemeRef[] = SCHEMES,
+): RemoteThemes | null {
+  const shownId = doc.documentElement.dataset.theme ?? "";
+  const ids = variantIds(shownId, schemes);
+  if (!ids) return null;
+  let light: RemoteTheme | null;
+  let dark: RemoteTheme | null;
+  if (ids.light === ids.dark) {
+    // One appearance only: read it as itself (a CSS theme's rules for the
+    // other appearance must not apply), and send it under both names.
+    const own = schemes.find((s) => s.id === ids.light)!.appearance;
+    light = dark = readIn(doc, ids.light, own);
+  } else {
+    light = readIn(doc, ids.light, "light");
+    dark = readIn(doc, ids.dark, "dark");
+  }
+  if (!light || !dark) return null;
+  return {
+    light: { ...light, appearance: "light" },
+    dark: { ...dark, appearance: "dark" },
+  };
+}
+
 export function useRemoteThemeReport(
-  read: (doc: Document) => RemoteTheme | null = readResolvedTheme,
-  send: (theme: RemoteTheme) => Promise<unknown> = api.remoteThemeReport,
+  read: (doc: Document) => RemoteThemes | null = readResolvedThemes,
+  send: (theme: RemoteThemes) => Promise<unknown> = api.remoteThemeReport,
 ): void {
   useEffect(() => {
     let last = "";
