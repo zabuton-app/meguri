@@ -450,9 +450,12 @@ describe("phone App", () => {
   });
 
   it("keeps the host's background on <html> after ThemeProvider paints", async () => {
+    const vars = Object.fromEntries(
+      REMOTE_THEME_TOKENS.map((k) => [k, "#123456"]),
+    );
     const t = {
-      appearance: "dark",
-      vars: Object.fromEntries(REMOTE_THEME_TOKENS.map((k) => [k, "#123456"])),
+      light: { appearance: "light", vars },
+      dark: { appearance: "dark", vars },
     };
     localStorage.setItem("meguri-phone-theme", JSON.stringify(t));
     document.documentElement.style.backgroundColor = "";

@@ -810,8 +810,11 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   `theme_get` returns the desktop's last reported theme, or `null` before the
   first report. The desktop renderer sends that report over the
   `remote_theme_report` IPC channel ([remoteThemeReport.ts](../src/themes/remoteThemeReport.ts)):
-  the resolved `--c-*` colors read back from the computed style, plus the
-  appearance, re-sent when the theme changes. The main process only keeps the
+  the resolved `--c-*` colors of both appearances of the shown theme family,
+  re-sent when the theme changes. The appearance the window is not showing is
+  read in a hidden iframe that copies the page's CSS text and carries that
+  variant's `data-theme` / `data-appearance`, so the window never changes. The
+  phone shows the set matching its own `prefers-color-scheme`. The main process only keeps the
   latest one ([theme.ts](../electron/remote/theme.ts)). The output is parsed through the
   entry's output schema, which drops fields by omission, and then scanned for
   any workspace root path. A response that still holds one fails closed with
