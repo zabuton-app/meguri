@@ -35,7 +35,8 @@ MEGURI_FORCE_X11=1 xvfb-run -a -s "-screen 0 1920x1200x24" \
   node tools/demo-capture/shoot-store.mjs
 ```
 
-`STORE_LANGS=en,ja` limits a run to some languages. The CJK headlines use the
+`STORE_LANGS=en,ja` limits a run to some languages, and
+`STORE_SCENES=discover` to some scenes (without the hero art). The CJK headlines use the
 Noto Sans CJK fonts when they are installed.
 
 ## Updating the listing
