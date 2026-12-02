@@ -244,6 +244,7 @@ describe("remote access IPC handlers", () => {
       tokenHash: "h",
       createdAt: 1,
       lastSeenAt: null,
+      address: null,
     });
     const { deps, remote } = makeDeps(pairing);
     const state = ipc.remoteDeviceRevoke(deps, "d1");
@@ -285,6 +286,20 @@ describe("remote access IPC handlers", () => {
     expect(state.skipped).toBe(22);
   });
 
+  it("the state carries the address each device paired through", async () => {
+    const { ipc, config, pairing } = await fresh();
+    config.addDevice({
+      id: "d1",
+      name: "phone",
+      tokenHash: "h",
+      createdAt: 1,
+      lastSeenAt: null,
+      address: "192.168.1.5",
+    });
+    const { deps } = makeDeps(pairing);
+    expect(ipc.remoteAccessState(deps).devices[0].address).toBe("192.168.1.5");
+  });
+
   it("the state never carries a token hash", async () => {
     const { ipc, config, pairing } = await fresh();
     config.addDevice({
@@ -293,6 +308,7 @@ describe("remote access IPC handlers", () => {
       tokenHash: "secret-hash",
       createdAt: 1,
       lastSeenAt: null,
+      address: null,
     });
     const { deps } = makeDeps(pairing);
     expect(JSON.stringify(ipc.remoteAccessState(deps))).not.toContain(

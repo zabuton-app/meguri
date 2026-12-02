@@ -66,7 +66,13 @@ const ON: RemoteAccessState = {
   ],
   fingerprint: "AB:CD",
   devices: [
-    { id: "d1", name: "Pixel", createdAt: 1_700_000_000, lastSeenAt: null },
+    {
+      id: "d1",
+      name: "Pixel",
+      createdAt: 1_700_000_000,
+      lastSeenAt: null,
+      address: null,
+    },
   ],
 };
 
@@ -296,6 +302,7 @@ describe("RemoteAccessSection", () => {
           name: "Galaxy",
           createdAt: 1_700_000_000,
           lastSeenAt: 1_700_100_000,
+          address: null,
         },
       ],
     });

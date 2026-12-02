@@ -24,6 +24,7 @@ const device = (id: string, over: Record<string, unknown> = {}) => ({
   tokenHash: `hash-${id}`,
   createdAt: 1000,
   lastSeenAt: null,
+  address: null,
   ...over,
 });
 
@@ -69,6 +70,24 @@ describe("the remote access settings", () => {
       sharedWorkspaceIds: ["a", "b"],
       devices: [device("ok")],
     });
+  });
+
+  it("a device keeps the address it paired through, if it is a plain host", async () => {
+    writeStoredSettings(userData, {
+      remoteAccess: {
+        devices: [
+          device("ts", { address: "arch-desk.taila770d4.ts.net" }),
+          device("ip", { address: "192.168.1.5" }),
+          device("old", { address: undefined }),
+          device("odd", { address: 7 }),
+          device("long", { address: "a".repeat(300) }),
+        ],
+      },
+    });
+    const { app } = await fresh();
+    expect(app.loadConfig().remoteAccess.devices.map((d) => d.address)).toEqual(
+      ["arch-desk.taila770d4.ts.net", "192.168.1.5", null, null, null],
+    );
   });
 
   it("setRemoteAccess keeps other owners' fields", async () => {

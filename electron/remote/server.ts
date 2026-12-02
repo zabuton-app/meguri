@@ -391,6 +391,7 @@ export class RemoteServer {
       tokenHash: hashToken(token),
       createdAt: nowUnix(),
       lastSeenAt: null,
+      address: pairedThrough(req),
     });
     res.setHeader("Set-Cookie", `${COOKIE}=${token}; ${COOKIE_ATTRS}`);
     sendJson(res, 200, { ok: true });
@@ -462,6 +463,18 @@ async function readJson(
   } catch {
     return 400;
   }
+}
+
+/**
+ * Which address the phone used, for the settings' device list: the name it
+ * asked for in the TLS handshake (the Tailscale name), else the IP address it
+ * connected to. A phone keeps working only through that address.
+ */
+function pairedThrough(req: http.IncomingMessage): string | null {
+  const name = (req.socket as tls.TLSSocket).servername;
+  if (typeof name === "string" && name) return name.slice(0, 255);
+  const local = req.socket.localAddress;
+  return local ? local.replace(/^::ffff:/i, "").split("%")[0] : null;
 }
 
 function send(res: http.ServerResponse, status: number): void {
