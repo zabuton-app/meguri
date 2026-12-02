@@ -10,6 +10,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { useFilesSearch } from "@/hooks/useFilesSearch";
 import { ChevronDown, Search } from "lucide-react";
 import { FilterBar, ViewToggle } from "./FilterBar";
+import { ScaleMenu } from "./ScaleMenu";
 import { NO_FILTERS, toSearchQuery, type LibraryFilters } from "./filters";
 import { Panel, PhoneFrame } from "./Frame";
 import type { ResultsHandle } from "./neighbors";
@@ -150,6 +151,7 @@ export function LibraryPage({
             <header className="flex items-center gap-3">
               <h1 className="truncate text-lg font-semibold">{label}</h1>
               {searchField("ml-auto w-full max-w-[520px]")}
+              <ScaleMenu />
               <ViewToggle value={view} onChange={setView} />
             </header>
             <FilterBar value={filters} onChange={setFilters} />
@@ -186,7 +188,10 @@ export function LibraryPage({
           ) : (
             <h1 className="truncate text-lg font-semibold">{label}</h1>
           )}
-          <ViewToggle value={view} onChange={setView} />
+          <div className="flex shrink-0 items-center gap-2">
+            <ScaleMenu />
+            <ViewToggle value={view} onChange={setView} />
+          </div>
         </header>
         {searchField("")}
         <FilterBar value={filters} onChange={setFilters} />
