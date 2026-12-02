@@ -129,9 +129,20 @@ test.describe("Custom CSS", () => {
           .getPropertyValue("--c-bg")
           .trim(),
       );
+    const dialog = await openSettings(ready);
+    // A fresh profile follows the system's appearance; the colors below are
+    // the dark ones, so pick Dark rather than depend on the machine.
+    // Scoped: the logo picker has a "Dark" button too.
+    await dialog
+      .locator("section", { hasText: "Appearance" })
+      .getByRole("button", { name: "Dark", exact: true })
+      .click();
+    await expect(ready.locator("html")).toHaveAttribute(
+      "data-appearance",
+      "dark",
+    );
     const themeBg = await bg();
 
-    const dialog = await openSettings(ready);
     // The file was added after launch: it reaches the theme grid through the
     // watch, next to the built-in themes.
     await dialog
