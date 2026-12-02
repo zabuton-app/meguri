@@ -22,19 +22,29 @@ const GUIDE = fileURLToPath(
   new URL("../../../guide/commands.md", import.meta.url),
 );
 
-/** The examples as the guide shows them: a json block after the marker. */
-function examples(): unknown[] {
-  const markdown = fs.readFileSync(GUIDE, "utf8");
+/** The examples in a page of the guide: a json block after the marker. */
+function examplesIn(markdown: string): unknown[] {
   return [
     ...markdown.matchAll(
-      /<!-- command-example -->\s*```json\n([\s\S]*?)\n```/g,
+      /<!-- command-example -->\s*```json\r?\n([\s\S]*?)\r?\n```/g,
     ),
   ].map((m) => JSON.parse(m[1]) as unknown);
+}
+
+/** The examples as the guide shows them. */
+function examples(): unknown[] {
+  return examplesIn(fs.readFileSync(GUIDE, "utf8"));
 }
 
 describe("the guide's example commands", () => {
   it("are there", () => {
     expect(examples().length).toBeGreaterThan(5);
+  });
+
+  // A Windows checkout can have the page with CRLF line endings.
+  it("are found with CRLF line endings too", () => {
+    const markdown = fs.readFileSync(GUIDE, "utf8").replace(/\r?\n/g, "\r\n");
+    expect(examplesIn(markdown)).toEqual(examples());
   });
 
   it("are each a valid command, with an id of their own", () => {
