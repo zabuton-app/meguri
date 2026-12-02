@@ -51,6 +51,7 @@ export const fr: Catalog = {
   "settings.tabLibrary": "Bibliothèque",
   "settings.tabPlayback": "Lecture de liste",
   "settings.tabApp": "Application",
+  "settings.tabRemote": "Accès à distance",
   "settings.tabAudio": "Audio",
   "settings.tabCommands": "Commandes",
   "settings.language": "Langue",
@@ -1822,4 +1823,140 @@ export const fr: Catalog = {
     one: "{count} exécution a échoué",
     other: "{count} exécutions ont échoué",
   },
+  "settings.remote": "Accès à distance",
+  "settings.remoteDesc":
+    "Les appareils que vous associez peuvent lire les espaces de travail que vous partagez, via votre réseau local ou Tailscale. Rien n'est envoyé au projet {app} ni à qui que ce soit d'autre.",
+  "settings.remoteFirewall":
+    "Windows peut demander s'il faut autoriser {app} à traverser le pare-feu.",
+  "settings.remoteShared": "Espaces de travail partagés",
+  "settings.remoteSharedDesc":
+    "Seuls les espaces cochés ici sont visibles par les appareils associés.",
+  "settings.remoteShareAll": "Partager tous les espaces de travail",
+  "settings.remoteShareAllDesc":
+    "Inclut les espaces que vous ajouterez plus tard.",
+  "settings.remoteTailscaleCert": "Utiliser le certificat HTTPS de Tailscale",
+  "settings.remoteTailscaleCertDesc":
+    "Un téléphone qui ouvre {app} par le nom Tailscale de cet ordinateur n'affiche aucun avertissement de certificat. L'activer publie les noms de cet ordinateur et de votre tailnet dans les journaux publics de certificats. Les certificats HTTPS doivent être activés dans la console d'administration de Tailscale.",
+  "settings.remoteTailscaleCertHelp": "Activer HTTPS sur Tailscale",
+  "settings.remoteTailscaleWaiting":
+    "Démarre quand l'accès à distance est activé.",
+  "settings.remoteTailscaleChecking": "Vérification auprès de Tailscale…",
+  "settings.remoteTailscaleInUse": "Utilisé : {name}, valide jusqu'au {date}",
+  "settings.remoteTailscaleRefreshFailed":
+    "La dernière vérification a échoué : {message}",
+  "settings.remoteTailscaleNotFound":
+    "Tailscale est introuvable sur cet ordinateur.",
+  "settings.remoteTailscaleNotConnected":
+    "Cet ordinateur n'est pas connecté à un tailnet.",
+  "settings.remoteTailscaleHttpsDisabled":
+    "Les certificats HTTPS ne sont pas activés pour votre tailnet. Activez-les dans la console d'administration de Tailscale.",
+  "settings.remoteTailscaleNotPermitted":
+    "Tailscale ne permet pas à {app} d'obtenir le certificat. Exécutez ceci une fois dans un terminal, puis vérifiez à nouveau :",
+  "settings.remoteTailscaleError":
+    "Impossible d'obtenir le certificat : {message}",
+  "settings.remoteTailscaleCheck": "Vérifier à nouveau",
+  "settings.remoteTailscaleRepair":
+    "Un téléphone associé via l'adresse IP Tailscale continue de fonctionner. Pour ne plus voir l'avertissement, associez-le une fois de plus via le nom.",
+  "settings.remotePort": "Port",
+  "settings.remotePortDesc":
+    "De {min} à {max}. Enregistré en quittant le champ.",
+  "settings.remoteNoAddress": "Aucune adresse à écouter",
+  "settings.remotePairWarning":
+    "Votre téléphone signalera le certificat une seule fois. Si l'avertissement de votre téléphone affiche une empreinte, vérifiez qu'elle correspond avant de continuer.",
+  "settings.remoteQrAlt": "Code QR pour {address}",
+  "settings.remoteExpires": "Expire dans {time}",
+  "settings.remoteFingerprint": "Empreinte",
+  "settings.remoteDevices": "Appareils associés",
+  "settings.remoteNoDevices": "Aucun appareil associé",
+  "settings.remotePairedAt": "Associé le {date}",
+  "settings.remoteLastSeen": "Dernière connexion : {date}",
+  "settings.remoteNever": "Jamais",
+  "settings.remoteRevoke": "Révoquer",
+  "settings.remoteRevokeTitle": "Révoquer l'appareil",
+  "settings.remoteRevokeMessage":
+    "Révoquer « {name} » ? Il sera déconnecté immédiatement.",
+  "settings.remoteNetTailscale": "Tailscale",
+  "settings.remoteNetHome": "Réseau domestique",
+  "settings.remoteConnect": "Connecter un téléphone",
+  "settings.remoteConnectDesc":
+    "Scannez le code QR avec l’appareil photo du téléphone.",
+  "settings.remoteModePair": "Associer un nouveau téléphone",
+  "settings.remoteModeOpen": "Ouvrir sur un téléphone associé",
+  "settings.remoteRouteFailed":
+    "Impossible d’obtenir les adresses de connexion.",
+  "settings.remoteRoute": "Adresse de connexion",
+  "settings.remoteRecommended": "Recommandée",
+  "settings.remoteRouteTrusted":
+    "Fonctionne aussi hors de chez vous. Aucun avertissement de certificat.",
+  "settings.remoteRouteTailscale":
+    "Fonctionne aussi hors de chez vous. Le téléphone avertit une fois au sujet du certificat.",
+  "settings.remoteRouteHome":
+    "Seulement sur le même Wi-Fi. Le téléphone avertit une fois au sujet du certificat.",
+  "settings.remoteShowQr": "Afficher le code QR",
+  "settings.remotePairTitle": "Enregistrer un nouveau téléphone",
+  "settings.remotePairBody":
+    "Scannez-le sur le téléphone et donnez un nom à l’appareil. Le code ne sert qu’une fois.",
+  "settings.remoteOpenTitle": "Ouvrir la bibliothèque",
+  "settings.remoteOpenBody":
+    "Scannez-le sur un téléphone associé par cette adresse pour ouvrir la bibliothèque.",
+  "settings.remoteDeviceVia": "Associé par {address}",
+  "settings.remoteAdvanced": "Avancé",
+  "settings.remoteListening": "Adresses à l’écoute",
+  "settings.remoteColNetwork": "Réseau",
+  "settings.remoteColInterface": "Interface",
+  "settings.remoteColAddress": "Adresse",
+  "settings.remoteSkipped": {
+    one: "{count} adresse d’un réseau virtuel (Docker, etc.) ou de lien local n’est pas utilisée.",
+    other:
+      "{count} adresses de réseaux virtuels (Docker, etc.) ou de lien local ne sont pas utilisées.",
+  },
+  "settings.remoteError":
+    "Impossible de modifier les réglages de l'accès à distance",
+  "phone.pairTitle": "Associer ce téléphone",
+  "phone.pairName": "Nom de l'appareil",
+  "phone.pairButton": "Associer",
+  "phone.pairExpired":
+    "Ce code d'association n'est plus valide. Affichez un nouveau code QR sur votre PC et scannez-le à nouveau.",
+  "phone.pairFailed": "Association impossible. Veuillez réessayer.",
+  "phone.notPaired":
+    "Ce téléphone n'est pas associé. Sur votre PC, ouvrez Réglages → Accès à distance, affichez un code QR et scannez-le.",
+  "phone.nothingShared":
+    "Rien n'est partagé pour l'instant. Choisissez les espaces de travail à partager dans les réglages de {app} sur votre PC.",
+  "phone.loadFailed":
+    "Impossible de joindre {app} sur votre PC. Vérifiez que l'accès à distance est activé, puis réessayez.",
+  "phone.retry": "Réessayer",
+  "phone.chooseWorkspace": "Choisir un espace de travail",
+  "phone.switchWorkspace": "Changer d'espace de travail",
+  "phone.search": "Rechercher",
+  "phone.searchPlaceholder": "Rechercher des fichiers",
+  "phone.noResults": "Aucun résultat.",
+  "phone.back": "Retour",
+  "phone.fileGone": "Ce fichier n'existe plus.",
+  "phone.loading": "Chargement…",
+  "phone.openLibrary": "Ouvrir votre bibliothèque",
+  "phone.favorites": "Favoris",
+  "phone.download": "Télécharger",
+  "phone.ratingFilter": "Filtrer par note",
+  "phone.ratingAtLeast": {
+    one: "{count} étoile ou plus",
+    other: "{count} étoiles ou plus",
+  },
+  "phone.viewList": "Liste",
+  "phone.viewGrid": "Grille",
+  "phone.view": "Affichage",
+  "phone.colName": "Nom",
+  "phone.colFolder": "Dossier",
+  "phone.colRating": "Note",
+  "phone.colDuration": "Durée",
+  "phone.colSize": "Taille",
+  "phone.seek": "Position de lecture",
+  "phone.play": "Lecture",
+  "phone.pause": "Pause",
+  "phone.fullscreen": "Plein écran",
+  "phone.scenes": "Scènes",
+  "phone.sceneAt": "Aller à {time}",
+  "phone.bookmarkAt": "Signet à {time}",
+  "phone.exitFullscreen": "Quitter le plein écran",
+  "phone.showVisualizer": "Afficher le visualiseur",
+  "phone.showCover": "Afficher la pochette",
 };

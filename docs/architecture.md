@@ -720,3 +720,151 @@ reaching the program.
 - **Programs outside the app.** `externalCommandPrograms: false` in
   `startApp()`'s options limits commands to the bundled programs, for a build
   that cannot start others.
+
+## Remote access
+
+An opt-in HTTPS server lets paired devices read the library of shared
+workspaces from another machine. It is **off by default** and read-only. This
+section covers the host; the phone page is a separate client. It lives in
+`electron/remote/`, started from `electron/app.ts`, with its settings handlers
+in `electron/ipc/remoteAccess.ts` and the Settings tab in
+`src/routes/Settings/RemoteAccessSection.tsx`. Settings are the `remoteAccess`
+part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
+`devices`), written only through `electron/remote/config.ts`.
+
+- **Listening.** `RemoteServer` ([server.ts](../electron/remote/server.ts))
+  binds one server per private or Tailscale address the host has, never a
+  wildcard ([ranges.ts](../electron/remote/ranges.ts)). Addresses of virtual
+  interfaces (by name: `docker`, `br-`, `veth`, `virbr`, VMware and VirtualBox
+  host adapters, Hyper-V's own switches) and link-local ones are skipped, and
+  counted for the settings; each address carries its interface name. A phone
+  is told an interface's IPv6 address only when it has no IPv4 one. Each
+  device records the host it paired through (the TLS server name, else the
+  local IP). One address failing
+  to bind leaves the others up. A timer re-reads the interface list, so a new
+  address is picked up without a restart. The certificate is self-signed,
+  created on first use and kept ([cert.ts](../electron/remote/cert.ts)); its
+  fingerprint is shown at pairing so a device can pin it.
+- **Tailscale certificate.** Opt-in (`remoteAccess.tailscaleCert`, default
+  false). [tailscale.ts](../electron/remote/tailscale.ts) runs the Tailscale CLI
+  with `execFile` (no shell, 60 s timeout): it finds the binary (`PATH`, then
+  the standard install locations per platform), reads `tailscale status --json`
+  for the machine's `ts.net` name and `CertDomains` (HTTPS is on when the name
+  is listed), and runs `tailscale cert` to write `remote-ts-cert.pem` and
+  `remote-ts-key.pem` into the config directory. Failures are sorted into
+  `not-found`, `not-connected`, `https-disabled`, `not-permitted` and `error`.
+  [tailscaleCert.ts](../electron/remote/tailscaleCert.ts) is the holder: it
+  reads the files into a secure context, keeps the last result as the status
+  Settings shows (no subprocess when Settings opens; "Check again" runs a
+  refresh), and `drop()` forgets the certificate and deletes both files. A
+  failed refresh keeps an already loaded certificate until it expires.
+  Each listener keeps the self-signed certificate as its default; on a Tailscale
+  address an `SNICallback` asks the holder per handshake and returns the
+  Tailscale context only when the requested name equals the certificate's name.
+  A connection by IP sends no SNI and gets the self-signed one, and LAN
+  listeners never use the holder. Because it is asked per handshake, a renewed
+  certificate applies without rebinding. `RemoteServer` refreshes when it
+  starts, when the switch turns on and then once a day (on its resync timer),
+  and only while remote access is on; turning the switch off drops the copy
+  even when remote access is off. The certificate is "in use" when it is loaded,
+  not expired, and a Tailscale address is bound; only then do the pairing link,
+  QR code and phone-app link for Tailscale addresses use
+  `https://<name>:<port>/` (the IPv4 and IPv6 entries collapse into one)
+  in `electron/ipc/remoteAccess.ts`. Otherwise they use the Tailscale IP as
+  before, and the pinned self-signed fingerprint is unchanged.
+- **Request flow.** Each request goes through the same steps in order: while
+  the feature is off every request is `503`; the peer address must be in an
+  allowed range (`403`). `GET /api/hello` and `POST /api/pair` need no token.
+  Every other route needs a valid device token (`401`). `POST /api/call/<channel>`
+  also needs the `X-Meguri: 1` header (`403`) and a JSON body. A channel not in
+  `REMOTE_CHANNELS`, or a workspace that is not shared, is `404`. Settings are
+  read on every request (a call reads them again once its body has arrived), so
+  a revoke, an unshare or turning the feature off takes effect at once;
+  revoking also destroys the device's open sockets. `lastSeenAt` is written at
+  most once a minute per device.
+- **Pairing and tokens.** `POST /api/pair` redeems the one-time secret from
+  the QR code ([pairing.ts](../electron/remote/pairing.ts): one live secret,
+  five minutes, ten wrong guesses) and answers with a device token in an
+  `HttpOnly` cookie. Only the token's hash is stored
+  ([tokens.ts](../electron/remote/tokens.ts)). The renderer never sees it
+  (`remote_access_get` leaves it out).
+- **Channels.** `POST /api/call/<channel>` takes
+  `{ workspaceId, input }` and runs the entry of that name in
+  `REMOTE_CHANNELS` ([channels.ts](../electron/remote/channels.ts)). The
+  workspace is the target: the handler opens it by ID, and an input that names
+  a different `workspaceId` is refused. `workspaces_list`, `theme_get` and `logo_image` are the
+  global channels: they take no workspace (a phone cannot know an ID before
+  listing them), open none, and `workspaces_list` returns the shared ones.
+  The shared set comes from one function, `sharedIds`
+  ([shared.ts](../electron/remote/shared.ts)), which also covers "share all".
+  With two or more shared workspaces `workspaces_list` leads with an `ALL_ID`
+  entry, and `files_search` with that `workspaceId` merges the shared ones, each
+  row carrying its own `workspaceId`.
+  `logo_image` returns the app logo picked in Settings as a PNG data URL, read
+  on each call from the config and the bundled logo images (nothing is stored
+  for it).
+  `theme_get` returns the desktop's last reported theme, or `null` before the
+  first report. The desktop renderer sends that report over the
+  `remote_theme_report` IPC channel ([remoteThemeReport.ts](../src/themes/remoteThemeReport.ts)):
+  the resolved `--c-*` colors read back from the computed style, plus the
+  appearance, re-sent when the theme changes. The main process only keeps the
+  latest one ([theme.ts](../electron/remote/theme.ts)). The output is parsed through the
+  entry's output schema, which drops fields by omission, and then scanned for
+  any workspace root path. A response that still holds one fails closed with
+  `500` and is not sent. A channel not in the table is `404`.
+- **Media.** `GET /ws/<workspaceId>/<thumb|media|frame|download>/<fileId>` (the same path the
+  local media server uses, so the desktop URL helpers work with the host's
+  origin) is relayed to the local media server ([relay.ts](../electron/remote/relay.ts)),
+  which stays on loopback. The relay adds the media token itself, forwards the
+  query string (so `/media` takes what the media server takes) and the
+  `Range` and revalidation headers, and drops hop-by-hop and CORS headers.
+  It ends the upstream request when the phone goes away. The route serves only
+  the workspaces in the shared set from `sharedIds`
+  ([shared.ts](../electron/remote/shared.ts)) and answers `404` for any other
+  ID, including `ALL_ID`.
+- **Web app manifest.** `GET /manifest.webmanifest` answers
+  ([manifest.ts](../electron/remote/manifest.ts)) with the manifest for the
+  logo picked on the desktop, so Android Chrome can install the phone app. It
+  needs no token (the install check sends none) but an allowed address, and is
+  `no-cache` so a new pick shows on the next check. The icons it names ship in
+  the phone build under `/icons/`.
+- **Phone app.** `GET` of any other path is looked up in the phone build,
+  which [static.ts](../electron/remote/static.ts) reads into memory once
+  (`/` and `/pair` are `index.html`). It needs no token but still an allowed
+  address. Lookups are exact keys of that map, never a path joined onto a
+  directory. HTML carries a strict CSP; `/assets/*` is cached for a year.
+  Unknown paths are `404`.
+- **Protocol version.** `GET /api/hello` answers `REMOTE_PROTOCOL`
+  ([protocol.ts](../electron/remote/protocol.ts)). A test hashes the JSON
+  Schema of every remote channel's input and output and compares it with
+  `REMOTE_SCHEMA_HASH`, so the wire contract cannot change by accident.
+
+### Allowing a channel remotely
+
+A channel is unreachable from a device until it has an entry in
+`REMOTE_CHANNELS`. To add one:
+
+1. Add the entry with `input` and `output` schemas and `run`. Reuse the
+   channel's schema from `shared/ipc/` for the input. For the output, derive
+   from the shared schema and `omit()` every host-only field (a path, a
+   setting, anything the phone has no use for) rather than returning the
+   renderer's DTO as it is.
+2. If a field can hold a host path in a nested value (`meta.format.filename`
+   from ffprobe is one), copy it without that value in `run`. The path scan is
+   a last guard, not the way to clean a response.
+3. Run the tests. `protocol.test.ts` fails with the new hash. Set
+   `REMOTE_SCHEMA_HASH` to the hash it prints, raise `REMOTE_PROTOCOL` if a
+   release has already shipped the old one, and say so in the pull request.
+
+What a remote channel must never do:
+
+- open a workspace other than its target (`byId()` for another ID, or
+  `list()` followed by opening each);
+- write to a workspace DB, including bookkeeping such as `recordAccess`;
+- return a host path, a file system listing, or anything that lets a device
+  name a path (it names a file by ID only).
+
+The Settings handlers (`remote_access_*`, `remote_pairing_start`,
+`remote_open_codes` (the app's address per reachable address, without a secret),
+`remote_device_revoke`) are ordinary IPC channels for the renderer, not
+remote channels.

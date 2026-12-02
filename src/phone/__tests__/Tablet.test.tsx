@@ -1,0 +1,346 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import { I18nProvider } from "@/i18n/I18nProvider";
+import type { FileRow } from "@/ipc/types";
+import { App } from "../App";
+import { selectedWorkspace } from "../bridge";
+import { ResultTable } from "../ResultTable";
+
+const state = vi.hoisted(
+  (): { handler: (channel: string, args?: unknown) => unknown } => ({
+    handler: () => undefined,
+  }),
+);
+const stubApi = () => ({
+  invoke: async (channel: string, args?: unknown) =>
+    state.handler(channel, args),
+  on: () => () => {},
+  appGlyph: "巡",
+});
+vi.hoisted(() => {
+  (globalThis as unknown as { api: unknown }).api = {
+    invoke: async (channel: string, args?: unknown) =>
+      state.handler(channel, args),
+    on: () => () => {},
+  };
+});
+
+const ws = (id: string, label: string) => ({
+  id,
+  path: `/p/${id}`,
+  label,
+  active: false,
+});
+function serve(workspaces: unknown[], file: unknown = null) {
+  state.handler = (channel) => {
+    if (channel === "workspaces_list") return { workspaces, collections: [] };
+    if (channel === "file_get") return file;
+    if (channel === "files_search") return { items: [], nextCursor: null };
+    return null;
+  };
+}
+
+// A media query the test can flip, standing in for rotating the tablet.
+let mql: {
+  matches: boolean;
+  addEventListener: (t: string, l: () => void) => void;
+  removeEventListener: (t: string, l: () => void) => void;
+};
+let listeners: Set<() => void>;
+function setWide(wide: boolean) {
+  act(() => {
+    mql.matches = wide;
+    listeners.forEach((l) => l());
+  });
+}
+
+beforeEach(() => {
+  (globalThis as unknown as { api: unknown }).api = stubApi();
+  listeners = new Set();
+  mql = {
+    matches: true,
+    addEventListener: (_, l) => listeners.add(l),
+    removeEventListener: (_, l) => listeners.delete(l),
+  };
+  vi.stubGlobal("matchMedia", () => mql);
+  localStorage.clear();
+  selectedWorkspace.set(null);
+  history.replaceState(null, "", "/");
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("tablet layout", () => {
+  it("shows the rail and no picker when wide", async () => {
+    serve([ws("a", "Videos"), ws("b", "Photos")]);
+    render(<App />);
+    const rail = await screen.findByRole("navigation");
+    expect(within(rail).getByText("巡")).toBeTruthy();
+    expect(within(rail).getByRole("button", { name: "Photos" })).toBeTruthy();
+    expect(screen.queryByText("Choose a workspace")).toBeNull();
+  });
+
+  it("selects the first shared workspace when none is selected", async () => {
+    serve([ws("a", "Videos"), ws("b", "Photos")]);
+    render(<App />);
+    const tile = await screen.findByRole("button", { name: "Videos" });
+    expect(tile.getAttribute("aria-current")).toBe("true");
+    expect(selectedWorkspace.get()).toBe("a");
+  });
+
+  it("the rail shows All first", async () => {
+    serve([ws("__all__", "All"), ws("a", "Videos"), ws("b", "Photos")]);
+    render(<App />);
+    const rail = await screen.findByRole("navigation");
+    const tiles = await within(rail).findAllByRole("button");
+    expect(tiles[0].getAttribute("aria-label")).toBe("All");
+    expect(tiles[0].querySelector("svg.lucide-star")).toBeTruthy();
+    expect(tiles[0].getAttribute("aria-current")).toBe("true");
+  });
+
+  it("shows nothingShared when nothing is shared", async () => {
+    serve([]);
+    render(<App />);
+    const text = await screen.findByText(/Nothing is shared yet/);
+    expect(text.closest("[data-panel]")).toBeTruthy();
+  });
+
+  it("rail has one tile when one workspace is shared", async () => {
+    serve([ws("a", "Videos")]);
+    render(<App />);
+    const rail = await screen.findByRole("navigation");
+    await within(rail).findByRole("button", { name: "Videos" });
+    expect(within(rail).getAllByRole("button")).toHaveLength(1);
+  });
+
+  it("closes the file overlay with Escape or a tap on the backdrop", async () => {
+    selectedWorkspace.set("a");
+    serve([ws("a", "Videos")], {
+      id: 7,
+      workspaceId: "a",
+      relPath: "trips/clip.mp4",
+      kind: "image",
+      ext: "jpg",
+      size: 2048,
+      width: 10,
+      height: 10,
+      duration: null,
+      thumbStatus: "done",
+      hasThumb: 1,
+      tags: [],
+      bookmarks: [],
+      note: "",
+    });
+    history.replaceState(null, "", "/?f=7");
+    const { container } = render(<App />);
+    const name = await screen.findByText("clip.mp4");
+    // A tap inside the panel keeps it open.
+    fireEvent.click(name);
+    expect(name.isConnected).toBe(true);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByText("clip.mp4")).toBeNull();
+    expect(location.search).toBe("");
+
+    history.replaceState(null, "", "/?f=7");
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await screen.findByText("clip.mp4");
+    fireEvent.click(container.querySelector(".bg-black\\/50")!);
+    expect(screen.queryByText("clip.mp4")).toBeNull();
+  });
+
+  it("keeps an open file across a width change", async () => {
+    selectedWorkspace.set("a");
+    history.replaceState(null, "", "/?f=7");
+    serve([ws("a", "Videos")], {
+      id: 7,
+      workspaceId: "a",
+      relPath: "trips/clip.mp4",
+      kind: "video",
+      ext: "mp4",
+      size: 2048,
+      width: 1920,
+      height: 1080,
+      duration: 65,
+      thumbStatus: "done",
+      hasThumb: 1,
+      tags: [],
+      bookmarks: [],
+      note: "",
+    });
+    const { container } = render(<App />);
+    const name = await screen.findByText("clip.mp4");
+    const video = container.querySelector("video");
+    // Wide: a panel over a dimmed library.
+    expect(name.closest("[data-panel]")).toBeTruthy();
+    expect(container.querySelector(".bg-black\\/50")).toBeTruthy();
+
+    setWide(false);
+    expect(name.isConnected).toBe(true);
+    expect(container.querySelector("video")).toBe(video);
+    expect(container.querySelector(".bg-black\\/50")).toBeNull();
+
+    setWide(true);
+    expect(name.isConnected).toBe(true);
+    expect(container.querySelector("video")).toBe(video);
+  });
+});
+
+describe("stepping on the tablet", () => {
+  // Videos, so the file has a seek bar.
+  const detail = (id: number) => ({
+    id,
+    workspaceId: "a",
+    relPath: `dir/file${id}.mp4`,
+    kind: "video",
+    ext: "mp4",
+    size: 1,
+    width: 1920,
+    height: 1080,
+    duration: 65,
+    thumbStatus: "done",
+    hasThumb: 1,
+    tags: [],
+    bookmarks: [],
+    note: "",
+  });
+  beforeEach(() => {
+    selectedWorkspace.set("a");
+    state.handler = (channel, args) => {
+      if (channel === "workspaces_list")
+        return { workspaces: [ws("a", "Videos")], collections: [] };
+      if (channel === "files_search")
+        return { items: [file(1), file(2)], nextCursor: null };
+      if (channel === "file_get") return detail((args as { id: number }).id);
+      return null;
+    };
+  });
+  // The open file's name in the dialog, not the library's row behind it.
+  const inDialog = (name: string) =>
+    screen.findByText(name, { selector: "[data-library] ~ * *" });
+  // Opened from the list, which is how a file gets neighbors.
+  async function openFirst() {
+    history.pushState({ f: 1 }, "", "/?w=a&f=1");
+    render(<App />);
+    await inDialog("file1.mp4");
+    // The library's rows have loaded behind the dialog.
+    await screen.findAllByText("file2.mp4");
+  }
+
+  it("arrow keys step through the list while the file dialog is open", async () => {
+    await openFirst();
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    await inDialog("file2.mp4");
+    expect(location.search).toBe("?w=a&f=2");
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+    await inDialog("file1.mp4");
+    expect(location.search).toBe("?w=a&f=1");
+  });
+
+  it("arrow keys on the seek bar do not change the file", async () => {
+    await openFirst();
+    fireEvent.keyDown(await screen.findByRole("slider"), {
+      key: "ArrowRight",
+    });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(await inDialog("file1.mp4")).toBeTruthy();
+    expect(location.search).toBe("?w=a&f=1");
+  });
+});
+
+const file = (id: number, over: Partial<FileRow> = {}): FileRow => ({
+  id,
+  workspaceId: "a",
+  relPath: `dir/sub/file${id}.mp4`,
+  kind: "video",
+  ext: "mp4",
+  size: 2 * 1024 * 1024,
+  width: 1920,
+  height: 1080,
+  duration: 65,
+  rating: 0,
+  favorite: 0,
+  thumbStatus: "done",
+  hasThumb: 1,
+  capturedAt: null,
+  btime: null,
+  addedAt: 0,
+  lastAccessedAt: null,
+  resumePosition: null,
+  progress: null,
+  ...over,
+});
+
+describe("ResultTable", () => {
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(900);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(600);
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(900);
+  });
+
+  it("table shows the header and — for a missing duration", () => {
+    render(
+      <I18nProvider>
+        <ResultTable
+          files={[
+            file(1, { duration: null, kind: "image" }),
+            file(2, { favorite: 1 }),
+          ]}
+          onOpen={() => {}}
+          onEndReached={() => {}}
+          resetKey="{}"
+        />
+      </I18nProvider>,
+    );
+    const table = screen.getByRole("table");
+    const headers = within(table)
+      .getAllByRole("columnheader")
+      .map((h) => h.textContent);
+    expect(headers).toEqual(["Name", "Folder", "Rating", "Duration", "Size"]);
+    const rows = within(table).getAllByRole("row");
+    expect(rows).toHaveLength(3);
+    const cells = within(rows[1]).getAllByRole("cell");
+    expect(cells[0].textContent).toContain("file1.mp4");
+    expect(cells[1].textContent).toBe("dir/sub");
+    expect(cells[3].textContent).toBe("—");
+    expect(cells[4].textContent).toBe("2.0 MB");
+    expect(within(rows[2]).getAllByRole("cell")[3].textContent).toBe("1:05");
+    expect(rows[2].querySelector("svg.lucide-heart")).toBeTruthy();
+  });
+
+  it("names the favorite and the rating to assistive technology", () => {
+    render(
+      <I18nProvider>
+        <ResultTable
+          files={[file(1, { rating: 4, favorite: 1 }), file(2)]}
+          onOpen={() => {}}
+          onEndReached={() => {}}
+          resetKey="{}"
+        />
+      </I18nProvider>,
+    );
+    expect(
+      screen.getByRole("button", { name: "file1.mp4, Favorites" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "file2.mp4" })).toBeTruthy();
+    const rows = within(screen.getByRole("table")).getAllByRole("row");
+    expect(
+      within(rows[1]).getAllByRole("cell")[2].getAttribute("aria-label"),
+    ).toBe("Rated 4 of 5");
+    expect(
+      within(rows[2]).getAllByRole("cell")[2].getAttribute("aria-label"),
+    ).toBeNull();
+  });
+});

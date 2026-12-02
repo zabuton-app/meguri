@@ -69,6 +69,7 @@ export default tseslint.config(
           allowDefaultProject: [
             "electron.vite.config.ts",
             "electron.vite.shared.ts",
+            "vite.phone.config.ts",
             "vitest.config.ts",
             "vitest.setup.ts",
             "playwright.config.ts",

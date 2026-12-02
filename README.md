@@ -41,7 +41,7 @@ category has settled into a set of assumptions — an account to sign up for, a
 cloud your files are uploaded to, a subscription to keep paying, a catalog
 that quietly reports what you watch. Meguri starts from the opposite premise: your library lives on
 your disk, it stays there, and the tool that browses it owes you nothing but a
-good time. Everything runs offline, nothing phones home, the whole thing is
+good time. Everything works offline, nothing phones home, the whole thing is
 [free forever](#free-forever), and the source is yours to read. What is left
 once those assumptions are gone is the part that actually matters — finding,
 rediscovering, and enjoying what you already have.
@@ -223,9 +223,12 @@ Or run from source — see [Setup and Launch](#setup-and-launch).
   restyle the UI, or keep several stylesheets as CSS themes and pick one next
   to the built-in themes; saved changes apply instantly
 - 🔎 **Content zoom** — Ctrl + wheel (and Ctrl +/-/0)
-- 🔒 **Privacy-first** — no telemetry, no analytics, and your data never
-  leaves your machine; the only external request is an optional update check
+- 📱 **Remote access** — optionally let a paired phone browse, search, and play
+  (or download) your shared workspaces over your local network or Tailscale; off by default
   ([see below](#privacy))
+- 🔒 **Privacy-first** — no telemetry, no analytics, and your data goes nowhere
+  but the devices you pair; the only external request is an optional update
+  check ([see below](#privacy))
 
 ## Screenshots
 
@@ -584,15 +587,16 @@ unlocks nothing and changes nothing about the app; it just helps keep it going.
 
 ## Privacy
 
-Meguri is **privacy-first**: everything stays on your machine.
+Meguri is **privacy-first**: everything stays on your machine unless you pair
+a device of your own.
 
 - **No telemetry, no analytics.** Meguri contains no usage-tracking mechanism
   such as Google Analytics, crash reporting services, or any other
   third-party measurement SDK.
-- **Your data never leaves your machine.** The app never sends file names,
-  paths, tags, search queries, playback history, or anything else about your
-  library to any external server. Your files are streamed to the app window
-  by a local HTTP media server bound to `127.0.0.1`.
+- **Your data is never sent to the Meguri project or any third party.** The
+  app never sends file names, paths, tags, search queries, playback history,
+  or anything else about your library to any external server. Your files are
+  streamed to the app window by a local HTTP media server bound to `127.0.0.1`.
 - **One external request: the update check.** To tell you about new
   versions, Meguri asks GitHub's API for the latest release
   (`api.github.com/repos/zabuton-app/meguri/releases/latest`). The request
@@ -608,7 +612,25 @@ Meguri is **privacy-first**: everything stays on your machine.
   the crash dumps are never part of the report: it only summarizes them
   (where the crash happened and the names and versions of the loaded
   libraries), without their memory contents.
-- **Fully offline.** All features work without an internet connection.
+- **Remote access is opt-in.** Meguri can accept connections from your own
+  phone, and does so only after you turn on **Settings → Remote access**. It
+  is off by default and turning it off stops it at once. While on, it listens
+  only on private addresses (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`
+  and `fc00::/7`) and Tailscale addresses (`100.64.0.0/10`,
+  `fd7a:115c:a1e0::/48`) of real network interfaces, on port 47823 unless you
+  change it, never on a public address, a link-local one or a virtual network
+  such as Docker's. A phone pairs by scanning a QR code (valid for five
+  minutes, single use). It then sees everything about the files in the
+  workspaces you chose to share, including notes, play history, tags,
+  ratings, and photo locations (EXIF), and nothing else: no absolute paths,
+  no settings, nothing from other workspaces. It cannot change anything.
+  Connections are HTTPS with a certificate Meguri made itself, so the phone
+  warns once; if your phone's warning shows a fingerprint, compare it with the one in
+  the settings. The settings list each device with when it last connected,
+  and you can revoke it. Nothing goes through a server of ours.
+- **Works offline.** All features work without an internet connection. The
+  network is used in two cases only: the optional update check, and remote
+  access once you turn it on.
 
 New features are held to the same standard. The criteria a feature that
 needs the network has to meet are in

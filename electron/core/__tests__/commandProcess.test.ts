@@ -14,7 +14,14 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  fs.rmSync(dir, { recursive: true, force: true });
+  // Windows can hold the folder for a moment after a process that ran in it
+  // has ended (EPERM/EBUSY); rmSync retries those itself.
+  fs.rmSync(dir, {
+    recursive: true,
+    force: true,
+    maxRetries: 10,
+    retryDelay: 100,
+  });
 });
 
 function run(

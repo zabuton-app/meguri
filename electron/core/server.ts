@@ -9,12 +9,13 @@
 // Part 2, uses an H.264 preview instead of stream copy.
 // Both streams support time seeking via ?t=<seconds>.
 //
-// URLs have the form /ws/<workspaceId>/<kind>/<fileId> (kind = thumb|media|frame|waveform).
+// URLs have the form /ws/<workspaceId>/<kind>/<fileId> (kind = thumb|media|frame|waveform|download).
 // Requests must include X-Api-Token; the Electron session injects it for in-app media loads.
 // Resolving the DB by workspace ID lets it serve correctly without depending on the active switch,
 // and the browser cache key is naturally separated by ID as well.
 // frame returns a single JPEG frame at ?t=<seconds> (for seek preview).
 // waveform returns a PNG of an audio file's whole waveform (for the filmstrip).
+// download returns the original file as an attachment: no remux or preview, Range kept.
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -209,7 +210,8 @@ export function startServer(
 const AUTH_HEADER = "x-api-token";
 
 // URLs have the form /ws/<workspaceId>/<kind>/<fileId>.
-const ROUTE = /^\/ws\/([0-9a-f]+)\/(thumb|media|frame|waveform)\/(\d+)$/;
+const ROUTE =
+  /^\/ws\/([0-9a-f]+)\/(thumb|media|frame|waveform|download)\/(\d+)$/;
 
 // Each workspace's roots as resolved for the path check, kept for the
 // workspace's lifetime: resolving the root again on every request would walk
@@ -323,6 +325,13 @@ async function handle(
     if (res.destroyed || res.writableEnded) return;
     if (!inside) {
       res.writeHead(403).end();
+      return;
+    }
+
+    if (kind === "download") {
+      await serveFile(req, res, abs, undefined, {
+        "Content-Disposition": contentDisposition(path.basename(abs)),
+      });
       return;
     }
 
@@ -481,11 +490,25 @@ function etagMatches(
 // below answers an unchanged thumbnail with a 304.
 const THUMB_CACHE_CONTROL = "no-cache";
 
+/**
+ * Content-Disposition for a download. The plain `filename` is an ASCII
+ * fallback for old clients; `filename*` (RFC 5987) carries the real name.
+ */
+export function contentDisposition(name: string): string {
+  const fallback = name.replace(/[^\x20-\x7e]|["\\]/g, "_");
+  const encoded = encodeURIComponent(name).replace(
+    /['()*]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+  return `attachment; filename="${fallback}"; filename*=UTF-8''${encoded}`;
+}
+
 async function serveFile(
   req: http.IncomingMessage,
   res: http.ServerResponse,
   file: string,
   cacheControl?: string,
+  extraHeaders?: http.OutgoingHttpHeaders,
 ) {
   let st: fs.Stats;
   try {
@@ -526,6 +549,7 @@ async function serveFile(
       "Accept-Ranges": "bytes",
       "Content-Range": `bytes ${start}-${end}/${size}`,
       "Content-Length": end - start + 1,
+      ...extraHeaders,
     });
     pipeBody(fs.createReadStream(file, { start, end }), res, end - start + 1);
   } else {
@@ -533,6 +557,7 @@ async function serveFile(
       "Content-Type": ctype,
       "Accept-Ranges": "bytes",
       "Content-Length": size,
+      ...extraHeaders,
     });
     pipeBody(fs.createReadStream(file), res, size);
   }

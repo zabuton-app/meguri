@@ -105,11 +105,10 @@
   inset: 0;
 }
 
-/* Turn semantic tokens into Tailwind utilities and also alias them to shadcn variables. */
-@theme inline {
-  --color-bg: var(--c-bg);
-  --color-surface: var(--c-surface);
-  --color-overlay: var(--c-overlay);
+/* static: always emitted, not only when a class names var(--color-chrome).
+   readResolvedTheme (remoteThemeReport.ts) reads it to send the frame color to
+   paired phones, and nothing else may decide whether it exists. */
+@theme inline static {
   /* The window's frame around the content: the title bar, the workspace
      rail and the strips and corners around the content panel (App.tsx). A
      CSS theme sets it with --c-chrome (docs/theming.md), so all of them
@@ -122,6 +121,13 @@
     --c-chrome,
     color-mix(in oklab, var(--c-surface), var(--c-fg) 12%)
   );
+}
+
+/* Turn semantic tokens into Tailwind utilities and also alias them to shadcn variables. */
+@theme inline {
+  --color-bg: var(--c-bg);
+  --color-surface: var(--c-surface);
+  --color-overlay: var(--c-overlay);
   --color-border: var(--c-border);
   /* Meaningful UI boundaries (form controls, switch tracks) rather than decorative rules. */
   --color-border-strong: var(--c-border-strong);

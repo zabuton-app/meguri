@@ -51,6 +51,7 @@ export const es: Catalog = {
   "settings.tabLibrary": "Biblioteca",
   "settings.tabPlayback": "Reproducción de listas",
   "settings.tabApp": "Aplicación",
+  "settings.tabRemote": "Acceso remoto",
   "settings.tabAudio": "Audio",
   "settings.tabCommands": "Comandos",
   "settings.language": "Idioma",
@@ -1814,4 +1815,139 @@ export const es: Catalog = {
     one: "Falló {count} ejecución",
     other: "Fallaron {count} ejecuciones",
   },
+  "settings.remote": "Acceso remoto",
+  "settings.remoteDesc":
+    "Los dispositivos que vincules pueden leer los espacios de trabajo que compartas, a través de tu red local o de Tailscale. No se envía nada al proyecto {app} ni a nadie más.",
+  "settings.remoteFirewall":
+    "Windows puede preguntar si permites que {app} atraviese el cortafuegos.",
+  "settings.remoteShared": "Espacios de trabajo compartidos",
+  "settings.remoteSharedDesc":
+    "Solo los espacios marcados aquí son visibles para los dispositivos vinculados.",
+  "settings.remoteShareAll": "Compartir todos los espacios de trabajo",
+  "settings.remoteShareAllDesc":
+    "Incluye los espacios que añadas más adelante.",
+  "settings.remoteTailscaleCert": "Usar el certificado HTTPS de Tailscale",
+  "settings.remoteTailscaleCertDesc":
+    "Un teléfono que abre {app} con el nombre de Tailscale de este equipo no muestra ninguna advertencia de certificado. Al activarlo, los nombres de este equipo y de tu tailnet se publican en registros públicos de certificados. Los certificados HTTPS deben estar activados en la consola de administración de Tailscale.",
+  "settings.remoteTailscaleCertHelp": "Activar HTTPS en Tailscale",
+  "settings.remoteTailscaleWaiting":
+    "Empieza cuando el acceso remoto está activado.",
+  "settings.remoteTailscaleChecking": "Consultando a Tailscale…",
+  "settings.remoteTailscaleInUse": "En uso: {name}, válido hasta {date}",
+  "settings.remoteTailscaleRefreshFailed":
+    "La última comprobación falló: {message}",
+  "settings.remoteTailscaleNotFound":
+    "No se encontró Tailscale en este equipo.",
+  "settings.remoteTailscaleNotConnected":
+    "Este equipo no está conectado a una tailnet.",
+  "settings.remoteTailscaleHttpsDisabled":
+    "Los certificados HTTPS no están activados en tu tailnet. Actívalos en la consola de administración de Tailscale.",
+  "settings.remoteTailscaleNotPermitted":
+    "Tailscale no permite que {app} obtenga el certificado. Ejecuta esto una vez en una terminal y vuelve a comprobar:",
+  "settings.remoteTailscaleError":
+    "No se pudo obtener el certificado: {message}",
+  "settings.remoteTailscaleCheck": "Volver a comprobar",
+  "settings.remoteTailscaleRepair":
+    "Un teléfono vinculado a través de la dirección IP de Tailscale sigue funcionando. Para quitar la advertencia, vincúlalo una vez más a través del nombre.",
+  "settings.remotePort": "Puerto",
+  "settings.remotePortDesc": "De {min} a {max}. Se guarda al salir del campo.",
+  "settings.remoteNoAddress": "No hay ninguna dirección en la que escuchar",
+  "settings.remotePairWarning":
+    "Tu teléfono avisará una vez sobre el certificado. Si la advertencia de tu teléfono muestra una huella, comprueba que coincide antes de continuar.",
+  "settings.remoteQrAlt": "Código QR de {address}",
+  "settings.remoteExpires": "Caduca en {time}",
+  "settings.remoteFingerprint": "Huella",
+  "settings.remoteDevices": "Dispositivos vinculados",
+  "settings.remoteNoDevices": "No hay dispositivos vinculados",
+  "settings.remotePairedAt": "Vinculado el {date}",
+  "settings.remoteLastSeen": "Última conexión: {date}",
+  "settings.remoteNever": "Nunca",
+  "settings.remoteRevoke": "Revocar",
+  "settings.remoteRevokeTitle": "Revocar dispositivo",
+  "settings.remoteRevokeMessage":
+    "¿Revocar «{name}»? Se desconectará de inmediato.",
+  "settings.remoteNetTailscale": "Tailscale",
+  "settings.remoteNetHome": "Red doméstica",
+  "settings.remoteConnect": "Conectar un teléfono",
+  "settings.remoteConnectDesc":
+    "Escanea el código QR con la cámara del teléfono.",
+  "settings.remoteModePair": "Vincular un teléfono nuevo",
+  "settings.remoteModeOpen": "Abrir en un teléfono vinculado",
+  "settings.remoteRouteFailed":
+    "No se pudieron obtener las direcciones para conectarse.",
+  "settings.remoteRoute": "Dirección para conectarse",
+  "settings.remoteRecommended": "Recomendada",
+  "settings.remoteRouteTrusted":
+    "Funciona también fuera de casa. Sin aviso de certificado.",
+  "settings.remoteRouteTailscale":
+    "Funciona también fuera de casa. El teléfono avisa una vez sobre el certificado.",
+  "settings.remoteRouteHome":
+    "Solo en la misma red Wi-Fi. El teléfono avisa una vez sobre el certificado.",
+  "settings.remoteShowQr": "Mostrar código QR",
+  "settings.remotePairTitle": "Registrar un teléfono nuevo",
+  "settings.remotePairBody":
+    "Escanéalo en el teléfono y ponle un nombre al dispositivo. El código sirve una sola vez.",
+  "settings.remoteOpenTitle": "Abrir la biblioteca",
+  "settings.remoteOpenBody":
+    "Escanéalo en un teléfono vinculado a través de esta dirección para abrir la biblioteca.",
+  "settings.remoteDeviceVia": "Vinculado a través de {address}",
+  "settings.remoteAdvanced": "Avanzado",
+  "settings.remoteListening": "Direcciones en escucha",
+  "settings.remoteColNetwork": "Red",
+  "settings.remoteColInterface": "Interfaz",
+  "settings.remoteColAddress": "Dirección",
+  "settings.remoteSkipped": {
+    one: "No se usa {count} dirección de una red virtual (Docker y otras) o de enlace local.",
+    other:
+      "No se usan {count} direcciones de redes virtuales (Docker y otras) o de enlace local.",
+  },
+  "settings.remoteError":
+    "No se pudo cambiar la configuración del acceso remoto",
+  "phone.pairTitle": "Vincular este teléfono",
+  "phone.pairName": "Nombre del dispositivo",
+  "phone.pairButton": "Vincular",
+  "phone.pairExpired":
+    "Este código de vinculación ya no es válido. Muestra un código QR nuevo en tu PC y escanéalo de nuevo.",
+  "phone.pairFailed": "No se pudo vincular. Inténtalo de nuevo.",
+  "phone.notPaired":
+    "Este teléfono no está emparejado. En tu PC, abre Ajustes → Acceso remoto, muestra un código QR y escanéalo.",
+  "phone.nothingShared":
+    "Todavía no se comparte nada. Elige los espacios de trabajo que quieres compartir en los ajustes de {app} en tu PC.",
+  "phone.loadFailed":
+    "No se pudo conectar con {app} en tu PC. Comprueba que el acceso remoto está activado e inténtalo de nuevo.",
+  "phone.retry": "Reintentar",
+  "phone.chooseWorkspace": "Elige un espacio de trabajo",
+  "phone.switchWorkspace": "Cambiar de espacio de trabajo",
+  "phone.search": "Buscar",
+  "phone.searchPlaceholder": "Buscar archivos",
+  "phone.noResults": "No se encontró nada.",
+  "phone.back": "Atrás",
+  "phone.fileGone": "Este archivo ya no existe.",
+  "phone.loading": "Cargando…",
+  "phone.openLibrary": "Abrir tu biblioteca",
+  "phone.favorites": "Favoritos",
+  "phone.download": "Descargar",
+  "phone.ratingFilter": "Filtrar por valoración",
+  "phone.ratingAtLeast": {
+    one: "{count} estrella o más",
+    other: "{count} estrellas o más",
+  },
+  "phone.viewList": "Lista",
+  "phone.viewGrid": "Cuadrícula",
+  "phone.view": "Vista",
+  "phone.colName": "Nombre",
+  "phone.colFolder": "Carpeta",
+  "phone.colRating": "Valoración",
+  "phone.colDuration": "Duración",
+  "phone.colSize": "Tamaño",
+  "phone.seek": "Posición",
+  "phone.play": "Reproducir",
+  "phone.pause": "Pausa",
+  "phone.fullscreen": "Pantalla completa",
+  "phone.scenes": "Escenas",
+  "phone.sceneAt": "Ir a {time}",
+  "phone.bookmarkAt": "Marcador en {time}",
+  "phone.exitFullscreen": "Salir de pantalla completa",
+  "phone.showVisualizer": "Mostrar visualizador",
+  "phone.showCover": "Mostrar carátula",
 };

@@ -4,6 +4,7 @@
 // values can be used at runtime (e.g. for .parse() validation in main); the
 // inferred types satisfy the prior hand-written interfaces.
 import { z } from "zod";
+import { REMOTE_THEME_TOKENS, isThemeColor } from "../remoteTheme.js";
 import { MAX_TAG_NAME, MAX_TAG_REF_NAME } from "../tags.js";
 import {
   CASE_MODES,
@@ -718,3 +719,100 @@ export const ExclusionPatternSchema = z.object({
   value: z.string().min(1).max(MAX_EXCLUSION_PATTERN),
 });
 export type ExclusionPattern = z.infer<typeof ExclusionPatternSchema>;
+
+/** Why Tailscale's certificate is or is not in use, from the last refresh. */
+export const TailscaleCertStatusSchema = z.object({
+  reason: z.enum([
+    "off",
+    "waiting",
+    "in-use",
+    "not-found",
+    "not-connected",
+    "https-disabled",
+    "not-permitted",
+    "error",
+  ]),
+  /** The machine's ts.net name while in use. */
+  name: z.string().nullable(),
+  /** Milliseconds since the epoch, while in use. */
+  expiresAt: z.number().nullable(),
+  /** The CLI's error; while in use, that of a failed refresh. */
+  message: z.string().nullable(),
+});
+export type TailscaleCertStatus = z.infer<typeof TailscaleCertStatusSchema>;
+
+/** The remote-access settings as the settings screen shows them. */
+export const RemoteAccessStateSchema = z.object({
+  enabled: z.boolean(),
+  /** The user opted in to Tailscale's certificate. */
+  tailscaleCert: z.boolean(),
+  tailscale: TailscaleCertStatusSchema,
+  port: z.number(),
+  shareAll: z.boolean(),
+  sharedWorkspaceIds: z.array(z.string()),
+  /** One entry per address the host tried to bind; error is a code such as EADDRINUSE. */
+  listening: z.array(
+    z.object({
+      address: z.string(),
+      error: z.string().nullable(),
+      /** Its network interface; null once the interface is gone. */
+      iface: z.string().nullable(),
+      tailscale: z.boolean(),
+    }),
+  ),
+  /** Private addresses not used: virtual networks (Docker…) and link-local. */
+  skipped: z.number(),
+  /** The certificate's SHA-256 fingerprint; null until it was first enabled. */
+  fingerprint: z.string().nullable(),
+  devices: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      createdAt: z.number(),
+      lastSeenAt: z.number().nullable(),
+      /** The host it paired through; null for older pairings. */
+      address: z.string().nullable(),
+    }),
+  ),
+});
+export type RemoteAccessState = z.infer<typeof RemoteAccessStateSchema>;
+
+/**
+ * The desktop's resolved theme colors for the phone. Every token must be
+ * present and a plain color; a report that fails is rejected whole.
+ */
+export const RemoteThemeSchema = z.object({
+  appearance: z.enum(["light", "dark"]),
+  vars: z.record(
+    z.enum(REMOTE_THEME_TOKENS),
+    z.string().max(64).refine(isThemeColor),
+  ),
+});
+export type RemoteTheme = z.infer<typeof RemoteThemeSchema>;
+
+/** A link and its QR code for one address a phone can reach. */
+const RemoteCodeSchema = z.object({
+  address: z.string(),
+  url: z.string(),
+  /** A data URL of the QR code for url. */
+  qr: z.string(),
+  tailscale: z.boolean(),
+  /** The network interface it is on; null for the Tailscale name. */
+  iface: z.string().nullable(),
+  /** Served with a publicly trusted certificate: the phone shows no warning. */
+  trusted: z.boolean(),
+});
+
+/** One pairing secret, as a link and QR code per address a phone can reach. */
+export const RemotePairingSchema = z.object({
+  expiresAt: z.number(),
+  fingerprint: z.string(),
+  codes: z.array(RemoteCodeSchema),
+});
+export type RemotePairing = z.infer<typeof RemotePairingSchema>;
+
+/** The phone app's address, as a link and QR code per address a phone can reach. */
+export const RemoteOpenCodesSchema = z.object({
+  codes: z.array(RemoteCodeSchema),
+});
+export type RemoteOpenCodes = z.infer<typeof RemoteOpenCodesSchema>;

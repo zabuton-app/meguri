@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import type { Server } from "node:http";
 import { openDb, nowUnix, type DB } from "../db.js";
 import { upsertScanRoot } from "../queries.js";
-import { startServer } from "../server.js";
+import { contentDisposition, startServer } from "../server.js";
 import { CAN_SYMLINK } from "./symlink.js";
 import type { Core } from "../index.js";
 
@@ -1722,4 +1722,69 @@ describe("a cover picture listed before the video stream", () => {
     expect(streams[0].width).toBe(96);
     expect(Number(streams[0].nb_read_frames)).toBeGreaterThan(12);
   });
+});
+
+describe("download", () => {
+  it("serves the original bytes as an attachment", async () => {
+    const r = await fetch(
+      `${base}/ws/${WS}/download/${mediaId}`,
+      authHeaders(),
+    );
+    expect(r.status).toBe(200);
+    expect(r.headers.get("content-disposition")).toMatch(
+      /^attachment; filename="[^"]+"; filename\*=UTF-8''/,
+    );
+    expect(Buffer.from(await r.arrayBuffer())).toEqual(
+      fs.readFileSync(path.join(root, "a.mp4")),
+    );
+  });
+
+  it("serves a remux container as-is, not remuxed", async () => {
+    const r = await fetch(
+      `${base}/ws/${WS}/download/${remuxId}`,
+      authHeaders(),
+    );
+    expect(r.status).toBe(200);
+    expect(r.headers.get("content-type")).not.toBe("video/mp4");
+    expect(Number(r.headers.get("content-length"))).toBe(
+      fs.statSync(path.join(root, "real.mkv")).size,
+    );
+  });
+
+  it("supports Range", async () => {
+    const r = await fetch(`${base}/ws/${WS}/download/${mediaId}`, {
+      headers: { ...authHeader(), Range: "bytes=2-5" },
+    });
+    expect(r.status).toBe(206);
+    expect(r.headers.get("content-disposition")).toMatch(/^attachment;/);
+    expect(await r.text()).toBe("2345");
+  });
+
+  it("refuses a file outside the scan root with 403", async () => {
+    const r = await fetch(
+      `${base}/ws/${WS}/download/${outsideMediaId}`,
+      authHeaders(),
+    );
+    expect(r.status).toBe(403);
+  });
+
+  it("refuses a download without the token", async () => {
+    const r = await fetch(`${base}/ws/${WS}/download/${mediaId}`);
+    expect(r.status).toBe(401);
+  });
+});
+
+describe("contentDisposition", () => {
+  it("keeps an ASCII name", () =>
+    expect(contentDisposition("clip.mp4")).toBe(
+      `attachment; filename="clip.mp4"; filename*=UTF-8''clip.mp4`,
+    ));
+  it("encodes non-ASCII and replaces it in the fallback", () =>
+    expect(contentDisposition("旅行 1.mkv")).toBe(
+      `attachment; filename="__ 1.mkv"; filename*=UTF-8''%E6%97%85%E8%A1%8C%201.mkv`,
+    ));
+  it("drops quotes, backslashes and control characters from the fallback", () =>
+    expect(contentDisposition('a"b\\c\n.mp4')).toBe(
+      `attachment; filename="a_b_c_.mp4"; filename*=UTF-8''a%22b%5Cc%0A.mp4`,
+    ));
 });

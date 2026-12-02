@@ -55,6 +55,14 @@ import {
 } from "./core/libraryBackup.js";
 import { baseDataDir, libraryBackupDir, libraryDbPath } from "./core/paths.js";
 import { PositionWriter } from "./core/positionWriter.js";
+import { loadOrCreateCert } from "./remote/cert.js";
+import { addDevice, touchDevice } from "./remote/config.js";
+import { PairingCodes } from "./remote/pairing.js";
+import { RemoteServer } from "./remote/server.js";
+import { execTailscale, findTailscale } from "./remote/tailscale.js";
+import { TailscaleCert } from "./remote/tailscaleCert.js";
+import { createRemoteThemeStore } from "./remote/theme.js";
+import { loadStaticFiles } from "./remote/static.js";
 import { registerIpc, type IpcContext } from "./ipc/index.js";
 import { forwardWindowState, titleBarOptions } from "./ipc/window.js";
 import { handleExtraFor, type HandleExtra } from "./core/ipcHandler.js";
@@ -319,6 +327,7 @@ export function startApp(options: AppOptions): void {
   let quitPhase: "idle" | "disposing" | "done" = "idle";
   const isQuitting = (): boolean => quitPhase !== "idle";
   let mediaServer: http.Server | null = null;
+  let remote: RemoteServer | null = null;
   let controlServer: http.Server | null = null;
   let relaunchAfterQuit = false;
 
@@ -962,6 +971,45 @@ export function startApp(options: AppOptions): void {
     log.info(`media server on http://127.0.0.1:${mediaPort}`);
     markStartup("media server");
 
+    const pairing = new PairingCodes();
+    const remoteTheme = createRemoteThemeStore();
+    remote = new RemoteServer({
+      cert: () => loadOrCreateCert(baseDataDir()),
+      config: () => loadConfig().remoteAccess,
+      deps: {
+        ws,
+        queryClient,
+        theme: () => remoteTheme.get(),
+        logo: () =>
+          `data:image/png;base64,${options.logos.app[loadConfig().logo]}`,
+      },
+      mediaBase: mediaOrigin,
+      mediaToken: () => mediaToken,
+      // The phone web app (npm run build:phone), read once on first use.
+      staticFiles: () => loadStaticFiles(path.join(__dirname, "../phone")),
+      logoId: () => loadConfig().logo,
+      pairing,
+      addDevice,
+      touchDevice,
+      tailscaleCert: new TailscaleCert({
+        dir: baseDataDir(),
+        exec: execTailscale,
+        findCli: () =>
+          findTailscale({
+            platform: process.platform,
+            env: process.env,
+            exists: (p) =>
+              fs.promises.access(p, fs.constants.X_OK).then(
+                () => true,
+                () => false,
+              ),
+          }),
+      }),
+    });
+    // A failure must not hold up the window: the feature is off by default
+    // and the settings screen shows what went wrong.
+    remote.apply().catch((e) => log.warn("remote access failed to start:", e));
+
     controlServer = await startControlServer();
 
     // System shutdown / reboot (macOS, Linux): no time for the async gate.
@@ -978,6 +1026,9 @@ export function startApp(options: AppOptions): void {
       mainWindow: () => mainWindow,
       mediaBase: mediaOrigin,
       mediaToken: () => mediaToken,
+      remote,
+      remoteTheme,
+      pairing,
       isDevMode,
       emit,
       scans,
@@ -1066,6 +1117,7 @@ export function startApp(options: AppOptions): void {
   function stopIntake(): void {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.hide();
     mediaServer?.close();
+    remote?.stop().catch((e) => log.warn("stopping remote access failed:", e));
     controlServer?.close();
   }
 

@@ -1,0 +1,204 @@
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  type MutableRefObject,
+  type ReactNode,
+} from "react";
+import { useI18n } from "@/i18n/I18nProvider";
+import { useFilesSearch } from "@/hooks/useFilesSearch";
+import { ChevronDown, Search } from "lucide-react";
+import { FilterBar, ViewToggle } from "./FilterBar";
+import { NO_FILTERS, toSearchQuery, type LibraryFilters } from "./filters";
+import { Panel, PhoneFrame } from "./Frame";
+import type { ResultsHandle } from "./neighbors";
+import { ResultGrid } from "./ResultGrid";
+import { ResultList, type OpenFile } from "./ResultList";
+import { ResultTable } from "./ResultTable";
+import { RESULTS_PANEL } from "./useResultsVirtualizer";
+import { useViewMode } from "./viewMode";
+import { useWide } from "./useWide";
+import { Loading, LoadFailed } from "./WorkspacePicker";
+
+interface Props {
+  workspaceId: string;
+  label: string;
+  onOpen: (file: OpenFile) => void;
+  /** Given only when more than one workspace is shared. */
+  onSwitchWorkspace?: () => void;
+  /** Beside the library on a tablet, which switches workspaces instead. */
+  rail: ReactNode;
+  /** Receives the loaded rows, for stepping from one open file to the next. */
+  resultsRef?: MutableRefObject<ResultsHandle | null>;
+}
+
+const SEARCH_DEBOUNCE_MS = 250;
+
+export function LibraryPage({
+  workspaceId,
+  label,
+  onOpen,
+  onSwitchWorkspace,
+  rail,
+  resultsRef,
+}: Props) {
+  const { t } = useI18n();
+  const wide = useWide();
+  const [text, setText] = useState("");
+  const [q, setQ] = useState("");
+  // Not per keystroke (nor per IME intermediate string): each change is a
+  // round trip and a query on the host.
+  useEffect(() => {
+    const timer = setTimeout(() => setQ(text), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [text]);
+  const [filters, setFilters] = useState<LibraryFilters>(NO_FILTERS);
+  const [view, setView] = useViewMode();
+  const filter = toSearchQuery(q, filters);
+  const search = useFilesSearch(
+    workspaceId,
+    filter,
+    true,
+    undefined,
+    true,
+    // The phone never pages backwards, so the cache keeps every page.
+    null,
+  );
+  const files = search.data?.pages.flatMap((p) => p.items) ?? [];
+
+  // Not while the previous text's rows stand in for the new one's: their
+  // pages belong to the other query (see useFilesSearch).
+  const canPage =
+    search.hasNextPage &&
+    !search.isFetchingNextPage &&
+    !search.isPlaceholderData;
+  const fetchNext = search.fetchNextPage;
+  const onEndReached = useCallback(() => {
+    if (canPage) void fetchNext();
+  }, [canPage, fetchNext]);
+
+  // After every commit, so a swipe never sees the previous render's rows. A
+  // layout effect, because the lint rules forbid writing a ref during render.
+  useLayoutEffect(() => {
+    if (!resultsRef) return;
+    resultsRef.current = {
+      files,
+      hasMore: search.hasNextPage,
+      loadMore: async () => {
+        // Not while the previous text's rows stand in: their pages belong to the
+        // other query. Joins a fetch the list already started instead of
+        // asking the host again.
+        if (search.isPlaceholderData || !search.hasNextPage) return files;
+        const result = await fetchNext({ cancelRefetch: false });
+        return result.data?.pages.flatMap((p) => p.items) ?? files;
+      },
+    };
+  });
+  // Also a layout effect: a passive one would run after the next library's
+  // layout effect above (a workspace switch remounts it) and clear its rows.
+  useLayoutEffect(
+    () => () => {
+      if (resultsRef) resultsRef.current = null;
+    },
+    [resultsRef],
+  );
+
+  const open = (file: OpenFile) => {
+    history.pushState(
+      { f: file.id },
+      "",
+      `?w=${encodeURIComponent(file.workspaceId)}&f=${file.id}`,
+    );
+    onOpen(file);
+  };
+
+  const searchField = (className: string) => (
+    <div className={`relative ${className}`.trim()}>
+      <Search
+        className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted"
+        aria-hidden
+      />
+      <input
+        type="search"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder={t("phone.searchPlaceholder")}
+        aria-label={t("phone.search")}
+        className="min-h-11 w-full rounded-xl bg-surface pr-3 pl-9"
+      />
+    </div>
+  );
+  const resultsProps = {
+    files,
+    onOpen: open,
+    onEndReached,
+    resetKey: JSON.stringify(filter),
+  };
+  const status = search.isError ? (
+    <LoadFailed onRetry={() => void search.refetch()} />
+  ) : search.isPending ? (
+    <Loading />
+  ) : null;
+
+  if (wide)
+    return (
+      <PhoneFrame row>
+        {rail}
+        <Panel as="main" className="flex min-w-0 flex-1 flex-col">
+          <div className="flex shrink-0 flex-col gap-3 border-b border-border p-3">
+            <header className="flex items-center gap-3">
+              <h1 className="truncate text-lg font-semibold">{label}</h1>
+              {searchField("ml-auto w-full max-w-[520px]")}
+              <ViewToggle value={view} onChange={setView} />
+            </header>
+            <FilterBar value={filters} onChange={setFilters} />
+          </div>
+          {status ? (
+            <div className={`${RESULTS_PANEL} p-3`}>{status}</div>
+          ) : view === "grid" ? (
+            <ResultGrid {...resultsProps} columns="auto" />
+          ) : (
+            <ResultTable {...resultsProps} />
+          )}
+        </Panel>
+      </PhoneFrame>
+    );
+
+  const Results = view === "grid" ? ResultGrid : ResultList;
+  return (
+    <PhoneFrame>
+      <Panel className="flex shrink-0 flex-col gap-3 p-3" as="div">
+        <header className="flex items-center justify-between gap-2">
+          {onSwitchWorkspace ? (
+            <button
+              type="button"
+              onClick={onSwitchWorkspace}
+              aria-label={t("phone.switchWorkspace")}
+              className="flex min-h-11 min-w-0 items-center gap-1 text-left text-lg font-semibold"
+            >
+              <span className="truncate">{label}</span>
+              <ChevronDown
+                className="h-4 w-4 shrink-0 text-muted"
+                aria-hidden
+              />
+            </button>
+          ) : (
+            <h1 className="truncate text-lg font-semibold">{label}</h1>
+          )}
+          <ViewToggle value={view} onChange={setView} />
+        </header>
+        {searchField("")}
+        <FilterBar value={filters} onChange={setFilters} />
+      </Panel>
+
+      {status ? (
+        <Panel as="main" className={RESULTS_PANEL}>
+          {status}
+        </Panel>
+      ) : (
+        <Results {...resultsProps} />
+      )}
+    </PhoneFrame>
+  );
+}

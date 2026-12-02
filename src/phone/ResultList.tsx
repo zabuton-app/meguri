@@ -1,0 +1,149 @@
+import { Heart, Star } from "lucide-react";
+import { useI18n, type TFunc } from "@/i18n/I18nProvider";
+import type { FileRow } from "@/ipc/types";
+import { formatDuration, formatSize } from "@/lib/format";
+import { hasTimeline } from "@/lib/mediaKind";
+import { dirOf, fileNameOf } from "@/lib/relPath";
+import { FileBadges } from "./FileBadges";
+import { Panel } from "./Frame";
+import { Thumb } from "./Thumb";
+import { RESULTS_PANEL, useResultsVirtualizer } from "./useResultsVirtualizer";
+
+/** A file is identified by its workspace too: ids repeat across workspaces. */
+export interface OpenFile {
+  workspaceId: string;
+  id: number;
+}
+
+export interface ResultsProps {
+  files: FileRow[];
+  onOpen: (file: OpenFile) => void;
+  onEndReached: () => void;
+  resetKey: string;
+}
+
+const ROW_H = 76;
+const rowHeight = () => ROW_H;
+
+export function ResultList({
+  files,
+  onOpen,
+  onEndReached,
+  resetKey,
+}: ResultsProps) {
+  const { t } = useI18n();
+  const { scrollRef, virtualizer, items } = useResultsVirtualizer({
+    count: files.length,
+    rowHeight,
+    onEndReached,
+    resetKey,
+  });
+
+  return (
+    <Panel as="main" ref={scrollRef} className={RESULTS_PANEL}>
+      {files.length === 0 ? (
+        <NoResults text={t("phone.noResults")} />
+      ) : (
+        <div
+          className="relative w-full"
+          style={{ height: virtualizer.getTotalSize() }}
+        >
+          {items.map((item) => {
+            const f = files[item.index];
+            return (
+              <ListRow
+                key={`${f.workspaceId}:${f.id}`}
+                file={f}
+                onOpen={onOpen}
+                top={item.start}
+              />
+            );
+          })}
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+/** A result's name for screen readers, with the favorite and rating its
+ *  aria-hidden badges show. */
+export function fileLabel(t: TFunc, f: FileRow): string {
+  return [
+    fileNameOf(f.relPath),
+    f.favorite ? t("phone.favorites") : "",
+    f.rating > 0 ? t("rating.value", { n: f.rating }) : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
+export function NoResults({ text }: { text: string }) {
+  return (
+    <p className="absolute inset-0 flex items-center justify-center p-4 text-center text-muted">
+      {text}
+    </p>
+  );
+}
+
+function ListRow({
+  file: f,
+  onOpen,
+  top,
+}: {
+  file: FileRow;
+  onOpen: (file: OpenFile) => void;
+  top: number;
+}) {
+  const { t } = useI18n();
+  const name = fileNameOf(f.relPath);
+  const label = fileLabel(t, f);
+  const facts = [
+    formatSize(f.size),
+    f.kind === "image" && f.width && f.height ? `${f.width}×${f.height}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen({ workspaceId: f.workspaceId, id: f.id })}
+      aria-label={label}
+      className="absolute left-0 flex w-full items-center gap-3 px-3 text-left"
+      style={{ top, height: ROW_H }}
+    >
+      <Thumb
+        file={f}
+        className="h-[60px] w-24 shrink-0 rounded-lg"
+        iconClassName="h-6 w-6"
+      >
+        <FileBadges
+          duration={hasTimeline(f.kind) ? formatDuration(f.duration) : ""}
+        />
+      </Thumb>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-[15px]">{name}</span>
+        <span className="truncate text-xs text-muted">{dirOf(f.relPath)}</span>
+        <span className="flex items-center gap-2 text-xs text-muted">
+          <span className="flex shrink-0 text-warn">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <Star
+                key={n}
+                className="h-3 w-3"
+                fill={n <= f.rating ? "currentColor" : "none"}
+                aria-hidden
+              />
+            ))}
+          </span>
+          <span className="truncate">{facts}</span>
+        </span>
+      </span>
+      {f.favorite ? (
+        <Heart
+          className="h-5 w-5 shrink-0 text-error"
+          fill="currentColor"
+          aria-hidden
+        />
+      ) : null}
+    </button>
+  );
+}

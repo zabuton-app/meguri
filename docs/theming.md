@@ -114,6 +114,15 @@ against each other.
 it is `--c-surface` with 12% of `--c-fg`. See
 [Parts of the UI](#parts-of-the-ui) for what it covers.
 
+A paired phone uses the resolved `--c-*` colors of the desktop: the built-in
+theme, a CSS theme and `custom.css` together. Part styles in `custom.css`
+(the `data-slot` rules) are not applied to the phone yet; that is issue
+[#781](https://github.com/zabuton-app/meguri/issues/781).
+Every token must resolve to a color (hex, `rgb()`, `hsl()`, `lab()`,
+`lch()`, `oklab()`, `oklch()`, `color()` or `color-mix()`); if one does not,
+the phone keeps its previous colors and the desktop's developer console says
+which token failed.
+
 ## Choosing what to override
 
 The built-in themes declare the variables on `html[data-theme="<id>"]`.
@@ -253,10 +262,11 @@ more.
 
 ## Fonts and images
 
-Meguri makes no network requests apart from the optional update check. Its
-Content Security Policy blocks `@import` and `url()` pointing at other hosts,
-and at other services on the local machine: of `127.0.0.1`, only the port the
-app serves its own media from is allowed. A stylesheet can use:
+Meguri makes no network requests apart from the optional update check (remote
+access, when you turn it on, only accepts connections from your own
+devices). Its Content Security Policy blocks `@import` and `url()` pointing at
+other hosts, and at other services on the local machine: of `127.0.0.1`, only
+the port the app serves its own media from is allowed. A stylesheet can use:
 
 - Fonts installed on the system, by name
 - Fonts and images embedded as `data:` URIs

@@ -32,7 +32,7 @@ import type {
   AutoTagEditTarget,
 } from "@shared/autoTag";
 
-interface Bridge {
+export interface Bridge {
   invoke<T = unknown>(channel: string, args?: unknown): Promise<T>;
   on(channel: string, cb: (payload: unknown) => void): () => void;
   addDroppedWorkspace(file: File): Promise<unknown>;
@@ -327,6 +327,15 @@ export const api = {
   customCssSetEnabled: (enabled: boolean) =>
     invoke("custom_css_set_enabled", { enabled }),
   customCssOpen: () => invoke("custom_css_open"),
+  remoteAccessGet: () => invoke("remote_access_get"),
+  remoteAccessSet: (patch: ChannelInput<"remote_access_set">) =>
+    invoke("remote_access_set", patch),
+  remoteTailscaleCheck: () => invoke("remote_tailscale_check"),
+  remotePairingStart: () => invoke("remote_pairing_start"),
+  remoteOpenCodes: () => invoke("remote_open_codes"),
+  remoteDeviceRevoke: (id: string) => invoke("remote_device_revoke", { id }),
+  remoteThemeReport: (theme: ChannelInput<"remote_theme_report">) =>
+    invoke("remote_theme_report", theme),
   /** Scan exclusions (#282); saving hides what the patterns cover at once. */
   scanExclusionsGet: () => invoke("scan_exclusions_get"),
   scanExclusionsSetPatterns: (patterns: ExclusionPattern[]) =>

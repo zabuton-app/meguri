@@ -256,7 +256,9 @@ have the form:
 /ws/<workspaceId>/<kind>/<fileId>
 ```
 
-where `kind` is `thumb`, `media`, `frame` or `waveform`. The server resolves the workspace
+where `kind` is `thumb`, `media`, `frame`, `waveform` or `download`. `download` returns
+the original file as an attachment, with no remux or preview, under the same workspace
+and root checks as `media`. The server resolves the workspace
 by ID (not the active selection), so playback is independent of which workspace
 is currently focused.
 

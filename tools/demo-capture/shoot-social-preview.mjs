@@ -60,7 +60,7 @@ try {
   <div class="text">
     <div class="brand"><img src="${icon}" alt=""><h1>Meguri</h1></div>
     <p class="tagline">A local-first library for your videos, photos &amp; audio</p>
-    <p class="sub">Scan, browse, search, and play — all offline.<br>No cloud, no account.</p>
+    <p class="sub">Scan, browse, search, and play — on your machine.<br>No cloud, no account.</p>
     <div class="os"><span>Linux</span><span>Windows</span><span>macOS</span></div>
   </div>
   <div class="win"><img src="${screen}" alt=""></div>`;

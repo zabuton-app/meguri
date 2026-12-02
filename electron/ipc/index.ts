@@ -14,6 +14,7 @@ import { registerFolderHandlers } from "./folders.js";
 import { registerGraphHandlers } from "./graph.js";
 import { registerLogoHandlers } from "./logo.js";
 import { registerNoteTemplateHandlers } from "./noteTemplate.js";
+import { registerRemoteAccessHandlers } from "./remoteAccess.js";
 import { registerScanHandlers } from "./scan.js";
 import { registerShellHandlers } from "./shell.js";
 import { registerSmartCollectionHandlers } from "./smartCollections.js";
@@ -49,5 +50,6 @@ export function registerIpc(ctx: IpcContext): void {
   registerNoteTemplateHandlers();
   registerCustomCssHandlers(ctx);
   registerCssThemeHandlers(ctx);
+  registerRemoteAccessHandlers(ctx);
   registerSmartCollectionHandlers();
 }

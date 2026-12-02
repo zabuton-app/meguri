@@ -56,6 +56,8 @@ export function useFilesSearch(
    * screen belong to the other query.
    */
   keepWhileTyping = false,
+  /** Pages kept in the cache; null keeps them all (a view that never pages backwards). */
+  maxPages: number | null = FILES_SEARCH_MAX_PAGES,
 ) {
   return useInfiniteQuery({
     queryKey: filesSearchKey(workspaceId, filter, anchor),
@@ -72,7 +74,7 @@ export function useFilesSearch(
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     getPreviousPageParam: (_first, _all, firstPageParam) =>
       filesSearchPreviousCursor(firstPageParam),
-    maxPages: FILES_SEARCH_MAX_PAGES,
+    maxPages: maxPages ?? undefined,
     placeholderData: keepWhileTyping
       ? (previous, previousQuery) => {
           if (!previous || !previousQuery || anchor !== undefined) return;

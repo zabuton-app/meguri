@@ -1,0 +1,715 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
+import { REMOTE_THEME_TOKENS } from "@shared/remoteTheme";
+import { App } from "../App";
+import { NotPairedError, NotSharedError, selectedWorkspace } from "../bridge";
+
+type Handler = (channel: string, args?: unknown) => unknown;
+
+// src/ipc/client captures window.api when it is first imported, so the stub
+// is installed before that and forwards to a handler each test replaces.
+const state = vi.hoisted(
+  (): {
+    handler: Handler;
+    calls: { channel: string; args: unknown }[];
+  } => ({ handler: () => undefined, calls: [] }),
+);
+vi.hoisted(() => {
+  (globalThis as unknown as { api: unknown }).api = {
+    invoke: async (channel: string, args?: unknown) => {
+      state.calls.push({ channel, args });
+      return state.handler(channel, args);
+    },
+    on: () => () => {},
+  };
+});
+
+function stubApi(handler: Handler) {
+  state.handler = handler;
+}
+
+const list = (...workspaces: unknown[]) => ({ workspaces, collections: [] });
+const ws = (id: string, label: string) => ({
+  id,
+  path: `/p/${id}`,
+  label,
+  active: false,
+});
+
+beforeEach(() => {
+  // A phone: happy-dom's window is 1024 px, which is the tablet layout.
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+  // Importing ../bridge replaced window.api with the real bridge; code that
+  // reads window.api at call time (the theme query) needs the stub back.
+  (globalThis as unknown as { api: unknown }).api = {
+    invoke: async (channel: string, args?: unknown) => {
+      state.calls.push({ channel, args });
+      return state.handler(channel, args);
+    },
+    on: () => () => {},
+  };
+  state.calls = [];
+  localStorage.clear();
+  selectedWorkspace.set(null);
+  history.replaceState(null, "", "/");
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+// The search's rows and a file_get answer for any of them.
+const row = (id: number, workspaceId = "a") => ({
+  id,
+  workspaceId,
+  relPath: `dir/file${id}${workspaceId}.jpg`,
+  kind: "image",
+  ext: "jpg",
+  duration: null,
+  thumbStatus: "done",
+  hasThumb: 1,
+});
+const detail = (id: number, workspaceId: string) => ({
+  ...row(id, workspaceId),
+  size: 1,
+  width: 1,
+  height: 1,
+  tags: [],
+  bookmarks: [],
+  note: "",
+});
+function serveRows(
+  pages: Record<number, { items: unknown[]; nextCursor: number | null }>,
+  workspaces = [ws("a", "Videos")],
+) {
+  stubApi((channel, args) => {
+    if (channel === "workspaces_list") return list(...workspaces);
+    if (channel === "files_search") {
+      const cursor = (args as { query: { cursor?: number } }).query.cursor ?? 0;
+      return pages[cursor] ?? { items: [], nextCursor: null };
+    }
+    if (channel === "file_get") {
+      const a = args as { id: number; workspaceId: string };
+      return detail(a.id, a.workspaceId);
+    }
+    return undefined;
+  });
+}
+const twoPages = {
+  0: { items: [row(1), row(2)], nextCursor: 2 },
+  2: { items: [row(3)], nextCursor: null },
+};
+const fileGets = () =>
+  state.calls
+    .filter((c) => c.channel === "file_get")
+    .map((c) => c.args as { id: number; workspaceId: string });
+
+const at = (clientX: number) => ({
+  clientX,
+  clientY: 300,
+  pointerId: 1,
+  isPrimary: true,
+});
+async function swipe(el: Element, dx: number) {
+  await act(async () => {
+    fireEvent.pointerDown(el, at(300));
+    fireEvent.pointerMove(el, at(300 + dx / 2));
+    fireEvent.pointerMove(el, at(300 + dx));
+    fireEvent.pointerUp(el, at(300 + dx));
+  });
+}
+// The open file's name, in its details.
+const openName = (name: string) =>
+  screen.findByText(name, { selector: "[data-library] ~ * *" });
+// The open file's media box, which takes the swipe.
+const mediaBox = () =>
+  document.querySelector<HTMLElement>("[data-library] ~ * [data-stage]")!;
+
+describe("phone App", () => {
+  it("a single shared workspace opens without asking", async () => {
+    stubApi(() => list(ws("a", "Videos")));
+    render(<App />);
+    expect(await screen.findByText("Videos")).toBeTruthy();
+    expect(selectedWorkspace.get()).toBe("a");
+    expect(
+      screen.queryByRole("button", { name: "Switch workspace" }),
+    ).toBeNull();
+  });
+
+  it("several shared workspaces show the picker", async () => {
+    stubApi(() => list(ws("a", "Videos"), ws("b", "Photos")));
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Photos" }));
+    expect(selectedWorkspace.get()).toBe("b");
+    expect(
+      await screen.findByRole("button", { name: "Switch workspace" }),
+    ).toBeTruthy();
+  });
+
+  it("the picker's panel scrolls when the list is taller than the screen", async () => {
+    // The frame is the viewport height and clips; the panel must scroll.
+    stubApi(() => list(ws("a", "Videos"), ws("b", "Photos")));
+    render(<App />);
+    const panel = (
+      await screen.findByRole("button", { name: "Photos" })
+    ).closest("[data-panel]");
+    expect(panel?.className).toContain("min-h-0");
+    expect(panel?.className).toContain("overflow-y-auto");
+  });
+
+  it("lists All first and searches with __all__", async () => {
+    stubApi(() => list(ws("__all__", "All"), ws("a", "Videos"), ws("b", "B")));
+    render(<App />);
+    const rows = await screen.findAllByRole("button");
+    expect(rows[0].textContent).toBe("All");
+    fireEvent.click(rows[0]);
+    // The bridge sends the selected workspace as the request's workspaceId.
+    expect(selectedWorkspace.get()).toBe("__all__");
+    await waitFor(() =>
+      expect(state.calls.some((c) => c.channel === "files_search")).toBe(true),
+    );
+  });
+
+  it("does not auto-select All", async () => {
+    stubApi(() => list(ws("__all__", "All"), ws("a", "Videos"), ws("b", "B")));
+    render(<App />);
+    await screen.findByText("Choose a workspace");
+    expect(selectedWorkspace.get()).toBeNull();
+  });
+
+  it("falls back to the picker when All is gone", async () => {
+    selectedWorkspace.set("__all__");
+    stubApi(() => list(ws("a", "Videos"), ws("b", "B")));
+    render(<App />);
+    await screen.findByText("Choose a workspace");
+    expect(selectedWorkspace.get()).toBeNull();
+  });
+
+  it("opens a row of All in its own workspace", async () => {
+    selectedWorkspace.set("__all__");
+    stubApi((channel) => {
+      if (channel === "workspaces_list")
+        return list(ws("__all__", "All"), ws("a", "Videos"), ws("b", "Beta"));
+      if (channel === "files_search")
+        return {
+          items: [
+            {
+              id: 5,
+              workspaceId: "b",
+              relPath: "dir/clip.mp4",
+              kind: "video",
+              duration: 65,
+              thumbStatus: "done",
+              hasThumb: 1,
+            },
+          ],
+          nextCursor: null,
+        };
+      if (channel === "file_get")
+        return {
+          id: 5,
+          workspaceId: "b",
+          relPath: "dir/clip.mp4",
+          kind: "image",
+          ext: "jpg",
+          size: 1,
+          width: 1,
+          height: 1,
+          duration: null,
+          thumbStatus: "done",
+          hasThumb: 1,
+          tags: [],
+          bookmarks: [],
+          note: "",
+        };
+      return undefined;
+    });
+    const { container } = render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: /clip\.mp4/ }));
+    await waitFor(() =>
+      expect(state.calls.find((c) => c.channel === "file_get")?.args).toEqual({
+        id: 5,
+        workspaceId: "b",
+      }),
+    );
+    // The file's top bar names its own workspace, not "All".
+    expect(await screen.findByText("Beta")).toBeTruthy();
+    expect(
+      container.querySelector('img[src*="/ws/b/"]') ??
+        container.querySelector('[src*="/ws/b/"]'),
+    ).toBeTruthy();
+  });
+
+  it("a file from another workspace names its own workspace", async () => {
+    selectedWorkspace.set("a");
+    history.replaceState(null, "", "/?w=b&f=5");
+    stubApi((channel) => {
+      if (channel === "files_search") return { items: [], nextCursor: null };
+      if (channel === "file_get")
+        return {
+          id: 5,
+          workspaceId: "b",
+          relPath: "dir/pic.jpg",
+          kind: "image",
+          ext: "jpg",
+          size: 1,
+          width: 1,
+          height: 1,
+          duration: null,
+          thumbStatus: "done",
+          hasThumb: 1,
+          tags: [],
+          bookmarks: [],
+          note: "",
+        };
+      return list(ws("a", "Alpha"), ws("b", "Beta"));
+    });
+    render(<App />);
+    expect(await screen.findByText("pic.jpg")).toBeTruthy();
+    expect(await screen.findByText("Beta")).toBeTruthy();
+  });
+
+  it("nothing shared explains what to do", async () => {
+    stubApi(() => list());
+    render(<App />);
+    expect(await screen.findByText(/Nothing is shared yet/)).toBeTruthy();
+  });
+
+  it("a 401 shows the not-paired screen", async () => {
+    stubApi(() => {
+      throw new NotPairedError("Not paired");
+    });
+    render(<App />);
+    expect(await screen.findByText(/This phone is not paired/)).toBeTruthy();
+  });
+
+  it("a remembered workspace the host stopped sharing returns to the picker", async () => {
+    selectedWorkspace.set("gone");
+    stubApi(() => ({ workspaces: [ws("a", "Videos"), ws("b", "Photos")] }));
+    render(<App />);
+    expect(await screen.findByRole("button", { name: "Photos" })).toBeTruthy();
+    expect(selectedWorkspace.get()).toBeNull();
+  });
+
+  it("a remembered workspace that was the only one left is replaced", async () => {
+    selectedWorkspace.set("gone");
+    stubApi(() => ({ workspaces: [ws("a", "Videos")] }));
+    render(<App />);
+    expect(await screen.findByText("Videos")).toBeTruthy();
+    expect(selectedWorkspace.get()).toBe("a");
+  });
+
+  it("a NotSharedError from workspaces_list (QueryCache path) returns to the picker", async () => {
+    selectedWorkspace.set("gone");
+    let calls = 0;
+    stubApi(() => {
+      if (calls++ === 0) throw new NotSharedError("Not shared");
+      return list(ws("a", "Videos"), ws("b", "Photos"));
+    });
+    render(<App />);
+    expect(await screen.findByRole("button", { name: "Photos" })).toBeTruthy();
+    expect(selectedWorkspace.get()).toBeNull();
+  });
+
+  it("a files_search that is no longer shared returns to the picker", async () => {
+    selectedWorkspace.set("a");
+    let shared = true;
+    stubApi((channel) => {
+      if (channel === "files_search") {
+        if (shared) {
+          shared = false;
+          throw new NotSharedError("Not shared");
+        }
+        return { items: [], nextCursor: null };
+      }
+      // The host drops a workspace it stops sharing from the list too.
+      return shared
+        ? list(ws("a", "Videos"), ws("b", "Photos"))
+        : list(ws("b", "Photos"), ws("c", "Music"));
+    });
+    render(<App />);
+    expect(await screen.findByRole("button", { name: "Photos" })).toBeTruthy();
+    expect(selectedWorkspace.get()).toBeNull();
+  });
+
+  it("a shared workspace the host cannot open offers a retry, not a loop", async () => {
+    selectedWorkspace.set("a");
+    const calls: Record<string, number> = {};
+    stubApi((channel) => {
+      calls[channel] = (calls[channel] ?? 0) + 1;
+      if (channel === "files_search") throw new NotSharedError("Not shared");
+      return list(ws("a", "Videos"));
+    });
+    render(<App />);
+    expect(await screen.findByRole("button", { name: "Retry" })).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 100));
+    expect(calls.files_search).toBe(1);
+    expect(selectedWorkspace.get()).toBe("a");
+  });
+
+  it("a failed recheck on return keeps the library on screen", async () => {
+    let fail = false;
+    stubApi((channel) => {
+      if (channel === "files_search") return { items: [], nextCursor: null };
+      if (fail) throw new Error("HTTP 503");
+      return list(ws("a", "Videos"), ws("b", "Photos"));
+    });
+    selectedWorkspace.set("a");
+    render(<App />);
+    expect(await screen.findByText("Videos")).toBeTruthy();
+    fail = true;
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(screen.getByText("Videos")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("a file left open when the workspace is lost is not opened in the next one", async () => {
+    selectedWorkspace.set("gone");
+    history.replaceState(null, "", "/?f=5");
+    stubApi(() => list(ws("a", "Videos"), ws("b", "Photos")));
+    render(<App />);
+    expect(await screen.findByRole("button", { name: "Photos" })).toBeTruthy();
+    expect(location.search).toBe("");
+  });
+
+  it("another error offers a retry", async () => {
+    let calls = 0;
+    stubApi((channel) => {
+      if (channel === "theme_get") return null;
+      if (calls++ < 2) throw new Error("HTTP 503");
+      return list(ws("a", "Videos"));
+    });
+    render(<App />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Retry" }, { timeout: 3000 }),
+    );
+    expect(await screen.findByText("Videos")).toBeTruthy();
+  });
+
+  it("/pair shows the pair page", async () => {
+    history.replaceState(null, "", "/pair#abc");
+    stubApi(() => list());
+    render(<App />);
+    expect(await screen.findByText("Pair this phone")).toBeTruthy();
+  });
+
+  it("keeps the host's background on <html> after ThemeProvider paints", async () => {
+    const t = {
+      appearance: "dark",
+      vars: Object.fromEntries(REMOTE_THEME_TOKENS.map((k) => [k, "#123456"])),
+    };
+    localStorage.setItem("meguri-phone-theme", JSON.stringify(t));
+    document.documentElement.style.backgroundColor = "";
+    stubApi(() => list(ws("a", "Videos")));
+    render(<App />);
+    expect(await screen.findByText("Videos")).toBeTruthy();
+    expect(document.documentElement.style.backgroundColor).toBe("#123456");
+  });
+
+  it("does not ask for the theme while pairing", async () => {
+    history.replaceState(null, "", "/pair#abc");
+    const calls: string[] = [];
+    stubApi((channel) => {
+      calls.push(channel);
+      return list();
+    });
+    render(<App />);
+    expect(await screen.findByText("Pair this phone")).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(calls).not.toContain("theme_get");
+  });
+
+  it("asks for the theme once paired", async () => {
+    const calls: string[] = [];
+    stubApi((channel) => {
+      calls.push(channel);
+      return list(ws("a", "Videos"));
+    });
+    render(<App />);
+    expect(await screen.findByText("Videos")).toBeTruthy();
+    await waitFor(() => expect(calls).toContain("theme_get"));
+  });
+
+  it("returning to the page rechecks the shared workspaces but not the files", async () => {
+    const calls: Record<string, number> = {};
+    stubApi((channel) => {
+      calls[channel] = (calls[channel] ?? 0) + 1;
+      if (channel === "files_search") return { items: [], nextCursor: null };
+      return list(ws("a", "Videos"));
+    });
+    render(<App />);
+    expect(await screen.findByText("Videos")).toBeTruthy();
+    await waitFor(() => expect(calls.files_search).toBe(1));
+    const listCalls = calls.workspaces_list;
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await waitFor(() => expect(calls.workspaces_list).toBe(listCalls + 1));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(calls.files_search).toBe(1);
+  });
+
+  it("a loading line shows while the workspaces load", async () => {
+    stubApi(() => new Promise(() => {}));
+    render(<App />);
+    expect(await screen.findByText("Loading…")).toBeTruthy();
+  });
+
+  describe("stepping through the list", () => {
+    beforeEach(() => selectedWorkspace.set("a"));
+
+    it("a left swipe on the file opens the next row and replaces the history entry", async () => {
+      serveRows(twoPages);
+      render(<App />);
+      fireEvent.click(await screen.findByRole("button", { name: /file1a/ }));
+      await openName("file1a.jpg");
+      const length = history.length;
+      await swipe(mediaBox(), -200);
+      await waitFor(() =>
+        expect(fileGets().at(-1)).toEqual({ id: 2, workspaceId: "a" }),
+      );
+      await openName("file2a.jpg");
+      expect(history.length).toBe(length);
+      expect(location.search).toBe("?w=a&f=2");
+    });
+
+    it("back after swiping returns to the list", async () => {
+      serveRows(twoPages);
+      render(<App />);
+      fireEvent.click(await screen.findByRole("button", { name: /file1a/ }));
+      await openName("file1a.jpg");
+      await swipe(mediaBox(), -200);
+      await openName("file2a.jpg");
+      fireEvent.click(await screen.findByRole("button", { name: "Back" }));
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: /file2a/ }).closest("[inert]"),
+        ).toBeNull(),
+      );
+      expect(
+        screen.queryByText("file2a.jpg", { selector: "[data-library] ~ * *" }),
+      ).toBeNull();
+      expect(location.search).toBe("");
+    });
+
+    it("the last loaded row loads the next page before stepping", async () => {
+      serveRows(twoPages);
+      render(<App />);
+      fireEvent.click(await screen.findByRole("button", { name: /file2a/ }));
+      await openName("file2a.jpg");
+      const length = history.length;
+      await swipe(mediaBox(), -200);
+      await waitFor(() =>
+        expect(fileGets().at(-1)).toEqual({ id: 3, workspaceId: "a" }),
+      );
+      expect(history.length).toBe(length);
+      expect(
+        state.calls.some(
+          (c) =>
+            c.channel === "files_search" &&
+            (c.args as { query: { cursor?: number } }).query.cursor === 2,
+        ),
+      ).toBe(true);
+      expect(location.search).toBe("?w=a&f=3");
+    });
+
+    it("back after stepping from a linked file still stays in Meguri", async () => {
+      history.replaceState(null, "", "/?w=a&f=1");
+      serveRows(twoPages);
+      render(<App />);
+      await screen.findByRole("button", { name: /file2a/, hidden: true });
+      await openName("file1a.jpg");
+      await swipe(mediaBox(), -200);
+      await openName("file2a.jpg");
+      // No list entry was pushed, so going back would leave Meguri.
+      const leave = vi.spyOn(history, "back");
+      fireEvent.click(await screen.findByRole("button", { name: "Back" }));
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: /file2a/ }).closest("[inert]"),
+        ).toBeNull(),
+      );
+      expect(leave).not.toHaveBeenCalled();
+      expect(
+        screen.queryByText("file2a.jpg", {
+          selector: "[data-library] ~ * *",
+        }),
+      ).toBeNull();
+      expect(location.search).toBe("");
+    });
+
+    it("only the media box moves, and nothing outside it slides sideways", async () => {
+      serveRows(twoPages);
+      const { container } = render(<App />);
+      fireEvent.click(await screen.findByRole("button", { name: /file1a/ }));
+      await openName("file1a.jpg");
+      const box = mediaBox();
+      await act(async () => {
+        fireEvent.pointerDown(box, at(300));
+        fireEvent.pointerMove(box, at(250));
+        fireEvent.pointerMove(box, at(200));
+      });
+      expect(box.querySelector<HTMLElement>("[style]")?.style.transform).toBe(
+        "translateX(-100px)",
+      );
+      for (let el = box.parentElement; el; el = el.parentElement)
+        expect(el.style.transform).toBe("");
+      // Nothing outside the box moves, so the scrollers need no sideways clip.
+      const scroller =
+        container.querySelector<HTMLElement>("[data-library] + *")!;
+      expect(scroller.className).not.toContain("overflow-x-hidden");
+      await act(async () => {
+        fireEvent.pointerUp(box, at(200));
+      });
+      await openName("file2a.jpg");
+      for (const el of scroller.querySelectorAll<HTMLElement>("*"))
+        expect(el.style.transform).toBe("");
+    });
+
+    it("a step scrolls the file screen to the top", async () => {
+      serveRows(twoPages);
+      const { container } = render(<App />);
+      fireEvent.click(await screen.findByRole("button", { name: /file1a/ }));
+      await openName("file1a.jpg");
+      const scroller =
+        container.querySelector<HTMLElement>("[data-library] + *")!;
+      scroller.scrollTop = 300;
+      await swipe(mediaBox(), -200);
+      await openName("file2a.jpg");
+      expect(scroller.scrollTop).toBe(0);
+    });
+
+    it("a key step during a swipe's slide is not stepped past", async () => {
+      serveRows({ 0: { items: [row(1), row(2), row(3)], nextCursor: null } });
+      render(<App />);
+      fireEvent.click(await screen.findByRole("button", { name: /file1a/ }));
+      await openName("file1a.jpg");
+      await swipe(mediaBox(), -200);
+      // The swipe slides on before it steps; a key gets there first.
+      fireEvent.keyDown(window, { key: "ArrowRight" });
+      await openName("file2a.jpg");
+      await act(() => new Promise((r) => setTimeout(r, 300)));
+      expect(fileGets().at(-1)).toEqual({ id: 2, workspaceId: "a" });
+    });
+
+    it("a swipe still steps when its file arrives during the slide", async () => {
+      let arrive: () => void = () => {};
+      stubApi((channel, args) => {
+        if (channel === "workspaces_list") return list(ws("a", "Videos"));
+        if (channel === "files_search")
+          return { items: [row(1), row(2), row(3)], nextCursor: null };
+        if (channel === "file_get") {
+          const a = args as { id: number; workspaceId: string };
+          if (a.id !== 2) return detail(a.id, a.workspaceId);
+          return new Promise((r) => {
+            arrive = () => r(detail(2, "a"));
+          });
+        }
+        return undefined;
+      });
+      render(<App />);
+      fireEvent.click(await screen.findByRole("button", { name: /file1a/ }));
+      await openName("file1a.jpg");
+      await swipe(mediaBox(), -200);
+      await waitFor(() =>
+        expect(fileGets().at(-1)).toEqual({ id: 2, workspaceId: "a" }),
+      );
+      // Swiped again while file 2 is still loading; it arrives mid-slide.
+      await swipe(mediaBox(), -200);
+      await act(async () => arrive());
+      await waitFor(() =>
+        expect(fileGets().at(-1)).toEqual({ id: 3, workspaceId: "a" }),
+      );
+    });
+
+    it("two swipes while the next page loads step once", async () => {
+      let release: (page: unknown) => void = () => {};
+      stubApi((channel, args) => {
+        if (channel === "workspaces_list") return list(ws("a", "Videos"));
+        if (channel === "files_search") {
+          const cursor =
+            (args as { query: { cursor?: number } }).query.cursor ?? 0;
+          if (cursor === 0) return { items: [row(1), row(2)], nextCursor: 2 };
+          return new Promise((r) => (release = r));
+        }
+        if (channel === "file_get") {
+          const a = args as { id: number; workspaceId: string };
+          return detail(a.id, a.workspaceId);
+        }
+        return undefined;
+      });
+      render(<App />);
+      fireEvent.click(await screen.findByRole("button", { name: /file2a/ }));
+      await openName("file2a.jpg");
+      const box = mediaBox();
+      await swipe(box, -200);
+      await swipe(box, -200);
+      await act(async () =>
+        release({ items: [row(3), row(4)], nextCursor: null }),
+      );
+      await openName("file3a.jpg");
+      await new Promise((r) => setTimeout(r, 50));
+      expect(fileGets()).toEqual([
+        { id: 2, workspaceId: "a" },
+        { id: 3, workspaceId: "a" },
+      ]);
+      expect(location.search).toBe("?w=a&f=3");
+    });
+
+    it("at the first row a right swipe stays", async () => {
+      serveRows(twoPages);
+      render(<App />);
+      fireEvent.click(await screen.findByRole("button", { name: /file1a/ }));
+      await openName("file1a.jpg");
+      await swipe(mediaBox(), 200);
+      await new Promise((r) => setTimeout(r, 50));
+      expect(await openName("file1a.jpg")).toBeTruthy();
+      expect(fileGets()).toEqual([{ id: 1, workspaceId: "a" }]);
+      expect(location.search).toBe("?w=a&f=1");
+    });
+
+    it("under All the next row's workspace is used", async () => {
+      selectedWorkspace.set("__all__");
+      serveRows({ 0: { items: [row(1), row(1, "b")], nextCursor: null } }, [
+        ws("__all__", "All"),
+        ws("a", "Videos"),
+        ws("b", "Beta"),
+      ]);
+      render(<App />);
+      fireEvent.click(await screen.findByRole("button", { name: /file1a/ }));
+      await openName("file1a.jpg");
+      await swipe(mediaBox(), -200);
+      await waitFor(() =>
+        expect(fileGets().at(-1)).toEqual({ id: 1, workspaceId: "b" }),
+      );
+      expect(location.search).toBe("?w=b&f=1");
+    });
+
+    it("a file opened from a link that is not in the loaded rows does not swipe", async () => {
+      history.replaceState(null, "", "/?w=a&f=9");
+      serveRows(twoPages);
+      render(<App />);
+      await screen.findByRole("button", { name: /file2a/, hidden: true });
+      await openName("file9a.jpg");
+      await swipe(mediaBox(), -200);
+      await new Promise((r) => setTimeout(r, 50));
+      expect(await openName("file9a.jpg")).toBeTruthy();
+      expect(fileGets()).toEqual([{ id: 9, workspaceId: "a" }]);
+      expect(location.search).toBe("?w=a&f=9");
+    });
+  });
+});

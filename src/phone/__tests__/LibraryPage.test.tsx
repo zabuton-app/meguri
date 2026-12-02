@@ -1,0 +1,323 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import type { MutableRefObject } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { I18nProvider } from "@/i18n/I18nProvider";
+import type { SearchQuery } from "@/ipc/types";
+import { LibraryPage } from "../LibraryPage";
+import type { ResultsHandle } from "../neighbors";
+import { App } from "../App";
+import { selectedWorkspace } from "../bridge";
+
+interface Call {
+  channel: string;
+  args: { query: SearchQuery & { cursor?: number } };
+}
+const state = vi.hoisted(
+  (): { calls: Call[]; handler: (c: Call) => unknown } => ({
+    calls: [],
+    handler: () => undefined,
+  }),
+);
+vi.hoisted(() => {
+  (globalThis as unknown as { api: unknown }).api = {
+    invoke: async (channel: string, args: Call["args"]) => {
+      state.calls.push({ channel, args });
+      return state.handler({ channel, args });
+    },
+    on: () => () => {},
+  };
+});
+
+const row = (id: number, over: Record<string, unknown> = {}) => ({
+  id,
+  workspaceId: "a",
+  relPath: `dir/file${id}.mp4`,
+  kind: "video",
+  duration: 65,
+  thumbStatus: "done",
+  hasThumb: 1,
+  ...over,
+});
+const wsList = {
+  workspaces: [{ id: "a", path: "/p", label: "Videos", active: false }],
+  collections: [],
+};
+
+function stub(
+  pages: Record<number, { items: unknown[]; nextCursor: unknown }>,
+) {
+  state.handler = ({ channel, args }) => {
+    if (channel === "workspaces_list") return wsList;
+    if (channel === "files_search") {
+      const c = args.query.cursor ?? 0;
+      return pages[c] ?? { items: [], nextCursor: null };
+    }
+    return undefined;
+  };
+}
+
+const searches = () =>
+  state.calls
+    .filter((c) => c.channel === "files_search")
+    .map((c) => c.args.query);
+
+beforeEach(() => {
+  // A phone: happy-dom's window is 1024 px, which is the tablet layout.
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+  localStorage.clear();
+  selectedWorkspace.set("a");
+  history.replaceState(null, "", "/");
+  state.calls = [];
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("LibraryPage", () => {
+  it("shows thumbnails from the host's media route", async () => {
+    stub({ 0: { items: [row(7)], nextCursor: null } });
+    render(<App />);
+    const img = await screen.findByAltText<HTMLImageElement>("file7.mp4");
+    expect(img.src.startsWith(`${location.origin}/ws/a/thumb/7`)).toBe(true);
+    expect(img.getAttribute("loading")).toBe("lazy");
+    expect(screen.getByText("1:05")).toBeTruthy();
+  });
+
+  it("typing searches the workspace", async () => {
+    stub({ 0: { items: [row(1)], nextCursor: null } });
+    render(<App />);
+    await screen.findByAltText("file1.mp4");
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "cat" },
+    });
+    await waitFor(() =>
+      expect(searches().some((q) => q.q === "cat")).toBe(true),
+    );
+  });
+
+  it("the kind chips filter", async () => {
+    stub({ 0: { items: [row(1)], nextCursor: null } });
+    render(<App />);
+    await screen.findByAltText("file1.mp4");
+    fireEvent.click(screen.getByRole("button", { name: "Image" }));
+    await waitFor(() =>
+      expect(searches().some((q) => q.kinds?.[0] === "image")).toBe(true),
+    );
+    expect(
+      screen
+        .getByRole("button", { name: "Image" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+  });
+
+  it("shows an empty state", async () => {
+    stub({});
+    render(<App />);
+    expect(await screen.findByText("Nothing found.")).toBeTruthy();
+  });
+
+  // One row is already near the end of the list, so its page asks for the next.
+  it("the next page loads at the end of the list", async () => {
+    stub({
+      0: { items: [row(1)], nextCursor: 1 },
+      1: { items: [row(2)], nextCursor: null },
+    });
+    render(<App />);
+    await screen.findByAltText("file1.mp4");
+    expect(await screen.findByAltText("file2.mp4")).toBeTruthy();
+  });
+
+  it("tapping a thumbnail opens the file and the back button returns", async () => {
+    stub({ 0: { items: [row(5)], nextCursor: null } });
+    render(<App />);
+    fireEvent.click(await screen.findByAltText("file5.mp4"));
+    expect(location.search).toBe("?w=a&f=5");
+    const back = await screen.findByRole("button", { name: "Back" });
+    expect(back).toBeTruthy();
+    fireEvent.click(back);
+    await waitFor(() => expect(location.search).toBe(""));
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+  });
+
+  it("keeps the first item after more pages than the desktop cache holds", async () => {
+    const pages: Record<number, { items: unknown[]; nextCursor: unknown }> = {};
+    for (let i = 0; i < 7; i++)
+      pages[i] = {
+        items: [row(i + 1)],
+        nextCursor: i < 6 ? i + 1 : null,
+      };
+    stub(pages);
+    render(<App />);
+    await screen.findByAltText("file7.mp4");
+    expect(screen.getByAltText("file1.mp4")).toBeTruthy();
+  });
+
+  it("typing quickly sends one search with the final text", async () => {
+    stub({ 0: { items: [row(1)], nextCursor: null } });
+    render(<App />);
+    await screen.findByAltText("file1.mp4");
+    vi.useFakeTimers();
+    try {
+      const box = screen.getByRole("searchbox");
+      for (const v of ["c", "ca", "cat"])
+        fireEvent.change(box, { target: { value: v } });
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      expect(searches().some((q) => q.q)).toBe(false);
+      await act(() => vi.advanceTimersByTimeAsync(300));
+    } finally {
+      vi.useRealTimers();
+    }
+    await waitFor(() =>
+      expect(
+        searches()
+          .filter((q) => q.q)
+          .map((q) => q.q),
+      ).toEqual(["cat"]),
+    );
+  });
+
+  // A hidden (display: none) scroll container loses its scroll position, so
+  // the library stays laid out under the file and is only made inert.
+  it("keeps the list laid out and its position while a file is open", async () => {
+    stub({ 0: { items: [row(5)], nextCursor: null } });
+    render(<App />);
+    const thumb = await screen.findByAltText("file5.mp4");
+    const scroller = thumb.closest<HTMLElement>("main[data-panel]")!;
+    scroller.scrollTop = 300;
+    fireEvent.click(thumb);
+    await screen.findByRole("button", { name: "Back" });
+    const library = scroller.closest<HTMLElement>("[data-library]")!;
+    expect(library.hidden).toBe(false);
+    expect(library.hasAttribute("inert")).toBe(true);
+    expect(library.getAttribute("aria-hidden")).toBe("true");
+    expect(scroller.isConnected).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Back" })).toBeNull(),
+    );
+    expect(library.hasAttribute("inert")).toBe(false);
+    expect(library.hasAttribute("aria-hidden")).toBe(false);
+    expect(scroller.scrollTop).toBe(300);
+  });
+
+  it("the phone's back button returns to the grid", async () => {
+    stub({ 0: { items: [row(5)], nextCursor: null } });
+    render(<App />);
+    fireEvent.click(await screen.findByAltText("file5.mp4"));
+    await screen.findByRole("button", { name: "Back" });
+    history.replaceState(null, "", "/");
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Back" })).toBeNull(),
+    );
+  });
+
+  it("a link with ?f= already in the URL opens that file", async () => {
+    history.replaceState(null, "", "/?f=5");
+    stub({ 0: { items: [row(5)], nextCursor: null } });
+    render(<App />);
+    expect(await screen.findByRole("button", { name: "Back" })).toBeTruthy();
+  });
+
+  it("the filters reach the search", async () => {
+    stub({ 0: { items: [row(1)], nextCursor: null } });
+    render(<App />);
+    await screen.findByAltText("file1.mp4");
+    fireEvent.click(screen.getByRole("button", { name: "Favorites" }));
+    fireEvent.click(screen.getByRole("button", { name: "4 stars or more" }));
+    await waitFor(() =>
+      expect(
+        searches().some((q) => q.favorite === true && q.ratingMin === 4),
+      ).toBe(true),
+    );
+  });
+
+  it("the view toggle switches and is remembered", async () => {
+    stub({ 0: { items: [row(1)], nextCursor: null } });
+    render(<App />);
+    await screen.findByAltText("file1.mp4");
+    expect(
+      screen.getByRole("button", { name: "List" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Grid" }));
+    expect(localStorage.getItem("meguri-phone-view")).toBe("grid");
+  });
+
+  it("switching workspace resets the filters", async () => {
+    const two = {
+      workspaces: [
+        { id: "a", path: "/p", label: "Videos", active: false },
+        { id: "b", path: "/q", label: "Music", active: false },
+      ],
+      collections: [],
+    };
+    stub({ 0: { items: [row(1)], nextCursor: null } });
+    const base = state.handler;
+    state.handler = (c) => (c.channel === "workspaces_list" ? two : base(c));
+    render(<App />);
+    await screen.findByAltText("file1.mp4");
+    fireEvent.click(screen.getByRole("button", { name: "Favorites" }));
+    fireEvent.click(screen.getByRole("button", { name: "Switch workspace" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Music/ }));
+    await screen.findByText("Music");
+    expect(
+      screen
+        .getByRole("button", { name: "Favorites" })
+        .getAttribute("aria-pressed"),
+    ).toBe("false");
+  });
+});
+
+describe("LibraryPage resultsRef", () => {
+  it("publishes its rows and loads more through resultsRef", async () => {
+    // The list asks for the next page by itself, so hold it back until loadMore.
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    state.handler = async ({ channel, args }) => {
+      if (channel === "workspaces_list") return wsList;
+      if (channel !== "files_search") return undefined;
+      if (args.query.cursor === 1) {
+        await gate;
+        return { items: [row(2)], nextCursor: null };
+      }
+      return { items: [row(1)], nextCursor: 1 };
+    };
+    const ref: MutableRefObject<ResultsHandle | null> = { current: null };
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nProvider>
+          <LibraryPage
+            workspaceId="a"
+            label="Videos"
+            onOpen={() => {}}
+            rail={null}
+            resultsRef={ref}
+          />
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+    await waitFor(() =>
+      expect(ref.current?.files.map((f) => f.id)).toEqual([1]),
+    );
+    expect(ref.current!.hasMore).toBe(true);
+    const loading = ref.current!.loadMore();
+    release();
+    expect((await loading).map((f) => f.id)).toEqual([1, 2]);
+    await waitFor(() => expect(ref.current?.hasMore).toBe(false));
+  });
+});

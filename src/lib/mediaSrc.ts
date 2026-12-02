@@ -18,6 +18,15 @@ export function mediaSrcOf(
   return `${mediaBase}/ws/${workspaceId}/media/${fileId}`;
 }
 
+/** The URL that saves the original file, never the converted stream. */
+export function downloadSrcOf(
+  mediaBase: string,
+  workspaceId: string,
+  fileId: number,
+): string {
+  return `${mediaBase}/ws/${workspaceId}/download/${fileId}`;
+}
+
 /** `src` re-served from `sec` seconds in. */
 export function withStreamSeek(
   src: string,

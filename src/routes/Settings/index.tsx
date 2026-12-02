@@ -53,6 +53,7 @@ import { CssThemeSection } from "./CssThemeSection";
 import { ThemeSection } from "./ThemeSection";
 import { CustomCssSection } from "./CustomCssSection";
 import { CommandsSection } from "./CommandsSection";
+import { RemoteAccessSection } from "./RemoteAccessSection";
 import { FolderExclusionsSection } from "./FolderExclusionsSection";
 import { ScanExclusionsSection } from "./ScanExclusionsSection";
 import { NoteTemplateSection } from "./NoteTemplateSection";
@@ -142,6 +143,7 @@ type TabId =
   | "playback"
   | "audio"
   | "commands"
+  | "remote"
   | "app"
   | `extra-${string}`;
 
@@ -157,6 +159,7 @@ export default function Settings() {
       { id: "playback", label: t("settings.tabPlayback") },
       { id: "audio", label: t("settings.tabAudio") },
       { id: "commands", label: t("settings.tabCommands") },
+      { id: "remote", label: t("settings.tabRemote") },
       { id: "app", label: t("settings.tabApp") },
       ...extraSections.map((section) => ({
         id: `extra-${section.id}` as const,
@@ -248,7 +251,7 @@ export default function Settings() {
           role="tabpanel"
           id={`settings-panel-${tab}`}
           aria-labelledby={`settings-tab-${tab}`}
-          className="mx-auto flex max-w-2xl flex-col"
+          className="flex flex-col"
         >
           {tab === "general" && (
             <>
@@ -830,6 +833,8 @@ export default function Settings() {
           )}
 
           {tab === "commands" && <CommandsSection />}
+
+          {tab === "remote" && <RemoteAccessSection />}
 
           {tab === "app" && (
             <>
