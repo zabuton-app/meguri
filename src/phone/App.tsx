@@ -332,6 +332,29 @@ export function App() {
     return client;
   });
 
+  // Thumbnails, frames and media are loaded by the browser itself, so a 401
+  // there (the phone was revoked) never reaches the query cache. On such a
+  // failure, ask the host again through a call that does: its 401 switches to
+  // the not-paired screen. Simultaneous failures share one request.
+  useEffect(() => {
+    if (pairing || notPaired) return;
+    const onError = (e: Event) => {
+      const el = e.target;
+      if (
+        !(el instanceof HTMLImageElement) &&
+        !(el instanceof HTMLMediaElement)
+      )
+        return;
+      const src = el.currentSrc || el.src;
+      if (!src || !new URL(src, location.href).pathname.startsWith("/ws/"))
+        return;
+      void queryClient.refetchQueries({ queryKey: ["workspaces_list"] });
+    };
+    // Capture: error events do not bubble.
+    document.addEventListener("error", onError, true);
+    return () => document.removeEventListener("error", onError, true);
+  }, [pairing, notPaired, queryClient]);
+
   // The same scheme family as the host's appearance until its colors arrive.
   const [initialTheme] = useState(() =>
     loadCachedTheme()?.appearance === "light"

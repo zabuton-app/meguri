@@ -296,6 +296,47 @@ describe("phone App", () => {
     expect(await screen.findByText(/This phone is not paired/)).toBeTruthy();
   });
 
+  it("media the host refuses leads to the not-paired screen once it says so", async () => {
+    let paired = true;
+    const calls: string[] = [];
+    stubApi((channel) => {
+      calls.push(channel);
+      if (!paired) throw new NotPairedError("Not paired");
+      if (channel === "files_search") return { items: [], nextCursor: null };
+      return list(ws("a", "Videos"));
+    });
+    render(<App />);
+    expect(await screen.findByText("Videos")).toBeTruthy();
+    // Revoked on the desktop: the next thumbnail the browser loads gets 401,
+    // which only an error event on the element shows.
+    paired = false;
+    const img = document.createElement("img");
+    img.src = "/ws/a/thumb/1";
+    document.body.appendChild(img);
+    img.dispatchEvent(new Event("error"));
+    expect(await screen.findByText(/This phone is not paired/)).toBeTruthy();
+    img.remove();
+  });
+
+  it("a broken image from elsewhere asks the host nothing", async () => {
+    const calls: string[] = [];
+    stubApi((channel) => {
+      calls.push(channel);
+      if (channel === "files_search") return { items: [], nextCursor: null };
+      return list(ws("a", "Videos"));
+    });
+    render(<App />);
+    expect(await screen.findByText("Videos")).toBeTruthy();
+    const before = calls.length;
+    const img = document.createElement("img");
+    img.src = "/assets/logo.png";
+    document.body.appendChild(img);
+    img.dispatchEvent(new Event("error"));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(calls.length).toBe(before);
+    img.remove();
+  });
+
   it("a remembered workspace the host stopped sharing returns to the picker", async () => {
     selectedWorkspace.set("gone");
     stubApi(() => ({ workspaces: [ws("a", "Videos"), ws("b", "Photos")] }));
