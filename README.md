@@ -74,6 +74,49 @@ music folder of albums plays through album by album.
 
 ![Playlist demo — a full-screen player running a list hands-off, with shuffle and auto-advance](./docs/assets/playlist.gif)
 
+## 📱 Remote access — your library on your phone
+
+**Browse from the couch, or from anywhere.** Turn on remote access, scan a QR
+code with your phone, and the workspaces you share open in your phone's
+browser: the same theme as the desktop, a list or a grid, a touch player that
+previews frames as you seek, and a swipe to the next file. It is off by
+default, it only listens on your private network and Tailscale, and nothing
+goes anywhere but the devices you pair.
+
+<p align="center">
+  <img src="./docs/assets/phone.gif" alt="Remote access on a phone — opening a video, seeking with a frame preview, and swiping to the next file" width="260">
+  &nbsp;&nbsp;
+  <img src="./docs/assets/remote-phone.png" alt="The phone app — the library as a list, a video with its player and scenes, and the library as a grid" width="540">
+</p>
+
+**What you need**
+
+- A phone on the **same Wi-Fi** as the computer, or
+- **[Tailscale](https://tailscale.com/download)** on both the computer and the
+  phone, signed in to the same tailnet, to use it away from home. Enabling
+  [HTTPS certificates](https://tailscale.com/kb/1153/enabling-https) for the
+  tailnet lets Meguri use Tailscale's certificate, so the phone shows no
+  warning (optional; it publishes the names of your computer and tailnet in
+  public certificate logs).
+
+**How to connect**
+
+1. Open **Settings → Remote access** and turn it on. Windows may ask whether
+   to let Meguri through the firewall.
+2. Check the workspaces the phone may see, or share all of them.
+3. Under **Connect a phone**, pick the address (Tailscale, or your home
+   network), choose **Show QR code**, and scan it with the phone. Name the
+   device, and the library opens. The phone warns about the certificate once
+   unless you use Tailscale's.
+4. Later, **Open on a paired phone** shows the app's address as a QR code.
+   On Android, Chrome can install it to the home screen.
+
+![Settings → Remote access — the networks it listens on, the address cards and the QR code, shared workspaces, and the paired phone](./docs/assets/remote-settings.png)
+
+A tablet gets a wider layout with a workspace rail. The
+[guide](https://zabuton-app.github.io/meguri/guide.html#remote) has the
+details, and [Privacy](#privacy) says exactly what a paired device receives.
+
 ## Download
 
 Windows users can install Meguri from the
@@ -225,7 +268,7 @@ Or run from source — see [Setup and Launch](#setup-and-launch).
 - 🔎 **Content zoom** — Ctrl + wheel (and Ctrl +/-/0)
 - 📱 **Remote access** — optionally let a paired phone browse, search, and play
   (or download) your shared workspaces over your local network or Tailscale; off by default
-  ([see below](#privacy))
+  ([see above](#-remote-access--your-library-on-your-phone))
 - 🔒 **Privacy-first** — no telemetry, no analytics, and your data goes nowhere
   but the devices you pair; the only external request is an optional update
   check ([see below](#privacy))
@@ -254,6 +297,10 @@ Grid and list layouts for browsing:
 The same library shown by folder, stepping in and out of folders:
 
 ![Folder view demo — the grid shown by folder, opening a folder and jumping to another from the breadcrumb](./docs/assets/folders.gif)
+
+The phone app on a tablet, with the workspace rail:
+
+![The phone app on a tablet — the library as a grid beside the workspace rail](./docs/assets/tablet.png)
 
 The graph view: files and their tags as a network, in 2D or 3D:
 
