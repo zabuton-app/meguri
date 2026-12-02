@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vitepress";
 import { en } from "./labels/en.mts";
+import { ja } from "./labels/ja.mts";
 import { sidebar } from "./sidebar.mts";
 
 export default defineConfig({
@@ -20,13 +21,27 @@ export default defineConfig({
     socialLinks: [
       { icon: "github", link: "https://github.com/zabuton-app/meguri" },
     ],
-    search: { provider: "local" },
+    search: {
+      provider: "local",
+      options: {
+        locales: {
+          ja: { translations: ja.search.translations },
+        },
+      },
+    },
   },
   locales: {
     root: {
       label: "English",
       lang: "en",
       themeConfig: { ...en.theme, sidebar: sidebar("/", en) },
+    },
+    ja: {
+      label: "日本語",
+      lang: "ja",
+      description:
+        "Meguriの使い方: フォルダーを追加して、手元の動画・写真・音声を閲覧、検索、タグ付け、再生する。クラウドもアカウントも不要。",
+      themeConfig: { ...ja.theme, sidebar: sidebar("/ja/", ja) },
     },
   },
 });
