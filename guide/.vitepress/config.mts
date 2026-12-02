@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vitepress";
 import { en } from "./labels/en.mts";
 import { ja } from "./labels/ja.mts";
+import { ko } from "./labels/ko.mts";
 import { zhCN } from "./labels/zh-CN.mts";
 import { sidebar } from "./sidebar.mts";
 
@@ -28,6 +29,7 @@ export default defineConfig({
         locales: {
           ja: { translations: ja.search.translations },
           "zh-CN": { translations: zhCN.search.translations },
+          ko: { translations: ko.search.translations },
         },
       },
     },
@@ -51,6 +53,13 @@ export default defineConfig({
       description:
         "Meguri 使用指南：添加文件夹，浏览、搜索、标记并播放本地的视频、照片和音频。无需云端，无需账号。",
       themeConfig: { ...zhCN.theme, sidebar: sidebar("/zh-CN/", zhCN) },
+    },
+    ko: {
+      label: "한국어",
+      lang: "ko",
+      description:
+        "Meguri 사용법: 폴더를 추가하고, 내 컴퓨터의 동영상·사진·오디오를 탐색하고 검색하고 태그를 달고 재생합니다. 클라우드도 계정도 필요 없습니다.",
+      themeConfig: { ...ko.theme, sidebar: sidebar("/ko/", ko) },
     },
   },
 });
