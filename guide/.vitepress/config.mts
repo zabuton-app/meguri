@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vitepress";
 import { en } from "./labels/en.mts";
 import { ja } from "./labels/ja.mts";
+import { zhCN } from "./labels/zh-CN.mts";
 import { sidebar } from "./sidebar.mts";
 
 export default defineConfig({
@@ -26,6 +27,7 @@ export default defineConfig({
       options: {
         locales: {
           ja: { translations: ja.search.translations },
+          "zh-CN": { translations: zhCN.search.translations },
         },
       },
     },
@@ -42,6 +44,13 @@ export default defineConfig({
       description:
         "Meguriの使い方: フォルダーを追加して、手元の動画・写真・音声を閲覧、検索、タグ付け、再生する。クラウドもアカウントも不要。",
       themeConfig: { ...ja.theme, sidebar: sidebar("/ja/", ja) },
+    },
+    "zh-CN": {
+      label: "简体中文",
+      lang: "zh-CN",
+      description:
+        "Meguri 使用指南：添加文件夹，浏览、搜索、标记并播放本地的视频、照片和音频。无需云端，无需账号。",
+      themeConfig: { ...zhCN.theme, sidebar: sidebar("/zh-CN/", zhCN) },
     },
   },
 });
