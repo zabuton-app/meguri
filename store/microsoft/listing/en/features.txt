@@ -1,0 +1,1 @@
+A fast, local-first library for your videos and photos — browse, search, tag, and play. No cloud, no account.
