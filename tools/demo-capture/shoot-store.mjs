@@ -1,4 +1,4 @@
-/* global window, location -- used inside page.evaluate(), which runs in the app */
+/* global window, location, document -- used inside page.evaluate(), which runs in the app */
 // Capture the Microsoft Store screenshots (store/microsoft/screenshots/<lang>/)
 // and super hero art (store/microsoft/hero/<lang>.png), 1920×1080 each, in
 // every language the app ships. The app is shot in a light theme, then framed
@@ -125,7 +125,22 @@ async function shootScene(scene) {
         location.hash = "#/discover";
       });
       await page.getByRole("dialog").waitFor();
-      await sleep(3000);
+      await sleep(2000);
+      // Discovery starts on a random file; a track shows only a note icon,
+      // so step on to a picture or a video.
+      for (let i = 0; i < 15; i += 1) {
+        const shown = await page.evaluate(() =>
+          [
+            ...document.querySelectorAll(
+              '[role="dialog"] img, [role="dialog"] video',
+            ),
+          ].some((e) => e.getBoundingClientRect().width > 600),
+        );
+        if (shown) break;
+        await page.keyboard.press("ArrowRight");
+        await sleep(1200);
+      }
+      await sleep(1500);
       break;
     case "list":
       await setView("list");
@@ -232,9 +247,12 @@ try {
   await setTheme(page, THEME);
 
   const only = process.env.STORE_LANGS?.split(",") ?? LANGS;
+  // STORE_SCENES=discover reshoots some scenes only (and skips the hero art).
+  const onlyScenes = process.env.STORE_SCENES?.split(",");
   for (const lang of only) {
     await page.evaluate((l) => localStorage.setItem("meguri.lang", l), lang);
     for (const [i, scene] of SCENES.entries()) {
+      if (onlyScenes && !onlyScenes.includes(scene)) continue;
       const shot = await shootScene(scene);
       const [title, sub] = captions[scene][lang];
       const n = String(i + 1).padStart(2, "0");
@@ -243,6 +261,7 @@ try {
         path.join(storeDir, "screenshots", lang, `${n}-${scene}.png`),
       );
     }
+    if (onlyScenes) continue;
     // Hero art: the grid with no text (the Store lays its own over it).
     await setView("grid");
     const shot = path.join(tmp, "hero.png");
