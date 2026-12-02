@@ -41,3 +41,7 @@ CLAUDE.local.md
 !.claude/
 .claude/*
 !.claude/rules/
+
+# The user guide's VitePress cache and build output.
+guide/.vitepress/cache/
+guide/.vitepress/dist/

@@ -30,6 +30,21 @@ updates:
       prefix: chore
       include: scope
 
+  # The user guide (guide/) has its own package.json and lock file.
+  - package-ecosystem: npm
+    directory: /guide
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+    labels: [dependencies, "area: deps"]
+    commit-message:
+      prefix: chore
+      include: scope
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
