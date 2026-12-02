@@ -140,6 +140,39 @@ describe("LibraryPage", () => {
     expect(await screen.findByAltText("file2.mp4")).toBeTruthy();
   });
 
+  it("a failed next page keeps the loaded rows and retries only that page", async () => {
+    let failNext = true;
+    state.handler = ({ channel, args }) => {
+      if (channel === "workspaces_list") return wsList;
+      if (channel === "files_search") {
+        const c = args.query.cursor ?? 0;
+        if (c === 0) return { items: [row(1)], nextCursor: 1 };
+        if (failNext) throw new Error("HTTP 503");
+        return { items: [row(2)], nextCursor: null };
+      }
+      return undefined;
+    };
+    render(<App />);
+    await screen.findByAltText("file1.mp4");
+    const retry = await screen.findByRole(
+      "button",
+      { name: "Retry" },
+      { timeout: 4000 },
+    );
+    // What was loaded stays on screen.
+    expect(screen.getByAltText("file1.mp4")).toBeTruthy();
+    const before = searches().length;
+    failNext = false;
+    fireEvent.click(retry);
+    expect(await screen.findByAltText("file2.mp4")).toBeTruthy();
+    expect(
+      searches()
+        .slice(before)
+        .map((q) => q.cursor ?? 0),
+    ).toEqual([1]);
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+
   it("tapping a thumbnail opens the file and the back button returns", async () => {
     stub({ 0: { items: [row(5)], nextCursor: null } });
     render(<App />);

@@ -70,10 +70,14 @@ export function LibraryPage({
 
   // Not while the previous text's rows stand in for the new one's: their
   // pages belong to the other query (see useFilesSearch).
+  // A failed next page waits for its retry button rather than being asked
+  // for again on every scroll near the end.
+  const nextFailed = search.isFetchNextPageError;
   const canPage =
     search.hasNextPage &&
     !search.isFetchingNextPage &&
-    !search.isPlaceholderData;
+    !search.isPlaceholderData &&
+    !nextFailed;
   const fetchNext = search.fetchNextPage;
   const onEndReached = useCallback(() => {
     if (canPage) void fetchNext();
@@ -136,11 +140,30 @@ export function LibraryPage({
     onEndReached,
     resetKey: JSON.stringify(filter),
   };
-  const status = search.isError ? (
-    <LoadFailed onRetry={() => void search.refetch()} />
-  ) : search.isPending ? (
-    <Loading />
-  ) : null;
+  // Only the first page failing replaces the list; a later page's failure
+  // keeps what was loaded (nextFailedBar below).
+  const status =
+    search.isError && !nextFailed ? (
+      <LoadFailed onRetry={() => void search.refetch()} />
+    ) : search.isPending ? (
+      <Loading />
+    ) : null;
+
+  const nextFailedBar = nextFailed && (
+    <div
+      role="alert"
+      className="flex shrink-0 items-center justify-between gap-3 rounded-xl bg-surface px-3 py-2 text-sm"
+    >
+      <span>{t("phone.loadFailed")}</span>
+      <button
+        type="button"
+        onClick={() => void fetchNext()}
+        className="min-h-11 rounded-[10px] px-3 font-semibold text-primary"
+      >
+        {t("phone.retry")}
+      </button>
+    </div>
+  );
 
   if (wide)
     return (
@@ -163,6 +186,7 @@ export function LibraryPage({
           ) : (
             <ResultTable {...resultsProps} />
           )}
+          {nextFailedBar && <div className="p-3 pt-0">{nextFailedBar}</div>}
         </Panel>
       </PhoneFrame>
     );
@@ -204,6 +228,7 @@ export function LibraryPage({
       ) : (
         <Results {...resultsProps} />
       )}
+      {nextFailedBar}
     </PhoneFrame>
   );
 }
