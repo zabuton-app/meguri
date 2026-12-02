@@ -140,6 +140,36 @@ jobs:
       - name: Check formatting
         run: npm run format:check
 
+  # The user guide (guide/) is a VitePress site with its own dependencies. The
+  # build fails on a dead link, and the check fails when a language is missing
+  # a page English has. Not a required check, and skipped when build.yml calls
+  # this workflow (github.workflow is then the caller's name): a problem in the
+  # guide does not hold up a release of the app.
+  guide:
+    name: Guide build
+    if: github.workflow == 'Test'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: guide
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.22.x
+          cache: npm
+          cache-dependency-path: guide/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Check every language has every page
+        run: npm run check
+
   e2e:
     name: E2E tests
     runs-on: ubuntu-24.04
