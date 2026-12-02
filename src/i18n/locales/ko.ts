@@ -1612,17 +1612,9 @@ export const ko: Catalog = {
   "settings.remotePort": "포트",
   "settings.remotePortDesc": "{min}~{max}. 입력란을 벗어나면 저장됩니다.",
   "settings.remoteNoAddress": "수신할 주소가 없습니다",
-  "settings.remotePair": "휴대폰 페어링",
-  "settings.remotePairDesc":
-    "한 주소로 페어링한 휴대폰은 그 주소로만 사용할 수 있습니다.",
   "settings.remotePairWarning":
     "휴대폰에서 인증서에 대한 경고가 한 번 표시됩니다. 휴대폰 경고에 지문이 표시되면 계속하기 전에 일치하는지 확인하세요.",
-  "settings.remoteAddress": "주소",
   "settings.remoteQrAlt": "{address}의 QR 코드",
-  "settings.remoteOpen": "휴대폰에서 열기",
-  "settings.remoteOpenDesc":
-    "페어링된 휴대폰으로 스캔하면 라이브러리가 열립니다. 페어링할 때 사용한 주소를 선택하세요. 페어링은 하지 않습니다.",
-  "settings.remoteOpenQrAlt": "{address}에서 라이브러리를 여는 QR 코드",
   "settings.remoteExpires": "{time} 후 만료",
   "settings.remoteFingerprint": "지문",
   "settings.remoteDevices": "페어링한 기기",
@@ -1634,6 +1626,36 @@ export const ko: Catalog = {
   "settings.remoteRevokeTitle": "기기 해제",
   "settings.remoteRevokeMessage":
     '"{name}" 기기를 해제할까요? 바로 연결이 끊어집니다.',
+  "settings.remoteNetTailscale": "Tailscale",
+  "settings.remoteNetHome": "홈 네트워크",
+  "settings.remoteConnect": "휴대폰 연결",
+  "settings.remoteConnectDesc": "휴대폰 카메라로 QR 코드를 스캔합니다.",
+  "settings.remoteModePair": "새 휴대폰 페어링",
+  "settings.remoteModeOpen": "페어링된 휴대폰에서 열기",
+  "settings.remoteRouteFailed": "연결할 주소를 가져오지 못했습니다.",
+  "settings.remoteRoute": "연결할 주소",
+  "settings.remoteRecommended": "추천",
+  "settings.remoteRouteTrusted":
+    "외부에서도 연결됩니다. 인증서 경고가 나오지 않습니다.",
+  "settings.remoteRouteTailscale":
+    "외부에서도 연결됩니다. 처음 한 번 인증서 경고가 나옵니다.",
+  "settings.remoteRouteHome":
+    "같은 Wi-Fi에 있을 때만. 처음 한 번 인증서 경고가 나옵니다.",
+  "settings.remoteShowQr": "QR 코드 표시",
+  "settings.remotePairTitle": "새 휴대폰 등록",
+  "settings.remotePairBody":
+    "휴대폰으로 스캔하고 기기 이름을 정하면 등록됩니다. QR 코드는 한 번만 쓸 수 있습니다.",
+  "settings.remoteOpenTitle": "라이브러리 열기",
+  "settings.remoteOpenBody":
+    "이 주소로 페어링한 휴대폰으로 스캔하면 라이브러리가 열립니다.",
+  "settings.remoteDeviceVia": "{address}(으)로 페어링",
+  "settings.remoteAdvanced": "고급 설정",
+  "settings.remoteListening": "수신 중인 주소",
+  "settings.remoteColNetwork": "네트워크",
+  "settings.remoteColInterface": "인터페이스",
+  "settings.remoteColAddress": "주소",
+  "settings.remoteSkipped":
+    "가상 네트워크(Docker 등)와 링크 로컬 주소 {count}개는 사용하지 않습니다.",
   "settings.remoteError": "원격 접속 설정을 변경하지 못했습니다",
   "phone.pairTitle": "이 휴대폰 페어링",
   "phone.pairName": "기기 이름",

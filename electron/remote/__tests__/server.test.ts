@@ -77,7 +77,7 @@ const LOCAL: ListenAddress = {
   address: "127.0.0.1",
   family: 4,
   tailscale: false,
-  linkLocal: false,
+  iface: "lo",
 };
 
 let cfg: RemoteAccessConfig;
@@ -108,6 +108,7 @@ function device(): RemoteDevice {
     tokenHash: hashToken(TOKEN),
     createdAt: 1,
     lastSeenAt: null,
+    address: null,
   };
 }
 
@@ -294,6 +295,8 @@ describe("RemoteServer", () => {
     expect(cfg.devices).toHaveLength(1);
     const stored = cfg.devices[0];
     expect(stored.name).toBe("My phone");
+    // Opened by IP: the address the phone connected to.
+    expect(stored.address).toBe("127.0.0.1");
     expect(stored.tokenHash).toBe(hashToken(token));
     expect(JSON.stringify(stored)).not.toContain(token);
 
@@ -317,6 +320,37 @@ describe("RemoteServer", () => {
     );
     const [, at] = vi.mocked(opts.touchDevice).mock.calls[0];
     expect(Math.abs(at - nowUnix())).toBeLessThanOrEqual(2);
+  });
+
+  it("pairing by name records the name the phone asked for", async () => {
+    await start();
+    cfg.devices = [];
+    const { secret } = pairing.start();
+    const status = await new Promise<number>((resolve, reject) => {
+      const req = https.request({
+        host: "127.0.0.1",
+        port: cfg.port,
+        path: "/api/pair",
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        servername: "arch-desk.taila770d4.ts.net",
+        agent: false,
+        ca: hostCert.cert,
+        allowPartialTrustChain: true,
+        checkServerIdentity: (_host, peer) =>
+          peer.fingerprint256 === hostCert.fingerprint
+            ? undefined
+            : new Error("fingerprint mismatch"),
+      });
+      req.on("response", (res) => {
+        res.resume();
+        resolve(res.statusCode ?? 0);
+      });
+      req.on("error", reject);
+      req.end(JSON.stringify({ secret, name: "Phone" }));
+    });
+    expect(status).toBe(200);
+    expect(cfg.devices[0].address).toBe("arch-desk.taila770d4.ts.net");
   });
 
   it("a wrong secret is 403 and the device list is unchanged", async () => {

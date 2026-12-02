@@ -10,7 +10,7 @@ import { handle } from "../core/ipcHandler.js";
 import type { Workspaces } from "../core/workspaces.js";
 import { revokeDevice, setRemoteAccess } from "../remote/config.js";
 import type { PairingCodes } from "../remote/pairing.js";
-import { listenAddresses, type ListenAddress } from "../remote/ranges.js";
+import { scanAddresses, type ListenAddress } from "../remote/ranges.js";
 import type { RemoteServer } from "../remote/server.js";
 import type { IpcContext } from "./context.js";
 
@@ -28,7 +28,7 @@ export interface RemoteIpcDeps {
   >;
   pairing: PairingCodes;
   theme: { set(t: RemoteTheme): void };
-  addresses?: () => ListenAddress[];
+  scan?: () => { addresses: ListenAddress[]; skipped: number };
 }
 
 export function remoteAccessState(deps: RemoteIpcDeps): RemoteAccessState {
@@ -41,6 +41,8 @@ export function remoteAccessState(deps: RemoteIpcDeps): RemoteAccessState {
     devices,
   } = loadConfig().remoteAccess;
   const tc = deps.remote.tailscaleCert();
+  const scan = (deps.scan ?? scanAddresses)();
+  const known = new Map(scan.addresses.map((a) => [a.address, a]));
   return {
     enabled,
     tailscaleCert,
@@ -50,7 +52,12 @@ export function remoteAccessState(deps: RemoteIpcDeps): RemoteAccessState {
     port,
     shareAll,
     sharedWorkspaceIds,
-    listening: deps.remote.status(),
+    listening: deps.remote.status().map((l) => ({
+      ...l,
+      iface: known.get(l.address)?.iface ?? null,
+      tailscale: known.get(l.address)?.tailscale ?? false,
+    })),
+    skipped: scan.skipped,
     fingerprint: deps.remote.fingerprint(),
     // The token hash stays in main.
     devices: devices.map((d) => ({
@@ -58,6 +65,7 @@ export function remoteAccessState(deps: RemoteIpcDeps): RemoteAccessState {
       name: d.name,
       createdAt: d.createdAt,
       lastSeenAt: d.lastSeenAt,
+      address: d.address,
     })),
   };
 }
@@ -96,12 +104,15 @@ export async function remoteTailscaleCheck(
 }
 
 /** The addresses a phone can reach now, as hosts for a URL: bound without
- *  error and not link-local. Throws while off or with none listening. */
+ *  error, and an interface's IPv6 one only when it has no IPv4 one (the two
+ *  reach the same machine, and every phone has IPv4). Throws while off or
+ *  with none listening. */
 function reachableHosts(deps: RemoteIpcDeps): {
   address: string;
   host: string;
   tailscale: boolean;
   trusted: boolean;
+  iface: string | null;
 }[] {
   const { enabled, tailscaleCert } = loadConfig().remoteAccess;
   const bound = new Set(
@@ -112,8 +123,14 @@ function reachableHosts(deps: RemoteIpcDeps): {
   );
   if (!enabled || deps.remote.fingerprint() === null || bound.size === 0)
     throw new Error("Remote access is not listening");
-  const reachable = (deps.addresses ?? listenAddresses)().filter(
-    (a) => !a.linkLocal && bound.has(a.address),
+  const listed = (deps.scan ?? scanAddresses)().addresses.filter((a) =>
+    bound.has(a.address),
+  );
+  const withV4 = new Set(
+    listed.filter((a) => a.family === 4).map((a) => a.iface),
+  );
+  const reachable = listed.filter(
+    (a) => a.family === 4 || !withV4.has(a.iface),
   );
   if (reachable.length === 0)
     throw new Error("No address a phone can reach is listening");
@@ -122,6 +139,7 @@ function reachableHosts(deps: RemoteIpcDeps): {
     host: a.family === 6 ? `[${a.address}]` : a.address,
     tailscale: a.tailscale,
     trusted: false,
+    iface: a.iface,
   }));
   // The name resolves to this machine's Tailscale addresses only, and the
   // listeners present the certificate only there, so it stands in for every
@@ -140,6 +158,7 @@ function reachableHosts(deps: RemoteIpcDeps): {
       host: usable.name,
       tailscale: true,
       trusted: true,
+      iface: null,
     },
     ...hosts.filter((h) => !h.tailscale),
   ];
@@ -158,6 +177,7 @@ function codesFor(
         qr: await QRCode.toDataURL(url),
         tailscale: h.tailscale,
         trusted: h.trusted,
+        iface: h.iface,
       };
     }),
   );

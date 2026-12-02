@@ -938,9 +938,12 @@
     <li>Under <strong>Shared workspaces</strong>, check the workspaces the
     phone may see, or turn on <strong>Share all workspaces</strong>. Nothing
     is shared until you do.</li>
-    <li>Under <strong>Pair a phone</strong>, pick the address your phone can
-    reach and scan the QR code with it. The code is valid for five minutes and
-    works once.</li>
+    <li>Under <strong>Connect a phone</strong>, keep <strong>Pair a new
+    phone</strong>, pick the address the phone connects through
+    (<strong>Tailscale</strong> also works away from home, the
+    <strong>Home network</strong> only on the same Wi-Fi), choose
+    <strong>Show QR code</strong> and scan it with the phone. The code is
+    valid for five minutes and works once.</li>
     <li>The phone warns about the certificate, because Meguri made it itself.
     If it shows a fingerprint, check that it matches the one in the
     settings, then continue.</li>
@@ -952,13 +955,16 @@
   later, and a phone with two or more shared workspaces also gets an
   <strong>All</strong> view that searches them together. It is read-only, and playing
   something from the phone does not add to your play history. Meguri listens
-  only on private and Tailscale addresses, on port 47823 unless you change it
-  under <strong>Port</strong>.</p>
+  only on private and Tailscale addresses of real network interfaces, skipping
+  virtual ones such as Docker's, on port 47823 unless you change it under
+  <strong>Advanced → Port</strong>. <strong>Advanced</strong> also lists the
+  addresses it listens on.</p>
   <p>A phone is paired through one address and works through that address
-  only; to use another, pair again. While remote access is on,
-  <strong>Open on a phone</strong> shows a QR code of that address, so a paired
-  phone can open Meguri again without typing it. <strong>Paired devices</strong> lists each
-  phone with when it last connected. <strong>Revoke</strong> disconnects it
+  only; to use another, pair again. <strong>Open on a paired phone</strong>,
+  next to <strong>Pair a new phone</strong>, shows a QR code of the address you
+  pick, so a paired phone can open Meguri again without typing it.
+  <strong>Paired devices</strong> lists each phone with the address it paired
+  through and when it last connected. <strong>Revoke</strong> disconnects it
   at once, and turning remote access off stops everything at once. The phone
   has its own player: seeking shows a preview frame, scenes sit under the file
   name, and it goes fullscreen. It seeks every video once its duration is known,
@@ -977,13 +983,15 @@
     console, as described in
     <a href="https://tailscale.com/kb/1153/enabling-https">Enabling HTTPS</a>.</li>
     <li>Turn on remote access, then turn on <strong>Use Tailscale's HTTPS
-    certificate</strong> under <strong>Settings → Remote access</strong>. The
+    certificate</strong> under <strong>Settings → Remote access →
+    Advanced</strong>. The
     line below the switch shows the name in use and when the certificate is
     valid until, or why it is not in use. <strong>Check again</strong> retries
     after you fix something.</li>
-    <li>Pair the phone again through the name. The pairing screen then lists
-    an address like <code>https://my-pc.my-tailnet.ts.net:47823/</code>
-    instead of the Tailscale IP address.</li>
+    <li>Pair the phone again through the name. <strong>Connect a
+    phone</strong> then offers an address like
+    <code>my-pc.my-tailnet.ts.net</code> instead of the Tailscale IP
+    address.</li>
   </ol>
   <p>On Linux, Tailscale lets only root or its operator get a certificate. If
   Settings says Tailscale does not allow it, run this once in a terminal

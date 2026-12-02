@@ -1,41 +1,44 @@
-// Settings: remote access. The switch starts the host server; the rest (shared
-// workspaces, port, pairing, paired devices) only means something while it is
-// on. The state comes from main and is polled, since an address can come or go
-// (a Tailscale link, a cable) while the tab is open.
-import { useCallback, useEffect, useMemo, useState } from "react";
+// Settings: remote access. The switch starts the host server; below it, in
+// the order people need them: connecting a phone, what is shared, the paired
+// devices, and the rarely touched settings folded under "Advanced". The state
+// comes from main and is polled, since an address can come or go (a Tailscale
+// link, a cable) while the tab is open.
+import { useCallback, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, QrCode } from "lucide-react";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useI18n } from "@/i18n/I18nProvider";
 import { api } from "@/ipc/client";
 import { platform } from "@/lib/platform";
-import { RemoteOpenCodes } from "./RemoteOpenCodes";
+import { RemoteAdvanced } from "./RemoteAdvanced";
+import { RemoteConnect } from "./RemoteConnect";
 import { ALL_ID } from "@shared/workspaceIds";
-import type { RemoteAccessState, RemotePairing } from "@shared/ipc/schema";
+import type { RemoteAccessState } from "@shared/ipc/schema";
 
 const QUERY_KEY = ["remote_access"];
 const POLL_MS = 5000;
-const PORT_MIN = 1024;
-const PORT_MAX = 65535;
-const TAILSCALE_HTTPS_DOCS = "https://tailscale.com/kb/1153/enabling-https";
-// Shown for the user to run; Meguri never runs it (no sudo from the app).
-const OPERATOR_COMMAND = "sudo tailscale set --operator=$USER";
 
-function countdown(ms: number): string {
-  const total = Math.max(0, Math.ceil(ms / 1000));
-  const s = String(total % 60).padStart(2, "0");
-  return `${Math.floor(total / 60)}:${s}`;
+/** The networks the host is reachable on, one chip each. */
+function networksOf(data: RemoteAccessState): string[] {
+  const bound = data.listening.filter((l) => l.error === null && l.iface);
+  const out: string[] = [];
+  const ts = bound.find((l) => l.tailscale);
+  if (ts) {
+    const name =
+      data.tailscale.reason === "in-use" ? data.tailscale.name : null;
+    out.push(`Tailscale · ${name ?? ts.address}`);
+  }
+  // One chip per address of the home network; an interface's IPv6 address
+  // only when it has no IPv4 one, as for the QR codes.
+  const home = bound.filter((l) => !l.tailscale);
+  const withV4 = new Set(
+    home.filter((l) => !l.address.includes(":")).map((l) => l.iface),
+  );
+  for (const l of home)
+    if (!l.address.includes(":") || !withV4.has(l.iface)) out.push(l.address);
+  return out;
 }
 
 export function RemoteAccessSection() {
@@ -75,25 +78,6 @@ export function RemoteAccessSection() {
     onError,
   });
 
-  // The text being typed; null shows the saved port, so a refetch or a
-  // rejected entry needs no syncing.
-  const [portDraft, setPortDraft] = useState<string | null>(null);
-
-  const commitPort = useCallback(() => {
-    if (!data) return;
-    const port = Number(portDraft);
-    setPortDraft(null);
-    if (
-      portDraft === null ||
-      !Number.isInteger(port) ||
-      port < PORT_MIN ||
-      port > PORT_MAX ||
-      port === data.port
-    )
-      return;
-    save.mutate({ port });
-  }, [data, portDraft, save]);
-
   const toggleShared = useCallback(
     (id: string, on: boolean) => {
       if (!data) return;
@@ -107,41 +91,6 @@ export function RemoteAccessSection() {
     () => (workspaces.data?.workspaces ?? []).filter((w) => w.id !== ALL_ID),
     [workspaces.data],
   );
-
-  // Pairing: the codes are held here only; they are never persisted.
-  const [started, setPairing] = useState<RemotePairing | null>(null);
-  const [picked, setPicked] = useState(0);
-  const [now, setNow] = useState(() => Date.now());
-  // The secret is tied to the listener it was made for, so a change of switch
-  // or port drops the code (set during render, not in an effect).
-  const listenerKey = `${enabled}:${data?.port}`;
-  const [seenKey, setSeenKey] = useState(listenerKey);
-  if (seenKey !== listenerKey) {
-    setSeenKey(listenerKey);
-    setPairing(null);
-  }
-  // Expired counts as gone, which also ends the interval below.
-  const pairing = started && started.expiresAt > now ? started : null;
-  useEffect(() => {
-    if (!pairing) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [pairing]);
-
-  const startPairing = useCallback(() => {
-    api
-      .remotePairingStart()
-      .then((next) => {
-        // Tailscale first: it works away from home, the LAN address does not.
-        const codes = [...next.codes].sort(
-          (a, b) => Number(b.tailscale) - Number(a.tailscale),
-        );
-        setPicked(0);
-        setNow(Date.now());
-        setPairing({ ...next, codes });
-      })
-      .catch(onError);
-  }, [onError]);
 
   const dateFormat = useMemo(
     () =>
@@ -173,15 +122,15 @@ export function RemoteAccessSection() {
   // change there asks for the codes again too.
   const tsName =
     data?.tailscale.reason === "in-use" ? data.tailscale.name : null;
-  const openKey = `${data?.port}:${bound}:${tsName ?? ""}`;
+  const listenerKey = `${data?.port}:${bound}:${tsName ?? ""}`;
 
-  const code = pairing?.codes[picked] ?? pairing?.codes[0];
   const disabled = !enabled || !data;
   const shareAll = data?.shareAll ?? false;
+  const networks = data && enabled ? networksOf(data) : [];
 
   return (
     <>
-      <section className="flex flex-col gap-1 border-b border-border py-3">
+      <section className="flex flex-col gap-2 border-b border-border py-3">
         <div className="flex items-center justify-between gap-3">
           <div className="flex flex-col">
             <label
@@ -201,6 +150,25 @@ export function RemoteAccessSection() {
             disabled={!data || save.isPending}
           />
         </div>
+        {networks.length > 0 && (
+          <ul
+            aria-label={t("settings.remoteListening")}
+            className="flex flex-wrap gap-1.5"
+          >
+            {networks.map((n) => (
+              <li
+                key={n}
+                className="flex items-center gap-1.5 rounded-full bg-overlay px-2.5 py-0.5 font-mono text-xs text-fg"
+              >
+                <span
+                  className="size-1.5 rounded-full bg-success"
+                  aria-hidden
+                />
+                {n}
+              </li>
+            ))}
+          </ul>
+        )}
         {platform() === "win32" && (
           <span className="text-xs text-muted">
             {t("settings.remoteFirewall")}
@@ -208,33 +176,34 @@ export function RemoteAccessSection() {
         )}
       </section>
 
+      {enabled && data && (
+        <RemoteConnect listenerKey={listenerKey} onPairingError={onError} />
+      )}
+
       <section className="flex flex-col gap-2 border-b border-border py-3">
-        <div className="flex flex-col">
-          <span className="text-sm font-semibold text-bright-fg">
-            {t("settings.remoteShared")}
-          </span>
-          <span className="text-xs text-muted">
-            {t("settings.remoteSharedDesc")}
-          </span>
-        </div>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col">
+            <span className="text-sm font-semibold text-bright-fg">
+              {t("settings.remoteShared")}
+            </span>
+            <span className="text-xs text-muted">
+              {t("settings.remoteSharedDesc")}
+            </span>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
             <label
               htmlFor="remote-share-all"
               className="cursor-pointer text-sm text-fg"
             >
               {t("settings.remoteShareAll")}
             </label>
-            <span className="text-xs text-muted">
-              {t("settings.remoteShareAllDesc")}
-            </span>
+            <Switch
+              id="remote-share-all"
+              checked={shareAll}
+              onCheckedChange={(next) => save.mutate({ shareAll: next })}
+              disabled={disabled || save.isPending}
+            />
           </div>
-          <Switch
-            id="remote-share-all"
-            checked={shareAll}
-            onCheckedChange={(next) => save.mutate({ shareAll: next })}
-            disabled={disabled || save.isPending}
-          />
         </div>
         {shareable.map((w) => (
           <label
@@ -253,186 +222,12 @@ export function RemoteAccessSection() {
             {w.emoji ? `${w.emoji} ${w.label}` : w.label}
           </label>
         ))}
-      </section>
-
-      <section className="flex flex-col gap-2 border-b border-border py-3">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex flex-col">
-            <label
-              htmlFor="remote-tailscale-cert"
-              className="cursor-pointer text-sm font-semibold text-bright-fg"
-            >
-              {t("settings.remoteTailscaleCert")}
-            </label>
-            <span className="text-xs text-muted">
-              {t("settings.remoteTailscaleCertDesc")}
-            </span>
-          </div>
-          {/* Not tied to the main switch: it can be set first and takes
-              effect when remote access starts. */}
-          <Switch
-            id="remote-tailscale-cert"
-            checked={data?.tailscaleCert ?? false}
-            onCheckedChange={(next) => save.mutate({ tailscaleCert: next })}
-            disabled={!data || save.isPending}
-          />
-        </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-6 gap-1 self-start px-2 text-xs"
-          onClick={() => void api.openUrl(TAILSCALE_HTTPS_DOCS)}
-        >
-          <ExternalLink className="size-3.5" />
-          {t("settings.remoteTailscaleCertHelp")}
-        </Button>
-        {data?.tailscaleCert && (
-          <>
-            <div className="flex items-start justify-between gap-3">
-              <TailscaleStatus
-                status={data.tailscale}
-                enabled={enabled}
-                format={(ms) => dateFormat.format(ms)}
-              />
-              <Button
-                variant="outline"
-                size="sm"
-                className="shrink-0"
-                disabled={!enabled || check.isPending}
-                onClick={() => check.mutate()}
-              >
-                {t("settings.remoteTailscaleCheck")}
-              </Button>
-            </div>
-            <span className="text-xs text-muted">
-              {t("settings.remoteTailscaleRepair")}
-            </span>
-          </>
+        {shareAll && (
+          <span className="text-xs text-muted">
+            {t("settings.remoteShareAllDesc")}
+          </span>
         )}
       </section>
-
-      <section className="flex flex-col gap-2 border-b border-border py-3">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex flex-col">
-            <label
-              htmlFor="remote-access-port"
-              className="text-sm font-semibold text-bright-fg"
-            >
-              {t("settings.remotePort")}
-            </label>
-            <span className="text-xs text-muted">
-              {t("settings.remotePortDesc", { min: PORT_MIN, max: PORT_MAX })}
-            </span>
-          </div>
-          <Input
-            id="remote-access-port"
-            type="number"
-            min={PORT_MIN}
-            max={PORT_MAX}
-            className="w-24 font-mono"
-            value={portDraft ?? String(data?.port ?? "")}
-            disabled={disabled}
-            onChange={(e) => setPortDraft(e.target.value)}
-            onBlur={commitPort}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") e.currentTarget.blur();
-            }}
-          />
-        </div>
-        {enabled && (
-          <ul className="flex flex-col gap-1">
-            {(data?.listening ?? []).map((l) => (
-              <li
-                key={l.address}
-                className="flex select-text items-center gap-2 font-mono text-xs"
-              >
-                <span className="text-fg">{l.address}</span>
-                {l.error && <span className="text-error">{l.error}</span>}
-              </li>
-            ))}
-            {data?.listening.length === 0 && (
-              <li className="text-xs text-muted">
-                {t("settings.remoteNoAddress")}
-              </li>
-            )}
-          </ul>
-        )}
-      </section>
-
-      <section className="flex flex-col gap-3 border-b border-border py-3">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex flex-col">
-            <span className="text-sm font-semibold text-bright-fg">
-              {t("settings.remotePair")}
-            </span>
-            <span className="text-xs text-muted">
-              {t("settings.remotePairDesc")}
-            </span>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            className="shrink-0 gap-1.5"
-            disabled={disabled}
-            onClick={startPairing}
-          >
-            <QrCode className="size-4" />
-            {t("settings.remotePair")}
-          </Button>
-        </div>
-        {pairing && code && (
-          <div className="flex flex-col items-start gap-2">
-            {pairing.codes.length > 1 && (
-              <Select
-                value={String(picked)}
-                onValueChange={(v) => setPicked(Number(v))}
-              >
-                <SelectTrigger
-                  className="w-full"
-                  aria-label={t("settings.remoteAddress")}
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {pairing.codes.map((c, i) => (
-                    <SelectItem key={c.address} value={String(i)}>
-                      {c.tailscale ? `${c.address} (Tailscale)` : c.address}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-            {/* White behind the code: a QR needs a light quiet zone in dark themes. */}
-            <img
-              src={code.qr}
-              alt={t("settings.remoteQrAlt", { address: code.address })}
-              className="size-48 rounded-control bg-white p-2"
-            />
-            <span className="text-xs text-muted">
-              {t("settings.remoteExpires", {
-                time: countdown(pairing.expiresAt - now),
-              })}
-            </span>
-            {/* A trusted certificate raises no warning, so there is no
-                fingerprint to compare. */}
-            {!code.trusted && (
-              <>
-                <span className="text-xs text-muted">
-                  {t("settings.remotePairWarning")}
-                </span>
-                <span className="flex flex-col text-xs text-muted">
-                  {t("settings.remoteFingerprint")}
-                  <span className="select-text break-all font-mono text-fg">
-                    {pairing.fingerprint}
-                  </span>
-                </span>
-              </>
-            )}
-          </div>
-        )}
-      </section>
-
-      {enabled && data && <RemoteOpenCodes listenerKey={openKey} />}
 
       <section className="flex flex-col gap-2 border-b border-border py-3">
         <span className="text-sm font-semibold text-bright-fg">
@@ -451,6 +246,8 @@ export function RemoteAccessSection() {
             <div className="flex min-w-0 flex-col">
               <span className="truncate text-sm text-fg">{d.name}</span>
               <span className="text-xs text-muted">
+                {d.address &&
+                  `${t("settings.remoteDeviceVia", { address: d.address })} · `}
                 {t("settings.remotePairedAt", {
                   date: dateFormat.format(d.createdAt * 1000),
                 })}
@@ -477,73 +274,15 @@ export function RemoteAccessSection() {
           </div>
         ))}
       </section>
+
+      <RemoteAdvanced
+        data={data}
+        busy={save.isPending}
+        checking={check.isPending}
+        onSave={(patch) => save.mutate(patch)}
+        onCheck={() => check.mutate()}
+        format={(ms) => dateFormat.format(ms)}
+      />
     </>
   );
-}
-
-/** Why Tailscale's certificate is or is not in use, from main's last refresh. */
-function TailscaleStatus({
-  status,
-  enabled,
-  format,
-}: {
-  status: RemoteAccessState["tailscale"];
-  enabled: boolean;
-  format: (ms: number) => string;
-}) {
-  const { t } = useI18n();
-  const message = status.message ?? "";
-  switch (status.reason) {
-    case "off":
-      return null;
-    case "waiting":
-      return (
-        <span className="text-xs text-muted">
-          {t(
-            enabled
-              ? "settings.remoteTailscaleChecking"
-              : "settings.remoteTailscaleWaiting",
-          )}
-        </span>
-      );
-    case "in-use":
-      return (
-        <span className="flex flex-col text-xs">
-          <span className="select-text text-fg">
-            {t("settings.remoteTailscaleInUse", {
-              name: status.name ?? "",
-              date: status.expiresAt === null ? "" : format(status.expiresAt),
-            })}
-          </span>
-          {status.message && (
-            <span className="select-text text-error">
-              {t("settings.remoteTailscaleRefreshFailed", { message })}
-            </span>
-          )}
-        </span>
-      );
-    case "not-found":
-      return <Reason text={t("settings.remoteTailscaleNotFound")} />;
-    case "not-connected":
-      return <Reason text={t("settings.remoteTailscaleNotConnected")} />;
-    case "https-disabled":
-      return <Reason text={t("settings.remoteTailscaleHttpsDisabled")} />;
-    case "not-permitted":
-      return (
-        <span className="flex flex-col gap-1 text-xs">
-          <span className="text-error">
-            {t("settings.remoteTailscaleNotPermitted")}
-          </span>
-          <code className="select-text break-all font-mono text-fg">
-            {OPERATOR_COMMAND}
-          </code>
-        </span>
-      );
-    case "error":
-      return <Reason text={t("settings.remoteTailscaleError", { message })} />;
-  }
-}
-
-function Reason({ text }: { text: string }) {
-  return <span className="select-text text-xs text-error">{text}</span>;
 }

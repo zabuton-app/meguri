@@ -48,6 +48,7 @@ const OFF: RemoteAccessState = {
   shareAll: false,
   sharedWorkspaceIds: [],
   listening: [],
+  skipped: 0,
   fingerprint: null,
   devices: [],
 };
@@ -55,12 +56,23 @@ const ON: RemoteAccessState = {
   ...OFF,
   enabled: true,
   listening: [
-    { address: "192.168.1.5", error: null },
-    { address: "100.64.0.9", error: "EADDRINUSE" },
+    { address: "192.168.1.5", error: null, iface: "eth0", tailscale: false },
+    {
+      address: "100.64.0.9",
+      error: "EADDRINUSE",
+      iface: "tailscale0",
+      tailscale: true,
+    },
   ],
   fingerprint: "AB:CD",
   devices: [
-    { id: "d1", name: "Pixel", createdAt: 1_700_000_000, lastSeenAt: null },
+    {
+      id: "d1",
+      name: "Pixel",
+      createdAt: 1_700_000_000,
+      lastSeenAt: null,
+      address: null,
+    },
   ],
 };
 
@@ -80,6 +92,30 @@ beforeEach(() => {
   remoteOpenCodes.mockResolvedValue({ codes: [] });
 });
 
+type Code = RemotePairing["codes"][number];
+const code = (address: string, over: Partial<Code> = {}): Code => ({
+  address,
+  url: `https://${address}:47823/`,
+  qr: `data:image/png;base64,${address}`,
+  tailscale: false,
+  trusted: false,
+  iface: "eth0",
+  ...over,
+});
+const LAN = code("192.168.1.5");
+const TS = code("100.64.0.9", { tailscale: true, iface: "tailscale0" });
+const pairingOf = (...codes: Code[]): RemotePairing => ({
+  expiresAt: Date.now() + 300_000,
+  fingerprint: "AB:CD:EF",
+  codes: codes.map((c) => ({ ...c, url: `${c.url}pair#s` })),
+});
+const openAdvanced = async () =>
+  fireEvent.click(await screen.findByRole("button", { name: "Advanced" }));
+const showQr = async () => {
+  const button = await screen.findByRole("button", { name: "Show QR code" });
+  fireEvent.click(button);
+};
+
 describe("RemoteAccessSection", () => {
   it("shows the statement and the switch off by default", async () => {
     renderWithProviders(<RemoteAccessSection />);
@@ -88,11 +124,9 @@ describe("RemoteAccessSection", () => {
     ).toBeTruthy();
     const toggle = screen.getByRole("switch", { name: "Remote access" });
     expect(toggle.getAttribute("aria-checked")).toBe("false");
-    // Everything else waits for the switch.
-    expect(
-      screen.getByRole<HTMLButtonElement>("button", { name: "Pair a phone" })
-        .disabled,
-    ).toBe(true);
+    // Connecting a phone waits for the switch.
+    expect(screen.queryByText("Connect a phone")).toBeNull();
+    expect(remoteOpenCodes).not.toHaveBeenCalled();
   });
 
   it("turning on calls remoteAccessSet({ enabled: true })", async () => {
@@ -106,6 +140,74 @@ describe("RemoteAccessSection", () => {
     await waitFor(() =>
       expect(remoteAccessSet).toHaveBeenCalledWith({ enabled: true }),
     );
+  });
+
+  it("shows a chip per network it listens on, the Tailscale name when in use", async () => {
+    remoteAccessGet.mockResolvedValue({
+      ...ON,
+      listening: [
+        {
+          address: "100.64.0.9",
+          error: null,
+          iface: "tailscale0",
+          tailscale: true,
+        },
+        {
+          address: "fd7a::9",
+          error: null,
+          iface: "tailscale0",
+          tailscale: true,
+        },
+        {
+          address: "192.168.1.5",
+          error: null,
+          iface: "eth0",
+          tailscale: false,
+        },
+        {
+          address: "10.0.0.2",
+          error: "EADDRINUSE",
+          iface: "eth1",
+          tailscale: false,
+        },
+      ],
+      tailscale: {
+        reason: "in-use",
+        name: "pc.tail.ts.net",
+        expiresAt: Date.UTC(2027, 2, 1),
+        message: null,
+      },
+    });
+    renderWithProviders(<RemoteAccessSection />);
+    const list = await screen.findByRole("list", {
+      name: "Listening addresses",
+    });
+    expect(
+      [...list.querySelectorAll("li")].map((li) => li.textContent),
+    ).toEqual(["Tailscale · pc.tail.ts.net", "192.168.1.5"]);
+  });
+
+  it("an interface with only IPv6 still gets its chip", async () => {
+    remoteAccessGet.mockResolvedValue({
+      ...ON,
+      listening: [
+        { address: "fd00::5", error: null, iface: "eth1", tailscale: false },
+        {
+          address: "192.168.1.5",
+          error: null,
+          iface: "eth0",
+          tailscale: false,
+        },
+        { address: "fd00::6", error: null, iface: "eth0", tailscale: false },
+      ],
+    });
+    renderWithProviders(<RemoteAccessSection />);
+    const list = await screen.findByRole("list", {
+      name: "Listening addresses",
+    });
+    expect(
+      [...list.querySelectorAll("li")].map((li) => li.textContent),
+    ).toEqual(["fd00::5", "192.168.1.5"]);
   });
 
   it("checking a workspace saves the shared list", async () => {
@@ -142,6 +244,7 @@ describe("RemoteAccessSection", () => {
       expect((box as HTMLInputElement).checked).toBe(true);
       expect((box as HTMLInputElement).disabled).toBe(true);
     }
+    expect(screen.getByText(/Includes workspaces you add later/)).toBeTruthy();
   });
 
   it("the checkboxes show the saved list when share all is off", async () => {
@@ -154,125 +257,149 @@ describe("RemoteAccessSection", () => {
     expect((beta as HTMLInputElement).disabled).toBe(false);
   });
 
-  it("saves the port on blur", async () => {
-    remoteAccessGet.mockResolvedValue(ON);
-    remoteAccessSet.mockResolvedValue({ ...ON, port: 50000 });
-    renderWithProviders(<RemoteAccessSection />);
-    const input = await screen.findByRole("spinbutton");
-    await waitFor(() =>
-      expect((input as HTMLInputElement).value).toBe("47823"),
-    );
-    fireEvent.change(input, { target: { value: "50000" } });
-    fireEvent.blur(input);
-    await waitFor(() =>
-      expect(remoteAccessSet).toHaveBeenCalledWith({ port: 50000 }),
-    );
-  });
-
-  it("lists the addresses with their errors", async () => {
-    remoteAccessGet.mockResolvedValue(ON);
-    renderWithProviders(<RemoteAccessSection />);
-    expect(await screen.findByText("192.168.1.5")).toBeTruthy();
-    expect(screen.getByText(/EADDRINUSE/)).toBeTruthy();
-  });
-
-  it("shows the open QR without a button while on, Tailscale first", async () => {
-    remoteAccessGet.mockResolvedValue(ON);
-    remoteOpenCodes.mockResolvedValue({
-      codes: [
-        {
-          address: "192.168.1.5",
-          url: "https://192.168.1.5:47823/",
-          qr: "data:image/png;base64,lan",
-          tailscale: false,
-          trusted: false,
-        },
-        {
-          address: "100.64.0.9",
-          url: "https://100.64.0.9:47823/",
-          qr: "data:image/png;base64,ts",
-          tailscale: true,
-          trusted: false,
-        },
-      ],
+  describe("connecting a phone", () => {
+    beforeEach(() => {
+      remoteAccessGet.mockResolvedValue(ON);
+      remoteOpenCodes.mockResolvedValue({ codes: [LAN, TS] });
     });
-    renderWithProviders(<RemoteAccessSection />);
-    const img = await screen.findByRole<HTMLImageElement>("img", {
-      name: "QR code to open your library at 100.64.0.9",
+
+    it("offers each address as a choice, Tailscale first and recommended", async () => {
+      renderWithProviders(<RemoteAccessSection />);
+      const radios = await screen.findAllByRole("radio");
+      expect(radios.map((r) => r.closest("label")?.textContent)).toEqual([
+        expect.stringMatching(/^TailscaleRecommended100\.64\.0\.9/),
+        expect.stringMatching(/^Home network192\.168\.1\.5 · eth0/),
+      ]);
+      expect((radios[0] as HTMLInputElement).checked).toBe(true);
     });
-    expect(img.getAttribute("src")).toBe("data:image/png;base64,ts");
-    expect(screen.getByText("https://100.64.0.9:47823/")).toBeTruthy();
-    expect(
-      screen.queryByRole("button", { name: /Open on a phone/ }),
-    ).toBeNull();
-  });
 
-  it("one open code needs no address picker", async () => {
-    remoteAccessGet.mockResolvedValue(ON);
-    remoteOpenCodes.mockResolvedValue({
-      codes: [
-        {
-          address: "192.168.1.5",
-          url: "https://192.168.1.5:47823/",
-          qr: "data:image/png;base64,lan",
-          tailscale: false,
-          trusted: false,
-        },
-      ],
+    it("pairing shows no code until asked, then the picked address's code and fingerprint", async () => {
+      remotePairingStart.mockResolvedValue(pairingOf(LAN, TS));
+      renderWithProviders(<RemoteAccessSection />);
+      await screen.findAllByRole("radio");
+      expect(screen.queryByRole("img", { name: /QR/ })).toBeNull();
+      await showQr();
+      const qr = await screen.findByRole("img", {
+        name: "QR code for 100.64.0.9",
+      });
+      expect(qr.getAttribute("src")).toBe("data:image/png;base64,100.64.0.9");
+      expect(screen.getByText("AB:CD:EF")).toBeTruthy();
+      expect(screen.getByText(/warn about the certificate once/)).toBeTruthy();
+      expect(screen.getByText(/Expires in/)).toBeTruthy();
+      // The secret is in the code, never on screen.
+      expect(document.body.textContent).not.toContain("#s");
+
+      fireEvent.click(screen.getByRole("radio", { name: /Home network/ }));
+      expect(
+        (
+          await screen.findByRole("img", { name: "QR code for 192.168.1.5" })
+        ).getAttribute("src"),
+      ).toBe("data:image/png;base64,192.168.1.5");
     });
-    renderWithProviders(<RemoteAccessSection />);
-    expect(await screen.findByText("https://192.168.1.5:47823/")).toBeTruthy();
-    expect(screen.queryByRole("combobox")).toBeNull();
-  });
 
-  it("shows nothing for the open QR when the codes cannot be had", async () => {
-    remoteAccessGet.mockResolvedValue(ON);
-    remoteOpenCodes.mockRejectedValue(new Error("not listening"));
-    renderWithProviders(<RemoteAccessSection />);
-    await waitFor(() => expect(remoteOpenCodes).toHaveBeenCalled());
-    expect(screen.queryByText("Open on a phone")).toBeNull();
-  });
-
-  it("shows no open QR while off", async () => {
-    renderWithProviders(<RemoteAccessSection />);
-    await screen.findByRole("switch", { name: "Remote access" });
-    expect(screen.queryByText("Open on a phone")).toBeNull();
-    expect(remoteOpenCodes).not.toHaveBeenCalled();
-  });
-
-  it("Pair a phone shows the QR and the fingerprint", async () => {
-    remoteAccessGet.mockResolvedValue(ON);
-    remotePairingStart.mockResolvedValue({
-      expiresAt: Date.now() + 300_000,
-      fingerprint: "AB:CD:EF",
-      codes: [
-        {
-          address: "192.168.1.5",
-          url: "https://192.168.1.5:47823/#s",
-          qr: "data:image/png;base64,LAN",
-          tailscale: false,
-          trusted: false,
-        },
-        {
-          address: "100.64.0.9",
-          url: "https://100.64.0.9:47823/#s",
-          qr: "data:image/png;base64,TS",
-          tailscale: true,
-          trusted: false,
-        },
-      ],
+    it("opening on a paired phone shows the app's code at once", async () => {
+      renderWithProviders(<RemoteAccessSection />);
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Open on a paired phone" }),
+      );
+      const qr = await screen.findByRole("img", {
+        name: "QR code for 100.64.0.9",
+      });
+      expect(qr.getAttribute("src")).toBe("data:image/png;base64,100.64.0.9");
+      expect(screen.getByText("https://100.64.0.9:47823/")).toBeTruthy();
+      expect(remotePairingStart).not.toHaveBeenCalled();
     });
-    renderWithProviders(<RemoteAccessSection />);
-    const button = await screen.findByRole("button", { name: "Pair a phone" });
-    await waitFor(() =>
-      expect((button as HTMLButtonElement).disabled).toBe(false),
-    );
-    fireEvent.click(button);
-    const qr = await screen.findByRole("img", { name: /QR/ });
-    // Tailscale first.
-    expect(qr.getAttribute("src")).toBe("data:image/png;base64,TS");
-    expect(screen.getByText("AB:CD:EF")).toBeTruthy();
-    expect(screen.getByText(/warn about the certificate once/)).toBeTruthy();
+
+    it("a trusted pairing code shows no fingerprint or warning", async () => {
+      const name = code("pc.tail.ts.net", {
+        tailscale: true,
+        trusted: true,
+        iface: null,
+      });
+      remoteOpenCodes.mockResolvedValue({ codes: [name, LAN] });
+      remotePairingStart.mockResolvedValue(pairingOf(name, LAN));
+      renderWithProviders(<RemoteAccessSection />);
+      expect(await screen.findByText(/No certificate warning/)).toBeTruthy();
+      await showQr();
+      await screen.findByRole("img", { name: /QR/ });
+      expect(screen.queryByText("AB:CD:EF")).toBeNull();
+      expect(screen.queryByText(/warn about the certificate once/)).toBeNull();
+    });
+
+    it("turning off and on again does not bring back the old code", async () => {
+      remotePairingStart.mockResolvedValue(pairingOf(LAN, TS));
+      renderWithProviders(<RemoteAccessSection />);
+      await showQr();
+      await screen.findByRole("img", { name: /QR/ });
+
+      remoteAccessSet.mockResolvedValueOnce(OFF).mockResolvedValueOnce(ON);
+      const toggle = screen.getByRole("switch", { name: "Remote access" });
+      fireEvent.click(toggle);
+      await waitFor(() =>
+        expect(screen.queryByRole("img", { name: /QR/ })).toBeNull(),
+      );
+      fireEvent.click(toggle);
+      await waitFor(() =>
+        expect(toggle.getAttribute("aria-checked")).toBe("true"),
+      );
+      await screen.findByRole("button", { name: "Show QR code" });
+      expect(screen.queryByRole("img", { name: /QR/ })).toBeNull();
+    });
+
+    it("reports a failed pairing and refetches", async () => {
+      remotePairingStart.mockRejectedValue(new Error("nothing is listening"));
+      renderWithProviders(<RemoteAccessSection />);
+      await screen.findAllByRole("radio");
+      const before = remoteAccessGet.mock.calls.length;
+      await showQr();
+      await waitFor(() => expect(toastError).toHaveBeenCalled());
+      await waitFor(() =>
+        expect(remoteAccessGet.mock.calls.length).toBeGreaterThan(before),
+      );
+    });
+
+    it("says so when the addresses cannot be had, and asks again on retry", async () => {
+      remoteOpenCodes.mockRejectedValueOnce(new Error("not listening"));
+      renderWithProviders(<RemoteAccessSection />);
+      expect(
+        await screen.findByText(/Could not get the addresses/),
+      ).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      expect(await screen.findAllByRole("radio")).toHaveLength(2);
+    });
+
+    it("an expired pairing code gives way to the button again", async () => {
+      remotePairingStart.mockResolvedValue({
+        ...pairingOf(LAN, TS),
+        expiresAt: Date.now() + 1500,
+      });
+      renderWithProviders(<RemoteAccessSection />);
+      await showQr();
+      await screen.findByRole("img", { name: /QR/ });
+      expect(
+        await screen.findByRole(
+          "button",
+          { name: "Show QR code" },
+          { timeout: 4000 },
+        ),
+      ).toBeTruthy();
+      expect(screen.queryByRole("img", { name: /QR/ })).toBeNull();
+    });
+
+    it("a new port drops the pairing code made for the old one", async () => {
+      remotePairingStart.mockResolvedValue(pairingOf(LAN, TS));
+      remoteAccessSet.mockResolvedValue({ ...ON, port: 50000 });
+      renderWithProviders(<RemoteAccessSection />);
+      await showQr();
+      await screen.findByRole("img", { name: /QR/ });
+      await openAdvanced();
+      const input = screen.getByRole("spinbutton");
+      fireEvent.change(input, { target: { value: "50000" } });
+      fireEvent.blur(input);
+      expect(
+        await screen.findByRole("button", { name: "Show QR code" }),
+      ).toBeTruthy();
+    });
   });
 
   it("shows the stored Unix seconds as the right year", async () => {
@@ -285,6 +412,7 @@ describe("RemoteAccessSection", () => {
           name: "Galaxy",
           createdAt: 1_700_000_000,
           lastSeenAt: 1_700_100_000,
+          address: null,
         },
       ],
     });
@@ -295,56 +423,15 @@ describe("RemoteAccessSection", () => {
     expect(text.match(/2023/g)).toHaveLength(3);
   });
 
-  it("turning off and on again does not bring back the old QR", async () => {
-    remoteAccessGet.mockResolvedValue(ON);
-    remotePairingStart.mockResolvedValue({
-      expiresAt: Date.now() + 300_000,
-      fingerprint: "AB:CD:EF",
-      codes: [
-        {
-          address: "192.168.1.5",
-          url: "https://192.168.1.5:47823/#s",
-          qr: "data:image/png;base64,LAN",
-          tailscale: false,
-          trusted: false,
-        },
-      ],
+  it("names the address a device paired through", async () => {
+    remoteAccessGet.mockResolvedValue({
+      ...ON,
+      devices: [{ ...ON.devices[0], address: "pc.tail.ts.net" }],
     });
     renderWithProviders(<RemoteAccessSection />);
-    const button = await screen.findByRole("button", { name: "Pair a phone" });
-    await waitFor(() =>
-      expect((button as HTMLButtonElement).disabled).toBe(false),
-    );
-    fireEvent.click(button);
-    await screen.findByRole("img", { name: /QR/ });
-
-    remoteAccessSet.mockResolvedValueOnce(OFF).mockResolvedValueOnce(ON);
-    const toggle = screen.getByRole("switch", { name: "Remote access" });
-    fireEvent.click(toggle);
-    await waitFor(() =>
-      expect(screen.queryByRole("img", { name: /QR/ })).toBeNull(),
-    );
-    fireEvent.click(toggle);
-    await waitFor(() =>
-      expect(toggle.getAttribute("aria-checked")).toBe("true"),
-    );
-    expect(screen.queryByRole("img", { name: /QR/ })).toBeNull();
-  });
-
-  it("reports a failed pairing and refetches", async () => {
-    remoteAccessGet.mockResolvedValue(ON);
-    remotePairingStart.mockRejectedValue(new Error("nothing is listening"));
-    renderWithProviders(<RemoteAccessSection />);
-    const button = await screen.findByRole("button", { name: "Pair a phone" });
-    await waitFor(() =>
-      expect((button as HTMLButtonElement).disabled).toBe(false),
-    );
-    const before = remoteAccessGet.mock.calls.length;
-    fireEvent.click(button);
-    await waitFor(() => expect(toastError).toHaveBeenCalled());
-    await waitFor(() =>
-      expect(remoteAccessGet.mock.calls.length).toBeGreaterThan(before),
-    );
+    expect(
+      await screen.findByText(/Paired through pc\.tail\.ts\.net/),
+    ).toBeTruthy();
   });
 
   it("Revoke asks first, then calls remoteDeviceRevoke", async () => {
@@ -369,6 +456,47 @@ describe("RemoteAccessSection", () => {
     expect((button as HTMLButtonElement).disabled).toBe(false);
   });
 
+  describe("Advanced", () => {
+    it("is folded until opened", async () => {
+      remoteAccessGet.mockResolvedValue(ON);
+      renderWithProviders(<RemoteAccessSection />);
+      const button = await screen.findByRole("button", { name: "Advanced" });
+      expect(button.getAttribute("aria-expanded")).toBe("false");
+      expect(screen.queryByRole("spinbutton")).toBeNull();
+      fireEvent.click(button);
+      expect(button.getAttribute("aria-expanded")).toBe("true");
+      expect(screen.getByRole("spinbutton")).toBeTruthy();
+    });
+
+    it("saves the port on blur", async () => {
+      remoteAccessGet.mockResolvedValue(ON);
+      remoteAccessSet.mockResolvedValue({ ...ON, port: 50000 });
+      renderWithProviders(<RemoteAccessSection />);
+      await openAdvanced();
+      const input = await screen.findByRole("spinbutton");
+      await waitFor(() =>
+        expect((input as HTMLInputElement).value).toBe("47823"),
+      );
+      fireEvent.change(input, { target: { value: "50000" } });
+      fireEvent.blur(input);
+      await waitFor(() =>
+        expect(remoteAccessSet).toHaveBeenCalledWith({ port: 50000 }),
+      );
+    });
+
+    it("lists the addresses by network and interface, with errors and the skipped count", async () => {
+      remoteAccessGet.mockResolvedValue({ ...ON, skipped: 22 });
+      renderWithProviders(<RemoteAccessSection />);
+      await openAdvanced();
+      const rows = (await screen.findAllByRole("row")).slice(1);
+      expect(rows.map((r) => r.textContent)).toEqual([
+        "Home networketh0192.168.1.5",
+        "Tailscaletailscale0100.64.0.9EADDRINUSE",
+      ]);
+      expect(screen.getByText(/22 addresses on virtual networks/)).toBeTruthy();
+    });
+  });
+
   describe("Tailscale certificate", () => {
     const TS_ON: RemoteAccessState = { ...ON, tailscaleCert: true };
     const withStatus = (
@@ -387,6 +515,7 @@ describe("RemoteAccessSection", () => {
     it("the switch saves tailscaleCert, also while remote access is off", async () => {
       remoteAccessSet.mockResolvedValue({ ...OFF, tailscaleCert: true });
       renderWithProviders(<RemoteAccessSection />);
+      await openAdvanced();
       const toggle = await screen.findByRole("switch", {
         name: "Use Tailscale's HTTPS certificate",
       });
@@ -399,6 +528,7 @@ describe("RemoteAccessSection", () => {
 
     it("says the names go into public certificate logs and links the docs", async () => {
       renderWithProviders(<RemoteAccessSection />);
+      await openAdvanced();
       expect(await screen.findByText(/public certificate logs/)).toBeTruthy();
       fireEvent.click(
         screen.getByRole("button", { name: /Enabling HTTPS on Tailscale/ }),
@@ -411,6 +541,7 @@ describe("RemoteAccessSection", () => {
     it("shows no status or Check again while the switch is off", async () => {
       remoteAccessGet.mockResolvedValue(ON);
       renderWithProviders(<RemoteAccessSection />);
+      await openAdvanced();
       await screen.findByRole("switch", {
         name: "Use Tailscale's HTTPS certificate",
       });
@@ -426,7 +557,8 @@ describe("RemoteAccessSection", () => {
         }),
       );
       renderWithProviders(<RemoteAccessSection />);
-      const line = await screen.findByText(/arch-desk\.taila770d4\.ts\.net/);
+      await openAdvanced();
+      const line = await screen.findByText(/In use: arch-desk/);
       expect(line.textContent).toMatch(/2027/);
       expect(
         screen.getByText(/pair it once more through the name/),
@@ -443,6 +575,7 @@ describe("RemoteAccessSection", () => {
         }),
       );
       renderWithProviders(<RemoteAccessSection />);
+      await openAdvanced();
       expect(await screen.findByText(/connection refused/)).toBeTruthy();
     });
 
@@ -453,6 +586,7 @@ describe("RemoteAccessSection", () => {
     ] as const)("%s shows its reason", async (reason, text) => {
       remoteAccessGet.mockResolvedValue(withStatus({ reason }));
       renderWithProviders(<RemoteAccessSection />);
+      await openAdvanced();
       expect(await screen.findByText(text)).toBeTruthy();
     });
 
@@ -462,6 +596,7 @@ describe("RemoteAccessSection", () => {
         enabled: false,
       });
       renderWithProviders(<RemoteAccessSection />);
+      await openAdvanced();
       expect(
         await screen.findByText(/Starts when remote access is on/),
       ).toBeTruthy();
@@ -472,6 +607,7 @@ describe("RemoteAccessSection", () => {
         withStatus({ reason: "not-permitted", message: "Access denied" }),
       );
       renderWithProviders(<RemoteAccessSection />);
+      await openAdvanced();
       const cmd = await screen.findByText(
         "sudo tailscale set --operator=$USER",
       );
@@ -483,6 +619,7 @@ describe("RemoteAccessSection", () => {
         withStatus({ reason: "error", message: "something broke" }),
       );
       renderWithProviders(<RemoteAccessSection />);
+      await openAdvanced();
       expect(await screen.findByText(/something broke/)).toBeTruthy();
     });
 
@@ -498,16 +635,15 @@ describe("RemoteAccessSection", () => {
         }),
       );
       renderWithProviders(<RemoteAccessSection />);
+      await openAdvanced();
       fireEvent.click(
         await screen.findByRole("button", { name: "Check again" }),
       );
       await waitFor(() => expect(remoteTailscaleCheck).toHaveBeenCalledOnce());
-      expect(
-        await screen.findByText(/arch-desk\.taila770d4\.ts\.net/),
-      ).toBeTruthy();
+      expect(await screen.findByText(/In use: arch-desk/)).toBeTruthy();
     });
 
-    it("the open QR is asked for again once the certificate is in use", async () => {
+    it("the codes are asked for again once the certificate is in use", async () => {
       remoteAccessGet.mockResolvedValue(
         withStatus({ reason: "https-disabled" }),
       );
@@ -520,45 +656,11 @@ describe("RemoteAccessSection", () => {
       );
       renderWithProviders(<RemoteAccessSection />);
       await waitFor(() => expect(remoteOpenCodes).toHaveBeenCalledOnce());
+      await openAdvanced();
       fireEvent.click(
         await screen.findByRole("button", { name: "Check again" }),
       );
       await waitFor(() => expect(remoteOpenCodes).toHaveBeenCalledTimes(2));
-    });
-
-    it("a trusted pairing code shows no fingerprint or warning", async () => {
-      remoteAccessGet.mockResolvedValue(ON);
-      remotePairingStart.mockResolvedValue({
-        expiresAt: Date.now() + 300_000,
-        fingerprint: "AB:CD:EF",
-        codes: [
-          {
-            address: "arch-desk.taila770d4.ts.net",
-            url: "https://arch-desk.taila770d4.ts.net:47823/pair#s",
-            qr: "data:image/png;base64,TS",
-            tailscale: true,
-            trusted: true,
-          },
-          {
-            address: "192.168.1.5",
-            url: "https://192.168.1.5:47823/pair#s",
-            qr: "data:image/png;base64,LAN",
-            tailscale: false,
-            trusted: false,
-          },
-        ],
-      });
-      renderWithProviders(<RemoteAccessSection />);
-      const button = await screen.findByRole("button", {
-        name: "Pair a phone",
-      });
-      await waitFor(() =>
-        expect((button as HTMLButtonElement).disabled).toBe(false),
-      );
-      fireEvent.click(button);
-      await screen.findByRole("img", { name: /QR/ });
-      expect(screen.queryByText("AB:CD:EF")).toBeNull();
-      expect(screen.queryByText(/warn about the certificate/)).toBeNull();
     });
   });
 });

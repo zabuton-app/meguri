@@ -615,10 +615,11 @@ a device of your own.
 - **Remote access is opt-in.** Meguri can accept connections from your own
   phone, and does so only after you turn on **Settings → Remote access**. It
   is off by default and turning it off stops it at once. While on, it listens
-  only on private addresses (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`,
-  link-local and `fc00::/7`) and Tailscale addresses (`100.64.0.0/10`,
-  `fd7a:115c:a1e0::/48`), on port 47823 unless you change it, never on a
-  public address. A phone pairs by scanning a QR code (valid for five
+  only on private addresses (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`
+  and `fc00::/7`) and Tailscale addresses (`100.64.0.0/10`,
+  `fd7a:115c:a1e0::/48`) of real network interfaces, on port 47823 unless you
+  change it, never on a public address, a link-local one or a virtual network
+  such as Docker's. A phone pairs by scanning a QR code (valid for five
   minutes, single use). It then sees everything about the files in the
   workspaces you chose to share, including notes, play history, tags,
   ratings, and photo locations (EXIF), and nothing else: no absolute paths,

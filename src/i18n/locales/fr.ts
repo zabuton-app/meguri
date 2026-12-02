@@ -1861,18 +1861,9 @@ export const fr: Catalog = {
   "settings.remotePortDesc":
     "De {min} à {max}. Enregistré en quittant le champ.",
   "settings.remoteNoAddress": "Aucune adresse à écouter",
-  "settings.remotePair": "Associer un téléphone",
-  "settings.remotePairDesc":
-    "Un téléphone associé via une adresse ne fonctionne qu'avec cette adresse.",
   "settings.remotePairWarning":
     "Votre téléphone signalera le certificat une seule fois. Si l'avertissement de votre téléphone affiche une empreinte, vérifiez qu'elle correspond avant de continuer.",
-  "settings.remoteAddress": "Adresse",
   "settings.remoteQrAlt": "Code QR pour {address}",
-  "settings.remoteOpen": "Ouvrir sur un téléphone",
-  "settings.remoteOpenDesc":
-    "Scannez-le avec un téléphone associé pour ouvrir votre bibliothèque. Choisissez l’adresse avec laquelle il a été associé. Cela n’associe aucun téléphone.",
-  "settings.remoteOpenQrAlt":
-    "Code QR pour ouvrir votre bibliothèque à {address}",
   "settings.remoteExpires": "Expire dans {time}",
   "settings.remoteFingerprint": "Empreinte",
   "settings.remoteDevices": "Appareils associés",
@@ -1884,6 +1875,41 @@ export const fr: Catalog = {
   "settings.remoteRevokeTitle": "Révoquer l'appareil",
   "settings.remoteRevokeMessage":
     "Révoquer « {name} » ? Il sera déconnecté immédiatement.",
+  "settings.remoteNetTailscale": "Tailscale",
+  "settings.remoteNetHome": "Réseau domestique",
+  "settings.remoteConnect": "Connecter un téléphone",
+  "settings.remoteConnectDesc":
+    "Scannez le code QR avec l’appareil photo du téléphone.",
+  "settings.remoteModePair": "Associer un nouveau téléphone",
+  "settings.remoteModeOpen": "Ouvrir sur un téléphone associé",
+  "settings.remoteRouteFailed":
+    "Impossible d’obtenir les adresses de connexion.",
+  "settings.remoteRoute": "Adresse de connexion",
+  "settings.remoteRecommended": "Recommandée",
+  "settings.remoteRouteTrusted":
+    "Fonctionne aussi hors de chez vous. Aucun avertissement de certificat.",
+  "settings.remoteRouteTailscale":
+    "Fonctionne aussi hors de chez vous. Le téléphone avertit une fois au sujet du certificat.",
+  "settings.remoteRouteHome":
+    "Seulement sur le même Wi-Fi. Le téléphone avertit une fois au sujet du certificat.",
+  "settings.remoteShowQr": "Afficher le code QR",
+  "settings.remotePairTitle": "Enregistrer un nouveau téléphone",
+  "settings.remotePairBody":
+    "Scannez-le sur le téléphone et donnez un nom à l’appareil. Le code ne sert qu’une fois.",
+  "settings.remoteOpenTitle": "Ouvrir la bibliothèque",
+  "settings.remoteOpenBody":
+    "Scannez-le sur un téléphone associé par cette adresse pour ouvrir la bibliothèque.",
+  "settings.remoteDeviceVia": "Associé par {address}",
+  "settings.remoteAdvanced": "Avancé",
+  "settings.remoteListening": "Adresses à l’écoute",
+  "settings.remoteColNetwork": "Réseau",
+  "settings.remoteColInterface": "Interface",
+  "settings.remoteColAddress": "Adresse",
+  "settings.remoteSkipped": {
+    one: "{count} adresse d’un réseau virtuel (Docker, etc.) ou de lien local n’est pas utilisée.",
+    other:
+      "{count} adresses de réseaux virtuels (Docker, etc.) ou de lien local ne sont pas utilisées.",
+  },
   "settings.remoteError":
     "Impossible de modifier les réglages de l'accès à distance",
   "phone.pairTitle": "Associer ce téléphone",

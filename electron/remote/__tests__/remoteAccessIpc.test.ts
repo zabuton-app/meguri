@@ -33,7 +33,7 @@ const addr = (address: string, over: Record<string, unknown> = {}) => ({
   address,
   family: 4 as const,
   tailscale: false,
-  linkLocal: false,
+  iface: "eth0",
   ...over,
 });
 
@@ -45,6 +45,7 @@ function makeDeps(
     workspaces?: string[];
     status?: { address: string; error: string | null }[];
     addresses?: ReturnType<typeof addr>[];
+    skipped?: number;
     fingerprint?: string | null;
     /** The ts.net name of a usable Tailscale certificate. */
     tsName?: string | null;
@@ -80,7 +81,10 @@ function makeDeps(
       remote,
       pairing,
       theme: { set: setTheme },
-      addresses: () => opts.addresses ?? [],
+      scan: () => ({
+        addresses: opts.addresses ?? [],
+        skipped: opts.skipped ?? 0,
+      }),
     } as never,
   };
 }
@@ -112,13 +116,12 @@ describe("remote access IPC handlers", () => {
     expect(src).toMatch(/unshareWorkspace\(id\);[\s\S]*ws\.remove\(p\)/);
   });
 
-  it("pairing codes skip link-local and bracket IPv6", async () => {
+  it("pairing codes bracket IPv6 and name each address's interface", async () => {
     const { ipc, config, pairing } = await fresh();
     config.setRemoteAccess({ enabled: true, port: 50000 });
     const addresses = [
       addr("192.168.1.5"),
-      addr("fd00::5", { family: 6 }),
-      addr("fe80::1%2", { family: 6, linkLocal: true }),
+      addr("fd00::5", { family: 6, iface: "eth1" }),
     ];
     const { deps } = makeDeps(pairing, {
       status: addresses.map((a) => ({ address: a.address, error: null })),
@@ -132,6 +135,7 @@ describe("remote access IPC handlers", () => {
       /^https:\/\/192\.168\.1\.5:50000\/pair#[\w-]+$/,
     );
     expect(res.codes[1].url).toMatch(/^https:\/\/\[fd00::5\]:50000\/pair#/);
+    expect(res.codes.map((c) => c.iface)).toEqual(["eth0", "eth1"]);
     expect(res.codes[0].qr).toMatch(/^data:image\/png;base64,/);
     const secret = res.codes[0].url.split("#")[1];
     expect(pairing.redeem(secret)).toBe(true);
@@ -142,8 +146,7 @@ describe("remote access IPC handlers", () => {
     config.setRemoteAccess({ enabled: true, port: 50000 });
     const addresses = [
       addr("192.168.1.5"),
-      addr("fd00::5", { family: 6 }),
-      addr("fe80::1%2", { family: 6, linkLocal: true }),
+      addr("fd00::5", { family: 6, iface: "eth1" }),
     ];
     const { deps } = makeDeps(pairing, {
       status: addresses.map((a) => ({ address: a.address, error: null })),
@@ -185,13 +188,26 @@ describe("remote access IPC handlers", () => {
     expect(start).not.toHaveBeenCalled();
   });
 
-  it("open codes are refused when only link-local addresses are bound", async () => {
+  it("an interface's IPv6 address is left out when it has an IPv4 one", async () => {
+    const { ipc, config, pairing } = await fresh();
+    config.setRemoteAccess({ enabled: true, port: 50000 });
+    const addresses = [addr("192.168.1.5"), addr("fd00::5", { family: 6 })];
+    const { deps } = makeDeps(pairing, {
+      status: addresses.map((a) => ({ address: a.address, error: null })),
+      addresses,
+      fingerprint: "AA",
+    });
+    const res = await ipc.remoteOpenCodes(deps);
+    expect(res.codes.map((c) => c.address)).toEqual(["192.168.1.5"]);
+  });
+
+  it("open codes are refused when no listed address is bound", async () => {
     const { ipc, config, pairing } = await fresh();
     config.setRemoteAccess({ enabled: true });
-    const local = addr("fe80::1%2", { family: 6, linkLocal: true });
+    // Still bound from before the interface went away.
     const { deps } = makeDeps(pairing, {
-      status: [{ address: local.address, error: null }],
-      addresses: [local],
+      status: [{ address: "192.168.9.9", error: null }],
+      addresses: [],
       fingerprint: "AA",
     });
     await expect(ipc.remoteOpenCodes(deps)).rejects.toThrow(
@@ -228,12 +244,60 @@ describe("remote access IPC handlers", () => {
       tokenHash: "h",
       createdAt: 1,
       lastSeenAt: null,
+      address: null,
     });
     const { deps, remote } = makeDeps(pairing);
     const state = ipc.remoteDeviceRevoke(deps, "d1");
     expect(remote.dropDevice).toHaveBeenCalledWith("d1");
     expect(state.devices).toEqual([]);
     expect(app.loadConfig().remoteAccess.devices).toEqual([]);
+  });
+
+  it("the state names each listener's interface and counts skipped addresses", async () => {
+    const { ipc, pairing } = await fresh();
+    const { deps } = makeDeps(pairing, {
+      status: [
+        { address: "100.64.0.9", error: null },
+        { address: "192.168.1.5", error: "EADDRINUSE" },
+        { address: "192.168.9.9", error: null },
+      ],
+      addresses: [
+        addr("100.64.0.9", { tailscale: true, iface: "tailscale0" }),
+        addr("192.168.1.5", { iface: "enp8s0" }),
+      ],
+      skipped: 22,
+    });
+    const state = ipc.remoteAccessState(deps);
+    expect(state.listening).toEqual([
+      {
+        address: "100.64.0.9",
+        error: null,
+        iface: "tailscale0",
+        tailscale: true,
+      },
+      {
+        address: "192.168.1.5",
+        error: "EADDRINUSE",
+        iface: "enp8s0",
+        tailscale: false,
+      },
+      { address: "192.168.9.9", error: null, iface: null, tailscale: false },
+    ]);
+    expect(state.skipped).toBe(22);
+  });
+
+  it("the state carries the address each device paired through", async () => {
+    const { ipc, config, pairing } = await fresh();
+    config.addDevice({
+      id: "d1",
+      name: "phone",
+      tokenHash: "h",
+      createdAt: 1,
+      lastSeenAt: null,
+      address: "192.168.1.5",
+    });
+    const { deps } = makeDeps(pairing);
+    expect(ipc.remoteAccessState(deps).devices[0].address).toBe("192.168.1.5");
   });
 
   it("the state never carries a token hash", async () => {
@@ -244,6 +308,7 @@ describe("remote access IPC handlers", () => {
       tokenHash: "secret-hash",
       createdAt: 1,
       lastSeenAt: null,
+      address: null,
     });
     const { deps } = makeDeps(pairing);
     expect(JSON.stringify(ipc.remoteAccessState(deps))).not.toContain(
@@ -325,8 +390,12 @@ describe("remote access IPC handlers", () => {
   describe("Tailscale certificate", () => {
     const tsAddresses = [
       addr("192.168.1.5"),
-      addr("100.64.0.9", { tailscale: true }),
-      addr("fd7a:115c:a1e0::9", { family: 6, tailscale: true }),
+      addr("100.64.0.9", { tailscale: true, iface: "tailscale0" }),
+      addr("fd7a:115c:a1e0::9", {
+        family: 6,
+        tailscale: true,
+        iface: "tailscale0",
+      }),
     ];
     const listening = tsAddresses.map((a) => ({
       address: a.address,
@@ -379,7 +448,6 @@ describe("remote access IPC handlers", () => {
       expect(open.codes.map((c) => [c.url, c.trusted])).toEqual([
         ["https://192.168.1.5:50000/", false],
         ["https://100.64.0.9:50000/", false],
-        ["https://[fd7a:115c:a1e0::9]:50000/", false],
       ]);
     });
 
@@ -397,7 +465,6 @@ describe("remote access IPC handlers", () => {
       expect(open.codes.map((c) => [c.url, c.trusted])).toEqual([
         ["https://192.168.1.5:50000/", false],
         ["https://100.64.0.9:50000/", false],
-        ["https://[fd7a:115c:a1e0::9]:50000/", false],
       ]);
     });
 

@@ -1763,17 +1763,9 @@ export const en: Catalog = {
   "settings.remotePort": "Port",
   "settings.remotePortDesc": "{min} to {max}. Saved when you leave the field.",
   "settings.remoteNoAddress": "No address to listen on",
-  "settings.remotePair": "Pair a phone",
-  "settings.remotePairDesc":
-    "A phone paired through one address works through that address only.",
   "settings.remotePairWarning":
     "Your phone will warn about the certificate once. If the warning on your phone shows a fingerprint, check that it matches before continuing.",
-  "settings.remoteAddress": "Address",
   "settings.remoteQrAlt": "QR code for {address}",
-  "settings.remoteOpen": "Open on a phone",
-  "settings.remoteOpenDesc":
-    "Scan with a paired phone to open your library. Pick the address it was paired with. This does not pair a phone.",
-  "settings.remoteOpenQrAlt": "QR code to open your library at {address}",
   "settings.remoteExpires": "Expires in {time}",
   "settings.remoteFingerprint": "Fingerprint",
   "settings.remoteDevices": "Paired devices",
@@ -1785,6 +1777,40 @@ export const en: Catalog = {
   "settings.remoteRevokeTitle": "Revoke device",
   "settings.remoteRevokeMessage":
     'Revoke "{name}"? It will be disconnected right away.',
+  "settings.remoteNetTailscale": "Tailscale",
+  "settings.remoteNetHome": "Home network",
+  "settings.remoteConnect": "Connect a phone",
+  "settings.remoteConnectDesc": "Scan the QR code with the phone's camera.",
+  "settings.remoteModePair": "Pair a new phone",
+  "settings.remoteModeOpen": "Open on a paired phone",
+  "settings.remoteRouteFailed":
+    "Could not get the addresses to connect through.",
+  "settings.remoteRoute": "Address to connect through",
+  "settings.remoteRecommended": "Recommended",
+  "settings.remoteRouteTrusted":
+    "Works away from home too. No certificate warning.",
+  "settings.remoteRouteTailscale":
+    "Works away from home too. The phone warns about the certificate once.",
+  "settings.remoteRouteHome":
+    "Only on the same Wi-Fi. The phone warns about the certificate once.",
+  "settings.remoteShowQr": "Show QR code",
+  "settings.remotePairTitle": "Register a new phone",
+  "settings.remotePairBody":
+    "Scan it on the phone and give the device a name. The code works once.",
+  "settings.remoteOpenTitle": "Open the library",
+  "settings.remoteOpenBody":
+    "Scan it on a phone paired through this address to open the library.",
+  "settings.remoteDeviceVia": "Paired through {address}",
+  "settings.remoteAdvanced": "Advanced",
+  "settings.remoteListening": "Listening addresses",
+  "settings.remoteColNetwork": "Network",
+  "settings.remoteColInterface": "Interface",
+  "settings.remoteColAddress": "Address",
+  "settings.remoteSkipped": {
+    one: "{count} address on a virtual network (Docker and others) or link-local is not used.",
+    other:
+      "{count} addresses on virtual networks (Docker and others) or link-local are not used.",
+  },
   "settings.remoteError": "Could not change the remote access settings",
   "phone.pairTitle": "Pair this phone",
   "phone.pairName": "Device name",
