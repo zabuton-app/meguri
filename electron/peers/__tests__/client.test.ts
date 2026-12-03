@@ -1,0 +1,406 @@
+import fs from "node:fs";
+import http from "node:http";
+import https from "node:https";
+import net from "node:net";
+import os from "node:os";
+import path from "node:path";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import type { RemoteAccessConfig, RemoteDevice } from "../../core/appConfig.js";
+import { loadOrCreateCert, type HostCert } from "../../remote/cert.js";
+import type { RemoteDeps } from "../../remote/channels.js";
+import { PairingCodes } from "../../remote/pairing.js";
+import type { ListenAddress } from "../../remote/ranges.js";
+import { RemoteServer, type RemoteServerOptions } from "../../remote/server.js";
+import { PeerClient, PeerError, type PeerFailure } from "../client.js";
+
+vi.mock("../../core/logger.js", () => {
+  const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn() };
+  return { scopedLog: () => log, default: log };
+});
+
+const WS = "abc123";
+const OTHER_FINGERPRINT = Array.from({ length: 32 }, () => "AB").join(":");
+
+let hostCert: HostCert;
+let certDir: string;
+
+beforeAll(async () => {
+  certDir = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-peer-cert-"));
+  hostCert = await loadOrCreateCert(certDir);
+});
+
+afterAll(() => {
+  fs.rmSync(certDir, { recursive: true, force: true });
+});
+
+const LOCAL: ListenAddress = {
+  address: "127.0.0.1",
+  family: 4,
+  tailscale: false,
+  iface: "lo",
+};
+
+let cfg: RemoteAccessConfig;
+let remote: RemoteServer | null = null;
+let peerPairing: PairingCodes;
+const cleanups: (() => Promise<void> | void)[] = [];
+
+afterEach(async () => {
+  await remote?.stop();
+  remote = null;
+  for (const c of cleanups.splice(0)) await c();
+});
+
+async function freePort(): Promise<number> {
+  const s = net.createServer();
+  await new Promise<void>((r) => s.listen(0, "127.0.0.1", r));
+  const { port } = s.address() as net.AddressInfo;
+  await new Promise((r) => s.close(r));
+  return port;
+}
+
+async function start(over: Partial<RemoteServerOptions> = {}) {
+  cfg = {
+    enabled: true,
+    tailscaleCert: false,
+    port: await freePort(),
+    shareAll: false,
+    sharedWorkspaceIds: [WS],
+    devices: [],
+  };
+  peerPairing = new PairingCodes();
+  const deps: RemoteDeps = {
+    ws: {
+      byId: () => null,
+      list: () => [{ id: WS, path: "/videos", label: "Videos", active: true }],
+    },
+    queryClient: {
+      run: vi.fn(async () => ({ items: [], nextCursor: null })) as never,
+    },
+    theme: () => null,
+    logo: () => "data:image/png;base64,AAA",
+  };
+  const opts: RemoteServerOptions = {
+    cert: async () => hostCert,
+    config: () => cfg,
+    deps,
+    mediaBase: () => null,
+    mediaToken: () => "media-token",
+    pairing: new PairingCodes(),
+    peerPairing,
+    helloAddresses: () => ["192.0.2.7"],
+    addDevice: (d: RemoteDevice) => {
+      cfg = { ...cfg, devices: [...cfg.devices, d] };
+    },
+    touchDevice: () => {},
+    addresses: () => [LOCAL],
+    isAllowed: vi.fn(() => true),
+    ...over,
+  };
+  remote = new RemoteServer(opts);
+  await remote.apply();
+  return opts;
+}
+
+function client(
+  over: Partial<ConstructorParameters<typeof PeerClient>[0]> = {},
+): PeerClient {
+  return new PeerClient({
+    addresses: ["127.0.0.1"],
+    port: cfg.port,
+    fingerprint: hostCert.fingerprint,
+    token: null,
+    lastGood: null,
+    ...over,
+  });
+}
+
+async function failure(p: Promise<unknown>): Promise<PeerFailure> {
+  const e = await p.then(
+    () => null,
+    (err: unknown) => err,
+  );
+  expect(e).toBeInstanceOf(PeerError);
+  return (e as PeerError).failure;
+}
+
+/** An HTTPS server with the host's certificate that answers with `handler`. */
+async function fakeHost(
+  handler: http.RequestListener,
+  host = "127.0.0.1",
+): Promise<number> {
+  const server = https.createServer(
+    { key: hostCert.key, cert: hostCert.cert },
+    handler,
+  );
+  await new Promise<void>((r) => server.listen(0, host, r));
+  cleanups.push(async () => {
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
+  });
+  return (server.address() as net.AddressInfo).port;
+}
+
+/** A TCP server that accepts and never answers; counts its connections. */
+async function silentServer(host = "127.0.0.1", port = 0) {
+  const sockets = new Set<net.Socket>();
+  const server = net.createServer((s) => sockets.add(s));
+  await new Promise<void>((r) => server.listen(port, host, r));
+  cleanups.push(async () => {
+    for (const s of sockets) s.destroy();
+    await new Promise((r) => server.close(r));
+  });
+  return {
+    port: (server.address() as net.AddressInfo).port,
+    connections: () => sockets.size,
+  };
+}
+
+async function pairedToken(): Promise<string> {
+  const { token } = await client().pair(peerPairing.start().secret, "Desk");
+  return token;
+}
+
+describe("PeerClient", () => {
+  it("hello answers with the host's protocol and the address that answered", async () => {
+    await start();
+    expect(await client().hello()).toEqual({
+      protocol: 2,
+      address: "127.0.0.1",
+    });
+  });
+
+  it("hello with a valid token also gets the host's addresses and port", async () => {
+    await start();
+    const token = await pairedToken();
+    expect(await client({ token }).hello()).toEqual({
+      protocol: 2,
+      addresses: ["192.0.2.7"],
+      port: cfg.port,
+      address: "127.0.0.1",
+    });
+  });
+
+  it("refuses a certificate with another fingerprint before sending a request", async () => {
+    const opts = await start();
+    expect(
+      await failure(client({ fingerprint: OTHER_FINGERPRINT }).hello()),
+    ).toBe("cert_changed");
+    expect(opts.isAllowed).not.toHaveBeenCalled();
+  });
+
+  it("a changed certificate stops at once, without trying the other addresses", async () => {
+    await start();
+    const other = await silentServer("127.0.0.2", cfg.port);
+    expect(
+      await failure(
+        client({
+          addresses: ["127.0.0.1", "127.0.0.2"],
+          fingerprint: OTHER_FINGERPRINT,
+        }).hello(),
+      ),
+    ).toBe("cert_changed");
+    expect(other.connections()).toBe(0);
+  });
+
+  it("falls through a dead address to the live one and reports it", async () => {
+    await start();
+    const hello = await client({
+      addresses: ["127.0.0.2", "127.0.0.1"],
+    }).hello();
+    expect(hello.address).toBe("127.0.0.1");
+  });
+
+  it("tries the last good address first", async () => {
+    await start();
+    const other = await silentServer("127.0.0.2", cfg.port);
+    const hello = await client({
+      addresses: ["127.0.0.2", "127.0.0.1"],
+      lastGood: "127.0.0.1",
+      timeoutMs: 200,
+    }).hello();
+    expect(hello.address).toBe("127.0.0.1");
+    expect(other.connections()).toBe(0);
+  });
+
+  it("a server that accepts and never answers is offline after the timeout", async () => {
+    const silent = await silentServer();
+    const c = new PeerClient({
+      addresses: ["127.0.0.1"],
+      port: silent.port,
+      fingerprint: hostCert.fingerprint,
+      token: null,
+      lastGood: null,
+      timeoutMs: 200,
+    });
+    const started = Date.now();
+    expect(await failure(c.hello())).toBe("offline");
+    expect(Date.now() - started).toBeGreaterThanOrEqual(150);
+  });
+
+  it("is offline when no address answers", async () => {
+    await start();
+    expect(
+      await failure(client({ addresses: ["127.0.0.2", "127.0.0.3"] }).hello()),
+    ).toBe("offline");
+  });
+
+  it.each([
+    [1, "host_old"],
+    [3, "client_old"],
+  ] as const)("a host speaking protocol %i is %s", async (protocol, want) => {
+    const port = await fakeHost((_req, res) => {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ protocol }));
+    });
+    const c = new PeerClient({
+      addresses: ["127.0.0.1"],
+      port,
+      fingerprint: hostCert.fingerprint,
+      token: null,
+      lastGood: null,
+    });
+    expect(await failure(c.hello())).toBe(want);
+  });
+
+  it("reaches an IPv6 address with a bracketed Host header", async () => {
+    let host: string | undefined;
+    const port = await fakeHost((req, res) => {
+      host = req.headers.host;
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ protocol: 2 }));
+    }, "::1");
+    const c = new PeerClient({
+      addresses: ["::1"],
+      port,
+      fingerprint: hostCert.fingerprint,
+      token: null,
+      lastGood: null,
+    });
+    expect((await c.hello()).address).toBe("::1");
+    expect(host).toBe(`[::1]:${port}`);
+  });
+
+  it("pairs with a live PC code, and the token authenticates calls", async () => {
+    await start();
+    const paired = await client().pair(peerPairing.start().secret, "Desk");
+    expect(paired.address).toBe("127.0.0.1");
+    expect(cfg.devices.map((d) => [d.name, d.kind])).toEqual([["Desk", "pc"]]);
+    const out = await client({ token: paired.token }).call(
+      "workspaces_list",
+      null,
+      undefined,
+    );
+    expect(out).toEqual({ workspaces: [{ id: WS, label: "Videos" }] });
+  });
+
+  it("a wrong pairing secret is unauthorized", async () => {
+    await start();
+    peerPairing.start();
+    expect(await failure(client().pair("wrong", "Desk"))).toBe("unauthorized");
+  });
+
+  it("a revoked token is unauthorized", async () => {
+    await start();
+    const token = await pairedToken();
+    cfg = { ...cfg, devices: [] };
+    expect(
+      await failure(client({ token }).call("workspaces_list", null, undefined)),
+    ).toBe("unauthorized");
+  });
+
+  it("an unknown channel or unshared workspace is not_found", async () => {
+    await start();
+    const token = await pairedToken();
+    expect(await failure(client({ token }).call("nope", null, undefined))).toBe(
+      "not_found",
+    );
+  });
+
+  it("other statuses and bad JSON are bad_response", async () => {
+    let answer: (res: http.ServerResponse) => void = () => {};
+    const port = await fakeHost((_req, res) => answer(res));
+    const c = new PeerClient({
+      addresses: ["127.0.0.1"],
+      port,
+      fingerprint: hostCert.fingerprint,
+      token: "t",
+      lastGood: null,
+    });
+    answer = (res) => res.writeHead(500).end();
+    expect(await failure(c.call("workspaces_list", null, undefined))).toBe(
+      "bad_response",
+    );
+    answer = (res) => res.writeHead(200).end("{not json");
+    expect(await failure(c.call("workspaces_list", null, undefined))).toBe(
+      "bad_response",
+    );
+  });
+
+  it("calls carry the token, x-meguri and the host workspace ID", async () => {
+    let seen: { headers: http.IncomingHttpHeaders; body: string } | null = null;
+    const port = await fakeHost((req, res) => {
+      const chunks: Buffer[] = [];
+      req.on("data", (c: Buffer) => chunks.push(c));
+      req.on("end", () => {
+        seen = {
+          headers: req.headers,
+          body: Buffer.concat(chunks).toString(),
+        };
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end("{}");
+      });
+    });
+    const c = new PeerClient({
+      addresses: ["127.0.0.1"],
+      port,
+      fingerprint: hostCert.fingerprint,
+      token: "tok",
+      lastGood: null,
+    });
+    await c.call("search_query", WS, { q: "x" });
+    expect(seen!.headers.authorization).toBe("Bearer tok");
+    expect(seen!.headers["x-meguri"]).toBe("1");
+    expect(JSON.parse(seen!.body)).toEqual({
+      workspaceId: WS,
+      input: { q: "x" },
+    });
+  });
+
+  it("media hands back the host's response with the caller's headers", async () => {
+    let seen: http.IncomingHttpHeaders | null = null;
+    let url: string | undefined;
+    const port = await fakeHost((req, res) => {
+      seen = req.headers;
+      url = req.url;
+      res.writeHead(206, { "Content-Type": "video/mp4" });
+      res.end("0123");
+    });
+    const c = new PeerClient({
+      addresses: ["127.0.0.1"],
+      port,
+      fingerprint: hostCert.fingerprint,
+      token: "tok",
+      lastGood: null,
+    });
+    const res = await c.media(`/ws/${WS}/media/1?x=1`, {
+      Range: "bytes=0-3",
+      Authorization: "Bearer forged",
+    });
+    const chunks: Buffer[] = [];
+    for await (const chunk of res) chunks.push(chunk as Buffer);
+    expect(res.statusCode).toBe(206);
+    expect(Buffer.concat(chunks).toString()).toBe("0123");
+    expect(url).toBe(`/ws/${WS}/media/1?x=1`);
+    expect(seen!.range).toBe("bytes=0-3");
+    expect(seen!.authorization).toBe("Bearer tok");
+  });
+});
