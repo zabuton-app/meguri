@@ -508,9 +508,9 @@ describe("Player paging keys", () => {
     // Default "normal" preset: [ and ] page between files elsewhere in the app.
     renderPlayer([row(1, "video"), row(3, "video"), row(5, "video")]);
     await screen.findByText("1 / 3");
-    fireEvent.keyDown(window, { code: "BracketRight" });
+    fireEvent.keyDown(window, { code: "BracketRight", key: "]" });
     expect(await screen.findByText("2 / 3")).toBeTruthy();
-    fireEvent.keyDown(window, { code: "BracketLeft" });
+    fireEvent.keyDown(window, { code: "BracketLeft", key: "[" });
     expect(await screen.findByText("1 / 3")).toBeTruthy();
   });
 
@@ -518,9 +518,9 @@ describe("Player paging keys", () => {
     setPrefs({ keybindingPreset: "vim" });
     renderPlayer([row(1, "video"), row(3, "video")]);
     await screen.findByText("1 / 2");
-    fireEvent.keyDown(window, { code: "KeyL" });
+    fireEvent.keyDown(window, { code: "KeyL", key: "l" });
     expect(await screen.findByText("2 / 2")).toBeTruthy();
-    fireEvent.keyDown(window, { code: "KeyH" });
+    fireEvent.keyDown(window, { code: "KeyH", key: "h" });
     expect(await screen.findByText("1 / 2")).toBeTruthy();
   });
 
@@ -528,7 +528,7 @@ describe("Player paging keys", () => {
     setPrefs({ keybindingPreset: "vim" });
     renderPlayer([row(1, "video"), row(3, "video")]);
     await screen.findByText("1 / 2");
-    fireEvent.keyDown(window, { code: "BracketRight" });
+    fireEvent.keyDown(window, { code: "BracketRight", key: "]" });
     expect(screen.getByText("1 / 2")).toBeTruthy();
   });
 });

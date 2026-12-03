@@ -81,14 +81,14 @@ describe.each(Object.entries(views))(
       await ready();
 
       // Nothing focused yet: the key must not pick a row on its own.
-      fireEvent.keyDown(window, { code: "KeyW" });
+      fireEvent.keyDown(window, { code: "KeyW", key: "w" });
       await act(async () => {
         await Promise.resolve();
       });
       expect(mocks.collectionAddFile).not.toHaveBeenCalled();
 
-      fireEvent.keyDown(window, { code: "ArrowDown" });
-      fireEvent.keyDown(window, { code: "KeyW" });
+      fireEvent.keyDown(window, { code: "ArrowDown", key: "ArrowDown" });
+      fireEvent.keyDown(window, { code: "KeyW", key: "w" });
       await waitFor(() =>
         expect(mocks.collectionAddFile).toHaveBeenCalledWith(
           "watch-later",
@@ -98,8 +98,8 @@ describe.each(Object.entries(views))(
       );
 
       // Moving on must move the shortcut's target with it.
-      fireEvent.keyDown(window, { code: "ArrowDown" });
-      fireEvent.keyDown(window, { code: "KeyW" });
+      fireEvent.keyDown(window, { code: "ArrowDown", key: "ArrowDown" });
+      fireEvent.keyDown(window, { code: "KeyW", key: "w" });
       await waitFor(() =>
         expect(mocks.collectionAddFile).toHaveBeenCalledWith(
           "watch-later",
@@ -115,10 +115,10 @@ describe.each(Object.entries(views))(
       render();
       await ready();
 
-      fireEvent.keyDown(window, { code: "ArrowDown" });
-      fireEvent.keyDown(window, { code: "ArrowDown" });
-      fireEvent.keyDown(window, { code: "ArrowUp" });
-      fireEvent.keyDown(window, { code: "KeyW" });
+      fireEvent.keyDown(window, { code: "ArrowDown", key: "ArrowDown" });
+      fireEvent.keyDown(window, { code: "ArrowDown", key: "ArrowDown" });
+      fireEvent.keyDown(window, { code: "ArrowUp", key: "ArrowUp" });
+      fireEvent.keyDown(window, { code: "KeyW", key: "w" });
 
       await waitFor(() =>
         expect(mocks.collectionAddFile).toHaveBeenCalledWith(
@@ -163,8 +163,8 @@ describe('"W" shortcut on a paired PC\'s rows', () => {
 
     expect(screen.queryByRole("button", { name: /Watch Later/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /favorites/ })).toBeNull();
-    fireEvent.keyDown(window, { code: "ArrowDown" });
-    fireEvent.keyDown(window, { code: "KeyW" });
+    fireEvent.keyDown(window, { code: "ArrowDown", key: "ArrowDown" });
+    fireEvent.keyDown(window, { code: "KeyW", key: "w" });
     await act(() => Promise.resolve());
     expect(mocks.collectionAddFile).not.toHaveBeenCalled();
   });

@@ -144,4 +144,20 @@ describe("keybindings", () => {
     expect(matchAny(keyEvent({ code: "KeyG", key: "g" }), chords)).toBe(false);
     expect(matchAny(keyEvent({ code: "KeyI", key: "i" }), chords)).toBe(true);
   });
+
+  // Holding a paging key (or j/k in the grid) sends repeated keydowns; each
+  // one must still page.
+  it("matches a repeated keydown from a held key", () => {
+    const chords: KeyChord[] = [{ code: "PageDown" }];
+
+    expect(
+      matchAny(keyEvent({ code: "PageDown", key: "PageDown" }), chords),
+    ).toBe(true);
+    expect(
+      matchAny(
+        keyEvent({ code: "PageDown", key: "PageDown", repeat: true }),
+        chords,
+      ),
+    ).toBe(true);
+  });
 });

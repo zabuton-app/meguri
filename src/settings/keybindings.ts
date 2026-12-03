@@ -2,7 +2,7 @@
 // Data-driven so the player can also consult them to avoid double-handling a key.
 import {
   createKeybindingsHandler,
-  matchKeyBindingPress,
+  matchKeybindingPress,
   parseKeybinding,
 } from "tinykeys";
 
@@ -192,7 +192,12 @@ function createMatcher(chords: KeyChord[]): {
       };
     }
   }
-  const handler = createKeybindingsHandler(keybindings);
+  // tinykeys 4 skips repeated, composing and form-field events by default.
+  // Callers already filter the events they hand in, and a held key must keep
+  // paging, so match every event as tinykeys 3 did.
+  const handler = createKeybindingsHandler(keybindings, {
+    ignore: () => false,
+  });
   return {
     matches(e) {
       matched = false;
@@ -207,7 +212,7 @@ export function matchChord(e: KeyboardEvent, c: KeyChord): boolean {
   const inputs = chordToTinykeys(c);
   return inputs.some((input) => {
     const sequence = parseKeybinding(input);
-    return sequence.length === 1 && matchKeyBindingPress(e, sequence[0]);
+    return sequence.length === 1 && matchKeybindingPress(e, sequence[0]);
   });
 }
 
