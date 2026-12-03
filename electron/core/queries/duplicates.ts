@@ -114,3 +114,24 @@ export function filesByContentHashes(
     )
     .all(JSON.stringify(hashes)) as DuplicateFileRow[];
 }
+
+/** A photo's perceptual hash and what tells its exact copies apart, for the
+ *  similar-images grouping (similarImages.ts). Only photos that have one. */
+export interface HashedImageRow {
+  id: number;
+  phash: string;
+  contentHash: string | null;
+  size: number | null;
+}
+
+export function hashedImages(db: DB): HashedImageRow[] {
+  return db
+    .prepare(
+      `SELECT id, phash, content_hash AS contentHash, size
+       FROM files
+       WHERE kind = 'image' AND deleted_at IS NULL
+         AND phash IS NOT NULL AND phash <> ''
+       ORDER BY id`,
+    )
+    .all() as HashedImageRow[];
+}

@@ -224,6 +224,8 @@ export const api = {
   historyClear: () => invoke("history_clear"),
   /** Duplicate groups by (content_hash, size) — same scope rule as historyList. */
   duplicatesList: () => invoke("duplicates_list"),
+  /** Groups of photos that look almost the same — same scope rule as historyList. */
+  similarImagesList: () => invoke("similar_images_list"),
   /** Files a scan no longer found on disk — same scope rule as historyList. */
   missingFilesList: () => invoke("missing_files_list"),
   missingFilesPurge: (

@@ -623,6 +623,8 @@ export default function Home() {
       // Files go missing and come back with a scan, and a workspace is left
       // out of the missing list while it is being scanned.
       void qc.invalidateQueries({ queryKey: ["missing_files"] });
+      // The scan hashes the photos the similar-images view groups (#695).
+      void qc.invalidateQueries({ queryKey: ["similar_images_list"] });
       const mode = manualScanJobs.current.get(done.jobId);
       manualScanJobs.current.delete(done.jobId);
       notifyScanDone(done, mode);

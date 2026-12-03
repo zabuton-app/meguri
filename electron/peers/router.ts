@@ -98,6 +98,10 @@ export const PEER_ROUTES: { [C in ChannelName]: Route<C> } = {
   file_save_position: { empty: nothing },
   history_list: { forward: true, scope: "active" },
   duplicates_list: { forward: true, scope: "active" },
+  // Not served to paired PCs: their photos are left out of this view.
+  similar_images_list: {
+    empty: () => ({ groups: [], fileCount: 0, truncated: false }),
+  },
   missing_files_list: { forward: true, scope: "active" },
   missing_files_purge: "refuse",
   history_clear: "refuse",
