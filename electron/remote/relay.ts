@@ -10,28 +10,43 @@ const FORWARDED = ["range", "if-none-match", "if-modified-since"] as const;
 const DROPPED =
   /^(connection|keep-alive|transfer-encoding|access-control-.*)$/i;
 
+/** The request headers a media relay passes on (a player's seek and revalidation ones only). */
+export function forwardedHeaders(
+  req: http.IncomingMessage,
+): http.OutgoingHttpHeaders {
+  const headers: http.OutgoingHttpHeaders = {};
+  for (const name of FORWARDED) {
+    const value = req.headers[name];
+    if (value !== undefined) headers[name] = value;
+  }
+  return headers;
+}
+
+/** Answer `res` with an upstream response's status and headers, then stream its body. */
+export function pipeAnswer(
+  up: http.IncomingMessage,
+  res: http.ServerResponse,
+): void {
+  res.removeHeader("Cache-Control");
+  for (const [name, value] of Object.entries(up.headers)) {
+    if (value !== undefined && !DROPPED.test(name)) res.setHeader(name, value);
+  }
+  res.writeHead(up.statusCode ?? 502);
+  // Tears down both sides when either ends early, so a dropped client does
+  // not keep a transcode running on the host.
+  pipeline(up, res, () => {});
+}
+
 export function relayMedia(
   req: http.IncomingMessage,
   res: http.ServerResponse,
   upstreamUrl: string,
   token: string,
 ): void {
-  const headers: http.OutgoingHttpHeaders = { "x-api-token": token };
-  for (const name of FORWARDED) {
-    const value = req.headers[name];
-    if (value !== undefined) headers[name] = value;
-  }
-  const upstream = http.request(upstreamUrl, { headers }, (up) => {
-    res.removeHeader("Cache-Control");
-    for (const [name, value] of Object.entries(up.headers)) {
-      if (value !== undefined && !DROPPED.test(name))
-        res.setHeader(name, value);
-    }
-    res.writeHead(up.statusCode ?? 502);
-    // Tears down both sides when either ends early, so a dropped phone does
-    // not keep a transcode running on the host.
-    pipeline(up, res, () => {});
-  });
+  const headers = { ...forwardedHeaders(req), "x-api-token": token };
+  const upstream = http.request(upstreamUrl, { headers }, (up) =>
+    pipeAnswer(up, res),
+  );
   upstream.on("error", () => {
     if (!res.headersSent) res.writeHead(502).end();
     else res.destroy();
