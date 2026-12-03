@@ -24,6 +24,7 @@ import { useSpectrumPattern } from "@/audio/useSpectrumPattern";
 import { PATTERN_LAYOUT } from "@/audio/spectrumPatterns";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useFileShellActions } from "@/hooks/useFileShellActions";
+import { useReadOnly } from "@/hooks/useReadOnly";
 import { useActivateFile } from "@/audio/useActivateFile";
 import type { FileRow } from "@/ipc/types";
 import { cn } from "@/lib/utils";
@@ -128,6 +129,9 @@ export function DiscoverCard({
   // Discover stays a browsing surface; seeking and volume wait for the bar.
   const audio = useAudioPlayer();
   const wsId = file.workspaceId;
+  // A paired PC's file: its rating shows, nothing on the card changes it or
+  // hands it to this PC's player.
+  const readOnly = useReadOnly(wsId);
   // Bumped per file by Home's thumb:done listener (thumbVersionStore), so a
   // regenerated thumbnail, such as a new main thumbnail picked in the detail
   // view, busts the browser cache and re-renders only this card.
@@ -377,7 +381,11 @@ export function DiscoverCard({
                 favorite={file.favorite}
                 size={14}
               />
-              <RatingStars value={file.rating} onChange={onRate} size={14} />
+              <RatingStars
+                value={file.rating}
+                onChange={readOnly ? undefined : onRate}
+                size={14}
+              />
             </Chip>
             {file.tags
               ?.filter((tag) => !LIST_HIDDEN_SOURCES.includes(tag.source))
@@ -448,21 +456,23 @@ export function DiscoverCard({
             watchLater={watchLater}
             className="size-11 shrink-0 rounded-control border border-border/60 bg-bg/50 backdrop-blur-md hover:bg-bg/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
           />
-          <Button
-            variant="outline"
-            size="icon"
-            className="size-11 shrink-0 border-border/60 bg-bg/50 backdrop-blur-md"
-            onClick={() => {
-              // Same courtesy the detail view extends: an external player about
-              // to play audio must not sound over whatever the bar is playing.
-              if (isAudio) pauseAudio();
-              shell.openExternal(file.id, wsId);
-            }}
-            title={t("media.openExternal")}
-            aria-label={t("media.openExternal")}
-          >
-            <ExternalLink />
-          </Button>
+          {!readOnly && (
+            <Button
+              variant="outline"
+              size="icon"
+              className="size-11 shrink-0 border-border/60 bg-bg/50 backdrop-blur-md"
+              onClick={() => {
+                // Same courtesy the detail view extends: an external player about
+                // to play audio must not sound over whatever the bar is playing.
+                if (isAudio) pauseAudio();
+                shell.openExternal(file.id, wsId);
+              }}
+              title={t("media.openExternal")}
+              aria-label={t("media.openExternal")}
+            >
+              <ExternalLink />
+            </Button>
+          )}
         </div>
       </div>
 

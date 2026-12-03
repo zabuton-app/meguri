@@ -70,7 +70,7 @@ import { EXT_CATALOG_QUERY_KEY } from "@/hooks/useExtCatalog";
 import { recordRecentSearch } from "@/hooks/useRecentSearches";
 import { useAppStatus } from "@/hooks/useAppStatus";
 import { useActiveRemote } from "@/hooks/useActiveRemote";
-import { isRemoteId } from "@/lib/remote";
+import { isRemoteId, remoteWorkspaceName } from "@/lib/remote";
 import { setScanning, useScanning } from "@/hooks/useScanning";
 import { useFilesSearch } from "@/hooks/useFilesSearch";
 import { useFolderPathActions } from "@/hooks/useFolderPathActions";
@@ -190,7 +190,7 @@ export default function Home() {
   // A paired PC's workspace names itself in the search box and the menu.
   const searchPlaceholder = remote
     ? t("filter.searchRemotePlaceholder", {
-        workspace: remote.workspace,
+        workspace: remoteWorkspaceName(remote, status.data?.workspaceId, t),
         host: remote.host,
       })
     : undefined;
@@ -969,6 +969,7 @@ export default function Home() {
           />
         }
         remote={remote}
+        remoteWorkspaceId={status.data?.workspaceId}
         t={t}
       />
 

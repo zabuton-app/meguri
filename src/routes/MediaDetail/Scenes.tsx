@@ -35,7 +35,8 @@ export function Scenes({
   /** True while a regeneration is in flight; overlays a spinner on the preview. */
   mainThumbPending: boolean;
   onSeek: (t: number) => void;
-  onSetMainThumb: (sec: number | null) => void;
+  /** Omitted for a file that cannot be changed: no star on the scenes. */
+  onSetMainThumb?: (sec: number | null) => void;
   t: TFunc;
 }) {
   // Representative scene times at even intervals (the center of each segment).
@@ -141,7 +142,7 @@ function SceneThumb({
   isMainThumb: boolean;
   thumbPending: boolean;
   onSeek: (t: number) => void;
-  onSetMainThumb: (sec: number | null) => void;
+  onSetMainThumb?: (sec: number | null) => void;
   t: TFunc;
 }) {
   const [loaded, setLoaded] = useState(false);
@@ -170,14 +171,16 @@ function SceneThumb({
           {fmtTime(sec)}
         </span>
       </button>
-      <MainThumbStar
-        isMainThumb={isMainThumb}
-        pending={thumbPending}
-        onClick={() => onSetMainThumb(isMainThumb ? null : sec)}
-        t={t}
-        // Stay visible while it's the active main thumb; otherwise fade in on hover/focus.
-        alwaysVisible={isMainThumb}
-      />
+      {onSetMainThumb && (
+        <MainThumbStar
+          isMainThumb={isMainThumb}
+          pending={thumbPending}
+          onClick={() => onSetMainThumb(isMainThumb ? null : sec)}
+          t={t}
+          // Stay visible while it's the active main thumb; otherwise fade in on hover/focus.
+          alwaysVisible={isMainThumb}
+        />
+      )}
     </div>
   );
 }

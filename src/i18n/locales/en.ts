@@ -1416,6 +1416,9 @@ export const en: Catalog = {
   "home.scanOnHost": "Scanning happens on {host}",
   "remote.readOnly": "Read-only",
   "remote.readOnlyHint": "This PC can only view it: nothing can be changed",
+  "remote.download": "Download",
+  "remote.downloadSaved": "Saved",
+  "remote.downloadFailed": "Couldn't download the file",
   "filter.searchRemotePlaceholder": "Search {workspace} on {host}",
   "peerState.offlineTitle": "Can't connect to {host}",
   "peerState.offlineBody":

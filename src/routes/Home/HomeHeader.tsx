@@ -99,6 +99,7 @@ export function HomeHeader({
   onRebuild,
   search,
   remote = null,
+  remoteWorkspaceId,
   t,
 }: {
   root: string | null | undefined;
@@ -125,6 +126,8 @@ export function HomeHeader({
   search?: ReactNode;
   /** The paired PC's workspace being viewed; null for a local one. */
   remote?: AppStatus["remote"] | null;
+  /** That workspace's ID. */
+  remoteWorkspaceId?: string | null;
   t: TFunc;
 }) {
   // In the title bar's slot, beside the logo (TitleBar.tsx): what is not a
@@ -167,7 +170,7 @@ export function HomeHeader({
       >
         <div className="flex min-w-0 flex-[1_1_120px] items-center">
           {remote ? (
-            <RemoteChip remote={remote} />
+            <RemoteChip remote={remote} workspaceId={remoteWorkspaceId} />
           ) : collection ? (
             <span className="flex min-w-0 items-center gap-1.5 text-xs text-fg">
               {collection.emoji ? (

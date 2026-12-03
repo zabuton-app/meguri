@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { applicableCommands, commandName } from "@/lib/commands";
 import { useWatchLater } from "@/hooks/useWatchLater";
+import { useReadOnly } from "@/hooks/useReadOnly";
 import { useI18n } from "@/i18n/I18nProvider";
 import { bulkFlagOf, bulkToggleTarget, uniformRating } from "@/lib/bulkEdit";
 import { MAX_BULK_FILES } from "@shared/tags";
@@ -72,6 +73,9 @@ export function SelectionBar({ onEditTags, onCompare, onExit }: Props) {
   const prefersReducedMotion = usePrefersReducedMotion();
   const commandList = useCommandList();
   const runCommand = useRunCommand();
+  // A paired PC's workspace: every edit below is left out, only selecting
+  // and comparing stay.
+  const readOnly = useReadOnly();
   // One counter per toggle, bumped only inside its click handler — so a state
   // change arriving from elsewhere (another view's edit landing in the cache, a
   // selection that grew) can never fire the effect. seq=0 means "never pressed".
@@ -162,202 +166,210 @@ export function SelectionBar({ onEditTags, onCompare, onExit }: Props) {
         {t("select.deselectAll")}
       </button>
 
-      <span className="h-6 w-px bg-border-strong" />
+      {!readOnly && (
+        <>
+          <span className="h-6 w-px bg-border-strong" />
 
-      <button
-        type="button"
-        onClick={onEditTags}
-        // Capped like the others: opening a dialog whose Apply can never enable
-        // is a dead end, not a refusal.
-        disabled={unavailable}
-        title={tooMany ? limitTitle : undefined}
-        className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control border border-primary bg-primary px-3 text-xs font-bold text-primary-foreground transition hover:opacity-90 disabled:cursor-default disabled:opacity-50"
-      >
-        <Tag className="size-4" />
-        {t("select.editTags")}
-        <span className="rounded-item bg-bg/20 px-1 text-2xs font-bold">T</span>
-      </button>
-
-      {/* Stars read as the whole selection's rating, or as empty with a "mixed"
-          tooltip when the files disagree — showing one file's value would claim
-          a rating the selection does not have. Clicking sets every file. */}
-      <span
-        className={cn(
-          "flex h-8 items-center gap-1 rounded-control border border-border bg-bg px-2",
-          // RatingStars plays its own staggered pop and burst on click; only a
-          // selection it cannot act on greys the group out.
-          unavailable && "pointer-events-none opacity-50",
-        )}
-        title={
-          tooMany
-            ? limitTitle
-            : rating === null
-              ? t("select.ratingMixed")
-              : t("select.rating")
-        }
-      >
-        <RatingStars
-          value={rating ?? 0}
-          onChange={(next) => bulk.setRating(next)}
-          size={14}
-          disabled={busy}
-        />
-        {/* A mixed selection shows no lit star, so the per-file "click the same
-            star again" gesture has nothing to click: clearing gets its own
-            button, and only while it is the only way to do it. */}
-        {rating === null && (
           <button
             type="button"
-            onClick={() => bulk.setRating(0)}
-            disabled={busy}
-            aria-label={t("select.ratingClear")}
-            title={t("select.ratingClear")}
-            className="ml-1 flex items-center text-muted transition hover:text-fg"
+            onClick={onEditTags}
+            // Capped like the others: opening a dialog whose Apply can never enable
+            // is a dead end, not a refusal.
+            disabled={unavailable}
+            title={tooMany ? limitTitle : undefined}
+            className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control border border-primary bg-primary px-3 text-xs font-bold text-primary-foreground transition hover:opacity-90 disabled:cursor-default disabled:opacity-50"
           >
-            <StarOff className="size-3.5" />
+            <Tag className="size-4" />
+            {t("select.editTags")}
+            <span className="rounded-item bg-bg/20 px-1 text-2xs font-bold">
+              T
+            </span>
           </button>
-        )}
-      </span>
 
-      <button
-        type="button"
-        onClick={() => {
-          const next = bulkToggleTarget(favorite.flag);
-          play("favorite", next);
-          bulk.setFavorite(next);
-        }}
-        disabled={busy}
-        aria-pressed={favorite.flag === "all"}
-        title={
-          tooMany
-            ? limitTitle
-            : favorite.flag === "all"
-              ? t("select.favoriteOff")
-              : t("select.favorite")
-        }
-        className={cn(TOGGLE_CLASS, unavailable && "opacity-50")}
-      >
-        {/* Keys share fx.seq to restart on re-activation but must stay distinct
+          {/* Stars read as the whole selection's rating, or as empty with a "mixed"
+          tooltip when the files disagree — showing one file's value would claim
+          a rating the selection does not have. Clicking sets every file. */}
+          <span
+            className={cn(
+              "flex h-8 items-center gap-1 rounded-control border border-border bg-bg px-2",
+              // RatingStars plays its own staggered pop and burst on click; only a
+              // selection it cannot act on greys the group out.
+              unavailable && "pointer-events-none opacity-50",
+            )}
+            title={
+              tooMany
+                ? limitTitle
+                : rating === null
+                  ? t("select.ratingMixed")
+                  : t("select.rating")
+            }
+          >
+            <RatingStars
+              value={rating ?? 0}
+              onChange={(next) => bulk.setRating(next)}
+              size={14}
+              disabled={busy}
+            />
+            {/* A mixed selection shows no lit star, so the per-file "click the same
+            star again" gesture has nothing to click: clearing gets its own
+            button, and only while it is the only way to do it. */}
+            {rating === null && (
+              <button
+                type="button"
+                onClick={() => bulk.setRating(0)}
+                disabled={busy}
+                aria-label={t("select.ratingClear")}
+                title={t("select.ratingClear")}
+                className="ml-1 flex items-center text-muted transition hover:text-fg"
+              >
+                <StarOff className="size-3.5" />
+              </button>
+            )}
+          </span>
+
+          <button
+            type="button"
+            onClick={() => {
+              const next = bulkToggleTarget(favorite.flag);
+              play("favorite", next);
+              bulk.setFavorite(next);
+            }}
+            disabled={busy}
+            aria-pressed={favorite.flag === "all"}
+            title={
+              tooMany
+                ? limitTitle
+                : favorite.flag === "all"
+                  ? t("select.favoriteOff")
+                  : t("select.favorite")
+            }
+            className={cn(TOGGLE_CLASS, unavailable && "opacity-50")}
+          >
+            {/* Keys share fx.seq to restart on re-activation but must stay distinct
             between siblings — equal sibling keys corrupt React's reconciliation
             and leave stale DOM behind. */}
-        <span
-          key={`fav-icon-${fx.seq}`}
-          className={cn(
-            "flex",
-            showFx("favorite") &&
-              (fx.variant === "add" ? "fx-pop" : "fx-settle"),
-          )}
-        >
-          <Heart
-            className={cn(
-              "size-4 text-error",
-              // A partly-favorited selection shows an outline, not a fill: the
-              // fill would read as "all of these are favorites".
-              favorite.flag === "all" && "fill-current",
+            <span
+              key={`fav-icon-${fx.seq}`}
+              className={cn(
+                "flex",
+                showFx("favorite") &&
+                  (fx.variant === "add" ? "fx-pop" : "fx-settle"),
+              )}
+            >
+              <Heart
+                className={cn(
+                  "size-4 text-error",
+                  // A partly-favorited selection shows an outline, not a fill: the
+                  // fill would read as "all of these are favorites".
+                  favorite.flag === "all" && "fill-current",
+                )}
+              />
+            </span>
+            {showFx("favorite") && fx.variant === "add" && (
+              // Always the favorited colour, independent of the button's current
+              // (pre-mutation) text colour.
+              <BurstEffect
+                key={`fav-burst-${fx.seq}`}
+                sizePx={15}
+                colorClass="text-error"
+              />
             )}
-          />
-        </span>
-        {showFx("favorite") && fx.variant === "add" && (
-          // Always the favorited colour, independent of the button's current
-          // (pre-mutation) text colour.
-          <BurstEffect
-            key={`fav-burst-${fx.seq}`}
-            sizePx={15}
-            colorClass="text-error"
-          />
-        )}
-        {t("select.favorite")}
-        {favorite.flag === "some" && (
-          <span className="text-2xs tabular-nums text-muted">
-            {favorite.on}/{favorite.total}
-          </span>
-        )}
-      </button>
-
-      <button
-        type="button"
-        onClick={() => {
-          const next = bulkToggleTarget(queued.flag);
-          play("watchLater", next);
-          bulk.setWatchLater(next);
-        }}
-        // Watch Later is a collection: until the workspace list has loaded there
-        // is no id to write to.
-        disabled={busy || !watchLaterMembership.id}
-        aria-pressed={queued.flag === "all"}
-        title={
-          tooMany
-            ? limitTitle
-            : queued.flag === "all"
-              ? t("select.watchLaterOff")
-              : t("select.watchLater")
-        }
-        className={cn(TOGGLE_CLASS, unavailable && "opacity-50")}
-      >
-        <span
-          key={`queue-icon-${fx.seq}`}
-          className={cn(
-            "flex",
-            showFx("watchLater") &&
-              (fx.variant === "add" ? "fx-pop" : "fx-settle"),
-          )}
-        >
-          <Clock
-            className={cn(
-              "size-4",
-              queued.flag === "all" ? "text-primary" : "text-muted",
+            {t("select.favorite")}
+            {favorite.flag === "some" && (
+              <span className="text-2xs tabular-nums text-muted">
+                {favorite.on}/{favorite.total}
+              </span>
             )}
-          />
-        </span>
-        {showFx("watchLater") && fx.variant === "add" && (
-          <BurstEffect
-            key={`queue-burst-${fx.seq}`}
-            sizePx={15}
-            colorClass="text-primary"
-          />
-        )}
-        {t("select.watchLater")}
-        {queued.flag === "some" && (
-          <span className="text-2xs tabular-nums text-muted">
-            {queued.on}/{queued.total}
-          </span>
-        )}
-      </button>
+          </button>
 
-      <span className="h-6 w-px bg-border-strong" />
+          <button
+            type="button"
+            onClick={() => {
+              const next = bulkToggleTarget(queued.flag);
+              play("watchLater", next);
+              bulk.setWatchLater(next);
+            }}
+            // Watch Later is a collection: until the workspace list has loaded there
+            // is no id to write to.
+            disabled={busy || !watchLaterMembership.id}
+            aria-pressed={queued.flag === "all"}
+            title={
+              tooMany
+                ? limitTitle
+                : queued.flag === "all"
+                  ? t("select.watchLaterOff")
+                  : t("select.watchLater")
+            }
+            className={cn(TOGGLE_CLASS, unavailable && "opacity-50")}
+          >
+            <span
+              key={`queue-icon-${fx.seq}`}
+              className={cn(
+                "flex",
+                showFx("watchLater") &&
+                  (fx.variant === "add" ? "fx-pop" : "fx-settle"),
+              )}
+            >
+              <Clock
+                className={cn(
+                  "size-4",
+                  queued.flag === "all" ? "text-primary" : "text-muted",
+                )}
+              />
+            </span>
+            {showFx("watchLater") && fx.variant === "add" && (
+              <BurstEffect
+                key={`queue-burst-${fx.seq}`}
+                sizePx={15}
+                colorClass="text-primary"
+              />
+            )}
+            {t("select.watchLater")}
+            {queued.flag === "some" && (
+              <span className="text-2xs tabular-nums text-muted">
+                {queued.on}/{queued.total}
+              </span>
+            )}
+          </button>
 
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          disabled={unavailable}
-          title={tooMany ? limitTitle : undefined}
-          className={ACTION_CLASS}
-          data-testid="selection-run-command"
-        >
-          <Terminal className="size-4" />
-          {t("runCommand.menu")}
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="center"
-          side="top"
-          // The menu's keys are its own: Esc closes it rather than leaving
-          // selection mode, as in the file menu.
-          onKeyDown={(e) => e.stopPropagation()}
-          onEscapeKeyDown={(e) => e.stopPropagation()}
-        >
-          {commands.length === 0 ? (
-            <DropdownMenuItem disabled>{t("runCommand.none")}</DropdownMenuItem>
-          ) : (
-            commands.map((command) => (
-              <DropdownMenuItem
-                key={command.id}
-                onSelect={() => runCommand(command, rows)}
-              >
-                {commandName(t, command)}
-              </DropdownMenuItem>
-            ))
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+          <span className="h-6 w-px bg-border-strong" />
+
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              disabled={unavailable}
+              title={tooMany ? limitTitle : undefined}
+              className={ACTION_CLASS}
+              data-testid="selection-run-command"
+            >
+              <Terminal className="size-4" />
+              {t("runCommand.menu")}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="center"
+              side="top"
+              // The menu's keys are its own: Esc closes it rather than leaving
+              // selection mode, as in the file menu.
+              onKeyDown={(e) => e.stopPropagation()}
+              onEscapeKeyDown={(e) => e.stopPropagation()}
+            >
+              {commands.length === 0 ? (
+                <DropdownMenuItem disabled>
+                  {t("runCommand.none")}
+                </DropdownMenuItem>
+              ) : (
+                commands.map((command) => (
+                  <DropdownMenuItem
+                    key={command.id}
+                    onSelect={() => runCommand(command, rows)}
+                  >
+                    {commandName(t, command)}
+                  </DropdownMenuItem>
+                ))
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </>
+      )}
 
       {/* Always shown, disabled until the selection is two images: the button
           is how the feature is found, and its title says what it needs. */}

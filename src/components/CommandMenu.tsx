@@ -71,6 +71,7 @@ import { useSmartCollections } from "@/hooks/useSmartCollections";
 import { useTagCompletions } from "@/hooks/useTagCompletions";
 import { useExtCatalog, type ExtCatalog } from "@/hooks/useExtCatalog";
 import { useWatchLater } from "@/hooks/useWatchLater";
+import { useReadOnly } from "@/hooks/useReadOnly";
 import { useI18n, type Lang, type TFunc } from "@/i18n/I18nProvider";
 import type { TranslationKey } from "@/i18n/locales/ja";
 import { api, ALL_ID, collectionTarget } from "@/ipc/client";
@@ -556,6 +557,9 @@ function CommandMenuBody({
     // would leave nothing highlighted.
     setHighlighted(firstRow ?? "");
   }
+  // A paired PC's workspace: no Scan or Rebuild, as in the header, and of
+  // the file actions only the ones that look at a file.
+  const readOnly = useReadOnly();
   const targets = useCommandTargets(focused, fileActionsAvailable);
   const watchLater = useWatchLater();
   const files = useFileActions(targets, watchLater);
@@ -760,9 +764,10 @@ function CommandMenuBody({
                 onPicked={refocus}
               />
             )}
-            {targets.length > 0 && (
+            {targets.length > 0 && (!readOnly || targets.length === 1) && (
               <FileActionsGroup
                 t={t}
+                readOnly={readOnly}
                 targets={targets}
                 files={files}
                 closeThen={closeThen}
@@ -794,6 +799,7 @@ function CommandMenuBody({
               closeThen={closeThen}
               filter={filter}
               onFilterChange={onFilterChange}
+              readOnly={readOnly}
               onScan={onScan}
               onRebuild={onRebuild}
               onSetView={onSetView}
@@ -841,6 +847,7 @@ function Label({ text, sub }: { text: string; sub?: React.ReactNode }) {
 
 function FileActionsGroup({
   t,
+  readOnly,
   targets,
   files,
   closeThen,
@@ -848,6 +855,8 @@ function FileActionsGroup({
   onEditTags,
 }: {
   t: TFunc;
+  /** A paired PC's file: open and inspect only. */
+  readOnly: boolean;
   targets: FileRow[];
   files: FileActions;
   closeThen: (fn: () => void) => void;
@@ -903,80 +912,91 @@ function FileActionsGroup({
               <span>{t("fileMenu.inspect")}</span>
               <CommandShortcut>{formatChords(keys.inspect)}</CommandShortcut>
             </CommandItem>
-            <CommandItem
-              value={t("media.openExternal")}
-              onSelect={() => closeThen(single.openExternal)}
-            >
-              <ExternalLink />
-              <span>{t("media.openExternal")}</span>
-            </CommandItem>
+            {!readOnly && (
+              <CommandItem
+                value={t("media.openExternal")}
+                onSelect={() => closeThen(single.openExternal)}
+              >
+                <ExternalLink />
+                <span>{t("media.openExternal")}</span>
+              </CommandItem>
+            )}
           </>
         )}
-        <CommandItem
-          value={favoriteLabel}
-          onSelect={() => closeThen(toggleFavorite)}
-        >
-          <Heart />
-          <span>{favoriteLabel}</span>
-        </CommandItem>
-        <CommandItem
-          value={watchLaterLabel}
-          disabled={!toggleWatchLater}
-          onSelect={() => toggleWatchLater && closeThen(toggleWatchLater)}
-        >
-          <Clock />
-          <span>{watchLaterLabel}</span>
-        </CommandItem>
-        <CommandItem value={ratingLabel} onSelect={() => openPage("rating")}>
-          <Star />
-          <Label
-            text={ratingLabel}
-            sub={
-              files.rating == null ? (
-                t("command.ratingMixed")
-              ) : (
-                <Stars rating={files.rating} />
-              )
-            }
-          />
-          <ChevronRight className="text-muted" />
-        </CommandItem>
-        <CommandItem
-          value={collectionsLabel}
-          onSelect={() => openPage("collections")}
-        >
-          <FolderPlus />
-          <span className="flex-1">{collectionsLabel}</span>
-          <ChevronRight className="text-muted" />
-        </CommandItem>
-        <CommandItem value={editTagsLabel} onSelect={onEditTags}>
-          <TagsIcon />
-          <span>{editTagsLabel}</span>
-        </CommandItem>
-        {single && (
+        {!readOnly && (
           <>
             <CommandItem
-              value={t("media.openFolder")}
-              onSelect={() => closeThen(single.openFolder)}
+              value={favoriteLabel}
+              onSelect={() => closeThen(toggleFavorite)}
             >
-              <FolderOpen />
-              <span>{t("media.openFolder")}</span>
+              <Heart />
+              <span>{favoriteLabel}</span>
             </CommandItem>
             <CommandItem
-              value={t("media.copyFilePath")}
-              onSelect={() => closeThen(single.copyPath)}
+              value={watchLaterLabel}
+              disabled={!toggleWatchLater}
+              onSelect={() => toggleWatchLater && closeThen(toggleWatchLater)}
             >
-              <Copy />
-              <span>{t("media.copyFilePath")}</span>
+              <Clock />
+              <span>{watchLaterLabel}</span>
             </CommandItem>
             <CommandItem
-              value={t("media.deleteFromIndex")}
-              className="text-error data-[selected=true]:text-error"
-              onSelect={() => closeThen(() => void single.deleteFromIndex())}
+              value={ratingLabel}
+              onSelect={() => openPage("rating")}
             >
-              <Trash2 />
-              <span>{t("media.deleteFromIndex")}</span>
+              <Star />
+              <Label
+                text={ratingLabel}
+                sub={
+                  files.rating == null ? (
+                    t("command.ratingMixed")
+                  ) : (
+                    <Stars rating={files.rating} />
+                  )
+                }
+              />
+              <ChevronRight className="text-muted" />
             </CommandItem>
+            <CommandItem
+              value={collectionsLabel}
+              onSelect={() => openPage("collections")}
+            >
+              <FolderPlus />
+              <span className="flex-1">{collectionsLabel}</span>
+              <ChevronRight className="text-muted" />
+            </CommandItem>
+            <CommandItem value={editTagsLabel} onSelect={onEditTags}>
+              <TagsIcon />
+              <span>{editTagsLabel}</span>
+            </CommandItem>
+            {single && (
+              <>
+                <CommandItem
+                  value={t("media.openFolder")}
+                  onSelect={() => closeThen(single.openFolder)}
+                >
+                  <FolderOpen />
+                  <span>{t("media.openFolder")}</span>
+                </CommandItem>
+                <CommandItem
+                  value={t("media.copyFilePath")}
+                  onSelect={() => closeThen(single.copyPath)}
+                >
+                  <Copy />
+                  <span>{t("media.copyFilePath")}</span>
+                </CommandItem>
+                <CommandItem
+                  value={t("media.deleteFromIndex")}
+                  className="text-error data-[selected=true]:text-error"
+                  onSelect={() =>
+                    closeThen(() => void single.deleteFromIndex())
+                  }
+                >
+                  <Trash2 />
+                  <span>{t("media.deleteFromIndex")}</span>
+                </CommandItem>
+              </>
+            )}
           </>
         )}
       </CommandGroup>
@@ -1558,6 +1578,7 @@ function FixedGroups({
   closeThen,
   filter,
   onFilterChange,
+  readOnly,
   onScan,
   onRebuild,
   onSetView,
@@ -1583,6 +1604,8 @@ function FixedGroups({
   closeThen: (fn: () => void) => void;
   filter: SearchQuery;
   onFilterChange: (query: SearchQuery) => void;
+  /** A paired PC's workspace: it is scanned there, not from here. */
+  readOnly: boolean;
   onScan: (includeExcluded?: boolean) => void;
   onRebuild: () => void;
   onSetView: (view: ViewMode) => void;
@@ -1665,26 +1688,28 @@ function FixedGroups({
     );
   }
 
-  const workspace = [
-    action(t, "home.scan", {
-      id: "scan",
-      icon: RefreshCw,
-      disabled: scanning || !ready,
-      run: () => closeThen(() => onScan()),
-    }),
-    action(t, "home.scanWithDeleted", {
-      id: "resync",
-      icon: RefreshCw,
-      disabled: scanning || !ready,
-      run: () => closeThen(() => onScan(true)),
-    }),
-    action(t, "home.rebuildIndex", {
-      id: "rebuild",
-      icon: DatabaseBackup,
-      disabled: scanning || !ready,
-      run: () => closeThen(onRebuild),
-    }),
-  ];
+  const workspace = readOnly
+    ? []
+    : [
+        action(t, "home.scan", {
+          id: "scan",
+          icon: RefreshCw,
+          disabled: scanning || !ready,
+          run: () => closeThen(() => onScan()),
+        }),
+        action(t, "home.scanWithDeleted", {
+          id: "resync",
+          icon: RefreshCw,
+          disabled: scanning || !ready,
+          run: () => closeThen(() => onScan(true)),
+        }),
+        action(t, "home.rebuildIndex", {
+          id: "rebuild",
+          icon: DatabaseBackup,
+          disabled: scanning || !ready,
+          run: () => closeThen(onRebuild),
+        }),
+      ];
 
   const view = [
     action(t, "view.grid", {
@@ -1744,11 +1769,15 @@ function FixedGroups({
         actions={navigation}
       />
       <CommandSeparator />
-      <CommandActionGroup
-        heading={t("command.groupWorkspace")}
-        actions={workspace}
-      />
-      <CommandSeparator />
+      {workspace.length > 0 && (
+        <>
+          <CommandActionGroup
+            heading={t("command.groupWorkspace")}
+            actions={workspace}
+          />
+          <CommandSeparator />
+        </>
+      )}
       <CommandActionGroup heading={t("command.groupView")} actions={view} />
     </>
   );

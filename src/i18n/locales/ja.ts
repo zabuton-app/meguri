@@ -1308,6 +1308,9 @@ export const ja = {
   "home.scanOnHost": "スキャンは{host}で行います",
   "remote.readOnly": "閲覧のみ",
   "remote.readOnlyHint": "このPCからは見るだけで、変更はできません",
+  "remote.download": "ダウンロード",
+  "remote.downloadSaved": "保存しました",
+  "remote.downloadFailed": "ダウンロードできませんでした",
   "filter.searchRemotePlaceholder": "{host}の{workspace}を検索",
   "peerState.offlineTitle": "{host}に接続できません",
   "peerState.offlineBody":

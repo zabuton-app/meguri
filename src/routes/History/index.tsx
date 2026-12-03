@@ -21,6 +21,7 @@ import {
 import { api } from "@/ipc/client";
 import { useAppStatus } from "@/hooks/useAppStatus";
 import { useWorkspaceLabels } from "@/hooks/useWorkspaceLabels";
+import { useReadOnly } from "@/hooks/useReadOnly";
 import { useInfiniteScrollTrigger } from "@/hooks/useInfiniteScrollTrigger";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import type { ModalSize } from "@/routes/MediaDetail/MediaModal";
@@ -99,6 +100,8 @@ export default function History() {
   const ready = status.data?.ready ?? false;
   const mediaBase = status.data?.mediaBase ?? "";
   const wsId = status.data?.workspaceId ?? "";
+  // A paired PC's history is shown, not cleared from here.
+  const readOnly = useReadOnly();
 
   // Workspace labels for the All view (rows carry only workspace IDs).
   const wsLabels = visibleWorkspaceLabels(useWorkspaceLabels());
@@ -221,7 +224,7 @@ export default function History() {
           {t("history.title")}
         </span>
         <div className="ml-auto flex items-center gap-2">
-          {items.length > 0 && (
+          {items.length > 0 && !readOnly && (
             <Button
               variant="outline"
               size="compact"

@@ -33,6 +33,7 @@ import { isNormalizedFolderPath } from "@shared/folderPath";
 import { api } from "@/ipc/client";
 import { fileWorkspaceId } from "./fileWorkspace";
 import { useAppStatus } from "@/hooks/useAppStatus";
+import { useReadOnly } from "@/hooks/useReadOnly";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useWatchLater } from "@/hooks/useWatchLater";
@@ -138,6 +139,8 @@ export default function MediaDetail() {
     status.data?.workspaceId,
   );
   // Like a tag filter, showing the file's folder closes the detail to the list.
+  // A paired PC's file: shown and played, never changed from here.
+  const readOnly = useReadOnly(wsId);
   const onShowFolder = useCallback(
     (path: string) => {
       showFolderInLibrary({ workspaceId: wsId, path });
@@ -447,10 +450,12 @@ export default function MediaDetail() {
                     zoomable
                     bookmarks={d.bookmarks}
                     bookmarkPending={actions.pending.bookmark}
-                    onAddBookmark={actions.addBookmark}
-                    onRemoveBookmark={actions.removeBookmark}
+                    onAddBookmark={readOnly ? undefined : actions.addBookmark}
+                    onRemoveBookmark={
+                      readOnly ? undefined : actions.removeBookmark
+                    }
                     exportPending={actions.pending.export}
-                    onExportFrame={actions.exportFrame}
+                    onExportFrame={readOnly ? undefined : actions.exportFrame}
                     onNativeDuration={setNativeDur}
                     onPlayed={() => {
                       invalidatePlayedSearches(qc);
@@ -539,6 +544,7 @@ export default function MediaDetail() {
                   ? () => onShowFolder(folderPath)
                   : undefined
               }
+              readOnly={readOnly}
               t={t}
             />
 
@@ -560,7 +566,7 @@ export default function MediaDetail() {
                 }
                 mainThumbPending={actions.pending.mainThumb}
                 onSeek={(sec) => playerRef.current?.seek(sec)}
-                onSetMainThumb={actions.setMainThumb}
+                onSetMainThumb={readOnly ? undefined : actions.setMainThumb}
                 t={t}
               />
             )}
@@ -575,8 +581,8 @@ export default function MediaDetail() {
                 thumbOffsetSec={d.thumbOffsetSec}
                 pendingThumbSec={actions.pendingThumbSec}
                 onSeek={(sec) => playerRef.current?.seek(sec)}
-                onRemove={actions.removeBookmark}
-                onSetMainThumb={actions.setMainThumb}
+                onRemove={readOnly ? undefined : actions.removeBookmark}
+                onSetMainThumb={readOnly ? undefined : actions.setMainThumb}
                 t={t}
               />
             )}
@@ -595,19 +601,24 @@ export default function MediaDetail() {
               onAddTag={actions.addTag}
               onRemoveTag={actions.removeTag}
               onTagClick={onTagFilter}
+              readOnly={readOnly}
               t={t}
             />
 
             {/* Note. One card per file, so leaving a file writes what was
-              typed in it (see NoteCard). */}
-            <Suspense fallback={null}>
-              <NoteCard
-                key={`${wsId}:${fileId}`}
-                fileId={fileId}
-                wsId={wsId}
-                note={d.note}
-              />
-            </Suspense>
+              typed in it (see NoteCard). A paired PC's file shows its note
+              only when it has one. */}
+            {(!readOnly || d.note) && (
+              <Suspense fallback={null}>
+                <NoteCard
+                  key={`${wsId}:${fileId}`}
+                  fileId={fileId}
+                  wsId={wsId}
+                  note={d.note}
+                  readOnly={readOnly}
+                />
+              </Suspense>
+            )}
 
             {/* Metadata chips */}
             <MetaChips

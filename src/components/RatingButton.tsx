@@ -4,7 +4,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/ipc/client";
 import { syncFileRowAcrossCaches } from "@/lib/queryCache";
-import { RatingStars } from "@/components/RatingStars";
+import { RatingStars, RatingStarsView } from "@/components/RatingStars";
+import { isRemoteId } from "@/lib/remote";
 
 interface Props {
   fileId: number;
@@ -22,6 +23,10 @@ export function RatingButton({
   size = 16,
 }: Props) {
   const qc = useQueryClient();
+  // A paired PC's file. Read from the ID rather than useReadOnly: a list
+  // mounts one of these per card, and the hook would add a query observer
+  // to each.
+  const readOnly = isRemoteId(workspaceId);
 
   // The file goes in with the variables, as in FavoriteButton (#258).
   const setRating = useMutation({
@@ -33,6 +38,16 @@ export function RatingButton({
       });
     },
   });
+
+  // A paired PC's file: its rating is shown, not set.
+  if (readOnly)
+    return (
+      <RatingStarsView
+        value={rating}
+        size={size}
+        file={{ id: fileId, workspaceId }}
+      />
+    );
 
   return (
     <div

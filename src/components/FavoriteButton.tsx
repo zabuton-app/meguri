@@ -12,6 +12,7 @@ import { syncFileRowAcrossCaches } from "@/lib/queryCache";
 import { BurstEffect } from "@/components/effects/BurstEffect";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useFavoriteFx } from "@/lib/fileFxStore";
+import { isRemoteId } from "@/lib/remote";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/i18n/I18nProvider";
 
@@ -34,6 +35,10 @@ export function FavoriteButton({
 }: Props) {
   const { t } = useI18n();
   const qc = useQueryClient();
+  // A paired PC's file. Read from the ID rather than useReadOnly: a list
+  // mounts one of these per card, and the hook would add a query observer
+  // to each.
+  const readOnly = isRemoteId(workspaceId);
   const isFav = !!favorite;
   const prefersReducedMotion = usePrefersReducedMotion();
   // seq=0 means "never activated"; each activation remounts the animated
@@ -52,6 +57,10 @@ export function FavoriteButton({
       });
     },
   });
+
+  // A paired PC's file cannot be changed from here: no button at all, which
+  // also leaves its keyboard shortcut nothing to press.
+  if (readOnly) return null;
 
   const showFx = fx.seq > 0 && !prefersReducedMotion;
 

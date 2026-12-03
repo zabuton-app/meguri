@@ -83,6 +83,29 @@ describe("History", () => {
     expect(link?.getAttribute("href")).toContain(`ws=${WS_ID}`);
   });
 
+  it("offers Clear for a local workspace", async () => {
+    renderWithProviders(<HistoryRoute />, { route: "/history" });
+    expect(
+      await screen.findByRole("button", { name: "Clear history" }),
+    ).toBeTruthy();
+  });
+
+  it("offers no Clear while a paired PC's workspace is open", async () => {
+    mocks.appStatus.mockResolvedValue({
+      ...defaultAppStatus,
+      workspaceId: "remote:0b6c8f9e-1d2a-4c3b-8e7f-9a0b1c2d3e4f:a1b2c3d4",
+      remote: {
+        peerId: "0b6c8f9e-1d2a-4c3b-8e7f-9a0b1c2d3e4f",
+        host: "study-pc",
+        workspace: "Movies",
+        status: "online",
+      },
+    });
+    renderWithProviders(<HistoryRoute />, { route: "/history" });
+    expect(await screen.findByText("sample.mp4")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Clear history" })).toBeNull();
+  });
+
   it("loads the next page as the end of the list comes into view", async () => {
     const day = 24 * 60 * 60;
     const today = entry.playedAt;

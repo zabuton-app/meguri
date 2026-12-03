@@ -130,3 +130,42 @@ describe.each(Object.entries(views))(
     });
   },
 );
+
+// A paired PC's rows draw no toggles, so the key has nothing to press (#845).
+describe('"W" shortcut on a paired PC\'s rows', () => {
+  const REMOTE_WS = "remote:0b6c8f9e-1d2a-4c3b-8e7f-9a0b1c2d3e4f:a1b2c3d4";
+
+  it("edit hotkeys are inert on a remote file", async () => {
+    for (const m of Object.values(mocks)) m.mockReset();
+    mocks.workspacesList.mockResolvedValue({
+      ...defaultWorkspacesList,
+      collections: [
+        {
+          id: "watch-later",
+          name: "Watch Later",
+          active: false,
+          items: [],
+          createdAt: 0,
+          updatedAt: 0,
+          locked: true,
+        },
+      ],
+    });
+    const rows = commonProps.items.map((f) => ({
+      ...f,
+      workspaceId: REMOTE_WS,
+    }));
+    renderWithProviders(
+      <MediaList {...commonProps} items={rows} workspaceId={REMOTE_WS} />,
+    );
+    await screen.findByText("sample.mp4");
+    await act(() => Promise.resolve());
+
+    expect(screen.queryByRole("button", { name: /Watch Later/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /favorites/ })).toBeNull();
+    fireEvent.keyDown(window, { code: "ArrowDown" });
+    fireEvent.keyDown(window, { code: "KeyW" });
+    await act(() => Promise.resolve());
+    expect(mocks.collectionAddFile).not.toHaveBeenCalled();
+  });
+});

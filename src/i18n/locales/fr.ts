@@ -1496,6 +1496,9 @@ export const fr: Catalog = {
   "remote.readOnly": "Lecture seule",
   "remote.readOnlyHint":
     "Ce PC peut seulement consulter : rien ne peut être modifié",
+  "remote.download": "Télécharger",
+  "remote.downloadSaved": "Enregistré",
+  "remote.downloadFailed": "Impossible de télécharger le fichier",
   "filter.searchRemotePlaceholder": "Rechercher dans {workspace} sur {host}",
   "peerState.offlineTitle": "Impossible de se connecter à {host}",
   "peerState.offlineBody":

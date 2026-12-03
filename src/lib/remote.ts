@@ -1,9 +1,25 @@
-import { parseRemoteWorkspaceId, REMOTE_PREFIX } from "@shared/workspaceIds";
-import type { PeerStatus } from "@shared/ipc/schema";
+import {
+  ALL_ID,
+  parseRemoteWorkspaceId,
+  REMOTE_PREFIX,
+} from "@shared/workspaceIds";
+import type { AppStatus, PeerStatus } from "@shared/ipc/schema";
+import type { TFunc } from "@/i18n/I18nProvider";
 
 /** True for the ID of a peer's workspace (a well-formed `remote:` ID). */
 export function isRemoteId(id: string | null | undefined): boolean {
   return !!id && id.startsWith(REMOTE_PREFIX) && !!parseRemoteWorkspaceId(id);
+}
+
+/** The open remote workspace's name for display: the router names a host's
+ *  All in English, so that one is translated here. */
+export function remoteWorkspaceName(
+  remote: NonNullable<AppStatus["remote"]>,
+  workspaceId: string | null | undefined,
+  t: TFunc,
+): string {
+  const parsed = workspaceId ? parseRemoteWorkspaceId(workspaceId) : null;
+  return parsed?.hostId === ALL_ID ? t("workspace.all") : remote.workspace;
 }
 
 const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });

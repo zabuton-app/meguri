@@ -23,6 +23,7 @@ export function RatingTagsCard({
   onAddTag,
   onRemoveTag,
   onTagClick,
+  readOnly = false,
   t,
 }: {
   detail: FileDetail;
@@ -37,6 +38,8 @@ export function RatingTagsCard({
   onAddTag: (name: string) => void;
   onRemoveTag: (tagId: number) => void;
   onTagClick: (qualifiedName: string) => void;
+  /** A paired PC's file: the rating and tags are shown, not edited. */
+  readOnly?: boolean;
   t: TFunc;
 }) {
   return (
@@ -45,8 +48,13 @@ export function RatingTagsCard({
         <span className="w-16 shrink-0 text-xs font-semibold uppercase text-muted">
           {t("media.rating")}
         </span>
-        <RatingStars value={detail.rating} onChange={onRate} size={20} />
-        {/* Pushed to the far end of the row, favorite outermost. */}
+        <RatingStars
+          value={detail.rating}
+          onChange={readOnly ? undefined : onRate}
+          size={20}
+        />
+        {/* Pushed to the far end of the row, favorite outermost. Both draw
+            nothing for a paired PC's file. */}
         <WatchLaterButton
           ref={watchLaterRef}
           fileId={fileId}
@@ -73,13 +81,16 @@ export function RatingTagsCard({
           onAdd={onAddTag}
           onRemove={onRemoveTag}
           onTagClick={onTagClick}
+          readOnly={readOnly}
         />
-        <NameTags
-          basename={basename}
-          tags={detail.tags}
-          onAdd={onAddTag}
-          t={t}
-        />
+        {!readOnly && (
+          <NameTags
+            basename={basename}
+            tags={detail.tags}
+            onAdd={onAddTag}
+            t={t}
+          />
+        )}
       </div>
     </div>
   );

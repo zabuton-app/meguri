@@ -8,6 +8,8 @@ import { FileX, Maximize2, Minimize2, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/ipc/client";
 import { useAppStatus } from "@/hooks/useAppStatus";
+import { useReadOnly } from "@/hooks/useReadOnly";
+import { cn } from "@/lib/utils";
 import { useWorkspaceLabels } from "@/hooks/useWorkspaceLabels";
 import { EXT_CATALOG_QUERY_KEY } from "@/hooks/useExtCatalog";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
@@ -54,6 +56,9 @@ export default function Missing() {
   const ready = status.data?.ready ?? false;
   const mediaBase = status.data?.mediaBase ?? "";
   const wsId = status.data?.workspaceId ?? "";
+  // A paired PC's missing files are listed only: removing them is that PC's
+  // to do, so there is nothing to select either.
+  const readOnly = useReadOnly();
 
   // Workspace labels for the All view (rows carry only workspace IDs).
   const wsLabels = visibleWorkspaceLabels(useWorkspaceLabels());
@@ -154,7 +159,7 @@ export default function Missing() {
           </span>
         )}
         <div className="ml-auto flex items-center gap-2">
-          {items.length > 0 && (
+          {items.length > 0 && !readOnly && (
             <Button
               variant="outline"
               size="compact"
@@ -212,7 +217,7 @@ export default function Missing() {
       ) : (
         <>
           <div className="flex flex-col gap-2 px-4 pt-3 text-xs text-muted">
-            <p>{t("missing.hint")}</p>
+            {!readOnly && <p>{t("missing.hint")}</p>}
             {total > items.length && (
               <p>
                 {t("missing.truncated", {
@@ -221,20 +226,22 @@ export default function Missing() {
                 })}
               </p>
             )}
-            <label className="flex items-center gap-3 px-1.5 py-1.5">
-              <input
-                type="checkbox"
-                className="size-3.5 accent-primary"
-                checked={allChecked}
-                disabled={purge.isPending}
-                onChange={() =>
-                  setSelected(
-                    allChecked ? new Set() : new Set(items.map(keyOf)),
-                  )
-                }
-              />
-              {t("missing.selectAll")}
-            </label>
+            {!readOnly && (
+              <label className="flex items-center gap-3 px-1.5 py-1.5">
+                <input
+                  type="checkbox"
+                  className="size-3.5 accent-primary"
+                  checked={allChecked}
+                  disabled={purge.isPending}
+                  onChange={() =>
+                    setSelected(
+                      allChecked ? new Set() : new Set(items.map(keyOf)),
+                    )
+                  }
+                />
+                {t("missing.selectAll")}
+              </label>
+            )}
           </div>
           <ScrollArea
             className="page-scroll min-h-0 flex-1"
@@ -257,15 +264,22 @@ export default function Missing() {
                       transform: `translateY(${vr.start}px)`,
                     }}
                   >
-                    <label className="flex cursor-pointer items-center gap-3 rounded-card p-1.5 transition hover:bg-fg/10">
-                      <input
-                        type="checkbox"
-                        className="size-3.5 shrink-0 accent-primary"
-                        checked={selected.has(key)}
-                        // A removal is in flight for this selection.
-                        disabled={purge.isPending}
-                        onChange={() => toggle(key)}
-                      />
+                    <label
+                      className={cn(
+                        "flex items-center gap-3 rounded-card p-1.5 transition",
+                        !readOnly && "cursor-pointer hover:bg-fg/10",
+                      )}
+                    >
+                      {!readOnly && (
+                        <input
+                          type="checkbox"
+                          className="size-3.5 shrink-0 accent-primary"
+                          checked={selected.has(key)}
+                          // A removal is in flight for this selection.
+                          disabled={purge.isPending}
+                          onChange={() => toggle(key)}
+                        />
+                      )}
                       <span className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-item bg-surface">
                         <MediaThumbnail
                           file={row}

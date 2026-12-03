@@ -3,6 +3,7 @@ import {
   isRemoteId,
   peerInitials,
   peerStatusTone,
+  remoteWorkspaceName,
   visibleWorkspaceLabels,
 } from "@/lib/remote";
 
@@ -68,5 +69,31 @@ describe("visibleWorkspaceLabels", () => {
       [remote, "study-pc › Movies"],
     ]);
     expect(visibleWorkspaceLabels(labels)).toBe(labels);
+  });
+});
+
+describe("remoteWorkspaceName", () => {
+  const remote = {
+    peerId: PEER,
+    host: "study-pc",
+    workspace: "All",
+    status: "online" as const,
+  };
+  const t = (key: string) => `<${key}>`;
+
+  it("translates a host's All, which the router names in English", () => {
+    expect(remoteWorkspaceName(remote, `remote:${PEER}:__all__`, t)).toBe(
+      "<workspace.all>",
+    );
+  });
+
+  it("keeps a workspace's own name", () => {
+    expect(
+      remoteWorkspaceName(
+        { ...remote, workspace: "Movies" },
+        `remote:${PEER}:abc123`,
+        t,
+      ),
+    ).toBe("Movies");
   });
 });

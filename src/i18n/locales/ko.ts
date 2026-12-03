@@ -1299,6 +1299,9 @@ export const ko: Catalog = {
   "home.scanOnHost": "스캔은 {host}에서 합니다",
   "remote.readOnly": "보기 전용",
   "remote.readOnlyHint": "이 PC에서는 보기만 할 수 있고 변경할 수 없습니다",
+  "remote.download": "다운로드",
+  "remote.downloadSaved": "저장했습니다",
+  "remote.downloadFailed": "파일을 다운로드할 수 없습니다",
   "filter.searchRemotePlaceholder": "{host}의 {workspace} 검색",
   "peerState.offlineTitle": "{host}에 연결할 수 없습니다",
   "peerState.offlineBody":

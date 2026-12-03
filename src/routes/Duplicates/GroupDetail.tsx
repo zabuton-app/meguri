@@ -16,6 +16,7 @@ import { MediaThumbnail } from "@/components/MediaThumbnail";
 import { TagChips } from "@/components/TagChips";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useFileShellActions } from "@/hooks/useFileShellActions";
+import { isRemoteId } from "@/lib/remote";
 import { showMatchingFiles } from "@/lib/ui-events";
 import { hashSearchToken } from "@shared/tags";
 import { groupName, oldestCopy, reclaimableBytes } from "./groupView";
@@ -224,24 +225,31 @@ export const GroupDetail = memo(function GroupDetail({
                     {t("duplicates.open")}
                   </Link>
                 </Button>
-                <Button
-                  variant="ghost"
-                  size="compact"
-                  className="justify-start"
-                  onClick={() => shell.openFolder(file.id, file.workspaceId)}
-                >
-                  <FolderOpen />
-                  {t("media.openFolder")}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="compact"
-                  className="justify-start"
-                  onClick={() => shell.copyPath(file.id, file.workspaceId)}
-                >
-                  <Copy />
-                  {t("media.copyFilePath")}
-                </Button>
+                {/* A paired PC's copy has no folder or path on this PC. */}
+                {!isRemoteId(file.workspaceId) && (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="compact"
+                      className="justify-start"
+                      onClick={() =>
+                        shell.openFolder(file.id, file.workspaceId)
+                      }
+                    >
+                      <FolderOpen />
+                      {t("media.openFolder")}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="compact"
+                      className="justify-start"
+                      onClick={() => shell.copyPath(file.id, file.workspaceId)}
+                    >
+                      <Copy />
+                      {t("media.copyFilePath")}
+                    </Button>
+                  </>
+                )}
               </div>
             </li>
           );

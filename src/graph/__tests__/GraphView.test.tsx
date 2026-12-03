@@ -134,10 +134,10 @@ const FILES = [
   { path: "lone.mp4" },
 ];
 
-function render(onFilterToken = vi.fn(), route = "/") {
+function render(onFilterToken = vi.fn(), route = "/", scope = "w") {
   return renderWithProviders(
     <GraphView
-      scope="w"
+      scope={scope}
       query={{}}
       ready
       keysActive
@@ -699,6 +699,23 @@ describe("GraphView", () => {
       ];
       expect(scope).toBe("w");
       expect(xy).toHaveLength(keys.length * 2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not save the layout of a paired PC's graph", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { unmount } = render(
+        vi.fn(),
+        "/",
+        "remote:0b6c8f9e-1d2a-4c3b-8e7f-9a0b1c2d3e4f:a1b2c3d4",
+      );
+      await ready();
+      await act(() => vi.advanceTimersByTimeAsync(3_000));
+      unmount();
+      expect(api.graphLayoutSet).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }

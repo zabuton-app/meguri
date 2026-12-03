@@ -30,6 +30,7 @@ import {
   type GraphDims,
 } from "@shared/ipc/graph";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { isRemoteId } from "@/lib/remote";
 import { api } from "@/ipc/client";
 import type { SearchQuery } from "@/ipc/types";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -208,7 +209,9 @@ function GraphScene({
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = null;
     const g = graphRef.current;
-    if (!dirty.current || g.order === 0) return;
+    // A paired PC's graph (its workspace ID is the scope) is laid out fresh
+    // each time: main refuses to store a layout for it.
+    if (isRemoteId(scope) || !dirty.current || g.order === 0) return;
     dirty.current = false;
     const keys: string[] = [];
     const xy: number[] = [];

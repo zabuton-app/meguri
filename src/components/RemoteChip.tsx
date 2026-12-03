@@ -5,14 +5,23 @@ import { ChevronRight } from "lucide-react";
 import type { AppStatus } from "@shared/ipc/schema";
 import { Badge } from "@/components/ui/badge";
 import { useI18n } from "@/i18n/I18nProvider";
-import { PEER_TONE_DOT, peerInitials, peerStatusTone } from "@/lib/remote";
+import {
+  PEER_TONE_DOT,
+  peerInitials,
+  peerStatusTone,
+  remoteWorkspaceName,
+} from "@/lib/remote";
 
 export function RemoteChip({
   remote,
+  workspaceId,
 }: {
   remote: NonNullable<AppStatus["remote"]>;
+  /** The open workspace's ID, which tells a host's All apart. */
+  workspaceId: string | null | undefined;
 }) {
   const { t } = useI18n();
+  const workspace = remoteWorkspaceName(remote, workspaceId, t);
   return (
     <span className="flex min-w-0 items-center gap-1.5 text-xs">
       <span className="flex min-w-0 items-center gap-1.5 rounded-full border border-border py-0.5 pl-1 pr-2.5">
@@ -29,8 +38,8 @@ export function RemoteChip({
           {remote.host}
         </span>
         <ChevronRight aria-hidden className="size-3 shrink-0 text-muted" />
-        <span className="truncate font-medium text-fg" title={remote.workspace}>
-          {remote.workspace}
+        <span className="truncate font-medium text-fg" title={workspace}>
+          {workspace}
         </span>
       </span>
       <Badge

@@ -11,6 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { DownloadButton } from "@/components/DownloadButton";
 import { useFileShellActions } from "@/hooks/useFileShellActions";
 import type { FileDetail } from "@/ipc/types";
 import type { TFunc } from "@/i18n/I18nProvider";
@@ -50,6 +51,7 @@ export function DetailActions({
   onAddToCollection,
   onRemoveFromCollection,
   onShowFolder,
+  readOnly = false,
   t,
 }: {
   detail: FileDetail;
@@ -68,6 +70,9 @@ export function DetailActions({
   onRemoveFromCollection: (c: CollectionRef) => void;
   /** Browse the file's folder in the library; omitted when that cannot be done. */
   onShowFolder?: () => void;
+  /** A paired PC's file: Download in place of every action that changes it
+   *  or hands it to this PC's shell. */
+  readOnly?: boolean;
   t: TFunc;
 }) {
   const shell = useFileShellActions();
@@ -125,24 +130,90 @@ export function DetailActions({
             </Button>
           </>
         )}
-        <Button
-          variant="outline"
-          size="sm"
-          className="border-muted/35 bg-surface"
-          onClick={onOpenExternal}
-        >
-          <ExternalLink />
-          {t("media.openExternal")}
-        </Button>
+        {readOnly ? (
+          <DownloadButton workspaceId={wsId} fileId={fileId} name={basename} />
+        ) : (
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-muted/35 bg-surface"
+              onClick={onOpenExternal}
+            >
+              <ExternalLink />
+              {t("media.openExternal")}
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="border-muted/35 bg-surface px-2"
+                  aria-label={t("media.moreActions")}
+                >
+                  <ChevronDown />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                className="min-w-44 border border-muted/35 bg-surface p-0"
+              >
+                <DropdownMenuGroup>
+                  {onShowFolder && (
+                    <>
+                      <DropdownMenuItem
+                        className="rounded-none px-3 py-2 text-xs"
+                        onSelect={onShowFolder}
+                      >
+                        <FolderSearch />
+                        {t("folder.showInLibrary")}
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator className="mx-0 my-0 bg-muted/35" />
+                    </>
+                  )}
+                  <DropdownMenuItem
+                    className="rounded-none px-3 py-2 text-xs"
+                    onSelect={() => shell.openFolder(fileId, wsId)}
+                  >
+                    <FolderOpen />
+                    {t("media.openFolder")}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator className="mx-0 my-0 bg-muted/35" />
+                  <DropdownMenuItem
+                    className="rounded-none px-3 py-2 text-xs"
+                    onSelect={() => shell.copyPath(fileId, wsId)}
+                  >
+                    <Copy />
+                    {t("media.copyFilePath")}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator className="mx-0 my-0 bg-muted/35" />
+                  <DropdownMenuItem
+                    className="rounded-none px-3 py-2 text-xs text-error data-[highlighted]:text-error"
+                    onSelect={onDeleteFromIndex}
+                  >
+                    <Trash2 />
+                    {t("media.deleteFromIndex")}
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
+        )}
+      </ButtonGroup>
+
+      {/* Collection actions: kept as a standalone dropdown, independent of the
+          open-external/more-actions button group. */}
+      {!readOnly && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               variant="outline"
               size="sm"
-              className="border-muted/35 bg-surface px-2"
-              aria-label={t("media.moreActions")}
+              className="shrink-0 border-muted/35 bg-surface px-2"
+              aria-label={t("collection.addToMenu")}
+              title={t("collection.addToMenu")}
             >
-              <ChevronDown />
+              <FolderPlus />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
@@ -150,103 +221,46 @@ export function DetailActions({
             className="min-w-44 border border-muted/35 bg-surface p-0"
           >
             <DropdownMenuGroup>
-              {onShowFolder && (
-                <>
-                  <DropdownMenuItem
-                    className="rounded-none px-3 py-2 text-xs"
-                    onSelect={onShowFolder}
-                  >
-                    <FolderSearch />
-                    {t("folder.showInLibrary")}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator className="mx-0 my-0 bg-muted/35" />
-                </>
-              )}
-              <DropdownMenuItem
-                className="rounded-none px-3 py-2 text-xs"
-                onSelect={() => shell.openFolder(fileId, wsId)}
-              >
-                <FolderOpen />
-                {t("media.openFolder")}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator className="mx-0 my-0 bg-muted/35" />
-              <DropdownMenuItem
-                className="rounded-none px-3 py-2 text-xs"
-                onSelect={() => shell.copyPath(fileId, wsId)}
-              >
-                <Copy />
-                {t("media.copyFilePath")}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator className="mx-0 my-0 bg-muted/35" />
-              <DropdownMenuItem
-                className="rounded-none px-3 py-2 text-xs text-error data-[highlighted]:text-error"
-                onSelect={onDeleteFromIndex}
-              >
-                <Trash2 />
-                {t("media.deleteFromIndex")}
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </ButtonGroup>
-
-      {/* Collection actions: kept as a standalone dropdown, independent of the
-          open-external/more-actions button group. */}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="outline"
-            size="sm"
-            className="shrink-0 border-muted/35 bg-surface px-2"
-            aria-label={t("collection.addToMenu")}
-            title={t("collection.addToMenu")}
-          >
-            <FolderPlus />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="end"
-          className="min-w-44 border border-muted/35 bg-surface p-0"
-        >
-          <DropdownMenuGroup>
-            {/* Kept as a guard for a not-yet-loaded/failed workspaces_list
+              {/* Kept as a guard for a not-yet-loaded/failed workspaces_list
                 query. In practice the list is never empty at rest: the
                 built-in Watch Later collection is always seeded, and it
                 shows up in this menu like any other collection. */}
-            {collections.length === 0 ? (
-              <DropdownMenuItem
-                disabled
-                className="rounded-none px-3 py-2 text-xs"
-              >
-                <FolderPlus />
-                {t("collection.empty")}
-              </DropdownMenuItem>
-            ) : (
-              collections.map((collection) => {
-                const included = collection.items.some(
-                  (item) => item.workspaceId === wsId && item.fileId === fileId,
-                );
-                return (
-                  <DropdownMenuItem
-                    key={collection.id}
-                    className="rounded-none px-3 py-2 text-xs"
-                    onSelect={() =>
-                      included
-                        ? onRemoveFromCollection(collection)
-                        : onAddToCollection(collection)
-                    }
-                  >
-                    {included ? <FolderMinus /> : <FolderPlus />}
-                    {included
-                      ? t("collection.removeFrom", { name: collection.name })
-                      : t("collection.addTo", { name: collection.name })}
-                  </DropdownMenuItem>
-                );
-              })
-            )}
-          </DropdownMenuGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
+              {collections.length === 0 ? (
+                <DropdownMenuItem
+                  disabled
+                  className="rounded-none px-3 py-2 text-xs"
+                >
+                  <FolderPlus />
+                  {t("collection.empty")}
+                </DropdownMenuItem>
+              ) : (
+                collections.map((collection) => {
+                  const included = collection.items.some(
+                    (item) =>
+                      item.workspaceId === wsId && item.fileId === fileId,
+                  );
+                  return (
+                    <DropdownMenuItem
+                      key={collection.id}
+                      className="rounded-none px-3 py-2 text-xs"
+                      onSelect={() =>
+                        included
+                          ? onRemoveFromCollection(collection)
+                          : onAddToCollection(collection)
+                      }
+                    >
+                      {included ? <FolderMinus /> : <FolderPlus />}
+                      {included
+                        ? t("collection.removeFrom", { name: collection.name })
+                        : t("collection.addTo", { name: collection.name })}
+                    </DropdownMenuItem>
+                  );
+                })
+              )}
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
     </div>
   );
 }

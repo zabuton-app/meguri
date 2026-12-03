@@ -14,6 +14,7 @@ import { invalidateCollectionSearches } from "@/lib/queryCache";
 import type { WatchLaterMembership } from "@/hooks/useWatchLater";
 import { BurstEffect } from "@/components/effects/BurstEffect";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { isRemoteId } from "@/lib/remote";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/i18n/I18nProvider";
 
@@ -52,6 +53,10 @@ export function WatchLaterButton({
 }: Props) {
   const { t } = useI18n();
   const qc = useQueryClient();
+  // A paired PC's file. Read from the ID rather than useReadOnly: a list
+  // mounts one of these per card, and the hook would add a query observer
+  // to each.
+  const readOnly = isRemoteId(workspaceId);
   const included = watchLater.has(workspaceId, fileId);
   const prefersReducedMotion = usePrefersReducedMotion();
   // seq=0 means "never activated"; each activation remounts the animated
@@ -84,6 +89,10 @@ export function WatchLaterButton({
       });
     },
   });
+
+  // A paired PC's file cannot be changed from here: no button at all, which
+  // also leaves its keyboard shortcut nothing to press.
+  if (readOnly) return null;
 
   const label = included ? t("watchLater.remove") : t("watchLater.add");
   const showFx = fx.seq > 0 && !prefersReducedMotion;

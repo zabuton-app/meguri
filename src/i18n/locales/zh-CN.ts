@@ -1249,6 +1249,9 @@ export const zhCN: Catalog = {
   "home.scanOnHost": "扫描在 {host} 上进行",
   "remote.readOnly": "只读",
   "remote.readOnlyHint": "这台电脑只能查看，无法做任何更改",
+  "remote.download": "下载",
+  "remote.downloadSaved": "已保存",
+  "remote.downloadFailed": "无法下载文件",
   "filter.searchRemotePlaceholder": "搜索 {host} 上的 {workspace}",
   "peerState.offlineTitle": "无法连接到 {host}",
   "peerState.offlineBody":

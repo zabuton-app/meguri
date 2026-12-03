@@ -19,6 +19,7 @@ export const TagRow = memo(function TagRow({
   onFilter,
   onRename,
   onDelete,
+  readOnly = false,
 }: {
   tag: TagSummary;
   selected: boolean;
@@ -28,10 +29,12 @@ export const TagRow = memo(function TagRow({
   onFilter: (tag: TagSummary) => void;
   onRename: (tag: TagSummary) => void;
   onDelete: (tag: TagSummary) => void;
+  /** A paired PC's tag: no selecting, renaming or deleting. */
+  readOnly?: boolean;
 }) {
   const { t } = useI18n();
   // Pipeline-owned tags are rewritten on every scan, so there is nothing to edit.
-  const editable = !tag.pipelineOwned;
+  const editable = !tag.pipelineOwned && !readOnly;
   const primarySource = tag.bySource[0]?.source ?? "manual";
 
   return (
