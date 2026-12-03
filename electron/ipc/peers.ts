@@ -113,8 +113,9 @@ export function registerPeerHandlers(ctx: IpcContext): void {
     });
     if (result.ok) {
       deps.emit("peers:changed", undefined);
-      // The monitor has not seen it yet: "checking" until this settles.
-      void deps.monitor.check(result.peerId);
+      // The monitor has not seen it yet: "checking" until this settles. Fresh:
+      // a check started before the pairing would answer for the old token.
+      void deps.monitor.check(result.peerId, true);
     }
     return result;
   });

@@ -14,7 +14,7 @@ function record(over: Partial<PeerRecord> = {}): PeerRecord {
     token: { scheme: "plain", value: "t" },
     workspaces: [
       { id: "gone", name: "Gone" },
-      { id: "w1", name: "Old" },
+      { id: "a1", name: "Old" },
     ],
     lastConnectedAt: null,
     collapsed: false,
@@ -31,13 +31,21 @@ type Behavior = PeerFailure | "ok";
 
 function setup(initial: Behavior = "ok", enabled = true) {
   let peers = [record()];
-  const state = { behavior: initial, enabled, calls: 0 };
+  const state = {
+    behavior: initial,
+    enabled,
+    calls: 0,
+    /** When set, a hello waits for it (taken when the hello starts). */
+    gate: null as Promise<void> | null,
+  };
   const clientFor = vi.fn(
     () =>
       ({
         hello: async () => {
           state.calls++;
-          if (state.behavior !== "ok") throw new PeerError(state.behavior);
+          const behavior = state.behavior;
+          if (state.gate) await state.gate;
+          if (behavior !== "ok") throw new PeerError(behavior);
           return {
             protocol: 1,
             address: "10.0.0.9",
@@ -48,7 +56,7 @@ function setup(initial: Behavior = "ok", enabled = true) {
         call: async () => ({
           workspaces: [
             { id: "__all__", label: "All" },
-            { id: "w1", label: "Movies", emoji: "x" },
+            { id: "a1", label: "Movies", emoji: "x" },
           ],
         }),
       }) as unknown as PeerClient,
@@ -96,7 +104,7 @@ describe("PeerMonitor", () => {
       port: 8888,
       lastGoodAddress: "10.0.0.9",
       lastConnectedAt: 5000,
-      workspaces: [{ id: "w1", name: "Movies", emoji: "x" }],
+      workspaces: [{ id: "a1", name: "Movies", emoji: "x" }],
     });
     expect(t.onChange).toHaveBeenCalledTimes(1);
   });
@@ -110,11 +118,40 @@ describe("PeerMonitor", () => {
     },
   );
 
-  it("counts not_found and bad_response as offline", async () => {
+  it("counts not_found, bad_response and timeout in a check as offline", async () => {
     const t = setup("not_found");
     expect(await t.monitor.check("p1")).toBe("offline");
     t.state.behavior = "bad_response";
     expect(await t.monitor.check("p1")).toBe("offline");
+    t.state.behavior = "timeout";
+    expect(await t.monitor.check("p1")).toBe("offline");
+  });
+
+  it("retries only an offline peer, not one the host refuses", async () => {
+    const t = setup("unauthorized");
+    t.monitor.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(t.monitor.status("p1")).toBe("unauthorized");
+    const calls = t.state.calls;
+    await vi.advanceTimersByTimeAsync(90_000);
+    expect(t.state.calls).toBe(calls);
+    t.monitor.stop();
+  });
+
+  it("a fresh check drops the result of the one already running", async () => {
+    const t = setup("unauthorized");
+    let openOld!: () => void;
+    t.state.gate = new Promise<void>((r) => (openOld = r));
+    const old = t.monitor.check("p1");
+    // Re-paired meanwhile: the old check still holds the old token.
+    t.state.behavior = "ok";
+    t.state.gate = null;
+    expect(await t.monitor.check("p1", true)).toBe("online");
+    openOld();
+    expect(await old).toBe("online");
+    expect(t.monitor.status("p1")).toBe("online");
+    expect(t.state.calls).toBe(2);
+    expect(t.patch).toHaveBeenCalledTimes(1);
   });
 
   it("retries a peer that is not online and turns it online once", async () => {
@@ -174,6 +211,18 @@ describe("PeerMonitor", () => {
     t.clientFor.mockReturnValueOnce(null as never);
     expect(t.monitor.client("p1")).toBeNull();
   });
+
+  it.each(["not_found", "bad_response", "timeout"] as const)(
+    "a call that failed with %s leaves the peer's status alone",
+    async (f) => {
+      const t = setup();
+      await t.monitor.check("p1");
+      t.onChange.mockClear();
+      t.monitor.report("p1", f);
+      expect(t.monitor.status("p1")).toBe("online");
+      expect(t.onChange).not.toHaveBeenCalled();
+    },
+  );
 
   it("takes a failure the router reports", async () => {
     const t = setup();

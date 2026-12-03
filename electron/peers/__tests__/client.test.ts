@@ -322,7 +322,7 @@ describe("PeerClient", () => {
           timeoutMs: 200,
         }).pair(secret, "Desk"),
       ),
-    ).toBe("offline");
+    ).toBe("timeout");
     expect(opts.isAllowed).not.toHaveBeenCalled();
     expect(cfg.devices).toEqual([]);
   });
@@ -513,6 +513,97 @@ describe("PeerClient", () => {
     expect(url).toBe(`/ws/${WS}/media/1?x=1`);
     expect(seen!.range).toBe("bytes=0-3");
     expect(seen!.authorization).toBe("Bearer tok");
+  });
+});
+
+describe("PeerClient waiting for a host it reached", () => {
+  /** Two hosts with the host's certificate on one port; counts what each got. */
+  async function twoHosts(slow: http.RequestListener) {
+    const seen = { slow: 0, live: 0 };
+    const port = await fakeHost((req, res) => {
+      seen.slow++;
+      slow(req, res);
+    }, "127.0.0.2");
+    await fakeHost(
+      (_req, res) => {
+        seen.live++;
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end("{}");
+      },
+      "127.0.0.1",
+      port,
+    );
+    return { port, seen };
+  }
+
+  it("a call the host is slow to answer times out without going to another address", async () => {
+    const { port, seen } = await twoHosts(() => {});
+    const c = new PeerClient({
+      addresses: ["127.0.0.2", "127.0.0.1"],
+      port,
+      fingerprint: hostCert.fingerprint,
+      token: "t",
+      lastGood: null,
+      timeoutMs: 100,
+      responseTimeoutMs: 300,
+    });
+    const started = Date.now();
+    expect(await failure(c.call("workspaces_list", null, undefined))).toBe(
+      "timeout",
+    );
+    expect(Date.now() - started).toBeGreaterThanOrEqual(250);
+    expect(seen).toEqual({ slow: 1, live: 0 });
+  });
+
+  it("waits past the connect limit for a host that is working", async () => {
+    const { port, seen } = await twoHosts((_req, res) => {
+      setTimeout(() => {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end('{"done":true}');
+      }, 300);
+    });
+    const c = new PeerClient({
+      addresses: ["127.0.0.2", "127.0.0.1"],
+      port,
+      fingerprint: hostCert.fingerprint,
+      token: "t",
+      lastGood: null,
+      timeoutMs: 100,
+    });
+    expect(await c.call("workspaces_list", null, undefined)).toEqual({
+      done: true,
+    });
+    expect(seen).toEqual({ slow: 1, live: 0 });
+  });
+
+  it("media times out waiting for the headers, on the address it reached", async () => {
+    const { port, seen } = await twoHosts(() => {});
+    const c = new PeerClient({
+      addresses: ["127.0.0.2", "127.0.0.1"],
+      port,
+      fingerprint: hostCert.fingerprint,
+      token: "t",
+      lastGood: null,
+      timeoutMs: 100,
+      responseTimeoutMs: 300,
+    });
+    expect(await failure(c.media(`/ws/${WS}/waveform/1`, {}))).toBe("timeout");
+    expect(seen).toEqual({ slow: 1, live: 0 });
+  });
+
+  it("a connection the host drops after the check is offline, not resent", async () => {
+    const { port, seen } = await twoHosts((req) => req.socket.destroy());
+    const c = new PeerClient({
+      addresses: ["127.0.0.2", "127.0.0.1"],
+      port,
+      fingerprint: hostCert.fingerprint,
+      token: "t",
+      lastGood: null,
+    });
+    expect(await failure(c.call("workspaces_list", null, undefined))).toBe(
+      "offline",
+    );
+    expect(seen).toEqual({ slow: 1, live: 0 });
   });
 });
 

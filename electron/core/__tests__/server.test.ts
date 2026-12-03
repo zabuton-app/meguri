@@ -17,6 +17,7 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
+import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import type { Server } from "node:http";
 import { openDb, nowUnix, type DB } from "../db.js";
@@ -1807,6 +1808,22 @@ describe("a peer's media", () => {
         range: req.headers.range,
         extra: req.headers["x-evil"] as string | undefined,
       });
+      if (req.url?.includes("/thumb/11")) {
+        res.writeHead(200, {
+          "content-type": "image/webp",
+          etag: '"e1"',
+          "cache-control": "max-age=5",
+          "set-cookie": "a=b",
+          "x-host-secret": "1",
+          "access-control-allow-origin": "https://evil.example",
+        });
+        res.end("T");
+        return;
+      }
+      if (req.url?.includes("/thumb/12")) {
+        res.writeHead(302, { location: "http://192.0.2.1/" }).end();
+        return;
+      }
       if (req.url?.includes("/thumb/9")) {
         res.writeHead(200, { "content-type": "image/webp" });
         res.write("part");
@@ -1820,6 +1837,14 @@ describe("a peer's media", () => {
     const client = {
       media: (p: string, headers: Record<string, string>) => {
         if (failWith) return Promise.reject(failWith);
+        // A header Node refuses to send on: the relay itself fails.
+        if (p.includes("/thumb/13"))
+          return Promise.resolve(
+            Object.assign(Readable.from(["T"]), {
+              statusCode: 200,
+              headers: { "content-type": "image/webp\u0007" },
+            }),
+          );
         return new Promise<http.IncomingMessage>((resolve, reject) =>
           http
             .get(`http://127.0.0.1:${hostPort}${p}`, { headers }, resolve)
@@ -1909,6 +1934,44 @@ describe("a peer's media", () => {
     r = await fetch(`${relayBase}/ws/${REMOTE}/media/7`, authHeaders());
     expect(r.status).toBe(502);
     expect(onFailure).toHaveBeenCalledWith("cert_changed");
+  });
+
+  it("answers 504 to a host that took too long, and hands the failure on", async () => {
+    reset();
+    failWith = new PeerError("timeout");
+    const r = await fetch(`${relayBase}/ws/${REMOTE}/media/7`, authHeaders());
+    expect(r.status).toBe(504);
+    expect(onFailure).toHaveBeenCalledWith("timeout");
+  });
+
+  it("passes on only the response headers a player needs", async () => {
+    reset();
+    const r = await fetch(`${relayBase}/ws/${REMOTE}/thumb/11`, authHeaders());
+    expect(r.status).toBe(200);
+    expect(r.headers.get("content-type")).toBe("image/webp");
+    expect(r.headers.get("etag")).toBe('"e1"');
+    expect(r.headers.get("cache-control")).toBe("max-age=5");
+    expect(r.headers.get("set-cookie")).toBeNull();
+    expect(r.headers.get("x-host-secret")).toBeNull();
+    expect(r.headers.get("access-control-allow-origin")).toBe("*");
+  });
+
+  it("answers 502 to a redirect from the host, without reporting it", async () => {
+    reset();
+    const r = await fetch(`${relayBase}/ws/${REMOTE}/thumb/12`, {
+      ...authHeaders(),
+      redirect: "manual",
+    });
+    expect(r.status).toBe(502);
+    expect(r.headers.get("location")).toBeNull();
+    expect(onFailure).not.toHaveBeenCalled();
+  });
+
+  it("answers 502 when relaying the answer fails, without reporting the peer", async () => {
+    reset();
+    const r = await fetch(`${relayBase}/ws/${REMOTE}/thumb/13`, authHeaders());
+    expect(r.status).toBe(502);
+    expect(onFailure).not.toHaveBeenCalled();
   });
 
   it("destroys the upstream when the client goes away", async () => {

@@ -12,11 +12,21 @@ export type { PeerStatus };
 const log = scopedLog("peers");
 const DEFAULT_RETRY_MS = 30_000;
 
-/** The status a failed call leaves; a host that talks nonsense is as good as offline. */
-function statusOf(failure: PeerFailure): PeerStatus {
-  return failure === "not_found" || failure === "bad_response"
-    ? "offline"
-    : failure;
+/**
+ * What a failure says about the peer as a whole: null when it is about the
+ * one request (the host answered, or is still working on it). A subtitle the
+ * host could not make, or a workspace it stopped sharing, must not take the
+ * whole PC offline; the call fails with its own error instead.
+ */
+function peerStatusOf(failure: PeerFailure): PeerStatus | null {
+  switch (failure) {
+    case "not_found":
+    case "bad_response":
+    case "timeout":
+      return null;
+    default:
+      return failure;
+  }
 }
 
 export interface PeerMonitorOptions {
@@ -34,11 +44,14 @@ export interface PeerMonitorOptions {
 export class PeerMonitor {
   private readonly statuses = new Map<string, PeerStatus>();
   private readonly running = new Map<string, Promise<PeerStatus>>();
+  /** Per peer, the latest check started; an older one's result is dropped. */
+  private readonly latest = new Map<string, number>();
   private timer: NodeJS.Timeout | null = null;
 
   constructor(private readonly o: PeerMonitorOptions) {}
 
-  /** Checks every peer once, then each one that is not online every retryMs. */
+  /** Checks every peer once, then each one offline (or never settled) every
+   *  retryMs. One the host refuses, or of another version, waits for the user. */
   start(): void {
     this.stop();
     if (!this.o.enabled()) return;
@@ -46,7 +59,9 @@ export class PeerMonitor {
     this.timer = setInterval(() => {
       if (!this.o.enabled()) return;
       for (const p of this.o.peers()) {
-        if (this.status(p.id) !== "online") void this.check(p.id);
+        const status = this.status(p.id);
+        if (status === "offline" || status === "checking")
+          void this.check(p.id);
       }
     }, this.o.retryMs ?? DEFAULT_RETRY_MS);
   }
@@ -67,22 +82,33 @@ export class PeerMonitor {
     return peer ? this.o.clientFor(peer) : null;
   }
 
-  /** A check that is already running is the answer to a second request. */
-  check(peerId: string): Promise<PeerStatus> {
+  /**
+   * A check that is already running is the answer to a second request,
+   * unless `fresh`: the record changed since it started (a new pairing), so a
+   * new one starts and the running one's result is dropped.
+   */
+  check(peerId: string, fresh = false): Promise<PeerStatus> {
     if (!this.o.enabled()) return Promise.resolve(this.status(peerId));
     const running = this.running.get(peerId);
-    if (running) return running;
-    const next = this.run(peerId).finally(() => this.running.delete(peerId));
+    if (running && !fresh) return running;
+    const generation = (this.latest.get(peerId) ?? 0) + 1;
+    this.latest.set(peerId, generation);
+    const next: Promise<PeerStatus> = this.run(peerId, generation).finally(
+      () => {
+        if (this.running.get(peerId) === next) this.running.delete(peerId);
+      },
+    );
     this.running.set(peerId, next);
     return next;
   }
 
-  /** The router reports a forwarded call that failed. */
+  /** The router and the media relay report a request that failed. */
   report(peerId: string, failure: PeerFailure): void {
-    if (this.setStatus(peerId, statusOf(failure))) this.o.onChange();
+    const status = peerStatusOf(failure);
+    if (status && this.setStatus(peerId, status)) this.o.onChange();
   }
 
-  private async run(peerId: string): Promise<PeerStatus> {
+  private async run(peerId: string, generation: number): Promise<PeerStatus> {
     const peer = this.o.peers().find((p) => p.id === peerId);
     if (!peer) return this.status(peerId);
     let result: { status: PeerStatus; patch?: Partial<PeerRecord> };
@@ -106,13 +132,17 @@ export class PeerMonitor {
       }
     } catch (e) {
       if (e instanceof PeerError) {
-        result = { status: statusOf(e.failure) };
+        // A host that cannot answer a check about itself is of no use now.
+        result = { status: peerStatusOf(e.failure) ?? "offline" };
       } else {
         // Nobody awaits a background check; leave it settled, not rejected.
         log.error("peer check failed", e);
         result = { status: "offline" };
       }
     }
+    // A newer check started meanwhile: its answer is the one that counts.
+    if (this.latest.get(peerId) !== generation)
+      return this.running.get(peerId) ?? this.status(peerId);
     // The peer was removed, or the switch turned off, while the host answered.
     if (!this.o.enabled() || !this.o.peers().some((p) => p.id === peerId)) {
       return this.status(peerId);

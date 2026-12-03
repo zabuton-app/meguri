@@ -287,6 +287,21 @@ describe("createPeerRouter", () => {
     expect(monitor.report).toHaveBeenCalledWith(P, "offline");
   });
 
+  it("rejects a call the host took too long to answer", async () => {
+    const { call, router } = setup();
+    call.mockRejectedValueOnce(new PeerError("timeout"));
+    await expect(
+      value(
+        router.route("file_subtitles", {
+          id: 7,
+          workspaceId: ACTIVE,
+          track: 0,
+          windowStart: 0,
+        }),
+      ),
+    ).rejects.toThrow("study-pc took too long to answer");
+  });
+
   it("opens no connection when the peer has no client", async () => {
     const { call, monitor, router } = setup();
     monitor.client.mockReturnValueOnce(null);

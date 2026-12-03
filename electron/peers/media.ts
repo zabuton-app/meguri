@@ -7,11 +7,23 @@ import { forwardedHeaders, pipeAnswer } from "../remote/relay.js";
 const KINDS = new Set(["thumb", "media", "frame", "waveform", "download"]);
 const HOST_ID = /^[0-9a-f]+$/;
 const FILE_ID = /^\d+$/;
+/** The host is another PC: only what a player needs of its answer goes on. */
+const ANSWER_HEADERS = new Set([
+  "content-type",
+  "content-length",
+  "content-range",
+  "accept-ranges",
+  "etag",
+  "last-modified",
+  "cache-control",
+  "content-disposition",
+]);
 
 /**
  * The upstream path is built here from checked parts: nothing of what the
  * renderer sent but the query string and three player headers reaches the
- * host. `onFailure` hears the host refusing our token and connection failures.
+ * host. `onFailure` hears every failure to get an answer (the monitor decides
+ * which say anything about the peer); a failure relaying an answer is not one.
  */
 export function relayPeerMedia(
   client: PeerClient,
@@ -38,26 +50,47 @@ export function relayPeerMedia(
     closed = true;
     if (!res.writableFinished) upstream?.destroy();
   });
-  client
-    .media(`/ws/${hostId}/${kind}/${fileId}${search}`, headers)
-    .then((up) => {
-      if (closed) {
+  const answer = (up: http.IncomingMessage) => {
+    if (closed) {
+      up.destroy();
+      return;
+    }
+    upstream = up;
+    const status = up.statusCode ?? 502;
+    if (status === 401) {
+      up.destroy();
+      onFailure("unauthorized");
+      res.writeHead(401).end();
+      return;
+    }
+    // A redirect would send the player somewhere the host chose.
+    if (status >= 300 && status < 400) {
+      up.destroy();
+      res.writeHead(502).end();
+      return;
+    }
+    pipeAnswer(up, res, (name) => ANSWER_HEADERS.has(name));
+  };
+  client.media(`/ws/${hostId}/${kind}/${fileId}${search}`, headers).then(
+    (up) => {
+      try {
+        answer(up);
+      } catch {
+        // Relaying went wrong here (a header Node will not send on): the
+        // host answered, so this says nothing about it.
         up.destroy();
-        return;
+        if (res.headersSent) res.destroy();
+        else res.writeHead(502).end();
       }
-      upstream = up;
-      if (up.statusCode === 401) {
-        up.destroy();
-        onFailure("unauthorized");
-        res.writeHead(401).end();
-        return;
-      }
-      pipeAnswer(up, res);
-    })
-    .catch((e: unknown) => {
+    },
+    (e: unknown) => {
       const failure = e instanceof PeerError ? e.failure : "offline";
       onFailure(failure);
       if (res.headersSent) res.destroy();
-      else res.writeHead(failure === "offline" ? 504 : 502).end();
-    });
+      else
+        res
+          .writeHead(failure === "offline" || failure === "timeout" ? 504 : 502)
+          .end();
+    },
+  );
 }

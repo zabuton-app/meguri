@@ -10,6 +10,9 @@ import { REMOTE_PROTOCOL } from "../remote/protocol.js";
 import type { TokenCipher } from "./tokenCipher.js";
 
 const DEFAULT_TIMEOUT_MS = 8000;
+// Thumbnails, waveforms and subtitles are made on the host as they are asked
+// for, and a search over every workspace takes its time: far above any of them.
+const DEFAULT_RESPONSE_TIMEOUT_MS = 60_000;
 const COOKIE = "meguri_token";
 // Far above any answer a host sends; only guards against a runaway stream.
 const MAX_BODY_BYTES = 16 * 1024 * 1024;
@@ -21,7 +24,9 @@ export type PeerFailure =
   | "host_old"
   | "client_old"
   | "not_found"
-  | "bad_response";
+  | "bad_response"
+  /** The host was reached but did not answer in time. */
+  | "timeout";
 
 export class PeerError extends Error {
   constructor(readonly failure: PeerFailure) {
@@ -38,8 +43,12 @@ export interface PeerClientOptions {
   token: string | null;
   /** The address that answered last; tried first. */
   lastGood: string | null;
-  /** Per address, until the response headers arrive. */
+  /** Per address: connecting, the handshake and the fingerprint check. Hello
+   *  and pair wait as long again for their answer. */
   timeoutMs?: number;
+  /** A call's or a media request's wait for the response headers (a call's
+   *  body gets as long again); the media body has no limit. */
+  responseTimeoutMs?: number;
 }
 
 const Hello = z.object({
@@ -54,10 +63,12 @@ class Unreachable extends Error {}
 export class PeerClient {
   private lastGood: string | null;
   private readonly timeoutMs: number;
+  private readonly responseTimeoutMs: number;
 
   constructor(private readonly o: PeerClientOptions) {
     this.lastGood = o.lastGood;
     this.timeoutMs = o.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    this.responseTimeoutMs = o.responseTimeoutMs ?? DEFAULT_RESPONSE_TIMEOUT_MS;
   }
 
   async hello(): Promise<{
@@ -66,7 +77,13 @@ export class PeerClient {
     port?: number;
     address: string;
   }> {
-    const { res, address } = await this.send("GET", "/api/hello", this.auth());
+    const { res, address } = await this.send(
+      "GET",
+      "/api/hello",
+      this.auth(),
+      undefined,
+      this.timeoutMs,
+    );
     if (res.statusCode !== 200) {
       res.destroy();
       // 503: remote access is off there; 403: it refuses this address.
@@ -76,7 +93,7 @@ export class PeerClient {
           : "bad_response",
       );
     }
-    const parsed = Hello.safeParse(await this.readJson(res));
+    const parsed = Hello.safeParse(await this.readJson(res, this.timeoutMs));
     if (!parsed.success) throw new PeerError("bad_response");
     const { protocol } = parsed.data;
     if (protocol < REMOTE_PROTOCOL) throw new PeerError("host_old");
@@ -93,8 +110,7 @@ export class PeerClient {
       "/api/pair",
       { "Content-Type": "application/json" },
       JSON.stringify({ secret, name }),
-      // The code may already be redeemed where the request went.
-      false,
+      this.timeoutMs,
     );
     res.destroy();
     if (res.statusCode === 403) throw new PeerError("unauthorized");
@@ -123,6 +139,7 @@ export class PeerClient {
         "Content-Type": "application/json",
       },
       JSON.stringify(body),
+      this.responseTimeoutMs,
     );
     if (res.statusCode !== 200) {
       res.destroy();
@@ -134,7 +151,7 @@ export class PeerClient {
             : "bad_response",
       );
     }
-    return this.readJson(res);
+    return this.readJson(res, this.responseTimeoutMs);
   }
 
   /** The host's response as it is; the caller reads or destroys it. */
@@ -142,10 +159,13 @@ export class PeerClient {
     path: string,
     headers: Record<string, string>,
   ): Promise<http.IncomingMessage> {
-    const { res } = await this.send("GET", path, {
-      ...headers,
-      ...this.auth(),
-    });
+    const { res } = await this.send(
+      "GET",
+      path,
+      { ...headers, ...this.auth() },
+      undefined,
+      this.responseTimeoutMs,
+    );
     return res;
   }
 
@@ -160,12 +180,17 @@ export class PeerClient {
     return last ? [last, ...addresses.filter((a) => a !== last)] : addresses;
   }
 
+  /**
+   * Moves on to the next address only while none has passed the fingerprint
+   * check: once one has, the host is reached, and a request sent again
+   * elsewhere would only make it do the same work twice.
+   */
   private async send(
     method: string,
     path: string,
     headers: Record<string, string>,
-    body?: string,
-    retryAfterWrite = true,
+    body: string | undefined,
+    responseTimeoutMs: number,
   ): Promise<{ res: http.IncomingMessage; address: string }> {
     for (const address of this.order()) {
       try {
@@ -175,7 +200,7 @@ export class PeerClient {
           path,
           headers,
           body,
-          retryAfterWrite,
+          responseTimeoutMs,
         );
         this.lastGood = address;
         return { res, address };
@@ -192,7 +217,7 @@ export class PeerClient {
     path: string,
     headers: Record<string, string>,
     body: string | undefined,
-    retryAfterWrite: boolean,
+    responseTimeoutMs: number,
   ): Promise<http.IncomingMessage> {
     const { port, fingerprint } = this.o;
     return new Promise((resolve, reject) => {
@@ -205,19 +230,24 @@ export class PeerClient {
         port,
         rejectUnauthorized: false,
       });
-      let written = false;
+      let pinned = false;
       const fail = (e: Error) => {
         clearTimeout(timer);
-        if (e instanceof Unreachable && written && !retryAfterWrite)
-          e = new PeerError("offline");
+        if (e instanceof Unreachable && pinned) e = new PeerError("offline");
         socket.destroy();
         reject(e);
       };
-      const timer = setTimeout(() => fail(new Unreachable()), this.timeoutMs);
+      let timer = setTimeout(() => fail(new Unreachable()), this.timeoutMs);
       socket.on("error", () => fail(new Unreachable()));
       socket.once("secureConnect", () => {
         if (socket.getPeerCertificate().fingerprint256 !== fingerprint)
           return fail(new PeerError("cert_changed"));
+        pinned = true;
+        clearTimeout(timer);
+        timer = setTimeout(
+          () => fail(new PeerError("timeout")),
+          responseTimeoutMs,
+        );
         // Node brackets an IPv6 host in the Host header.
         const req = https.request({
           host: address,
@@ -233,19 +263,21 @@ export class PeerClient {
           resolve(res);
         });
         req.end(body);
-        written = true;
       });
     });
   }
 
-  private readJson(res: http.IncomingMessage): Promise<unknown> {
+  private readJson(
+    res: http.IncomingMessage,
+    timeoutMs: number,
+  ): Promise<unknown> {
     return new Promise((resolve, reject) => {
       const fail = (failure: PeerFailure) => {
         clearTimeout(timer);
         res.destroy();
         reject(new PeerError(failure));
       };
-      const timer = setTimeout(() => fail("offline"), this.timeoutMs);
+      const timer = setTimeout(() => fail("timeout"), timeoutMs);
       if (Number(res.headers["content-length"] ?? 0) > MAX_BODY_BYTES)
         return fail("bad_response");
       const chunks: Buffer[] = [];

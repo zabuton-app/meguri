@@ -22,14 +22,16 @@ export function forwardedHeaders(
   return headers;
 }
 
-/** Answer `res` with an upstream response's status and headers, then stream its body. */
+/** Answer `res` with an upstream response's status and the headers `keep`
+ *  passes (by default all but the hop's own), then stream its body. */
 export function pipeAnswer(
   up: http.IncomingMessage,
   res: http.ServerResponse,
+  keep: (name: string) => boolean = (name) => !DROPPED.test(name),
 ): void {
   res.removeHeader("Cache-Control");
   for (const [name, value] of Object.entries(up.headers)) {
-    if (value !== undefined && !DROPPED.test(name)) res.setHeader(name, value);
+    if (value !== undefined && keep(name)) res.setHeader(name, value);
   }
   res.writeHead(up.statusCode ?? 502);
   // Tears down both sides when either ends early, so a dropped client does

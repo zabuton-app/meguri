@@ -223,6 +223,7 @@ const FAILURE_TEXT: Record<PeerFailure, string> = {
   cert_changed: "has a different certificate than when it was paired",
   host_old: "runs an older Meguri",
   client_old: "runs a newer Meguri",
+  timeout: "took too long to answer",
 };
 
 type Target = { peerId: string; hostId: string };
@@ -349,6 +350,7 @@ export function createPeerRouter(o: {
       });
     } catch (e) {
       const failure = e instanceof PeerError ? e.failure : "bad_response";
+      // The monitor decides whether this says anything about the peer itself.
       o.monitor.report(t.peerId, failure);
       throw new Error(`${peer.name} ${FAILURE_TEXT[failure]}`);
     }
