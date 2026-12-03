@@ -15,9 +15,18 @@ vi.mock("@/ipc/client", () => ({
   api: {
     appStatus: () => Promise.resolve(defaultAppStatus),
     workspacesList: () => Promise.resolve(defaultWorkspacesList),
+    peersGet: async () => ({
+      enabled: false,
+      encrypted: false,
+      thisName: "",
+      peers: [],
+    }),
     filesRandom: (query: unknown) => mocks.filesRandom(query),
   },
-  events: { onThumbDone: vi.fn().mockReturnValue(() => {}) },
+  events: {
+    onThumbDone: vi.fn().mockReturnValue(() => {}),
+    onPeersChanged: () => () => {},
+  },
   ALL_ID: "__all__",
 }));
 

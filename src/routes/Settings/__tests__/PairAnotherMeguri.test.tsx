@@ -63,6 +63,23 @@ describe("PairAnotherMeguri", () => {
     expect(writeText).toHaveBeenCalledWith("the-code");
   });
 
+  it("reports a failed copy", async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>();
+    writeText.mockRejectedValue(new Error("denied"));
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+    remotePeerCodeStart.mockResolvedValue(codeOf("the-code"));
+    renderWithProviders(
+      <PairAnotherMeguri listenerKey="a" onError={onError} />,
+    );
+    await start();
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    await flush();
+    expect(onError).toHaveBeenCalled();
+  });
+
   it("New code asks for another code", async () => {
     remotePeerCodeStart
       .mockResolvedValueOnce(codeOf("first"))

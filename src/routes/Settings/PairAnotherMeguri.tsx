@@ -71,7 +71,9 @@ export function PairAnotherMeguri({
               <Button
                 size="sm"
                 className="shrink-0"
-                onClick={() => void navigator.clipboard.writeText(live.code)}
+                onClick={() =>
+                  void navigator.clipboard.writeText(live.code).catch(onError)
+                }
               >
                 {t("settings.hostCodeCopy")}
               </Button>

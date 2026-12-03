@@ -92,6 +92,7 @@ import {
 import { fmtTime } from "./utils";
 import { DEFAULT_AUDIO_TRACK } from "@shared/playbackTracks";
 import { isLayerOnTop, isTyping } from "@/lib/keyTarget";
+import { isRemoteId } from "@/lib/remote";
 
 // readyState at which metadata is in (HTMLMediaElement.HAVE_METADATA), as a
 // plain number: the constant lives on a global jsdom does not provide.
@@ -1146,14 +1147,17 @@ export const VideoPlayer = forwardRef<
             <RotateCcw />
             {t("player.reload")}
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => shell.openExternal(id, wsId)}
-          >
-            <ExternalLink />
-            {t("player.openExternal")}
-          </Button>
+          {/* Another PC's file has no local path to hand to the OS. */}
+          {!isRemoteId(wsId) && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => shell.openExternal(id, wsId)}
+            >
+              <ExternalLink />
+              {t("player.openExternal")}
+            </Button>
+          )}
         </div>
       </div>
     );
