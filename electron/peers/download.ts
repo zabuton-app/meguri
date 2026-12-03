@@ -7,7 +7,12 @@ import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import { parseRemoteWorkspaceId } from "../../shared/workspaceIds.js";
 import type { PeerRecord } from "../core/appConfig.js";
-import { PeerError, type PeerClient, type PeerFailure } from "./client.js";
+import {
+  DEFAULT_RESPONSE_TIMEOUT_MS,
+  PeerError,
+  type PeerClient,
+  type PeerFailure,
+} from "./client.js";
 import { peerMediaPath } from "./media.js";
 
 export interface PeerDownloadDeps {
@@ -17,6 +22,8 @@ export interface PeerDownloadDeps {
   /** The save dialog: the chosen path, or null when cancelled. */
   chooseFile: (defaultPath: string) => Promise<string | null>;
   downloadsDir: () => string;
+  /** How long the body may stall before the download gives up. */
+  idleTimeoutMs?: number;
 }
 
 export async function downloadPeerFile(
@@ -30,13 +37,13 @@ export async function downloadPeerFile(
   if (!remote || !peer || !upstream)
     throw new Error("Not a file of another PC");
 
+  const client = deps.client(remote.peerId);
+  if (!client) throw new Error(`${peer.name} is not connected`);
+
   const dest = await deps.chooseFile(
     path.join(deps.downloadsDir(), path.basename(input.name)),
   );
   if (!dest) return { saved: false };
-
-  const client = deps.client(remote.peerId);
-  if (!client) throw new Error(`${peer.name} is not connected`);
 
   let res;
   try {
@@ -61,12 +68,20 @@ export async function downloadPeerFile(
     path.dirname(dest),
     `.${path.basename(dest)}.${crypto.randomBytes(4).toString("hex")}.part`,
   );
+  // The client's wait ends with the headers; without this a host that goes
+  // to sleep mid-file would leave the download waiting forever.
+  const idle = deps.idleTimeoutMs ?? DEFAULT_RESPONSE_TIMEOUT_MS;
+  res.setTimeout(idle, () => res.destroy(new PeerError("timeout")));
   try {
     await pipeline(res, fs.createWriteStream(temp));
     await fs.promises.rename(temp, dest);
   } catch (e) {
     res.destroy();
     await fs.promises.rm(temp, { force: true });
+    if (e instanceof PeerError) {
+      deps.report(remote.peerId, e.failure);
+      throw new Error(`${peer.name} stopped sending the file`, { cause: e });
+    }
     throw e;
   }
   return { saved: true };

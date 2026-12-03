@@ -12,7 +12,7 @@ import type { TokenCipher } from "./tokenCipher.js";
 const DEFAULT_TIMEOUT_MS = 8000;
 // Thumbnails, waveforms and subtitles are made on the host as they are asked
 // for, and a search over every workspace takes its time: far above any of them.
-const DEFAULT_RESPONSE_TIMEOUT_MS = 60_000;
+export const DEFAULT_RESPONSE_TIMEOUT_MS = 60_000;
 const COOKIE = "meguri_token";
 // Far above any answer a host sends; only guards against a runaway stream.
 const MAX_BODY_BYTES = 16 * 1024 * 1024;
