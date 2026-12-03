@@ -51,6 +51,7 @@ export const zhCN: Catalog = {
   "settings.tabPlayback": "播放列表播放",
   "settings.tabApp": "应用",
   "settings.tabRemote": "远程访问",
+  "settings.tabOtherPcs": "其他电脑",
   "settings.tabAudio": "音频",
   "settings.tabCommands": "命令",
   "settings.language": "语言",
@@ -1586,6 +1587,58 @@ export const zhCN: Catalog = {
   "settings.remoteSkipped":
     "不使用虚拟网络（Docker 等）和链路本地地址共 {count} 个。",
   "settings.remoteError": "无法更改远程访问设置",
+  "settings.peers": "连接其他电脑",
+  "settings.peersDesc":
+    "可从侧栏打开已配对电脑共享的工作区。仅浏览和播放，不会更改对方的文件。",
+  "settings.peersList": "已配对的电脑",
+  "settings.peersNone": "没有已配对的电脑",
+  "settings.peersAdd": "添加电脑",
+  "settings.peerChecking": "正在检查…",
+  "settings.peerOnline": "在线 · 共享 {count} 个工作区",
+  "settings.peerOffline": "离线 · 上次连接：{date}",
+  "settings.peerOfflineNever": "离线 · 尚未连接过",
+  "settings.peerPaused": "未连接 · 上次连接：{date}",
+  "settings.peerUnauthorized": "访问权限已被撤销",
+  "settings.peerCertChanged": "其证书已更改。请重新配对",
+  "settings.peerHostOld": "请更新那台电脑上的 {app}",
+  "settings.peerClientOld": "请更新这台电脑上的 {app}",
+  "settings.peerRename": "重命名",
+  "settings.peerRenameTitle": "重命名电脑",
+  "settings.peerRenameSave": "保存",
+  "settings.peerName": "名称",
+  "settings.peerRemove": "删除",
+  "settings.peerRemoveTitle": "删除电脑",
+  "settings.peerRemoveMessage":
+    "{name} 将从此列表和侧栏中移除。要再次使用，需要重新配对。",
+  "settings.peerPairAgain": "重新配对",
+  "settings.peerCheck": "重新检查",
+  "settings.peersRemoveNote":
+    "在此删除后，对方电脑的“已配对的设备”中仍会保留这台电脑。请在对方电脑上也解除配对。",
+  "settings.peersUnencrypted":
+    "这台电脑没有密钥环，因此连接令牌以未加密的形式保存。",
+  "settings.peersError": "无法更改其他电脑的设置",
+  "settings.addPcDesc":
+    "粘贴对方电脑在“设置 › 远程访问 › 配对另一个 {app}”中显示的代码。",
+  "settings.addPcCode": "配对代码",
+  "settings.addPcCodeOk": "{name} · {count} 个地址 · 还剩 {minutes} 分钟",
+  "settings.addPcKnown": "这台电脑已经配对。添加后将替换当前的配对。",
+  "settings.addPcFormat": "这不是 {app} 的配对代码",
+  "settings.addPcVersion":
+    "此代码来自不同版本的 {app}。请将两台电脑上的 {app} 都更新到最新版本",
+  "settings.addPcExpired": "此代码已过期。请在对方电脑上生成新代码",
+  "settings.addPcThisName": "这台电脑的名称",
+  "settings.addPcThisNameDesc": "对方电脑的“已配对的设备”中将以此名称显示。",
+  "settings.addPcPair": "添加",
+  "settings.addPcRetry": "重试",
+  "settings.addPcUnreachableTitle": "无法连接到 {name}。",
+  "settings.addPcUnreachable":
+    "{addresses} 均无响应。请确认 {name} 上的 {app} 正在运行且已开启远程访问，并且防火墙允许该端口。",
+  "settings.addPcRejected":
+    "{name} 未接受配对。请在那台电脑上生成新代码后重试。",
+  "settings.addPcHostOld":
+    "{name} 上的 {app} 版本过旧，无法配对。请更新 {name} 上的 {app}。",
+  "settings.addPcClientOld":
+    "这台电脑上的 {app} 版本过旧，无法配对。请更新这台电脑上的 {app}。",
   "phone.pairTitle": "配对此手机",
   "phone.pairName": "设备名称",
   "phone.pairButton": "配对",

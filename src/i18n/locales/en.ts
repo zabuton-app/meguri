@@ -53,6 +53,7 @@ export const en: Catalog = {
   "settings.tabPlayback": "Playlist playback",
   "settings.tabApp": "App",
   "settings.tabRemote": "Remote access",
+  "settings.tabOtherPcs": "Other PCs",
   "settings.tabAudio": "Audio",
   "settings.tabCommands": "Commands",
   "settings.language": "Language",
@@ -1813,6 +1814,68 @@ export const en: Catalog = {
       "{count} addresses on virtual networks (Docker and others) or link-local are not used.",
   },
   "settings.remoteError": "Could not change the remote access settings",
+  "settings.peers": "Connect to other PCs",
+  "settings.peersDesc":
+    "Open the shared workspaces of paired PCs from the rail. Browsing and playback only: nothing on the other PC is changed.",
+  "settings.peersList": "Paired PCs",
+  "settings.peersNone": "No paired PCs",
+  "settings.peersAdd": "Add a PC",
+  "settings.peerChecking": "Checking…",
+  "settings.peerOnline": {
+    one: "Online · sharing {count} workspace",
+    other: "Online · sharing {count} workspaces",
+  },
+  "settings.peerOffline": "Offline · Last connected: {date}",
+  "settings.peerOfflineNever": "Offline · Never connected",
+  "settings.peerPaused": "Not connecting · Last connected: {date}",
+  "settings.peerUnauthorized": "Access was removed",
+  "settings.peerCertChanged":
+    "Its certificate changed. Pair again to keep using it",
+  "settings.peerHostOld": "Update {app} on that PC",
+  "settings.peerClientOld": "Update {app} on this PC",
+  "settings.peerRename": "Rename",
+  "settings.peerRenameTitle": "Rename PC",
+  "settings.peerRenameSave": "Save",
+  "settings.peerName": "Name",
+  "settings.peerRemove": "Remove",
+  "settings.peerRemoveTitle": "Remove PC",
+  "settings.peerRemoveMessage":
+    "{name} leaves this list and the rail. Using it again takes a new pairing.",
+  "settings.peerPairAgain": "Pair again",
+  "settings.peerCheck": "Check again",
+  "settings.peersRemoveNote":
+    'Removing a PC here does not remove this PC from its "Paired devices". Revoke it on that PC too.',
+  "settings.peersUnencrypted":
+    "This PC has no keyring, so the connection tokens are stored without encryption.",
+  "settings.peersError": "Could not change the settings for other PCs",
+  "settings.addPcDesc":
+    'Paste the code shown on the other PC under Settings › Remote access › "Pair another {app}".',
+  "settings.addPcCode": "Pairing code",
+  "settings.addPcCodeOk": {
+    one: "{name} · {count} address · {minutes} min left",
+    other: "{name} · {count} addresses · {minutes} min left",
+  },
+  "settings.addPcKnown":
+    "This PC is already paired. Adding it replaces the current pairing.",
+  "settings.addPcFormat": "This is not a pairing code from {app}",
+  "settings.addPcVersion":
+    "This code comes from a different version of {app}. Update {app} on both PCs",
+  "settings.addPcExpired":
+    "This code has expired. Get a new code on the other PC",
+  "settings.addPcThisName": "This PC's name",
+  "settings.addPcThisNameDesc":
+    'The other PC lists this PC under this name in "Paired devices".',
+  "settings.addPcPair": "Add",
+  "settings.addPcRetry": "Try again",
+  "settings.addPcUnreachableTitle": "Could not connect to {name}.",
+  "settings.addPcUnreachable":
+    "None of {addresses} answered. Check that {app} is running on {name} with remote access on, and that its firewall allows the port.",
+  "settings.addPcRejected":
+    "{name} did not accept the pairing. Get a new code on that PC and try again.",
+  "settings.addPcHostOld":
+    "{app} on {name} is too old to pair. Update {app} on {name}.",
+  "settings.addPcClientOld":
+    "{app} on this PC is too old to pair. Update {app} on this PC.",
   "phone.pairTitle": "Pair this phone",
   "phone.pairName": "Device name",
   "phone.pairButton": "Pair",

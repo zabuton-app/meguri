@@ -52,6 +52,7 @@ export const ja = {
   "settings.tabPlayback": "プレイリスト再生",
   "settings.tabApp": "アプリ",
   "settings.tabRemote": "リモートアクセス",
+  "settings.tabOtherPcs": "ほかのPC",
   "settings.tabAudio": "オーディオ",
   "settings.tabCommands": "コマンド",
   "settings.language": "言語",
@@ -1665,6 +1666,62 @@ export const ja = {
   "settings.remoteSkipped":
     "仮想ネットワーク（Dockerなど）とリンクローカルのアドレス{count}件は使いません。",
   "settings.remoteError": "リモートアクセスの設定を変更できませんでした",
+  "settings.peers": "ほかのPCにつなぐ",
+  "settings.peersDesc":
+    "ペアリングしたPCの共有ワークスペースを、レールから開けます。閲覧と再生だけで、相手のファイルは変更しません。",
+  "settings.peersList": "ペアリングしたPC",
+  "settings.peersNone": "ペアリングしたPCはありません",
+  "settings.peersAdd": "PCを追加",
+  "settings.peerChecking": "確認中…",
+  "settings.peerOnline": "オンライン · {count}つのワークスペースを共有",
+  "settings.peerOffline": "オフライン · 最終接続: {date}",
+  "settings.peerOfflineNever": "オフライン · まだ接続していません",
+  "settings.peerPaused": "接続していません · 最終接続: {date}",
+  "settings.peerUnauthorized": "アクセスが取り消されました",
+  "settings.peerCertChanged":
+    "証明書が変わりました。もう一度ペアリングしてください",
+  "settings.peerHostOld": "相手のPCの{app}を更新してください",
+  "settings.peerClientOld": "このPCの{app}を更新してください",
+  "settings.peerRename": "名前を変更",
+  "settings.peerRenameTitle": "PCの名前を変更",
+  "settings.peerRenameSave": "保存",
+  "settings.peerName": "名前",
+  "settings.peerRemove": "削除",
+  "settings.peerRemoveTitle": "PCを削除",
+  "settings.peerRemoveMessage":
+    "{name}を一覧から削除し、レールに出さなくなります。もう一度使うには、ペアリングし直します。",
+  "settings.peerPairAgain": "もう一度ペアリング",
+  "settings.peerCheck": "再確認",
+  "settings.peersRemoveNote":
+    "削除しても、相手のPCの「ペアリング済みの端末」にはこのPCが残ります。相手のPCでも解除してください。",
+  "settings.peersUnencrypted":
+    "このPCにはキーリングがないため、接続用のトークンを暗号化せずに保存しています。",
+  "settings.peersError": "ほかのPCの設定を変更できませんでした",
+  "settings.addPcDesc":
+    "相手のPCの設定「リモートアクセス」→「ほかの{app}をつなぐ」に出るコードを貼り付けます。",
+  "settings.addPcCode": "ペアリングコード",
+  "settings.addPcCodeOk": "{name} · アドレス{count}つ · あと{minutes}分有効",
+  "settings.addPcKnown":
+    "このPCはペアリング済みです。追加すると、今のペアリングを置き換えます。",
+  "settings.addPcFormat": "{app}のペアリングコードではありません",
+  "settings.addPcVersion":
+    "このコードは別のバージョンの{app}が出したものです。両方の{app}を最新にしてください",
+  "settings.addPcExpired":
+    "このコードは期限切れです。相手のPCで新しいコードを出してください",
+  "settings.addPcThisName": "このPCの名前",
+  "settings.addPcThisNameDesc":
+    "相手のPCの「ペアリング済みの端末」にこの名前で出ます。",
+  "settings.addPcPair": "追加",
+  "settings.addPcRetry": "もう一度試す",
+  "settings.addPcUnreachableTitle": "{name}に接続できませんでした。",
+  "settings.addPcUnreachable":
+    "{addresses} のどれも応答がありません。{name}で{app}が起動していてリモートアクセスがオンか、ファイアウォールでポートが許可されているかを確認してください。",
+  "settings.addPcRejected":
+    "{name}がペアリングを受け付けませんでした。相手のPCで新しいコードを出して、もう一度試してください。",
+  "settings.addPcHostOld":
+    "{name}の{app}が古いため、ペアリングできません。{name}の{app}を更新してください。",
+  "settings.addPcClientOld":
+    "このPCの{app}が古いため、ペアリングできません。このPCの{app}を更新してください。",
   "phone.pairTitle": "このスマホをペアリング",
   "phone.pairName": "端末の名前",
   "phone.pairButton": "ペアリング",

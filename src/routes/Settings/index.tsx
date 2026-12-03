@@ -54,6 +54,7 @@ import { ThemeSection } from "./ThemeSection";
 import { CustomCssSection } from "./CustomCssSection";
 import { CommandsSection } from "./CommandsSection";
 import { RemoteAccessSection } from "./RemoteAccessSection";
+import { OtherPcsSection } from "./OtherPcsSection";
 import { FolderExclusionsSection } from "./FolderExclusionsSection";
 import { ScanExclusionsSection } from "./ScanExclusionsSection";
 import { NoteTemplateSection } from "./NoteTemplateSection";
@@ -144,6 +145,7 @@ type TabId =
   | "audio"
   | "commands"
   | "remote"
+  | "peers"
   | "app"
   | `extra-${string}`;
 
@@ -155,6 +157,7 @@ const OWN_TABS: readonly TabId[] = [
   "audio",
   "commands",
   "remote",
+  "peers",
   "app",
 ];
 
@@ -171,6 +174,7 @@ export default function Settings() {
       { id: "audio", label: t("settings.tabAudio") },
       { id: "commands", label: t("settings.tabCommands") },
       { id: "remote", label: t("settings.tabRemote") },
+      { id: "peers", label: t("settings.tabOtherPcs") },
       { id: "app", label: t("settings.tabApp") },
       ...extraSections.map((section) => ({
         id: `extra-${section.id}` as const,
@@ -857,6 +861,8 @@ export default function Settings() {
           {tab === "commands" && <CommandsSection />}
 
           {tab === "remote" && <RemoteAccessSection />}
+
+          {tab === "peers" && <OtherPcsSection />}
 
           {tab === "app" && (
             <>

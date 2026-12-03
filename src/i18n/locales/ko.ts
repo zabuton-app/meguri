@@ -53,6 +53,7 @@ export const ko: Catalog = {
   "settings.tabPlayback": "재생 목록 재생",
   "settings.tabApp": "앱",
   "settings.tabRemote": "원격 접속",
+  "settings.tabOtherPcs": "다른 PC",
   "settings.tabAudio": "오디오",
   "settings.tabCommands": "명령",
   "settings.language": "언어",
@@ -1659,6 +1660,61 @@ export const ko: Catalog = {
   "settings.remoteSkipped":
     "가상 네트워크(Docker 등)와 링크 로컬 주소 {count}개는 사용하지 않습니다.",
   "settings.remoteError": "원격 접속 설정을 변경하지 못했습니다",
+  "settings.peers": "다른 PC에 연결",
+  "settings.peersDesc":
+    "페어링한 PC의 공유 워크스페이스를 레일에서 열 수 있습니다. 탐색과 재생만 하며, 상대 PC의 파일은 변경하지 않습니다.",
+  "settings.peersList": "페어링한 PC",
+  "settings.peersNone": "페어링한 PC가 없습니다",
+  "settings.peersAdd": "PC 추가",
+  "settings.peerChecking": "확인 중…",
+  "settings.peerOnline": "온라인 · 워크스페이스 {count}개 공유 중",
+  "settings.peerOffline": "오프라인 · 마지막 연결: {date}",
+  "settings.peerOfflineNever": "오프라인 · 아직 연결한 적 없음",
+  "settings.peerPaused": "연결하지 않음 · 마지막 연결: {date}",
+  "settings.peerUnauthorized": "접근이 취소되었습니다",
+  "settings.peerCertChanged": "인증서가 바뀌었습니다. 다시 페어링하세요",
+  "settings.peerHostOld": "상대 PC의 {app}을(를) 업데이트하세요",
+  "settings.peerClientOld": "이 PC의 {app}을(를) 업데이트하세요",
+  "settings.peerRename": "이름 변경",
+  "settings.peerRenameTitle": "PC 이름 변경",
+  "settings.peerRenameSave": "저장",
+  "settings.peerName": "이름",
+  "settings.peerRemove": "삭제",
+  "settings.peerRemoveTitle": "PC 삭제",
+  "settings.peerRemoveMessage":
+    "{name}이(가) 이 목록과 레일에서 사라집니다. 다시 사용하려면 새로 페어링해야 합니다.",
+  "settings.peerPairAgain": "다시 페어링",
+  "settings.peerCheck": "다시 확인",
+  "settings.peersRemoveNote":
+    '여기서 삭제해도 상대 PC의 "페어링한 기기"에는 이 PC가 남습니다. 상대 PC에서도 해제하세요.',
+  "settings.peersUnencrypted":
+    "이 PC에는 키링이 없어 연결용 토큰을 암호화하지 않고 저장합니다.",
+  "settings.peersError": "다른 PC 설정을 변경하지 못했습니다",
+  "settings.addPcDesc":
+    '상대 PC의 설정 › 원격 접속 › "다른 {app} 연결"에 표시되는 코드를 붙여넣으세요.',
+  "settings.addPcCode": "페어링 코드",
+  "settings.addPcCodeOk": "{name} · 주소 {count}개 · {minutes}분 남음",
+  "settings.addPcKnown":
+    "이미 페어링한 PC입니다. 추가하면 현재 페어링을 대체합니다.",
+  "settings.addPcFormat": "{app}의 페어링 코드가 아닙니다",
+  "settings.addPcVersion":
+    "이 코드는 다른 버전의 {app}에서 만든 것입니다. 두 PC의 {app}을(를) 모두 최신으로 업데이트하세요",
+  "settings.addPcExpired":
+    "이 코드는 만료되었습니다. 상대 PC에서 새 코드를 만드세요",
+  "settings.addPcThisName": "이 PC의 이름",
+  "settings.addPcThisNameDesc":
+    '상대 PC의 "페어링한 기기"에 이 이름으로 표시됩니다.',
+  "settings.addPcPair": "추가",
+  "settings.addPcRetry": "다시 시도",
+  "settings.addPcUnreachableTitle": "{name}에 연결하지 못했습니다.",
+  "settings.addPcUnreachable":
+    "{addresses} 중 어느 것도 응답하지 않습니다. {name}에서 {app}이(가) 실행 중이고 원격 접속이 켜져 있는지, 방화벽에서 포트가 허용되어 있는지 확인하세요.",
+  "settings.addPcRejected":
+    "{name}이(가) 페어링을 받아들이지 않았습니다. 상대 PC에서 새 코드를 만들어 다시 시도하세요.",
+  "settings.addPcHostOld":
+    "{name}의 {app}이(가) 오래되어 페어링할 수 없습니다. {name}의 {app}을(를) 업데이트하세요.",
+  "settings.addPcClientOld":
+    "이 PC의 {app}이(가) 오래되어 페어링할 수 없습니다. 이 PC의 {app}을(를) 업데이트하세요.",
   "phone.pairTitle": "이 휴대폰 페어링",
   "phone.pairName": "기기 이름",
   "phone.pairButton": "페어링",

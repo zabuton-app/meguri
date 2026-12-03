@@ -53,6 +53,7 @@ export const fr: Catalog = {
   "settings.tabPlayback": "Lecture de liste",
   "settings.tabApp": "Application",
   "settings.tabRemote": "Accès à distance",
+  "settings.tabOtherPcs": "Autres PC",
   "settings.tabAudio": "Audio",
   "settings.tabCommands": "Commandes",
   "settings.language": "Langue",
@@ -1913,6 +1914,67 @@ export const fr: Catalog = {
   },
   "settings.remoteError":
     "Impossible de modifier les réglages de l'accès à distance",
+  "settings.peers": "Se connecter à d'autres PC",
+  "settings.peersDesc":
+    "Ouvrez depuis la barre latérale les espaces de travail partagés des PC associés. Consultation et lecture seulement : rien n'est modifié sur l'autre PC.",
+  "settings.peersList": "PC associés",
+  "settings.peersNone": "Aucun PC associé",
+  "settings.peersAdd": "Ajouter un PC",
+  "settings.peerChecking": "Vérification…",
+  "settings.peerOnline": {
+    one: "En ligne · partage {count} espace de travail",
+    other: "En ligne · partage {count} espaces de travail",
+  },
+  "settings.peerOffline": "Hors ligne · Dernière connexion : {date}",
+  "settings.peerOfflineNever": "Hors ligne · Jamais connecté",
+  "settings.peerPaused": "Pas de connexion · Dernière connexion : {date}",
+  "settings.peerUnauthorized": "L'accès a été retiré",
+  "settings.peerCertChanged": "Son certificat a changé. Associez-le de nouveau",
+  "settings.peerHostOld": "Mettez à jour {app} sur ce PC distant",
+  "settings.peerClientOld": "Mettez à jour {app} sur ce PC",
+  "settings.peerRename": "Renommer",
+  "settings.peerRenameTitle": "Renommer le PC",
+  "settings.peerRenameSave": "Enregistrer",
+  "settings.peerName": "Nom",
+  "settings.peerRemove": "Supprimer",
+  "settings.peerRemoveTitle": "Supprimer le PC",
+  "settings.peerRemoveMessage":
+    "{name} disparaîtra de cette liste et de la barre latérale. Pour le réutiliser, il faudra l'associer de nouveau.",
+  "settings.peerPairAgain": "Associer de nouveau",
+  "settings.peerCheck": "Vérifier de nouveau",
+  "settings.peersRemoveNote":
+    "Supprimer un PC ici ne retire pas ce PC de ses « Appareils associés ». Révoquez-le aussi sur ce PC.",
+  "settings.peersUnencrypted":
+    "Ce PC n'a pas de trousseau de clés : les jetons de connexion sont enregistrés sans chiffrement.",
+  "settings.peersError": "Impossible de modifier les réglages des autres PC",
+  "settings.addPcDesc":
+    "Collez le code affiché sur l'autre PC dans Réglages › Accès à distance › « Associer un autre {app} ».",
+  "settings.addPcCode": "Code d'association",
+  "settings.addPcCodeOk": {
+    one: "{name} · {count} adresse · encore {minutes} min",
+    other: "{name} · {count} adresses · encore {minutes} min",
+  },
+  "settings.addPcKnown":
+    "Ce PC est déjà associé. L'ajouter remplace l'association actuelle.",
+  "settings.addPcFormat": "Ce n'est pas un code d'association de {app}",
+  "settings.addPcVersion":
+    "Ce code vient d'une autre version de {app}. Mettez à jour {app} sur les deux PC",
+  "settings.addPcExpired":
+    "Ce code a expiré. Générez-en un nouveau sur l'autre PC",
+  "settings.addPcThisName": "Nom de ce PC",
+  "settings.addPcThisNameDesc":
+    "L'autre PC affiche ce PC sous ce nom dans « Appareils associés ».",
+  "settings.addPcPair": "Ajouter",
+  "settings.addPcRetry": "Réessayer",
+  "settings.addPcUnreachableTitle": "Impossible de se connecter à {name}.",
+  "settings.addPcUnreachable":
+    "Aucune de ces adresses n'a répondu : {addresses}. Vérifiez que {app} est ouvert sur {name} avec l'accès à distance activé, et que son pare-feu autorise le port.",
+  "settings.addPcRejected":
+    "{name} n'a pas accepté l'association. Générez un nouveau code sur ce PC et réessayez.",
+  "settings.addPcHostOld":
+    "{app} sur {name} est trop ancien pour l'association. Mettez à jour {app} sur {name}.",
+  "settings.addPcClientOld":
+    "{app} sur ce PC est trop ancien pour l'association. Mettez à jour {app} sur ce PC.",
   "phone.pairTitle": "Associer ce téléphone",
   "phone.pairName": "Nom de l'appareil",
   "phone.pairButton": "Associer",

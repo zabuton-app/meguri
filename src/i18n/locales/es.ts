@@ -53,6 +53,7 @@ export const es: Catalog = {
   "settings.tabPlayback": "Reproducción de listas",
   "settings.tabApp": "Aplicación",
   "settings.tabRemote": "Acceso remoto",
+  "settings.tabOtherPcs": "Otros PC",
   "settings.tabAudio": "Audio",
   "settings.tabCommands": "Comandos",
   "settings.language": "Idioma",
@@ -1904,6 +1905,67 @@ export const es: Catalog = {
   },
   "settings.remoteError":
     "No se pudo cambiar la configuración del acceso remoto",
+  "settings.peers": "Conectar con otros PC",
+  "settings.peersDesc":
+    "Abre desde la barra lateral los espacios de trabajo compartidos de los PC vinculados. Solo para explorar y reproducir: no se cambia nada en el otro PC.",
+  "settings.peersList": "PC vinculados",
+  "settings.peersNone": "No hay PC vinculados",
+  "settings.peersAdd": "Añadir un PC",
+  "settings.peerChecking": "Comprobando…",
+  "settings.peerOnline": {
+    one: "En línea · comparte {count} espacio de trabajo",
+    other: "En línea · comparte {count} espacios de trabajo",
+  },
+  "settings.peerOffline": "Sin conexión · Última conexión: {date}",
+  "settings.peerOfflineNever": "Sin conexión · Nunca conectado",
+  "settings.peerPaused": "Sin conectar · Última conexión: {date}",
+  "settings.peerUnauthorized": "Se ha retirado el acceso",
+  "settings.peerCertChanged": "Su certificado ha cambiado. Vuelve a vincularlo",
+  "settings.peerHostOld": "Actualiza {app} en ese PC",
+  "settings.peerClientOld": "Actualiza {app} en este PC",
+  "settings.peerRename": "Cambiar nombre",
+  "settings.peerRenameTitle": "Cambiar el nombre del PC",
+  "settings.peerRenameSave": "Guardar",
+  "settings.peerName": "Nombre",
+  "settings.peerRemove": "Quitar",
+  "settings.peerRemoveTitle": "Quitar PC",
+  "settings.peerRemoveMessage":
+    "{name} desaparecerá de esta lista y de la barra lateral. Para volver a usarlo, hay que vincularlo de nuevo.",
+  "settings.peerPairAgain": "Vincular de nuevo",
+  "settings.peerCheck": "Comprobar de nuevo",
+  "settings.peersRemoveNote":
+    "Quitar un PC aquí no quita este PC de sus «Dispositivos vinculados». Revócalo también en ese PC.",
+  "settings.peersUnencrypted":
+    "Este PC no tiene llavero, así que los tokens de conexión se guardan sin cifrar.",
+  "settings.peersError": "No se pudo cambiar la configuración de otros PC",
+  "settings.addPcDesc":
+    "Pega el código que muestra el otro PC en Ajustes › Acceso remoto › «Vincular otro {app}».",
+  "settings.addPcCode": "Código de vinculación",
+  "settings.addPcCodeOk": {
+    one: "{name} · {count} dirección · quedan {minutes} min",
+    other: "{name} · {count} direcciones · quedan {minutes} min",
+  },
+  "settings.addPcKnown":
+    "Este PC ya está vinculado. Al añadirlo se sustituye la vinculación actual.",
+  "settings.addPcFormat": "No es un código de vinculación de {app}",
+  "settings.addPcVersion":
+    "Este código procede de una versión distinta de {app}. Actualiza {app} en los dos PC",
+  "settings.addPcExpired":
+    "Este código ha caducado. Genera uno nuevo en el otro PC",
+  "settings.addPcThisName": "Nombre de este PC",
+  "settings.addPcThisNameDesc":
+    "El otro PC muestra este PC con este nombre en «Dispositivos vinculados».",
+  "settings.addPcPair": "Añadir",
+  "settings.addPcRetry": "Reintentar",
+  "settings.addPcUnreachableTitle": "No se pudo conectar con {name}.",
+  "settings.addPcUnreachable":
+    "Ninguna de estas direcciones respondió: {addresses}. Comprueba que {app} esté abierto en {name} con el acceso remoto activado y que su cortafuegos permita el puerto.",
+  "settings.addPcRejected":
+    "{name} no aceptó la vinculación. Genera un código nuevo en ese PC y vuelve a intentarlo.",
+  "settings.addPcHostOld":
+    "{app} en {name} es demasiado antiguo para vincularse. Actualiza {app} en {name}.",
+  "settings.addPcClientOld":
+    "{app} en este PC es demasiado antiguo para vincularse. Actualiza {app} en este PC.",
   "phone.pairTitle": "Vincular este teléfono",
   "phone.pairName": "Nombre del dispositivo",
   "phone.pairButton": "Vincular",

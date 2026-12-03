@@ -50,3 +50,16 @@ describe("Settings opened from the same link twice", () => {
     expect(selected()).toBe("Remote access");
   });
 });
+
+describe("Settings' tabs", () => {
+  it("puts Other PCs between Remote access and App", () => {
+    renderWithProviders(<Settings />, { route: "/settings" });
+    const labels = screen.getAllByRole("tab").map((t) => t.textContent);
+    const remote = labels.indexOf("Remote access");
+    expect(labels.slice(remote, remote + 3)).toEqual([
+      "Remote access",
+      "Other PCs",
+      "App",
+    ]);
+  });
+});
