@@ -82,7 +82,7 @@ import { FFMPEG, FFPROBE } from "./core/ffmpeg-paths.js";
 import { coreById, ensureFileInsideRoot } from "./ipc/helpers.js";
 import { listeningAddresses } from "./ipc/remoteAccess.js";
 import { sharesWorkspace } from "./ipc/peers.js";
-import { PeerClient } from "./peers/client.js";
+import { peerClients } from "./peers/client.js";
 import { patchPeer } from "./peers/config.js";
 import { relayPeerMedia } from "./peers/media.js";
 import { PeerMonitor } from "./peers/monitor.js";
@@ -1012,21 +1012,12 @@ export function startApp(options: AppOptions): void {
     // it cannot encrypt, and a token would be sealed as plain text.
     const tokenCipher = electronTokenCipher(safeStorage);
     const storedPeers = () => loadConfig().peers.items;
+    const peersEnabled = () => loadConfig().peers.enabled;
+    const clients = peerClients(tokenCipher);
     const monitor = new PeerMonitor({
       peers: storedPeers,
-      enabled: () => loadConfig().peers.enabled,
-      clientFor: (p) => {
-        const token = tokenCipher.open(p.token);
-        return token === null
-          ? null
-          : new PeerClient({
-              addresses: p.addresses,
-              port: p.port,
-              fingerprint: p.fingerprint,
-              token,
-              lastGood: p.lastGoodAddress,
-            });
-      },
+      enabled: peersEnabled,
+      clientFor: clients.clientFor,
       patch: patchPeer,
       onChange: () => emit("peers:changed", undefined),
     });
@@ -1036,8 +1027,7 @@ export function startApp(options: AppOptions): void {
     const activeRemote = ws.activeRemote();
     if (
       activeRemote &&
-      (!loadConfig().peers.enabled ||
-        !sharesWorkspace(storedPeers(), activeRemote))
+      (!peersEnabled() || !sharesWorkspace(storedPeers(), activeRemote))
     ) {
       ws.leaveRemote();
     }
@@ -1145,7 +1135,13 @@ export function startApp(options: AppOptions): void {
       remoteTheme,
       pairing,
       peerPairing,
-      peers: { list: storedPeers, monitor, cipher: tokenCipher },
+      peers: {
+        list: storedPeers,
+        enabled: peersEnabled,
+        monitor,
+        cipher: tokenCipher,
+        forget: clients.forget,
+      },
       isDevMode,
       emit,
       scans,

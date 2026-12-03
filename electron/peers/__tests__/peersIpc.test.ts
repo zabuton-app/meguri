@@ -1,6 +1,9 @@
 // The peers channels as the renderer calls them, on stored settings and a
-// real monitor and router; only the host's client is faked.
+// real monitor and router; the host's client is faked, except where a test
+// runs a host of its own.
 import fs from "node:fs";
+import https from "node:https";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -77,6 +80,8 @@ async function setup(o: {
   items: PeerRecord[];
   active?: string | null;
   cipher?: TokenCipher;
+  /** The app's own clients (peerClients) instead of the fake. */
+  realClients?: boolean;
 }) {
   vi.resetModules();
   ipcHandlers.clear();
@@ -88,6 +93,7 @@ async function setup(o: {
   const { createPeerRouter } = await import("../router.js");
   const { PeerMonitor } = await import("../monitor.js");
   const { registerPeerHandlers } = await import("../../ipc/peers.js");
+  const { peerClients } = await import("../client.js");
 
   const index = path.join(userData, "renderer", "index.html");
   setRendererIndex(index);
@@ -117,10 +123,13 @@ async function setup(o: {
         }),
       }) as unknown as PeerClient,
   );
+  const theCipher = o.cipher ?? cipher();
+  const real = peerClients(theCipher);
+  const forget = vi.fn(real.forget);
   const monitor = new PeerMonitor({
     peers,
     enabled: () => app.loadConfig().peers.enabled,
-    clientFor,
+    clientFor: o.realClients ? real.clientFor : clientFor,
     patch: config.patchPeer,
     onChange: () => emit("peers:changed", undefined),
     retryMs: 1000,
@@ -139,9 +148,15 @@ async function setup(o: {
   registerPeerHandlers({
     ws,
     emit,
-    peers: { list: peers, monitor, cipher: o.cipher ?? cipher() },
+    peers: {
+      list: peers,
+      enabled: () => app.loadConfig().peers.enabled,
+      monitor,
+      cipher: theCipher,
+      forget,
+    },
   } as never);
-  return { app, invoke, emit, monitor, ws, hellos };
+  return { app, invoke, emit, monitor, ws, hellos, forget, handle };
 }
 
 beforeEach(() => {
@@ -226,7 +241,7 @@ describe("peers IPC", () => {
 
   it("removing the active peer moves to a local workspace", async () => {
     const active = remoteWorkspaceId(P, "ab12");
-    const { invoke, emit, app } = await setup({
+    const { invoke, emit, app, forget } = await setup({
       enabled: true,
       items: [peer()],
       active,
@@ -238,6 +253,7 @@ describe("peers IPC", () => {
     const state = await invoke("peer_remove", { id: P });
     expect(state).toMatchObject({ peers: [] });
     expect(app.loadConfig().peers.items).toEqual([]);
+    expect(forget).toHaveBeenCalledWith(P);
     expect(emit).toHaveBeenCalledWith("workspace:changed", {
       activeId: LOCAL,
     });
@@ -330,5 +346,55 @@ describe("peers IPC", () => {
       reason: "format",
     });
     expect(app.loadConfig().peers.items).toEqual([]);
+  });
+
+  it("after a call succeeds on the second address, the next call tries that address first", async () => {
+    const { loadOrCreateCert } = await import("../../remote/cert.js");
+    const cert = await loadOrCreateCert(path.join(userData, "cert"));
+    const host = https.createServer(
+      { key: cert.key, cert: cert.cert },
+      (_req, res) => {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ items: [], nextCursor: null }));
+      },
+    );
+    await new Promise<void>((r) => host.listen(0, "127.0.0.1", r));
+    const port = (host.address() as net.AddressInfo).port;
+    // An address that accepts and drops at once: counted, and quick to fail.
+    let dead = 0;
+    const deadServer = net.createServer((s) => {
+      dead++;
+      s.destroy();
+    });
+    await new Promise<void>((r) => deadServer.listen(port, "127.0.0.2", r));
+    try {
+      const { invoke, handle } = await setup({
+        enabled: true,
+        realClients: true,
+        active: remoteWorkspaceId(P, "ab12"),
+        items: [
+          peer({
+            addresses: ["127.0.0.2", "127.0.0.1"],
+            port,
+            fingerprint: cert.fingerprint,
+            lastGoodAddress: "127.0.0.2",
+            token: { scheme: "plain", value: "t" },
+          }),
+        ],
+      });
+      handle("files_search", () => {
+        throw new Error("ran locally");
+      });
+      const search = () => invoke("files_search", { query: {} });
+      await expect(search()).resolves.toEqual({ items: [], nextCursor: null });
+      expect(dead).toBe(1);
+      await search();
+      await search();
+      expect(dead).toBe(1);
+    } finally {
+      host.closeAllConnections();
+      await new Promise((r) => host.close(r));
+      await new Promise((r) => deadServer.close(r));
+    }
   });
 });

@@ -19,7 +19,14 @@ import type { RemoteDeps } from "../../remote/channels.js";
 import { PairingCodes } from "../../remote/pairing.js";
 import type { ListenAddress } from "../../remote/ranges.js";
 import { RemoteServer, type RemoteServerOptions } from "../../remote/server.js";
-import { PeerClient, PeerError, type PeerFailure } from "../client.js";
+import {
+  PeerClient,
+  PeerError,
+  peerClients,
+  type PeerFailure,
+} from "../client.js";
+import type { PeerRecord } from "../../core/appConfig.js";
+import type { TokenCipher } from "../tokenCipher.js";
 
 vi.mock("../../core/logger.js", () => {
   const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn() };
@@ -506,5 +513,76 @@ describe("PeerClient", () => {
     expect(url).toBe(`/ws/${WS}/media/1?x=1`);
     expect(seen!.range).toBe("bytes=0-3");
     expect(seen!.authorization).toBe("Bearer tok");
+  });
+});
+
+describe("PeerClient keeps the address that answered", () => {
+  it("a call that fell through to another address goes there first next time", async () => {
+    await start();
+    const token = await pairedToken();
+    const dead = await silentServer("127.0.0.2", cfg.port);
+    const c = client({
+      addresses: ["127.0.0.2", "127.0.0.1"],
+      lastGood: "127.0.0.2",
+      token,
+      timeoutMs: 200,
+    });
+    await c.call("workspaces_list", null, undefined);
+    expect(dead.connections()).toBe(1);
+    await c.call("workspaces_list", null, undefined);
+    await c.media(`/ws/${WS}/thumb/1`, {}).then((res) => res.destroy());
+    expect(dead.connections()).toBe(1);
+  });
+});
+
+describe("peerClients", () => {
+  const cipher: TokenCipher = {
+    encrypted: () => true,
+    seal: (t) => ({ scheme: "safe", value: t }),
+    open: (t) => (t.value === "broken" ? null : t.value),
+  };
+  const record = (over: Partial<PeerRecord> = {}): PeerRecord => ({
+    id: "p1",
+    name: "Desk",
+    addresses: ["10.0.0.1"],
+    port: 7777,
+    fingerprint: "FP",
+    lastGoodAddress: null,
+    token: { scheme: "safe", value: "t" },
+    workspaces: [],
+    lastConnectedAt: null,
+    collapsed: false,
+    ...over,
+  });
+
+  it("hands out the same client until what it was made from changes", () => {
+    const clients = peerClients(cipher);
+    const first = clients.clientFor(record());
+    expect(first).toBeInstanceOf(PeerClient);
+    // A check moving the stored address or the workspaces keeps it.
+    expect(
+      clients.clientFor(
+        record({ lastGoodAddress: "10.0.0.1", lastConnectedAt: 5 }),
+      ),
+    ).toBe(first);
+    for (const over of [
+      { addresses: ["10.0.0.2"] },
+      { port: 7778 },
+      { fingerprint: "FP2" },
+      { token: { scheme: "safe" as const, value: "t2" } },
+    ]) {
+      expect(clients.clientFor(record(over))).not.toBe(first);
+      expect(clients.clientFor(record())).not.toBe(first);
+    }
+  });
+
+  it("forget drops a client, and a token that won't open gives none", () => {
+    const clients = peerClients(cipher);
+    const first = clients.clientFor(record());
+    clients.forget("p1");
+    expect(clients.clientFor(record())).not.toBe(first);
+    expect(
+      clients.clientFor(record({ token: { scheme: "safe", value: "broken" } })),
+    ).toBeNull();
   });
 });

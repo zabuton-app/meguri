@@ -5,7 +5,9 @@ import type http from "node:http";
 import https from "node:https";
 import tls from "node:tls";
 import { z } from "zod";
+import type { PeerRecord } from "../core/appConfig.js";
 import { REMOTE_PROTOCOL } from "../remote/protocol.js";
+import type { TokenCipher } from "./tokenCipher.js";
 
 const DEFAULT_TIMEOUT_MS = 8000;
 const COOKIE = "meguri_token";
@@ -267,6 +269,46 @@ export class PeerClient {
       });
     });
   }
+}
+
+/**
+ * One client per paired PC, so the address that answered last is tried first
+ * on the next call too: a client made per call would start from the stored
+ * address, which only a check moves, and wait out a dead one every time.
+ * Rebuilt when what the client was made from (addresses, port, fingerprint,
+ * sealed token) changes.
+ */
+export function peerClients(cipher: TokenCipher): {
+  /** Null when the stored token cannot be opened. */
+  clientFor: (p: PeerRecord) => PeerClient | null;
+  /** Drops a removed peer's client. */
+  forget: (peerId: string) => void;
+} {
+  const clients = new Map<string, { key: string; client: PeerClient }>();
+  return {
+    clientFor(p) {
+      const key = JSON.stringify([p.addresses, p.port, p.fingerprint, p.token]);
+      const cached = clients.get(p.id);
+      if (cached?.key === key) return cached.client;
+      const token = cipher.open(p.token);
+      if (token === null) {
+        clients.delete(p.id);
+        return null;
+      }
+      const client = new PeerClient({
+        addresses: p.addresses,
+        port: p.port,
+        fingerprint: p.fingerprint,
+        token,
+        lastGood: p.lastGoodAddress,
+      });
+      clients.set(p.id, { key, client });
+      return client;
+    },
+    forget(peerId) {
+      clients.delete(peerId);
+    },
+  };
 }
 
 function cookieToken(cookies: string[] | undefined): string | null {

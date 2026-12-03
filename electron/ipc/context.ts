@@ -62,13 +62,16 @@ export interface IpcContext {
   pairing: PairingCodes;
   /** The same for the codes another PC redeems. */
   peerPairing: PairingCodes;
-  /** The other PCs this one connects to: the stored records (the one source
-   *  for every reader), the monitor that checks them, and the cipher their
-   *  tokens are sealed with. */
+  /** The other PCs this one connects to: the stored records and switch (the
+   *  one source for every reader), the monitor that checks them, the cipher
+   *  their tokens are sealed with, and forget() to drop a removed one's
+   *  client. */
   peers: {
     list: () => PeerRecord[];
+    enabled: () => boolean;
     monitor: PeerMonitor;
     cipher: TokenCipher;
+    forget: (peerId: string) => void;
   };
   /** The queue command runs go through; quitting and removing a workspace
    *  stop its jobs. */

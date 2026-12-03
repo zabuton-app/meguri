@@ -333,18 +333,23 @@ describe("through handle()", () => {
 });
 
 describe("workspace_switch", () => {
+  let switchOn = true;
   const ws = { setActive: vi.fn(), activeId: null as string | null };
   const ctx = {
     ws,
     queryClient: {},
     emit: vi.fn(),
     scans: { start: vi.fn() },
-    peers: { list: () => stored.items as PeerRecord[] },
+    peers: {
+      list: () => stored.items as PeerRecord[],
+      enabled: () => switchOn,
+    },
   };
   registerWorkspaceHandlers(ctx as never);
 
   beforeEach(() => {
     stored.items = [peer()];
+    switchOn = true;
     ws.setActive.mockClear();
     ctx.emit.mockClear();
     ctx.scans.start.mockClear();
@@ -370,6 +375,13 @@ describe("workspace_switch", () => {
     await invoke("workspace_switch", { id: remoteWorkspaceId(P, "__all__") });
     expect(ws.setActive).not.toHaveBeenCalled();
     expect(ctx.scans.start).not.toHaveBeenCalled();
+  });
+
+  it("refuses a peer's workspace while connecting to other PCs is off", async () => {
+    switchOn = false;
+    await invoke("workspace_switch", { id: ACTIVE });
+    expect(ws.setActive).not.toHaveBeenCalled();
+    expect(ctx.emit).not.toHaveBeenCalled();
   });
 
   it("makes a peer's All active when it shares two or more", async () => {

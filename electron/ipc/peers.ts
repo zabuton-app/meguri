@@ -2,7 +2,6 @@
 // leaves main is PeersState, which carries no token, address or fingerprint.
 import os from "node:os";
 import type { PeerRecord } from "../core/appConfig.js";
-import { loadConfig } from "../core/appConfig.js";
 import { handle } from "../core/ipcHandler.js";
 import type { Workspaces } from "../core/workspaces.js";
 import { patchPeer, removePeer, setPeersEnabled } from "../peers/config.js";
@@ -32,6 +31,9 @@ export interface PeersIpcDeps {
   ws: Pick<Workspaces, "activeId" | "leaveRemote">;
   emit: (channel: string, payload: unknown) => void;
   list: () => PeerRecord[];
+  enabled: () => boolean;
+  /** Drops a removed peer's client. */
+  forget: (peerId: string) => void;
   monitor: Pick<PeerMonitor, "start" | "stop" | "check" | "status">;
   cipher: TokenCipher;
 }
@@ -39,7 +41,7 @@ export interface PeersIpcDeps {
 export function peersState(deps: PeersIpcDeps): PeersState {
   const items = deps.list();
   return {
-    enabled: loadConfig().peers.enabled,
+    enabled: deps.enabled(),
     // A token sealed as plain text stays so even once the keychain works.
     encrypted:
       deps.cipher.encrypted() && items.every((p) => p.token.scheme !== "plain"),
@@ -78,6 +80,8 @@ export function registerPeerHandlers(ctx: IpcContext): void {
     ws: ctx.ws,
     emit: ctx.emit,
     list: ctx.peers.list,
+    enabled: ctx.peers.enabled,
+    forget: ctx.peers.forget,
     monitor: ctx.peers.monitor,
     cipher: ctx.peers.cipher,
   };
@@ -99,8 +103,7 @@ export function registerPeerHandlers(ctx: IpcContext): void {
 
   handle("peer_add", async ({ code, thisName, replaceId }) => {
     // The UI offers Add only while on; no connection goes out while off.
-    if (!loadConfig().peers.enabled)
-      throw new Error("Connecting to other PCs is off");
+    if (!deps.enabled()) throw new Error("Connecting to other PCs is off");
     const result = await addPeer({
       text: code,
       thisName,
@@ -128,6 +131,7 @@ export function registerPeerHandlers(ctx: IpcContext): void {
     // First, so nothing calls the peer while it is being removed.
     leave(deps, id);
     removePeer(id);
+    deps.forget(id);
     return changed(deps);
   });
 

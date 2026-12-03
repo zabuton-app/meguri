@@ -133,9 +133,10 @@ export function registerWorkspaceHandlers(ctx: IpcContext): void {
     }
     const remote = parseRemoteWorkspaceId(id);
     if (remote) {
-      // Only a workspace the peer shares, as last stored; there is nothing
-      // here to scan.
-      if (!sharesWorkspace(ctx.peers.list(), remote)) return;
+      // Only a workspace the peer shares, as last stored, and only while
+      // connecting to other PCs is on; there is nothing here to scan.
+      if (!ctx.peers.enabled() || !sharesWorkspace(ctx.peers.list(), remote))
+        return;
       ws.setActive(id);
       emit("workspace:changed", { activeId: ws.activeId });
       return;
