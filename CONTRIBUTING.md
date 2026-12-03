@@ -294,6 +294,35 @@ See [README.md](README.md) for the architecture overview, and
 [docs/](docs/README.md) for the full developer architecture reference (process
 boundaries, IPC, data model, media pipeline, renderer, build/CI).
 
+### The user guide
+
+The user guide is a [VitePress](https://vitepress.dev/) site in `guide/`,
+published at <https://zabuton-app.github.io/meguri/guide/>. It is a package of
+its own, so the app's `npm install` does not install it:
+
+```bash
+npm --prefix guide install
+npm --prefix guide run dev     # preview at http://localhost:5173/meguri/guide/
+npm --prefix guide run build   # fails on a dead link
+npm --prefix guide run check   # every language has every page; old links resolve
+```
+
+Each page is one Markdown file. English is at the top of `guide/`, and each
+language (`ja`, `zh-CN`, `ko`, `fr`, `es`) has a folder with the same file
+names. To add a page:
+
+1. Write `guide/<slug>.md` in English, and the same file in every language
+   folder.
+2. Add the slug to `SECTIONS` in `guide/.vitepress/sidebar.mts`, where it should
+   appear in the sidebar.
+3. Add the page's title to `pages` in each `guide/.vitepress/labels/<lang>.mts`.
+
+A pull request that changes the guide changes it in all six languages. If you
+can only write English, send it in English: a maintainer adds the translations
+to the same pull request before it is merged. Words that appear in the app
+(menus, buttons, settings) follow the app's own translations in
+`src/i18n/locales/`.
+
 ## Releases
 
 Releases use **Semantic Versioning** with a `v` prefix and an annotated tag:

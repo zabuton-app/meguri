@@ -167,7 +167,7 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Check every language has every page
+      - name: Check every language has every page, and old links resolve
         run: npm run check
 
   e2e:

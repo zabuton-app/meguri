@@ -185,18 +185,29 @@ GitHub Actions workflows live in `.github/workflows/`:
   (`test:e2e:headless`), and `lint` with `format:check`. Everything but the
   macOS job runs on Ubuntu; the macOS job is there for the core tests that are
   skipped on other platforms. The hand-written Pages HTML (`docs/*.html`) is
-  left out of Prettier.
+  left out of Prettier. Another job, `Guide build`, builds the user guide
+  (`guide/`, a package of its own) and runs its two checks: every language has
+  the pages English has (`scripts/check-locales.mjs`), and every link that
+  `docs/guide.html` forwards reaches a page and heading
+  (`scripts/check-redirects.mjs`). It is not a required check. ESLint skips
+  `guide/`, whose dependencies the lint job does not install; the build checks
+  its config.
 - `build.yml` triggers on `v*` tag pushes. It first runs `test.yml` (as a
   reusable workflow), so a tag on a commit that fails it builds nothing; then it
   builds a three-way matrix (linux x64, win x64, mac arm64) and creates a draft
   release.
-- `pages.yml` deploys `docs/` to GitHub Pages as-is (no Jekyll). It runs only
-  when `docs/` or the workflow itself changes on `main`, or on manual dispatch.
+- `pages.yml` deploys the site to GitHub Pages: the download page, the privacy
+  policy and their assets from `docs/` as-is (no Jekyll), and the user guide
+  built from `guide/` under `/meguri/guide/`. `docs/guide.html`, the old
+  one-page guide, only forwards old links to the matching page. The developer
+  docs (`docs/*.md`) are read on GitHub and are not published. It runs only
+  when `docs/`, `guide/` or the workflow itself changes on `main`, or on manual
+  dispatch.
   The repository's Pages source must be set to "GitHub Actions"; after
   switching it, run the workflow once by hand so the site is redeployed.
 
 Dependabot (`.github/dependabot.yml`) opens update PRs weekly for npm packages
-and GitHub Actions. npm's minor and patch updates come grouped into one PR, and
+(the app's, and the user guide's in `guide/`) and GitHub Actions. npm's minor and patch updates come grouped into one PR, and
 a major update gets its own; the Actions' updates come as one PR. The
 workflows pin every action to a full commit SHA with the version in a trailing
 comment (`@<sha> # vX.Y.Z`), so a moved tag cannot change the action code that
