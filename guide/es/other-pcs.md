@@ -7,11 +7,15 @@ Meguri puede abrir los espacios de trabajo compartidos de otro PC que ejecute Me
 1.  Abre **Ajustes → Acceso remoto** y actívalo; luego, en **Espacios de trabajo compartidos**, marca los que puede ver el otro PC (consulta [Acceso remoto desde el teléfono](./remote)). Puede que Windows te pregunte si quieres dejar pasar a Meguri por el cortafuegos.
 2.  En la misma pestaña, en **Vincular otro Meguri**, elige **Mostrar código de vinculación** y copia el código con **Copiar**. El código funciona una sola vez y caduca a los cinco minutos. **Código nuevo** crea otro.
 
+![Ajustes → Acceso remoto en el PC que tiene la biblioteca, con un código de vinculación en Vincular otro Meguri](../../docs/assets/other-pcs-pair.png)
+
 ## En el PC desde el que exploras
 
 1.  Abre **Ajustes → Acceso remoto** y activa **Conectar con otros PC**.
 2.  Elige **Añadir un PC** y pega el código en **Código de vinculación**. El cuadro muestra el nombre del otro PC y cuántos minutos le quedan al código.
 3.  En **Nombre de este PC**, escribe el nombre con el que el otro PC mostrará este en **Dispositivos vinculados** y elige **Añadir**.
+
+![El diálogo Añadir un PC con un código pegado: muestra el nombre del otro PC, sus direcciones y el tiempo que queda](../../docs/assets/other-pcs-add.png)
 
 ## Dale al anfitrión una dirección fija en la red doméstica {#other-pcs-fixed-address}
 
@@ -20,6 +24,8 @@ Al vincular, se recuerdan las direcciones que tenía el otro PC en ese momento. 
 ## La barra lateral
 
 Cada PC vinculado tiene un grupo en la barra lateral, después de tus propios espacios de trabajo: una pastilla con las iniciales del PC y un punto de estado, y un mosaico por cada espacio de trabajo que comparte. Si comparte dos o más, el grupo también tiene un mosaico **Todo en** con el nombre del PC, que los busca todos a la vez. Haz clic en la pastilla para plegar o desplegar el grupo.
+
+![El espacio de trabajo Videos de otro PC abierto en Meguri: su grupo en la barra lateral y su nombre en la cabecera, marcado como de solo lectura](../../docs/assets/other-pcs-browse.png)
 
 | Punto                     | Estado                                                      | Qué hacer                                                                                                                                                                                                                                                      |
 | ------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -30,6 +36,8 @@ Cada PC vinculado tiene un grupo en la barra lateral, después de tus propios es
 | Gris                      | Comprobando                                                 | Espera un momento.                                                                                                                                                                                                                                             |
 
 La pantalla de «sin conexión» también avisa de que la dirección del PC puede haber cambiado, por ejemplo porque pasó a otra red; **Vincular de nuevo** con un código nuevo lo arregla.
+
+![La pantalla que sustituye a la biblioteca mientras no se puede contactar con el otro PC, con Reintentar y Vincular de nuevo](../../docs/assets/other-pcs-offline.png)
 
 Si el otro PC deja de compartir el espacio de trabajo que tienes abierto, Meguri lo indica en lugar de la biblioteca y ofrece los espacios de trabajo que ese PC sigue compartiendo.
 
