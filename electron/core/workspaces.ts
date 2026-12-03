@@ -63,6 +63,7 @@ import {
   COLLECTION_ID_PREFIX,
   WATCH_LATER_ID,
   collectionTarget,
+  parseRemoteWorkspaceId,
 } from "../../shared/workspaceIds.js";
 
 export type InitErrorKind = "schema_mismatch" | "unknown";
@@ -210,6 +211,8 @@ export class Workspaces {
     const collectionId = activeCollectionId(this.config.activePath);
     if (collectionId) return collectionTarget(collectionId);
     if (this.config.activePath === ALL_ID) return ALL_ID;
+    // A peer's workspace: the ID is stored as is (it is not a root path).
+    if (this.activeRemote()) return this.config.activePath;
     return this.config.activePath
       ? Workspaces.idFor(this.config.activePath)
       : null;
@@ -218,6 +221,24 @@ export class Workspaces {
   /** Whether the virtual "All" (cross-workspace) view is active. */
   isAll(): boolean {
     return this.config.activePath === ALL_ID;
+  }
+
+  /** The peer workspace that is active, or null. */
+  activeRemote(): { peerId: string; hostId: string } | null {
+    return this.config.activePath
+      ? parseRemoteWorkspaceId(this.config.activePath)
+      : null;
+  }
+
+  /**
+   * Leave a peer's workspace for the first local one (or none). With `peerId`,
+   * only when the active workspace belongs to that peer.
+   */
+  leaveRemote(peerId?: string): void {
+    const remote = this.activeRemote();
+    if (!remote || (peerId !== undefined && remote.peerId !== peerId)) return;
+    this.config.activePath = this.config.roots[0] ?? null;
+    this.persist();
   }
 
   isCollection(): boolean {
@@ -339,7 +360,7 @@ export class Workspaces {
     if (this.isAll()) return this.allCores();
     // A collection has no Core of its own; never resolve "collection:xxx" as a
     // root path (Core.init would create a bogus workspace DB for it).
-    if (this.isCollection()) return [];
+    if (this.isCollection() || this.activeRemote()) return [];
     const core = this.active();
     return core && this.activeId ? [{ id: this.activeId, core }] : [];
   }
@@ -354,7 +375,12 @@ export class Workspaces {
     // "All" and collections are virtual: they have no Core of their own, and
     // their activePath is not a real root path (resolving it via coreForPath
     // would make Core.init create a bogus workspace DB).
-    if (!this.config.activePath || this.isAll() || this.isCollection())
+    if (
+      !this.config.activePath ||
+      this.isAll() ||
+      this.isCollection() ||
+      this.activeRemote()
+    )
       return null;
     return this.coreForPath(this.config.activePath);
   }
@@ -370,7 +396,8 @@ export class Workspaces {
     if (
       !this.config.activePath ||
       this.config.activePath === ALL_ID ||
-      this.isCollection()
+      this.isCollection() ||
+      this.activeRemote()
     )
       return null;
     return (
@@ -383,7 +410,8 @@ export class Workspaces {
     if (
       !this.config.activePath ||
       this.config.activePath === ALL_ID ||
-      this.isCollection()
+      this.isCollection() ||
+      this.activeRemote()
     )
       return null;
     return (
@@ -842,6 +870,11 @@ export class Workspaces {
       this.persist();
       return;
     }
+    if (parseRemoteWorkspaceId(p)) {
+      this.config.activePath = p;
+      this.persist();
+      return;
+    }
     if (!this.config.roots.includes(p)) return;
     this.config.activePath = p;
     this.persist();
@@ -860,6 +893,8 @@ export class Workspaces {
     } else if (this.isCollection()) {
       if (!this.activeCollection())
         this.config.activePath = this.config.roots[0] ?? null;
+    } else if (this.activeRemote()) {
+      // Kept as is: the peers load later, and leaveRemote() runs if its peer is gone.
     } else if (
       !this.config.activePath ||
       !this.config.roots.includes(this.config.activePath)
@@ -885,6 +920,7 @@ export class Workspaces {
       this.config.activePath &&
       this.config.activePath !== ALL_ID &&
       !this.isCollection() &&
+      !this.activeRemote() &&
       !pending.includes(this.config.activePath)
     ) {
       this.coreForPath(this.config.activePath);
