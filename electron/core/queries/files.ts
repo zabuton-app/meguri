@@ -926,7 +926,7 @@ export function fileDetail(db: DB, fileId: number): FileDetail | null {
     )
     .get(fileId) as FileDetailRow | undefined;
   if (!r) return null;
-  let meta: unknown = null;
+  let meta: unknown;
   try {
     meta = r.meta ? JSON.parse(r.meta) : null;
   } catch {

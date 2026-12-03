@@ -216,7 +216,7 @@ export function createNodeThumbProgram<
       array[startIndex++] = floatColor(data.color);
       array[startIndex++] = nodeIndex;
       array[startIndex++] = thumb.thumbCell ?? 0;
-      array[startIndex++] = thumb.thumbOpacity ?? 1;
+      array[startIndex] = thumb.thumbOpacity ?? 1;
     }
 
     setUniforms(

@@ -343,7 +343,7 @@ export function createPeerRouter(o: {
       const failure = e instanceof PeerError ? e.failure : "bad_response";
       // The monitor decides whether this says anything about the peer itself.
       o.monitor.report(t.peerId, failure);
-      throw new Error(`${peer.name} ${FAILURE_TEXT[failure]}`);
+      throw new Error(`${peer.name} ${FAILURE_TEXT[failure]}`, { cause: e });
     }
   };
 
