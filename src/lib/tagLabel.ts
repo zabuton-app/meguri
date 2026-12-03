@@ -9,6 +9,7 @@ import {
   type RatingSearch,
   type SearchDirective,
 } from "@shared/tags";
+import type { MONOCHROME_COLOR, NamedColor } from "@shared/colorSearch";
 import type { TFunc } from "@/i18n/I18nProvider";
 import type { TranslationKey } from "@/i18n/locales/ja";
 
@@ -90,6 +91,24 @@ const NUMERIC_CHIP_KEYS: Record<NumericSearch["field"], TranslationKey> = {
   height: "filter.heightChip",
 };
 
+const COLOR_LABEL_KEYS: Record<
+  NamedColor | typeof MONOCHROME_COLOR,
+  TranslationKey
+> = {
+  red: "filter.color.red",
+  orange: "filter.color.orange",
+  yellow: "filter.color.yellow",
+  green: "filter.color.green",
+  cyan: "filter.color.cyan",
+  blue: "filter.color.blue",
+  purple: "filter.color.purple",
+  pink: "filter.color.pink",
+  brown: "filter.color.brown",
+  white: "filter.color.white",
+  black: "filter.color.black",
+  gray: "filter.color.gray",
+};
+
 const NUMERIC_LABEL_KEYS: Record<NumericSearch["op"], TranslationKey> = {
   ">": "filter.numericOver",
   ">=": "filter.numericAtLeast",
@@ -144,6 +163,11 @@ export function directiveLabel(
       return `${t("media.note")}: "${d.value}"`;
     case "hasNote":
       return t("filter.hasNote");
+    case "color": {
+      // The parser takes only these names.
+      const key = COLOR_LABEL_KEYS[d.value as keyof typeof COLOR_LABEL_KEYS];
+      return `${t("filter.colorChip")}: ${t(key)}`;
+    }
   }
 }
 

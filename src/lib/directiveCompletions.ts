@@ -22,6 +22,7 @@ import {
   HAS_SEARCH_PREFIX,
   NOTE_SEARCH_PREFIX,
 } from "@shared/noteSearch";
+import { COLOR_SEARCH_PREFIX, SEARCH_COLORS } from "@shared/colorSearch";
 import type { TranslationKey } from "@/i18n/locales/ja";
 
 export interface DirectiveCompletion {
@@ -112,6 +113,13 @@ export const DIRECTIVE_COMPLETIONS: Record<
       prefix: HAS_SEARCH_PREFIX,
       label: "filter.hasNote",
       values: [HAS_NOTE_VALUE],
+    },
+  ],
+  color: [
+    {
+      prefix: COLOR_SEARCH_PREFIX,
+      label: "filter.colorChip",
+      values: SEARCH_COLORS,
     },
   ],
 };

@@ -19,6 +19,7 @@ import {
   noteSearchKey,
   parseNoteSearchToken,
 } from "./noteSearch.js";
+import { COLOR_SEARCH_PREFIX, parseColorSearchToken } from "./colorSearch.js";
 
 /** `meta_tags.source` written by the metadata classifier. */
 export const AUTO_META_SOURCE = "auto-meta";
@@ -511,7 +512,8 @@ export type SearchDirective =
   | ({ kind: "rating"; rating: RatingSearch } & DirectiveText)
   | ({ kind: "favorite" } & DirectiveText)
   | ({ kind: "note" } & DirectiveText)
-  | ({ kind: "hasNote" } & DirectiveText);
+  | ({ kind: "hasNote" } & DirectiveText)
+  | ({ kind: "color" } & DirectiveText);
 
 interface DirectiveText {
   /** What the chip shows before the colon. */
@@ -534,6 +536,7 @@ const DIRECTIVE_PREFIXES: Record<SearchDirective["kind"], readonly string[]> = {
   favorite: [IS_SEARCH_PREFIX],
   note: [NOTE_SEARCH_PREFIX],
   hasNote: [HAS_SEARCH_PREFIX],
+  color: [COLOR_SEARCH_PREFIX],
 };
 
 /** The prefixes, with their colon, a space after the colon is folded for. */
@@ -589,6 +592,11 @@ export function parseSearchDirective(token: string): SearchDirective | null {
       value: HAS_NOTE_VALUE,
       key,
     };
+  }
+  const color = parseColorSearchToken(token);
+  if (color !== null) {
+    const key = `${COLOR_SEARCH_PREFIX}:${color}`;
+    return { kind: "color", prefix: COLOR_SEARCH_PREFIX, value: color, key };
   }
   const note = parseNoteSearchToken(token);
   if (note !== null) {

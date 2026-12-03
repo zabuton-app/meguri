@@ -220,6 +220,29 @@ a full index rebuild has the same effect.
 keys on, since `thumb_status` alone cannot distinguish a produced thumbnail from
 a deliberate absence.
 
+### Colors
+
+The `color:` directive (#697) reads a picture's main colors from its
+thumbnail rather than the file: it is already decoded once, small, and for a
+video it is the frame the list shows. `readThumbColors()` in
+`electron/core/colors.ts` has the bundled ffmpeg scale the thumbnail to 32x32
+pixels of raw RGB, and `colorsOfPixels()` counts each pixel under one named
+color by its hue and brightness (a coarse histogram): white, black, or a mid
+gray for pixels with little color, then red, orange (brown when dark),
+yellow, green, cyan, blue, purple and pink (a pale red too). Up to three
+colors that each cover a tenth of the picture are stored in `files.colors`,
+most first, then `gray` when under 2% of the pixels have any color. The mid
+gray is never named: `color:gray` means the whole picture.
+
+A pass after the thumbnails in `runScan()` reads them
+(`electron/core/colorBackfill.ts`, progress phase `colors`), as the EXIF pass
+does: every picture whose `colors` is NULL and whose thumbnail is done, by id
+in chunks. A new thumbnail drops the colors (`setThumb()`), so a new or
+changed file is read by the same pass, an existing library is filled in by its
+first scan, and a thumbnail that could not be read stays NULL for the next
+scan. A video whose thumbnail frame is picked by hand is read again at the
+next scan.
+
 ### Concurrency
 
 `electron/core/concurrency.ts` provides `pool()`, a bounded parallel worker that

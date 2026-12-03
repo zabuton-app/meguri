@@ -74,6 +74,13 @@ In the workspace database (`CORE_DDL`):
   changed file's `exif` is dropped until it is read again, and
   `idx_files_exif_pending` finds the photos still to read (see
   [Derived tags](#derived-tags)).
+  `colors` holds an image's or a video's main colors (#697), read from its
+  thumbnail: up to three of the named colors in `shared/colorSearch.ts`, most
+  pixels first, then `gray` when the picture is monochrome, separated by
+  spaces (`'blue white'`, `'white black gray'`); `''` when no color covers a
+  tenth of it, NULL until read, and always NULL for audio. Writing a
+  thumbnail (`setThumb()`) drops them, and `idx_files_colors_pending` finds
+  the pictures still to read (see [Colors](media-pipeline.md#colors)).
 - `tags` (library) — the tag master, unique on `(namespace, name)`. An empty namespace
   means the tag is the user's own; a non-empty one means it is owned by a
   pipeline (see [Derived tags](#derived-tags)). The constraint tells
@@ -570,6 +577,17 @@ in the library is read on each such search; storing a folded copy of the note
 is the next step if that ever shows up on large libraries. They are chips like
 `hash:`, a space after the colon is folded as for the others, and with a
 leading `-`, `-has:note` keeps the files without a note.
+
+The **`color:` directive** finds images and videos by a main color (#697,
+`shared/colorSearch.ts`): `color:red`, `orange`, `yellow`, `green`, `cyan`,
+`blue`, `purple`, `pink`, `brown`, `white` or `black`, and `color:gray` for
+monochrome pictures. Any other value (`color:#336699`, `color:grey`) is
+ordinary text. It matches a name in `files.colors` with
+`instr(' ' || f.colors || ' ', ' blue ')`, without an index, as `ext:` does.
+A picture whose colors are not read yet never matches, and is kept by
+`-color:`. Two of them are ANDed (`color:blue color:white`). The command menu
+offers the twelve names after `color:`, each worded in the app's language
+("Color: Blue", "Color: Monochrome").
 
 A leading **`-` excludes** (#523): `-tag:screenshot`, `-ext:gif`, `-hash:3fa9`
 and `-draft` leave out the files the same token without the `-` would match.

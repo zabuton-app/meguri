@@ -102,6 +102,12 @@ describe("searchTokenLabel", () => {
     expect(searchTokenLabel(t, "is:fav")).toBe("Favorites (is:fav)");
   });
 
+  it("names a color: directive's color, gray as monochrome (#697)", () => {
+    expect(searchTokenLabel(t, "color:blue")).toBe("Color: Blue");
+    expect(searchTokenLabel(t, "color:gray")).toBe("Color: Monochrome");
+    expect(searchTokenLabel(t, "-color:red")).toBe("Exclude: Color: Red");
+  });
+
   it("words a numeric directive's comparison, with the value as typed (#524, #733)", () => {
     expect(searchTokenLabel(tp, "SIZE:>1GB")).toBe("Size over 1gb");
     expect(searchTokenLabel(tp, "duration:<1:30")).toBe("Duration under 1:30");

@@ -592,6 +592,28 @@ describe("searchFiles", () => {
     expect(ids("is:favorite")).toEqual([other]);
   });
 
+  it("finds pictures by a main color with color:, and monochrome with color:gray (#697)", () => {
+    const sea = insertFile(db, rootId, { relPath: "sea.jpg", kind: "image" });
+    const night = insertFile(db, rootId, { relPath: "night.mp4" });
+    const scan = insertFile(db, rootId, { relPath: "scan.png", kind: "image" });
+    const unread = insertFile(db, rootId, {
+      relPath: "new.jpg",
+      kind: "image",
+    });
+    const setColors = db.prepare("UPDATE files SET colors = ? WHERE id = ?");
+    setColors.run("blue white", sea);
+    setColors.run("black blue", night);
+    setColors.run("white black gray", scan);
+    const ids = (q: string) => searchFiles(db, { q }).items.map((f) => f.id);
+    expect(ids("color:blue")).toEqual([sea, night]);
+    expect(ids("COLOR: White")).toEqual([sea, scan]);
+    expect(ids("color:gray")).toEqual([scan]);
+    expect(ids("color:blue color:black")).toEqual([night]);
+    expect(ids("color:red")).toEqual([]);
+    // A picture whose colors are unread yet is kept by an exclusion.
+    expect(ids("-color:blue")).toEqual([scan, unread]);
+  });
+
   it("ANDs rating: and is:fav with the rating and favorite controls (#525)", () => {
     const favFour = insertFile(db, rootId, { relPath: "a.mp4" });
     const favTwo = insertFile(db, rootId, { relPath: "b.mp4" });

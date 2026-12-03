@@ -204,6 +204,15 @@ describe("migrateFilesTable", () => {
     db.close();
   });
 
+  it("adds the colors column and its pending index to an older DB (#697)", () => {
+    const file = path.join(dir, "colors.sqlite");
+    makeLegacyDb(file);
+    const db = openDb(file, ":memory:");
+    expect(tableColumns(db, "files")).toContain("colors");
+    expect(indexNames(db)).toContain("idx_files_colors_pending");
+    db.close();
+  });
+
   it("keeps meta_key-keyed user data attached across the rebuild", () => {
     const file = path.join(dir, "userdata.sqlite");
     makeLegacyDb(file);

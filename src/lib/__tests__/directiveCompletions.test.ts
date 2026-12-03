@@ -31,6 +31,32 @@ describe("valueSuggestions", () => {
     expect(valueSuggestions("-has:")).toEqual(["-has:note"]);
   });
 
+  it("offers the color names once color: is typed (#697)", () => {
+    expect(valueSuggestions("color:")).toEqual([
+      "color:red",
+      "color:orange",
+      "color:yellow",
+      "color:green",
+      "color:cyan",
+      "color:blue",
+      "color:purple",
+      "color:pink",
+      "color:brown",
+      "color:white",
+      "color:black",
+      "color:gray",
+    ]);
+    expect(valueSuggestions("sea COLOR:B")).toEqual([
+      "color:blue",
+      "color:brown",
+      "color:black",
+    ]);
+    expect(valueSuggestions("-color:gr")).toEqual([
+      "-color:green",
+      "-color:gray",
+    ]);
+  });
+
   it("offers is:fav once is: is typed (#730)", () => {
     expect(valueSuggestions("is:")).toEqual(["is:fav"]);
     expect(valueSuggestions("is:f")).toEqual(["is:fav"]);
@@ -245,7 +271,9 @@ describe("prefixSuggestions", () => {
     expect(prefixSuggestions("ws")).toEqual([
       { token: "ws:", label: "filter.prefixWorkspace", page: "ws" },
     ]);
-    expect(tokens("co")).toEqual(["col:"]);
+    // `color:` (#697) begins with `co` too; the page comes after it.
+    expect(tokens("co")).toEqual(["color:", "col:"]);
+    expect(tokens("sunset co")).toEqual(["color:"]);
     expect(tokens("sunset ws")).toEqual([]);
     expect(tokens("-ws")).toEqual([]);
   });
