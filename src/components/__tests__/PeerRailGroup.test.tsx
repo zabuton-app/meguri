@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type {
   AppStatus,
   PeerStatus,
@@ -8,7 +14,10 @@ import type {
 } from "@shared/ipc/schema";
 import { PeerRailGroups } from "@/components/PeerRailGroup";
 import { defaultAppStatus } from "@/test/fixtures";
-import { renderWithProviders } from "@/test/renderWithProviders";
+import {
+  createTestQueryClient,
+  renderWithProviders,
+} from "@/test/renderWithProviders";
 
 const mocks = vi.hoisted(() => ({
   appStatus: vi.fn<() => Promise<AppStatus>>(),
@@ -70,11 +79,16 @@ beforeEach(() => {
 describe("PeerRailGroups", () => {
   it("switch off hides the groups", async () => {
     mocks.peersGet.mockResolvedValue(state([STUDY], false));
+    const queryClient = createTestQueryClient();
     const { container } = renderWithProviders(
       <PeerRailGroups onOpen={vi.fn()} />,
+      { queryClient },
     );
-    await waitFor(() => expect(mocks.peersGet).toHaveBeenCalled());
-    await new Promise((r) => setTimeout(r, 0));
+    // Absence counts only once the answer has been taken in.
+    await waitFor(() =>
+      expect(queryClient.getQueryState(["peers"])?.status).toBe("success"),
+    );
+    await act(async () => {});
     expect(container.querySelector("[data-peer-group]")).toBeNull();
   });
 

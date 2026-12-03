@@ -2,10 +2,16 @@
 // happy-dom builds its own DataTransfer instead of using the plain object passed
 // to fireEvent, so dropEffect writes are not seen.
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import type { QueryClient } from "@tanstack/react-query";
 import { WorkspaceRail } from "@/components/WorkspaceRail";
+import { HomeHeader } from "@/routes/Home/HomeHeader";
+import { useActiveRemote } from "@/hooks/useActiveRemote";
 import { defaultAppStatus, defaultWorkspacesList } from "@/test/fixtures";
-import { renderWithProviders } from "@/test/renderWithProviders";
+import {
+  createTestQueryClient,
+  renderWithProviders,
+} from "@/test/renderWithProviders";
 import { FILE_DRAG_MIME } from "@/lib/fileDrag";
 import type { PeersState, PeerView } from "@shared/ipc/schema";
 
@@ -18,6 +24,7 @@ const mocks = vi.hoisted(() => ({
   workspaceAddDropped: vi.fn(),
   collectionSetMembership: vi.fn(),
   peersGet: vi.fn(),
+  peersChanged: new Set<() => void>(),
 }));
 
 const toasts = vi.hoisted(() => ({
@@ -55,7 +62,10 @@ vi.mock("@/ipc/client", () => ({
   events: {
     onWorkspaceChanged: vi.fn().mockReturnValue(() => {}),
     onScanDone: vi.fn().mockReturnValue(() => {}),
-    onPeersChanged: vi.fn().mockReturnValue(() => {}),
+    onPeersChanged: (cb: () => void) => {
+      mocks.peersChanged.add(cb);
+      return () => mocks.peersChanged.delete(cb);
+    },
   },
   ALL_ID: "__all__",
   COLLECTION_ID_PREFIX: "collection:",
@@ -77,6 +87,43 @@ const STUDY: PeerView = {
   allId: null,
   workspaces: [{ id: "remote:study:movies", name: "Movies" }],
 };
+
+/** Until the peers answer has been taken in, so an absence means something. */
+async function peersSettled(qc: QueryClient): Promise<void> {
+  await waitFor(() => {
+    const state = qc.getQueryState(["peers"]);
+    expect(state?.status).toBe("success");
+    expect(state?.fetchStatus).toBe("idle");
+  });
+  await act(async () => {});
+}
+
+/** Home's header as Home feeds it: the remote from app_status. */
+function Header() {
+  const remote = useActiveRemote();
+  return (
+    <HomeHeader
+      root="/media"
+      rootFetched
+      collection={null}
+      onEditCollection={() => {}}
+      workspace={null}
+      onEditWorkspace={() => {}}
+      view="grid"
+      onSetView={() => {}}
+      folderView={false}
+      onToggleByFolder={() => {}}
+      folderAvailable={false}
+      scanning={false}
+      ready
+      onScan={() => {}}
+      onScanWithDeleted={() => {}}
+      onRebuild={() => {}}
+      remote={remote}
+      t={(k) => k}
+    />
+  );
+}
 
 describe("WorkspaceRail", () => {
   beforeEach(() => {
@@ -128,10 +175,51 @@ describe("WorkspaceRail", () => {
   describe("paired PCs", () => {
     it("switch off hides the groups", async () => {
       mocks.peersGet.mockResolvedValue({ ...PEERS_OFF, peers: [STUDY] });
-      renderWithProviders(<WorkspaceRail />);
+      const queryClient = createTestQueryClient();
+      renderWithProviders(<WorkspaceRail />, { queryClient });
       await screen.findByRole("button", { name: "Other" });
-      await waitFor(() => expect(mocks.peersGet).toHaveBeenCalled());
+      await peersSettled(queryClient);
       expect(screen.queryByRole("button", { name: "study-pc" })).toBeNull();
+    });
+
+    it("turning the switch off while a remote workspace is open brings the local view back", async () => {
+      mocks.peersGet.mockResolvedValue({
+        ...PEERS_OFF,
+        enabled: true,
+        peers: [STUDY],
+      });
+      mocks.appStatus.mockResolvedValue({
+        ...defaultAppStatus,
+        workspaceId: "remote:study:movies",
+        remote: {
+          peerId: "study-pc",
+          host: "study-pc",
+          workspace: "Movies",
+          status: "online",
+        },
+      });
+      const queryClient = createTestQueryClient();
+      renderWithProviders(
+        <>
+          <WorkspaceRail />
+          <Header />
+        </>,
+        { queryClient },
+      );
+      await screen.findByRole("button", { name: "study-pc" });
+      await screen.findByText("Read-only");
+      expect(screen.queryByText("/media")).toBeNull();
+
+      // Main turns peers off, leaves the remote workspace and says so.
+      mocks.peersGet.mockResolvedValue(PEERS_OFF);
+      mocks.appStatus.mockResolvedValue(defaultAppStatus);
+      act(() => mocks.peersChanged.forEach((cb) => cb()));
+
+      await screen.findByText("/media");
+      expect(screen.queryByText("Read-only")).toBeNull();
+      await peersSettled(queryClient);
+      expect(screen.queryByRole("button", { name: "study-pc" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Movies" })).toBeNull();
     });
 
     it("shows the groups after the add-workspace tile", async () => {

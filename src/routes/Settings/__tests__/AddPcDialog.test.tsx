@@ -35,13 +35,14 @@ const STATE: PeersState = {
   thisName: "desk-pc",
   peers: [],
 };
-const OK: PeerCodeInspection = {
+// Made per test: a time left fixed at load would run out in a long run.
+const ok = (): Extract<PeerCodeInspection, { ok: true }> => ({
   ok: true,
   name: "study-pc",
   addressCount: 2,
   expiresAt: Date.now() + 8 * 60_000,
   knownPeerId: null,
-};
+});
 
 beforeEach(() => {
   for (const fn of [peersGet, peerCodeInspect, peerAdd]) fn.mockReset();
@@ -67,7 +68,7 @@ const pairButton = () =>
 
 describe("AddPcDialog", () => {
   it("trims the pasted code", async () => {
-    peerCodeInspect.mockResolvedValue(OK);
+    peerCodeInspect.mockResolvedValue(ok());
     open();
     paste("  meguri-pair:abc\n");
     await waitFor(() =>
@@ -80,7 +81,7 @@ describe("AddPcDialog", () => {
   });
 
   it("shows the host, its addresses and the time left", async () => {
-    peerCodeInspect.mockResolvedValue(OK);
+    peerCodeInspect.mockResolvedValue(ok());
     open();
     paste("meguri-pair:abc");
     expect(
@@ -101,7 +102,7 @@ describe("AddPcDialog", () => {
   });
 
   it("pairs with this PC's name, then closes", async () => {
-    peerCodeInspect.mockResolvedValue(OK);
+    peerCodeInspect.mockResolvedValue(ok());
     peerAdd.mockResolvedValue({ ok: true, peerId: "p1" });
     const { onOpenChange } = open();
     const name = screen.getByRole("textbox", { name: "This PC's name" });
@@ -121,7 +122,7 @@ describe("AddPcDialog", () => {
   });
 
   it("a known host's code pairs again in place", async () => {
-    peerCodeInspect.mockResolvedValue({ ...OK, knownPeerId: "p9" });
+    peerCodeInspect.mockResolvedValue({ ...ok(), knownPeerId: "p9" });
     peerAdd.mockResolvedValue({ ok: true, peerId: "p9" });
     open();
     paste("meguri-pair:abc");
@@ -137,7 +138,7 @@ describe("AddPcDialog", () => {
   });
 
   it("Pair again keeps the host it was opened for", async () => {
-    peerCodeInspect.mockResolvedValue({ ...OK, knownPeerId: "p9" });
+    peerCodeInspect.mockResolvedValue({ ...ok(), knownPeerId: "p9" });
     peerAdd.mockResolvedValue({ ok: true, peerId: "p1" });
     open({ replaceId: "p1" });
     paste("meguri-pair:abc");
@@ -152,7 +153,7 @@ describe("AddPcDialog", () => {
   });
 
   it("unreachable shows the tried addresses and Try again pairs again", async () => {
-    peerCodeInspect.mockResolvedValue(OK);
+    peerCodeInspect.mockResolvedValue(ok());
     peerAdd.mockResolvedValue({
       ok: false,
       reason: "unreachable",
@@ -179,7 +180,7 @@ describe("AddPcDialog", () => {
     ["client_old", /on this PC is too old/],
     ["expired", /has expired/],
   ] as const)("a %s failure gets its own line", async (reason, text) => {
-    peerCodeInspect.mockResolvedValue(OK);
+    peerCodeInspect.mockResolvedValue(ok());
     peerAdd.mockResolvedValue({ ok: false, reason });
     open();
     paste("meguri-pair:abc");

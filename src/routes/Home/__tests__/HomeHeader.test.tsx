@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, screen } from "@testing-library/react";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { HomeHeader } from "@/routes/Home/HomeHeader";
-import type { AppStatus } from "@shared/ipc/schema";
+import type { AppStatus, WorkspaceInfo } from "@shared/ipc/schema";
+import { defaultWorkspacesList } from "@/test/fixtures";
 
 /** Report every observed element as `width` px wide. */
 function headerWidth(width: number): void {
@@ -28,6 +29,7 @@ const onSetView = vi.fn();
 function renderHeader(
   view: "grid" | "graph" | "filmstrip" = "grid",
   remote: AppStatus["remote"] | null = null,
+  workspace: WorkspaceInfo | null = null,
 ) {
   renderWithProviders(
     <HomeHeader
@@ -35,7 +37,7 @@ function renderHeader(
       rootFetched
       collection={null}
       onEditCollection={() => {}}
-      workspace={null}
+      workspace={workspace}
       onEditWorkspace={() => {}}
       view={view}
       onSetView={onSetView}
@@ -137,9 +139,12 @@ describe("HomeHeader for a remote workspace", () => {
     status: "online",
   } as const;
 
+  // A workspace is passed so the pencil would show if remote did not hide it.
+  const MEDIA = defaultWorkspacesList.workspaces[0];
+
   it("shows the remote chip in place of the folder path", () => {
     headerWidth(1000);
-    renderHeader("grid", STUDY);
+    renderHeader("grid", STUDY, MEDIA);
     screen.getByText("study-pc");
     screen.getByText("Movies");
     screen.getByText("Read-only");
@@ -159,9 +164,11 @@ describe("HomeHeader for a remote workspace", () => {
 
   it("no remote header after the switch goes off", () => {
     headerWidth(1000);
-    renderHeader("grid", null);
+    renderHeader("grid", null, MEDIA);
     screen.getByText("/media");
     expect(screen.queryByText("Read-only")).toBeNull();
+    screen.getByRole("button", { name: "workspace.edit" });
+    screen.getByRole("button", { name: "view.folder" });
     expect(screen.getAllByRole("button", { name: "home.scan" })).toHaveLength(
       2,
     );
