@@ -20,6 +20,21 @@ const ANSWER_HEADERS = new Set([
 ]);
 
 /**
+ * The path on the host for one of its files, from checked parts; null when a
+ * part is not one the host serves.
+ */
+export function peerMediaPath(
+  hostId: string,
+  kind: string,
+  fileId: string,
+  search = "",
+): string | null {
+  if (!KINDS.has(kind) || !HOST_ID.test(hostId) || !FILE_ID.test(fileId))
+    return null;
+  return `/ws/${hostId}/${kind}/${fileId}${search}`;
+}
+
+/**
  * The upstream path is built here from checked parts: nothing of what the
  * renderer sent but the query string and three player headers reaches the
  * host. `onFailure` hears every failure to get an answer (the monitor decides
@@ -35,7 +50,8 @@ export function relayPeerMedia(
   res: http.ServerResponse,
   onFailure: (failure: PeerFailure) => void = () => {},
 ): void {
-  if (!KINDS.has(kind) || !HOST_ID.test(hostId) || !FILE_ID.test(fileId)) {
+  const upstreamPath = peerMediaPath(hostId, kind, fileId, search);
+  if (!upstreamPath) {
     res.writeHead(404).end();
     return;
   }
@@ -72,7 +88,7 @@ export function relayPeerMedia(
     }
     pipeAnswer(up, res, (name) => ANSWER_HEADERS.has(name));
   };
-  client.media(`/ws/${hostId}/${kind}/${fileId}${search}`, headers).then(
+  client.media(upstreamPath, headers).then(
     (up) => {
       try {
         answer(up);

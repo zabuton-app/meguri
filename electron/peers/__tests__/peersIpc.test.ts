@@ -17,12 +17,13 @@ import type { PeerClient } from "../client.js";
 import type { TokenCipher } from "../tokenCipher.js";
 
 let userData = "";
+const showSaveDialog = vi.hoisted(() => vi.fn());
 const ipcHandlers = vi.hoisted(
   () => new Map<string, (event: unknown, raw: unknown) => unknown>(),
 );
 vi.mock("electron", () => ({
-  app: { getPath: () => userData },
-  dialog: {},
+  app: { getPath: (n: string) => path.join(userData, n) },
+  dialog: { showSaveDialog },
   ipcMain: {
     handle: (channel: string, fn: (event: unknown, raw: unknown) => unknown) =>
       ipcHandlers.set(channel, fn),
@@ -147,6 +148,7 @@ async function setup(o: {
   handle("app_status", () => ({ root: "local" }) as never);
   registerPeerHandlers({
     ws,
+    mainWindow: () => null,
     emit,
     peers: {
       list: peers,
@@ -396,5 +398,136 @@ describe("peers IPC", () => {
       await new Promise((r) => host.close(r));
       await new Promise((r) => deadServer.close(r));
     }
+  });
+
+  describe("peer_file_download", () => {
+    const ID = remoteWorkspaceId(P, "ab12");
+    let requests: string[] = [];
+    let host: https.Server;
+    let hostPeer: PeerRecord;
+    let behavior: (res: import("node:http").ServerResponse) => void;
+
+    beforeEach(async () => {
+      requests = [];
+      showSaveDialog.mockReset();
+      behavior = (res) => {
+        res.writeHead(200, { "Content-Length": "5" });
+        res.end("hello");
+      };
+      const { loadOrCreateCert } = await import("../../remote/cert.js");
+      const cert = await loadOrCreateCert(path.join(userData, "cert"));
+      host = https.createServer(
+        { key: cert.key, cert: cert.cert },
+        (req, res) => {
+          requests.push(req.url ?? "");
+          behavior(res);
+        },
+      );
+      await new Promise<void>((r) => host.listen(0, "127.0.0.1", r));
+      hostPeer = peer({
+        addresses: ["127.0.0.1"],
+        port: (host.address() as net.AddressInfo).port,
+        fingerprint: cert.fingerprint,
+        lastGoodAddress: null,
+        token: { scheme: "plain", value: "t" },
+      });
+    });
+    afterEach(async () => {
+      host.closeAllConnections();
+      await new Promise((r) => host.close(r));
+    });
+
+    const start = () =>
+      setup({ enabled: true, realClients: true, items: [hostPeer] });
+    const input = { workspaceId: ID, fileId: 7, name: "clip.mp4" };
+
+    it("saves the host's bytes to the chosen path", async () => {
+      const { invoke } = await start();
+      const dest = path.join(userData, "out.mp4");
+      showSaveDialog.mockResolvedValue({ canceled: false, filePath: dest });
+      await expect(invoke("peer_file_download", input)).resolves.toEqual({
+        saved: true,
+      });
+      expect(fs.readFileSync(dest, "utf8")).toBe("hello");
+      expect(requests).toEqual(["/ws/ab12/download/7"]);
+      expect(
+        fs.readdirSync(userData).filter((f) => f.endsWith(".part")),
+      ).toEqual([]);
+    });
+
+    it("writes nothing when the dialog is cancelled", async () => {
+      const { invoke } = await start();
+      showSaveDialog.mockResolvedValue({ canceled: true });
+      await expect(invoke("peer_file_download", input)).resolves.toEqual({
+        saved: false,
+      });
+      expect(requests).toEqual([]);
+    });
+
+    it("a 401 leaves no file and reports unauthorized", async () => {
+      const { invoke, monitor } = await start();
+      const report = vi.spyOn(monitor, "report");
+      behavior = (res) => res.writeHead(401).end();
+      const dest = path.join(userData, "out.mp4");
+      showSaveDialog.mockResolvedValue({ canceled: false, filePath: dest });
+      await expect(invoke("peer_file_download", input)).rejects.toThrow();
+      expect(report).toHaveBeenCalledWith(P, "unauthorized");
+      expect(fs.existsSync(dest)).toBe(false);
+      expect(
+        fs.readdirSync(userData).filter((f) => f.endsWith(".part")),
+      ).toEqual([]);
+    });
+
+    it("a dropped stream leaves no partial file", async () => {
+      const { invoke } = await start();
+      behavior = (res) => {
+        res.writeHead(200, { "Content-Length": "100" });
+        res.write("part", () => res.socket?.destroy());
+      };
+      const dest = path.join(userData, "out.mp4");
+      showSaveDialog.mockResolvedValue({ canceled: false, filePath: dest });
+      await expect(invoke("peer_file_download", input)).rejects.toThrow();
+      expect(fs.existsSync(dest)).toBe(false);
+      expect(
+        fs.readdirSync(userData).filter((f) => f.endsWith(".part")),
+      ).toEqual([]);
+    });
+
+    it("throws without a request for a local or malformed workspaceId", async () => {
+      const { invoke } = await start();
+      for (const workspaceId of [
+        LOCAL,
+        "remote:nonsense",
+        remoteWorkspaceId(Q, "ab12"),
+        remoteWorkspaceId(P, "__all__"),
+        remoteWorkspaceId(P, "../x"),
+      ]) {
+        await expect(
+          invoke("peer_file_download", { ...input, workspaceId }),
+        ).rejects.toThrow();
+      }
+      expect(showSaveDialog).not.toHaveBeenCalled();
+      expect(requests).toEqual([]);
+    });
+
+    it("rejects a fileId that is not a positive integer", async () => {
+      const { invoke } = await start();
+      for (const fileId of [0, -1, 1.5]) {
+        await expect(
+          invoke("peer_file_download", { ...input, fileId }),
+        ).rejects.toThrow();
+      }
+      expect(showSaveDialog).not.toHaveBeenCalled();
+    });
+
+    it("reduces a name with a separator to its base name in Downloads", async () => {
+      const { invoke } = await start();
+      showSaveDialog.mockResolvedValue({ canceled: true });
+      await invoke("peer_file_download", { ...input, name: "../x.mp4" });
+      expect(
+        (showSaveDialog.mock.calls[0][1] as { defaultPath: string })
+          .defaultPath,
+      ).toBe(path.join(userData, "downloads", "x.mp4"));
+    });
   });
 });

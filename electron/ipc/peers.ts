@@ -1,9 +1,11 @@
 // The "Other PCs" channels: the switch, pairing, and the stored peers. What
 // leaves main is PeersState, which carries no token, address or fingerprint.
+import { app, dialog } from "electron";
 import os from "node:os";
 import type { PeerRecord } from "../core/appConfig.js";
 import { handle } from "../core/ipcHandler.js";
 import type { Workspaces } from "../core/workspaces.js";
+import { downloadPeerFile } from "../peers/download.js";
 import { patchPeer, removePeer, setPeersEnabled } from "../peers/config.js";
 import type { PeerMonitor } from "../peers/monitor.js";
 import { addPeer, inspectPeerCode } from "../peers/pairPeer.js";
@@ -34,7 +36,10 @@ export interface PeersIpcDeps {
   enabled: () => boolean;
   /** Drops a removed peer's client. */
   forget: (peerId: string) => void;
-  monitor: Pick<PeerMonitor, "start" | "stop" | "check" | "status">;
+  monitor: Pick<
+    PeerMonitor,
+    "start" | "stop" | "check" | "status" | "client" | "report"
+  >;
   cipher: TokenCipher;
 }
 
@@ -141,6 +146,25 @@ export function registerPeerHandlers(ctx: IpcContext): void {
     await deps.monitor.check(id);
     return peersState(deps);
   });
+
+  handle("peer_file_download", (input) =>
+    downloadPeerFile(
+      {
+        peers: deps.list,
+        client: (id) => deps.monitor.client(id),
+        report: (id, failure) => deps.monitor.report(id, failure),
+        downloadsDir: () => app.getPath("downloads"),
+        chooseFile: async (defaultPath) => {
+          const res = await dialog.showSaveDialog(
+            ctx.mainWindow() ?? undefined!,
+            { title: "Save file", defaultPath },
+          );
+          return res.canceled || !res.filePath ? null : res.filePath;
+        },
+      },
+      input,
+    ),
+  );
 
   handle("peer_set_collapsed", ({ id, collapsed }) => {
     patchPeer(id, { collapsed });

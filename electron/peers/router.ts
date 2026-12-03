@@ -178,6 +178,7 @@ export const PEER_ROUTES: { [C in ChannelName]: Route<C> } = {
   peer_remove: "local",
   peer_check: "local",
   peer_set_collapsed: "local",
+  peer_file_download: "local",
   css_themes_get: "local",
   css_theme_select: "local",
   css_themes_open_folder: "local",

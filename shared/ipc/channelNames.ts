@@ -153,6 +153,7 @@ export const INVOKE_CHANNELS = [
   "peer_remove",
   "peer_check",
   "peer_set_collapsed",
+  "peer_file_download",
   "css_themes_get",
   "css_theme_select",
   "css_themes_open_folder",

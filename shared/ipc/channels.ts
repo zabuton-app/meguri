@@ -738,6 +738,12 @@ export const ChannelInputs = {
     id: z.string().max(64),
     collapsed: z.boolean(),
   }),
+  // `name` only seeds the save dialog's file name; main reduces it to a base name.
+  peer_file_download: z.object({
+    workspaceId: z.string().max(MAX_WORKSPACE_ID),
+    fileId: z.number().int().positive(),
+    name: z.string().max(255),
+  }),
   css_themes_get: z.void(),
   // A plain file name inside the themes directory, or null for none. Main
   // also checks that it is one of the listed files before reading it.
@@ -1005,6 +1011,10 @@ export interface ChannelOutputs {
   // Resolves once the check is done.
   peer_check: PeersState;
   peer_set_collapsed: PeersState;
+  // Saves the host's file where a save dialog says; `saved` is false when the
+  // dialog was cancelled. Throws when the workspace is not a stored peer's,
+  // the peer is not connected, or the transfer fails (nothing is left behind).
+  peer_file_download: { saved: boolean };
   css_themes_get: CssThemesState;
   // Returns the state after the switch, so the renderer applies it at once.
   css_theme_select: CssThemesState;

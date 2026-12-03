@@ -346,6 +346,8 @@ export const api = {
   peerRename: (id: string, name: string) => invoke("peer_rename", { id, name }),
   peerRemove: (id: string) => invoke("peer_remove", { id }),
   peerCheck: (id: string) => invoke("peer_check", { id }),
+  peerFileDownload: (input: ChannelInput<"peer_file_download">) =>
+    invoke("peer_file_download", input),
   peerSetCollapsed: (id: string, collapsed: boolean) =>
     invoke("peer_set_collapsed", { id, collapsed }),
   /** Scan exclusions (#282); saving hides what the patterns cover at once. */
