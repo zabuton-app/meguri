@@ -94,6 +94,7 @@ async function start(over: Partial<RemoteServerOptions> = {}) {
     },
     theme: () => null,
     logo: () => "data:image/png;base64,AAA",
+    isScanning: () => false,
   };
   const opts: RemoteServerOptions = {
     cert: async () => hostCert,

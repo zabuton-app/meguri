@@ -99,8 +99,8 @@ export const PEER_ROUTES: { [C in ChannelName]: Route<C> } = {
   },
   graph_layout_get: { empty: () => null },
   graph_layout_set: "refuse",
-  activity_days: { empty: () => ({ days: [] }) },
-  timeline_counts: { empty: () => ({ days: [], undated: 0 }) },
+  activity_days: { forward: true, scope: "active" },
+  timeline_counts: { forward: true, scope: "active" },
   file_get: { forward: true, scope: "input" },
   file_download_origin: { empty: () => [] },
   file_photo_details: { forward: true, scope: "input" },
@@ -113,13 +113,9 @@ export const PEER_ROUTES: { [C in ChannelName]: Route<C> } = {
   // remote file on either side.
   file_record_play: { empty: nothing },
   file_save_position: { empty: nothing },
-  history_list: { empty: () => ({ items: [], nextCursor: null }) },
-  duplicates_list: {
-    empty: () => ({ groups: [], fileCount: 0, truncated: false }),
-  },
-  missing_files_list: {
-    empty: () => ({ items: [], total: 0, scanning: false }),
-  },
+  history_list: { forward: true, scope: "active" },
+  duplicates_list: { forward: true, scope: "active" },
+  missing_files_list: { forward: true, scope: "active" },
   missing_files_purge: "refuse",
   history_clear: "refuse",
   file_add_tag: "refuse",

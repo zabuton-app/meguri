@@ -103,6 +103,7 @@ async function startHost(
     queryClient: { run: vi.fn() as never },
     theme: () => null,
     logo: () => "data:image/png;base64,AAA",
+    isScanning: () => false,
   };
   remote = new RemoteServer({
     cert: async () => hostCert,

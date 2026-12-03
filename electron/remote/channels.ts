@@ -15,6 +15,15 @@ import { queryTargets } from "../ipc/helpers.js";
 import { subtitleCues } from "../ipc/subtitles.js";
 import { photoDetailsOf } from "../core/photoDetails.js";
 import { ChannelInputs } from "../../shared/ipc/channels.js";
+import {
+  ActivityDaysSchema,
+  type ActivityDays,
+} from "../../shared/ipc/activity.js";
+import {
+  TimelineCountsSchema,
+  type TimelineCounts,
+} from "../../shared/ipc/timeline.js";
+import { MAX_BULK_FILES } from "../../shared/tags.js";
 import { ALL_ID } from "../../shared/workspaceIds.js";
 import {
   FileDetailSchema,
@@ -31,6 +40,12 @@ import {
   SearchResultSchema,
   WorkspaceInfoSchema,
   type SearchResult,
+  DuplicatesResultSchema,
+  HistoryPageSchema,
+  MissingFilesResultSchema,
+  type DuplicatesResult,
+  type HistoryPage,
+  type MissingFilesResult,
 } from "../../shared/ipc/schema.js";
 
 export interface RemoteDeps {
@@ -40,6 +55,8 @@ export interface RemoteDeps {
   theme: () => RemoteThemes | null;
   /** The app logo picked on the desktop, as a PNG data URL. */
   logo: () => string;
+  /** Whether a scan of the workspace is running or queued. */
+  isScanning: (workspaceId: string) => boolean;
 }
 
 export type CallResult =
@@ -183,6 +200,91 @@ export const REMOTE_CHANNELS = {
         kind: "stats",
         targets: scopeTargets(core, id, deps, shared),
       }),
+  },
+  timeline_counts: {
+    input: ChannelInputs.timeline_counts,
+    output: TimelineCountsSchema,
+    all: true,
+    run: (
+      core: Core | null,
+      id,
+      input: z.infer<typeof ChannelInputs.timeline_counts>,
+      deps,
+      shared,
+    ) =>
+      deps.queryClient.run<TimelineCounts>({
+        kind: "timeline",
+        targets: scopeTargets(core, id, deps, shared),
+        // As files_search: a folder path belongs to one workspace.
+        query:
+          id === ALL_ID ? { ...input.query, folder: undefined } : input.query,
+        axis: input.axis,
+      }),
+  },
+  activity_days: {
+    input: ChannelInputs.activity_days,
+    output: ActivityDaysSchema,
+    all: true,
+    run: (
+      core: Core | null,
+      id,
+      input: z.infer<typeof ChannelInputs.activity_days>,
+      deps,
+      shared,
+    ) =>
+      deps.queryClient.run<ActivityDays>({
+        kind: "activity",
+        targets: scopeTargets(core, id, deps, shared),
+        query:
+          id === ALL_ID ? { ...input.query, folder: undefined } : input.query,
+        metric: input.metric,
+        from: input.from,
+        to: input.to,
+      }),
+  },
+  // The cursor carries the host's workspace ID under `ws`; it stays opaque to
+  // the accessing side, which sends it back to the same host.
+  history_list: {
+    input: ChannelInputs.history_list,
+    output: HistoryPageSchema,
+    all: true,
+    run: (
+      core: Core | null,
+      id,
+      input: z.infer<typeof ChannelInputs.history_list>,
+      deps,
+      shared,
+    ) =>
+      deps.queryClient.run<HistoryPage>({
+        kind: "history",
+        targets: scopeTargets(core, id, deps, shared),
+        query: input.query ?? {},
+      }),
+  },
+  duplicates_list: {
+    input: ChannelInputs.duplicates_list,
+    output: DuplicatesResultSchema,
+    all: true,
+    run: (core: Core | null, id, _input, deps, shared) =>
+      deps.queryClient.run<DuplicatesResult>({
+        kind: "duplicates",
+        targets: scopeTargets(core, id, deps, shared),
+      }),
+  },
+  // As on the desktop: a workspace being scanned is left out (its files not
+  // yet reached read as missing) and `scanning` says so.
+  missing_files_list: {
+    input: ChannelInputs.missing_files_list,
+    output: MissingFilesResultSchema,
+    all: true,
+    run: async (core: Core | null, id, _input, deps, shared) => {
+      const all = scopeTargets(core, id, deps, shared);
+      const idle = all.filter((t) => !deps.isScanning(t.id));
+      const result = await deps.queryClient.run<
+        Omit<MissingFilesResult, "scanning">
+      >({ kind: "missing", targets: idle, limit: MAX_BULK_FILES });
+      return { ...result, scanning: idle.length < all.length };
+    },
   },
   file_photo_details: {
     input: ChannelInputs.file_photo_details,

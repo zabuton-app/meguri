@@ -142,6 +142,7 @@ async function start(
     },
     theme: () => null,
     logo: () => "data:image/png;base64,AAA",
+    isScanning: () => false,
   };
   const opts: RemoteServerOptions = {
     cert: vi.fn(async () => hostCert),

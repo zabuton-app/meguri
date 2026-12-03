@@ -1081,6 +1081,7 @@ export function startApp(options: AppOptions): void {
         theme: () => remoteTheme.get(),
         logo: () =>
           `data:image/png;base64,${options.logos.app[loadConfig().logo]}`,
+        isScanning: (id) => scans.isScanning(id),
       },
       mediaBase: mediaOrigin,
       mediaToken: () => mediaToken,

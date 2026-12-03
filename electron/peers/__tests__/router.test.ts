@@ -227,12 +227,81 @@ describe("createPeerRouter", () => {
     expect(call).not.toHaveBeenCalled();
   });
 
-  it("answers history_list empty without a call", async () => {
+  it("forwards the timeline, activity, history, duplicates and missing views", async () => {
     const { call, router } = setup();
-    await expect(value(router.route("history_list", {}))).resolves.toEqual({
-      items: [],
-      nextCursor: null,
-    });
+    const ids = [
+      [
+        "timeline_counts",
+        { query: {}, axis: "btime" },
+        { days: [], undated: 0 },
+      ],
+      [
+        "activity_days",
+        { query: {}, metric: "played", from: "2026-01-01", to: "2026-01-02" },
+        { days: [] },
+      ],
+      [
+        "history_list",
+        {},
+        {
+          items: [
+            row("cd34", {
+              historyId: 1,
+              playedAt: 2,
+              via: "browser",
+              position: null,
+              playCount: 1,
+            }),
+          ],
+          nextCursor: null,
+        },
+      ],
+      [
+        "duplicates_list",
+        undefined,
+        {
+          groups: [{ contentHash: "h", size: 1, files: [row("cd34")] }],
+          fileCount: 1,
+          truncated: false,
+        },
+      ],
+      [
+        "missing_files_list",
+        undefined,
+        {
+          items: [row("cd34", { deletedAt: 1 })],
+          total: 1,
+          scanning: false,
+        },
+      ],
+    ] as const;
+    for (const [ch, input, answer] of ids) {
+      call.mockResolvedValueOnce(answer);
+      const out = JSON.stringify(await value(router.route(ch, input)));
+      expect(call).toHaveBeenLastCalledWith(ch, "ab12", input);
+      expect(out, ch).not.toContain('"workspaceId":"cd34"');
+      if (JSON.stringify(answer).includes("cd34"))
+        expect(out).toContain(remoteWorkspaceId(P, "cd34"));
+    }
+  });
+
+  it("refuses history_clear and missing_files_purge on a remote workspace", async () => {
+    const { call, router } = setup();
+    await expect(
+      value(router.route("history_clear", undefined as never)),
+    ).rejects.toThrow("Not available on a remote workspace");
+    await expect(
+      value(
+        router.route("missing_files_purge", {
+          targets: [{ workspaceId: ACTIVE, fileIds: [1] }],
+        }),
+      ),
+    ).rejects.toThrow("Not available on a remote workspace");
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it("answers file_record_play without a call", async () => {
+    const { call, router } = setup();
     await expect(
       value(
         router.route("file_record_play", {
