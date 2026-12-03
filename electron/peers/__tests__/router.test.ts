@@ -1,0 +1,361 @@
+import os from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { PeerRecord } from "../../core/appConfig.js";
+import {
+  INVOKE_CHANNELS,
+  PRELOAD_INVOKE_CHANNELS,
+} from "../../../shared/ipc/channelNames.js";
+import { remoteWorkspaceId } from "../../../shared/workspaceIds.js";
+import { PeerError, type PeerClient } from "../client.js";
+import type { PeerMonitor } from "../monitor.js";
+
+const ipcHandlers = vi.hoisted(
+  () => new Map<string, (event: unknown, raw: unknown) => unknown>(),
+);
+const stored = vi.hoisted(() => ({ items: [] as unknown[] }));
+vi.mock("electron", () => ({
+  app: { getPath: () => os.tmpdir() },
+  dialog: {},
+  ipcMain: {
+    handle: (channel: string, fn: (event: unknown, raw: unknown) => unknown) =>
+      ipcHandlers.set(channel, fn),
+  },
+}));
+vi.mock("../../core/appConfig.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../core/appConfig.js")>()),
+  loadConfig: () => ({ peers: { enabled: true, items: stored.items } }),
+}));
+
+const { handle, installPeerRouter } = await import("../../core/ipcHandler.js");
+const { setRendererIndex } = await import("../../core/appUrl.js");
+const { PEER_ROUTES, createPeerRouter } = await import("../router.js");
+const { registerWorkspaceHandlers } = await import("../../ipc/workspaces.js");
+
+const index = path.join(os.tmpdir(), "meguri-app", "renderer", "index.html");
+setRendererIndex(index);
+const fromApp = { senderFrame: { url: pathToFileURL(index).href } };
+const invoke = (channel: string, raw?: unknown) =>
+  ipcHandlers.get(channel)!(fromApp, raw);
+
+const P = "3f2b8c1e-9a4d-4e6f-8b1a-2c3d4e5f6a7b";
+const ACTIVE = remoteWorkspaceId(P, "ab12");
+
+function peer(): PeerRecord {
+  return {
+    id: P,
+    name: "study-pc",
+    addresses: ["10.0.0.2"],
+    port: 7777,
+    fingerprint: "FP",
+    lastGoodAddress: null,
+    token: { scheme: "plain", value: "t" },
+    workspaces: [
+      { id: "ab12", name: "Movies" },
+      { id: "cd34", name: "Music" },
+    ],
+    lastConnectedAt: null,
+    collapsed: false,
+  };
+}
+
+function row(workspaceId: string, extra: Record<string, unknown> = {}) {
+  return {
+    id: 7,
+    workspaceId,
+    relPath: "a.mp4",
+    kind: "video",
+    ext: "mp4",
+    size: 1,
+    width: null,
+    height: null,
+    duration: null,
+    rating: 0,
+    favorite: 0,
+    thumbStatus: "done",
+    hasThumb: 1,
+    capturedAt: null,
+    btime: null,
+    addedAt: 0,
+    lastAccessedAt: null,
+    resumePosition: null,
+    progress: null,
+    ...extra,
+  };
+}
+
+function setup() {
+  const state: { active: { peerId: string; hostId: string } | null } = {
+    active: { peerId: P, hostId: "ab12" },
+  };
+  const call = vi.fn<PeerClient["call"]>(async () => ({
+    items: [row("ab12")],
+    nextCursor: null,
+  }));
+  const client = { call } as unknown as PeerClient;
+  const monitor = {
+    client: vi.fn((): PeerClient | null => client),
+    status: vi.fn(() => "online"),
+    report: vi.fn(),
+  };
+  const router = createPeerRouter({
+    ws: { activeRemote: () => state.active },
+    monitor: monitor as unknown as PeerMonitor,
+    peers: () => [peer()],
+    mediaBase: () => "http://127.0.0.1:1234",
+    isDevMode: () => false,
+  });
+  return { state, call, monitor, router };
+}
+
+const value = async (r: Promise<{ value: unknown }> | null) => (await r!).value;
+
+describe("PEER_ROUTES", () => {
+  it("classifies every invoke channel", () => {
+    expect(Object.keys(PEER_ROUTES).sort()).toEqual(
+      [...INVOKE_CHANNELS, ...PRELOAD_INVOKE_CHANNELS].sort(),
+    );
+  });
+});
+
+describe("createPeerRouter", () => {
+  it("forwards files_search to the host and maps its answer", async () => {
+    const { call, router } = setup();
+    const input = { query: { text: "cat" } };
+    const out = await value(router.route("files_search", input));
+    expect(call).toHaveBeenCalledWith("files_search", "ab12", input);
+    expect(out).toEqual({ items: [row(ACTIVE)], nextCursor: null });
+  });
+
+  it("rewrites every workspaceId and refuses a foreign one", async () => {
+    const { call, monitor, router } = setup();
+    call.mockResolvedValueOnce({
+      items: [row("cd34", { absPath: "/host/a.mp4", secret: 1 })],
+      nextCursor: null,
+      extra: true,
+    });
+    await expect(
+      value(router.route("files_search", { query: {} })),
+    ).resolves.toEqual({
+      items: [row(remoteWorkspaceId(P, "cd34"))],
+      nextCursor: null,
+    });
+
+    call.mockResolvedValueOnce({
+      tags: [
+        {
+          namespace: "",
+          name: "x",
+          qualified: "x",
+          fileCount: 1,
+          bySource: [],
+          pipelineOwned: false,
+          workspaceIds: ["ab12", "cd34"],
+        },
+      ],
+      truncated: false,
+    });
+    const tags = (await value(router.route("tags_list_all", undefined))) as {
+      tags: { workspaceIds: string[] }[];
+    };
+    expect(tags.tags[0].workspaceIds).toEqual([
+      ACTIVE,
+      remoteWorkspaceId(P, "cd34"),
+    ]);
+
+    call.mockResolvedValueOnce({ items: [row("ff99")], nextCursor: null });
+    await expect(
+      value(router.route("files_search", { query: {} })),
+    ).rejects.toThrow("study-pc");
+    expect(monitor.report).toHaveBeenCalledWith(P, "bad_response");
+  });
+
+  it("sends file_get with the host's workspace ID in the input too", async () => {
+    const { call, router } = setup();
+    call.mockResolvedValueOnce(null);
+    const out = await value(
+      router.route("file_get", { id: 7, workspaceId: ACTIVE }),
+    );
+    expect(out).toBeNull();
+    expect(call).toHaveBeenCalledWith("file_get", "ab12", {
+      id: 7,
+      workspaceId: "ab12",
+    });
+  });
+
+  it("refuses a writer on a remote workspace without calling the host", async () => {
+    const { call, router } = setup();
+    await expect(
+      value(
+        router.route("file_set_rating", {
+          id: 7,
+          workspaceId: ACTIVE,
+          rating: 5,
+        }),
+      ),
+    ).rejects.toThrow("Not available on a remote workspace");
+    await expect(
+      value(
+        router.route("files_bulk_meta", {
+          targets: [
+            { workspaceId: "0123abcd", fileIds: [1] },
+            { workspaceId: ACTIVE, fileIds: [7] },
+          ],
+          favorite: true,
+        }),
+      ),
+    ).rejects.toThrow("Not available on a remote workspace");
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it("answers history_list empty without a call", async () => {
+    const { call, router } = setup();
+    await expect(value(router.route("history_list", {}))).resolves.toEqual({
+      items: [],
+      nextCursor: null,
+    });
+    await expect(
+      value(
+        router.route("file_record_play", {
+          id: 7,
+          workspaceId: ACTIVE,
+          via: "browser",
+        }),
+      ),
+    ).resolves.toBeUndefined();
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it("answers app_status without a call", async () => {
+    const { call, router } = setup();
+    const status = await value(router.route("app_status", undefined));
+    expect(status).toMatchObject({
+      root: "Movies",
+      ready: true,
+      workspaceId: ACTIVE,
+      mediaBase: "http://127.0.0.1:1234",
+      remote: {
+        peerId: P,
+        host: "study-pc",
+        workspace: "Movies",
+        status: "online",
+      },
+    });
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it("leaves a call with no remote target to the local handler", () => {
+    const { state, router } = setup();
+    expect(
+      router.route("file_set_rating", {
+        id: 1,
+        workspaceId: "0123abcd",
+        rating: 1,
+      }),
+    ).toBeNull();
+    state.active = null;
+    expect(router.route("files_search", { query: {} })).toBeNull();
+    expect(router.route("app_status", undefined)).toBeNull();
+    expect(router.route("history_clear", undefined)).toBeNull();
+  });
+
+  it("rejects with the host's name when it is offline", async () => {
+    const { call, monitor, router } = setup();
+    call.mockRejectedValueOnce(new PeerError("offline"));
+    await expect(
+      value(router.route("workspace_stats", undefined)),
+    ).rejects.toThrow("study-pc is offline");
+    expect(monitor.report).toHaveBeenCalledWith(P, "offline");
+  });
+
+  it("opens no connection when the peer has no client", async () => {
+    const { call, monitor, router } = setup();
+    monitor.client.mockReturnValueOnce(null);
+    await expect(value(router.route("files_random", {}))).rejects.toThrow(
+      "study-pc",
+    );
+    expect(call).not.toHaveBeenCalled();
+  });
+});
+
+describe("through handle()", () => {
+  const { state, call, router } = setup();
+  const local = vi.fn(() => ({ items: [], nextCursor: null }));
+  const scan = vi.fn(() => "job");
+  installPeerRouter(router);
+  handle("files_search", local);
+  handle("scan_start", scan);
+
+  beforeEach(() => {
+    state.active = { peerId: P, hostId: "ab12" };
+    local.mockClear();
+    scan.mockClear();
+  });
+
+  it("a hanging host does not delay a local call", async () => {
+    call.mockImplementationOnce(() => new Promise(() => {}));
+    let settled = false;
+    void Promise.resolve(invoke("files_search", { query: {} })).finally(() => {
+      settled = true;
+    });
+    state.active = null;
+    await expect(invoke("files_search", { query: {} })).resolves.toEqual({
+      items: [],
+      nextCursor: null,
+    });
+    expect(local).toHaveBeenCalledTimes(1);
+    expect(settled).toBe(false);
+  });
+
+  it("scan_start starts nothing on a remote workspace", async () => {
+    await expect(invoke("scan_start", {})).resolves.toBe("");
+    expect(scan).not.toHaveBeenCalled();
+  });
+});
+
+describe("workspace_switch", () => {
+  const ws = { setActive: vi.fn(), activeId: null as string | null };
+  const ctx = {
+    ws,
+    queryClient: {},
+    emit: vi.fn(),
+    scans: { start: vi.fn() },
+  };
+  registerWorkspaceHandlers(ctx as never);
+
+  beforeEach(() => {
+    stored.items = [peer()];
+    ws.setActive.mockClear();
+    ctx.emit.mockClear();
+    ctx.scans.start.mockClear();
+  });
+
+  it("makes a stored peer's workspace active without a scan", async () => {
+    await invoke("workspace_switch", { id: ACTIVE });
+    expect(ws.setActive).toHaveBeenCalledWith(ACTIVE);
+    expect(ctx.scans.start).not.toHaveBeenCalled();
+    expect(ctx.emit).toHaveBeenCalledWith("workspace:changed", {
+      activeId: null,
+    });
+  });
+
+  it("ignores an unknown peer or a workspace it does not share", async () => {
+    await invoke("workspace_switch", { id: remoteWorkspaceId(P, "ee55") });
+    await invoke("workspace_switch", {
+      id: remoteWorkspaceId("00000000-0000-4000-8000-000000000000", "ab12"),
+    });
+    stored.items = [
+      { ...peer(), workspaces: [{ id: "ab12", name: "Movies" }] },
+    ];
+    await invoke("workspace_switch", { id: remoteWorkspaceId(P, "__all__") });
+    expect(ws.setActive).not.toHaveBeenCalled();
+    expect(ctx.scans.start).not.toHaveBeenCalled();
+  });
+
+  it("makes a peer's All active when it shares two or more", async () => {
+    const all = remoteWorkspaceId(P, "__all__");
+    await invoke("workspace_switch", { id: all });
+    expect(ws.setActive).toHaveBeenCalledWith(all);
+  });
+});

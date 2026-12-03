@@ -539,6 +539,18 @@ export type LibraryMergeEvent = z.infer<typeof LibraryMergeEventSchema>;
 export const ConfigProblemSchema = z.enum(["moved-aside", "unreadable"]);
 export type ConfigProblem = z.infer<typeof ConfigProblemSchema>;
 
+/** Whether a paired PC answers, and if not, why. */
+export const PeerStatusSchema = z.enum([
+  "checking",
+  "online",
+  "offline",
+  "unauthorized",
+  "cert_changed",
+  "host_old",
+  "client_old",
+]);
+export type PeerStatus = z.infer<typeof PeerStatusSchema>;
+
 export const AppStatusSchema = z.object({
   root: z.string().nullable(),
   ready: z.boolean(),
@@ -565,6 +577,18 @@ export const AppStatusSchema = z.object({
    *  config.json.corrupt-<time>; "unreadable" when the library or config.json
    *  could not be read, and no setting is written until the next launch. */
   configProblem: ConfigProblemSchema.optional(),
+  /** Set while a workspace of another PC is active: which one, and whether
+   *  that PC answers. */
+  remote: z
+    .object({
+      peerId: z.string(),
+      /** The PC's name. */
+      host: z.string(),
+      /** The workspace's name, or "All". */
+      workspace: z.string(),
+      status: PeerStatusSchema,
+    })
+    .optional(),
 });
 export type AppStatus = z.infer<typeof AppStatusSchema>;
 
@@ -855,18 +879,6 @@ export const RemotePairingSchema = z.object({
   codes: z.array(RemoteCodeSchema),
 });
 export type RemotePairing = z.infer<typeof RemotePairingSchema>;
-
-/** Whether a paired PC answers, and if not, why. */
-export const PeerStatusSchema = z.enum([
-  "checking",
-  "online",
-  "offline",
-  "unauthorized",
-  "cert_changed",
-  "host_old",
-  "client_old",
-]);
-export type PeerStatus = z.infer<typeof PeerStatusSchema>;
 
 /** One pairing secret for another PC, as text to paste there. */
 export const RemotePeerCodeSchema = z.object({

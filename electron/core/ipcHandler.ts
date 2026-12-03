@@ -17,6 +17,23 @@ import {
 } from "../../shared/ipc/channels.js";
 import { isAppUrl } from "./appUrl.js";
 
+/**
+ * Decides where a call goes while workspaces of other PCs exist: to the host,
+ * an answer of its own, or a refusal. Null runs the local handler.
+ */
+export interface PeerRouter {
+  route(
+    channel: ChannelName,
+    input: unknown,
+  ): Promise<{ value: unknown }> | null;
+}
+
+let peerRouter: PeerRouter | null = null;
+
+export function installPeerRouter(r: PeerRouter): void {
+  peerRouter = r;
+}
+
 export function handle<C extends ChannelName>(
   channel: C,
   fn: (
@@ -34,6 +51,8 @@ export function handle<C extends ChannelName>(
         .join("; ");
       throw new Error(`Invalid IPC payload for "${channel}": ${issues}`);
     }
+    const routed = peerRouter?.route(channel, parsed.data);
+    if (routed) return (await routed).value;
     return await fn(parsed.data as ChannelInput<C>, event);
   });
 }
