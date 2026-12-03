@@ -20,9 +20,17 @@ FAITES-LA VÔTRE
 • Tags manuels avec saisie semi-automatique et notes en étoiles
 • Les tags, notes et historiques survivent aux déplacements et renommages de fichiers
 • Le mode Découverte fait ressurgir des trouvailles au hasard dans votre bibliothèque : redécouvrez ce que vous aviez oublié
-• Une douzaine de thèmes de couleurs (gruvbox, nord, solarized, dracula et d'autres)
+• Une douzaine de thèmes de couleurs (gruvbox, nord, solarized, dracula et d'autres), en clair, en sombre ou selon Windows
+
+VOTRE BIBLIOTHÈQUE SUR VOTRE TÉLÉPHONE
+• Activez l'accès à distance, scannez un QR code, puis parcourez, cherchez et lisez votre bibliothèque dans le navigateur de votre téléphone
+• Fonctionne sur le Wi-Fi de la maison ou via Tailscale, et s'installe sur le téléphone comme une app
+• Vous choisissez les espaces de travail partagés ; le téléphone peut regarder, mais ne modifie jamais rien
+• Chaque téléphone associé est listé, et vous pouvez le révoquer à tout moment
 
 VOS FICHIERS RESTENT LES VÔTRES
 Meguri ne modifie jamais vos médias. Elle lit uniquement les dossiers que vous choisissez et conserve ses propres données (miniatures et métadonnées) à part, dans son dossier de données. Désinstallez Meguri et vos fichiers sont exactement comme avant.
+
+L'accès à distance reste désactivé tant que vous ne l'activez pas, et n'écoute alors que sur votre réseau privé, jamais sur Internet. Rien de ce qu'il partage n'est envoyé au projet Meguri ni à qui que ce soit.
 
 Meguri est libre, gratuite et open source. Code source, signalements et suggestions : https://github.com/zabuton-app/meguri

@@ -1,1 +1,2 @@
 Une médiathèque locale et rapide pour vos vidéos et photos : parcourez, cherchez, taguez et lisez. Sans cloud, sans compte.
+Parcourez et lisez votre bibliothèque depuis votre téléphone sur le réseau de la maison ou via Tailscale, désactivé tant que vous ne l'activez pas.

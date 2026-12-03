@@ -1,1 +1,2 @@
 Una biblioteca local y rápida para tus vídeos y fotos: explora, busca, etiqueta y reproduce. Sin nube, sin cuenta.
+Explora y reproduce tu biblioteca desde el móvil en la red de casa o a través de Tailscale, desactivado hasta que lo actives.
