@@ -52,14 +52,15 @@ describe("Settings opened from the same link twice", () => {
 });
 
 describe("Settings' tabs", () => {
-  it("puts Other PCs between Remote access and App", () => {
-    renderWithProviders(<Settings />, { route: "/settings" });
+  it("has no Other PCs tab: Remote access holds both directions", () => {
+    renderWithProviders(<Settings />, { route: "/settings?tab=remote" });
     const labels = screen.getAllByRole("tab").map((t) => t.textContent);
+    expect(labels).not.toContain("Other PCs");
     const remote = labels.indexOf("Remote access");
-    expect(labels.slice(remote, remote + 3)).toEqual([
-      "Remote access",
-      "Other PCs",
-      "App",
-    ]);
+    expect(labels[remote + 1]).toBe("App");
+    expect(screen.getByLabelText("Connect to other PCs")).toBeTruthy();
+    expect(
+      screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
+    ).toEqual(["Share this PC", "Browse other PCs"]);
   });
 });

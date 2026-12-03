@@ -52,7 +52,8 @@ export const ja = {
   "settings.tabPlayback": "プレイリスト再生",
   "settings.tabApp": "アプリ",
   "settings.tabRemote": "リモートアクセス",
-  "settings.tabOtherPcs": "ほかのPC",
+  "settings.remoteShareHeading": "このPCを共有する",
+  "settings.remoteBrowseHeading": "ほかのPCを見る",
   "settings.tabAudio": "オーディオ",
   "settings.tabCommands": "コマンド",
   "settings.language": "言語",
@@ -1731,7 +1732,7 @@ export const ja = {
     "相手のPCの設定「リモートアクセス」→「ほかの{app}をつなぐ」に出るコードを貼り付けます。",
   "settings.hostCode": "ほかの{app}をつなぐ",
   "settings.hostCodeDesc":
-    "別のPCの{app}から、このPCの共有ワークスペースを開けるようにします。コードを相手のPCに送り、設定の「ほかのPCにつなぐ」→「PCを追加」に貼り付けてもらいます。",
+    "別のPCの{app}から、このPCの共有ワークスペースを開けるようにします。コードを相手のPCに送り、設定の「リモートアクセス」→「PCを追加」に貼り付けてもらいます。",
   "settings.hostCodeStart": "コードを表示",
   "settings.hostCodeLabel": "ペアリングコード",
   "settings.hostCodeCopy": "コピー",

@@ -119,7 +119,7 @@ details, and [Privacy](#privacy) says exactly what a paired device receives.
 
 ### Browse another PC's libraries
 
-The same switch lets Meguri on one PC open the shared workspaces of Meguri on
+Remote access also lets Meguri on one PC open the shared workspaces of Meguri on
 another. Each paired PC becomes a group in the workspace rail, with the
 workspaces it shares and its own **All**. Search, the grid, the timeline, the
 graph and the player work as on your own library, but files are read-only:
@@ -127,8 +127,8 @@ you can play them and **Download** one to this PC, not change them.
 
 1. On the PC that holds the library, turn on **Settings → Remote access**,
    share the workspaces, and choose **Pair another Meguri** to get a code.
-2. On the other PC, open **Settings → Other PCs**, turn on **Connect to other
-   PCs**, choose **Add a PC** and paste the code. It is valid for five minutes
+2. On the other PC, open **Settings → Remote access**, turn on **Connect to
+   other PCs**, choose **Add a PC** and paste the code. It is valid for five minutes
    and works once.
 
 Meguri connects only to the PCs you paired, and remembers each one's
@@ -695,8 +695,8 @@ a device of your own.
   warns once; if your phone's warning shows a fingerprint, compare it with the one in
   the settings. The settings list each device with when it last connected,
   and you can revoke it. Nothing goes through a server of ours.
-- **Connecting to other PCs is opt-in too.** The switch **Settings → Other
-  PCs → Connect to other PCs** is off by default, and while it is off Meguri
+- **Connecting to other PCs is opt-in too.** The switch **Settings → Remote
+  access → Connect to other PCs** is off by default, and while it is off Meguri
   contacts no PC. Once on, it connects only to the PCs you paired by pasting
   their code, and nowhere else. Pairing sends that PC the one-time secret from
   the code and this PC's name, and receives a token in return; after that

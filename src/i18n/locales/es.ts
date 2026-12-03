@@ -53,7 +53,8 @@ export const es: Catalog = {
   "settings.tabPlayback": "Reproducción de listas",
   "settings.tabApp": "Aplicación",
   "settings.tabRemote": "Acceso remoto",
-  "settings.tabOtherPcs": "Otros PC",
+  "settings.remoteShareHeading": "Compartir este PC",
+  "settings.remoteBrowseHeading": "Ver otros PC",
   "settings.tabAudio": "Audio",
   "settings.tabCommands": "Comandos",
   "settings.language": "Idioma",
@@ -1976,7 +1977,7 @@ export const es: Catalog = {
     "Pega el código que muestra el otro PC en Ajustes › Acceso remoto › «Vincular otro {app}».",
   "settings.hostCode": "Vincular otro {app}",
   "settings.hostCodeDesc":
-    "Permite que el {app} de otro PC abra los espacios de trabajo compartidos de este PC. Envía el código a ese PC y pídele que lo pegue en Ajustes › Conectar con otros PC › Añadir un PC.",
+    "Permite que el {app} de otro PC abra los espacios de trabajo compartidos de este PC. Envía el código a ese PC y pídele que lo pegue en Ajustes › Acceso remoto › Añadir un PC.",
   "settings.hostCodeStart": "Mostrar código de vinculación",
   "settings.hostCodeLabel": "Código de vinculación",
   "settings.hostCodeCopy": "Copiar",

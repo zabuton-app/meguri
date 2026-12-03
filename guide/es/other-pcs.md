@@ -9,7 +9,7 @@ Meguri puede abrir los espacios de trabajo compartidos de otro PC que ejecute Me
 
 ## En el PC desde el que exploras
 
-1.  Abre **Ajustes → Otros PC** y activa **Conectar con otros PC**.
+1.  Abre **Ajustes → Acceso remoto** y activa **Conectar con otros PC**.
 2.  Elige **Añadir un PC** y pega el código en **Código de vinculación**. El cuadro muestra el nombre del otro PC y cuántos minutos le quedan al código.
 3.  En **Nombre de este PC**, escribe el nombre con el que el otro PC mostrará este en **Dispositivos vinculados** y elige **Añadir**.
 
@@ -33,7 +33,7 @@ La pantalla de «sin conexión» también avisa de que la dirección del PC pued
 
 ## Quitar un PC
 
-Haz clic derecho en la pastilla y elige **Quitar este PC**, o elige **Quitar** en **Ajustes → Otros PC**. Esto solo quita el PC de este Meguri. **No** quita este PC de los **Dispositivos vinculados** del otro; revócalo también allí.
+Haz clic derecho en la pastilla y elige **Quitar este PC**, o elige **Quitar** en **Ajustes → Acceso remoto**. Esto solo quita el PC de este Meguri. **No** quita este PC de los **Dispositivos vinculados** del otro; revócalo también allí.
 
 ## Cortafuegos
 

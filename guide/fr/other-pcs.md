@@ -9,7 +9,7 @@ Meguri peut ouvrir les espaces de travail partagés d'un autre PC qui exécute M
 
 ## Sur le PC depuis lequel vous parcourez
 
-1.  Ouvrez **Paramètres → Autres PC** et activez **Se connecter à d'autres PC**.
+1.  Ouvrez **Paramètres → Accès à distance** et activez **Se connecter à d'autres PC**.
 2.  Choisissez **Ajouter un PC** et collez le code dans **Code d'association**. La fenêtre indique le nom de l'autre PC et le nombre de minutes qu'il reste au code.
 3.  Dans **Nom de ce PC**, saisissez le nom sous lequel l'autre PC affichera celui-ci dans **Appareils associés**, puis choisissez **Ajouter**.
 
@@ -33,7 +33,7 @@ L'écran « hors ligne » précise aussi que l'adresse du PC a peut-être chang�
 
 ## Retirer un PC
 
-Faites un clic droit sur la pastille et choisissez **Retirer ce PC**, ou choisissez **Supprimer** dans **Paramètres → Autres PC**. Cela ne retire le PC que de ce Meguri. Cela ne retire **pas** ce PC des **Appareils associés** de l'autre ; révoquez-le là-bas aussi.
+Faites un clic droit sur la pastille et choisissez **Retirer ce PC**, ou choisissez **Supprimer** dans **Paramètres → Accès à distance**. Cela ne retire le PC que de ce Meguri. Cela ne retire **pas** ce PC des **Appareils associés** de l'autre ; révoquez-le là-bas aussi.
 
 ## Pare-feu
 

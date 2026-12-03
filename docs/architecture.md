@@ -905,7 +905,7 @@ and no request goes out.
   addresses (never the Tailscale name, which would present Tailscale's
   certificate, not the pinned one), the port, the secret, the certificate
   fingerprint and the expiry. The user carries the text to the other PC by
-  any means, and pastes it under **Settings → Other PCs → Add a PC**
+  any means, and pastes it under **Settings → Remote access → Add a PC**
   (`peer_code_inspect` shows what it holds, `peer_add` pairs). A code
   for a host that is already paired offers to replace that PC's pairing.
 - **Pairing.** `addPeer` ([pairPeer.ts](../electron/peers/pairPeer.ts)) calls
@@ -1006,9 +1006,10 @@ and no request goes out.
   next step, then refetches once it answers. Editing controls are not drawn
   at all for a remote file (`useReadOnly`); the file's detail view offers
   **Download** instead ([DownloadButton.tsx](../src/components/DownloadButton.tsx)).
-  The Settings tab **Other PCs** holds the switch, the list of PCs
-  (rename, check, remove) and **Add a PC**; the host's side is **Pair another
-  Meguri** in Remote access. The `peers:changed` event refreshes them.
+  The Settings tab **Remote access** holds both directions: the host's side
+  (with **Pair another Meguri**) first, then **Connect to other PCs** with the
+  list of PCs (rename, check, remove) and **Add a PC**, so the code one PC
+  shows is pasted on the other PC's same tab. The `peers:changed` event refreshes them.
 
 What a peer must never do: reach anything the host did not already share with
 a phone. It uses the same `REMOTE_CHANNELS`, so the rules in [Allowing a

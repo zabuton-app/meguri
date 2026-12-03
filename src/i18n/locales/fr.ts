@@ -53,7 +53,8 @@ export const fr: Catalog = {
   "settings.tabPlayback": "Lecture de liste",
   "settings.tabApp": "Application",
   "settings.tabRemote": "Accès à distance",
-  "settings.tabOtherPcs": "Autres PC",
+  "settings.remoteShareHeading": "Partager ce PC",
+  "settings.remoteBrowseHeading": "Parcourir d'autres PC",
   "settings.tabAudio": "Audio",
   "settings.tabCommands": "Commandes",
   "settings.language": "Langue",
@@ -1985,7 +1986,7 @@ export const fr: Catalog = {
     "Collez le code affiché sur l'autre PC dans Réglages › Accès à distance › « Associer un autre {app} ».",
   "settings.hostCode": "Associer un autre {app}",
   "settings.hostCodeDesc":
-    "Permet à {app} sur un autre PC d'ouvrir les espaces de travail partagés de ce PC. Envoyez le code à cet autre PC et demandez-lui de le coller dans Réglages › Se connecter à d'autres PC › Ajouter un PC.",
+    "Permet à {app} sur un autre PC d'ouvrir les espaces de travail partagés de ce PC. Envoyez le code à cet autre PC et demandez-lui de le coller dans Réglages › Accès à distance › Ajouter un PC.",
   "settings.hostCodeStart": "Afficher le code d'association",
   "settings.hostCodeLabel": "Code d'association",
   "settings.hostCodeCopy": "Copier",

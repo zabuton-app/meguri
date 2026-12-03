@@ -53,7 +53,8 @@ export const en: Catalog = {
   "settings.tabPlayback": "Playlist playback",
   "settings.tabApp": "App",
   "settings.tabRemote": "Remote access",
-  "settings.tabOtherPcs": "Other PCs",
+  "settings.remoteShareHeading": "Share this PC",
+  "settings.remoteBrowseHeading": "Browse other PCs",
   "settings.tabAudio": "Audio",
   "settings.tabCommands": "Commands",
   "settings.language": "Language",
@@ -1885,7 +1886,7 @@ export const en: Catalog = {
     'Paste the code shown on the other PC under Settings › Remote access › "Pair another {app}".',
   "settings.hostCode": "Pair another {app}",
   "settings.hostCodeDesc":
-    "Let another PC's {app} open this PC's shared workspaces. Send the code to that PC and have them paste it under Settings › Connect to other PCs › Add a PC.",
+    "Let another PC's {app} open this PC's shared workspaces. Send the code to that PC and have them paste it under Settings › Remote access › Add a PC.",
   "settings.hostCodeStart": "Show pairing code",
   "settings.hostCodeLabel": "Pairing code",
   "settings.hostCodeCopy": "Copy",

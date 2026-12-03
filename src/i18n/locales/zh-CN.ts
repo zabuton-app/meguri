@@ -51,7 +51,8 @@ export const zhCN: Catalog = {
   "settings.tabPlayback": "播放列表播放",
   "settings.tabApp": "应用",
   "settings.tabRemote": "远程访问",
-  "settings.tabOtherPcs": "其他电脑",
+  "settings.remoteShareHeading": "共享这台电脑",
+  "settings.remoteBrowseHeading": "浏览其他电脑",
   "settings.tabAudio": "音频",
   "settings.tabCommands": "命令",
   "settings.language": "语言",
@@ -1651,7 +1652,7 @@ export const zhCN: Catalog = {
     "粘贴对方电脑在“设置 › 远程访问 › 配对另一个 {app}”中显示的代码。",
   "settings.hostCode": "配对另一个 {app}",
   "settings.hostCodeDesc":
-    "让另一台电脑上的 {app} 打开这台电脑的共享工作区。把代码发给对方，请对方粘贴到“设置 › 连接其他电脑 › 添加电脑”中。",
+    "让另一台电脑上的 {app} 打开这台电脑的共享工作区。把代码发给对方，请对方粘贴到“设置 › 远程访问 › 添加电脑”中。",
   "settings.hostCodeStart": "显示配对码",
   "settings.hostCodeLabel": "配对码",
   "settings.hostCodeCopy": "复制",

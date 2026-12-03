@@ -9,7 +9,7 @@ Meguri can open the shared workspaces of another PC that runs Meguri, so you can
 
 ## On the PC you browse from
 
-1.  Open **Settings → Other PCs** and turn on **Connect to other PCs**.
+1.  Open **Settings → Remote access** and turn on **Connect to other PCs**.
 2.  Choose **Add a PC** and paste the code under **Pairing code**. The dialog shows the name of the other PC and how many minutes the code has left.
 3.  Under **This PC's name**, enter the name the other PC lists this PC under in **Paired devices**, then choose **Add**.
 
@@ -33,7 +33,7 @@ The offline screen also says that the PC's address may have changed, for example
 
 ## Removing a PC
 
-Right-click the pill and choose **Remove this PC**, or choose **Remove** in **Settings → Other PCs**. This only removes the PC from this Meguri. It does **not** remove this PC from the other PC's **Paired devices**; revoke it there too.
+Right-click the pill and choose **Remove this PC**, or choose **Remove** in **Settings → Remote access**. This only removes the PC from this Meguri. It does **not** remove this PC from the other PC's **Paired devices**; revoke it there too.
 
 ## Firewall
 

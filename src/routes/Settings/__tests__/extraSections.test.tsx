@@ -35,14 +35,14 @@ function renderSettings(sections: readonly SettingsSection[]) {
 describe("Settings with an app's own sections", () => {
   it("shows only Meguri's tabs when the app adds none", () => {
     renderSettings([]);
-    expect(screen.getAllByRole("tab")).toHaveLength(9);
+    expect(screen.getAllByRole("tab")).toHaveLength(8);
   });
 
   it("adds the app's tab after Meguri's, labelled for the current language", () => {
     renderSettings([SECTION]);
     const tabs = screen.getAllByRole("tab");
-    expect(tabs).toHaveLength(10);
-    expect(tabs[9].textContent).toBe(
+    expect(tabs).toHaveLength(9);
+    expect(tabs[8].textContent).toBe(
       document.documentElement.lang === "ja" ? "同期" : "Sync",
     );
   });
@@ -51,7 +51,7 @@ describe("Settings with an app's own sections", () => {
     renderSettings([SECTION]);
     expect(screen.queryByText("sync settings")).toBeNull();
 
-    fireEvent.click(screen.getAllByRole("tab")[9]);
+    fireEvent.click(screen.getAllByRole("tab")[8]);
 
     const panel = screen.getByRole("tabpanel");
     expect(panel.id).toBe("settings-panel-extra-sync");

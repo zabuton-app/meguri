@@ -53,7 +53,8 @@ export const ko: Catalog = {
   "settings.tabPlayback": "재생 목록 재생",
   "settings.tabApp": "앱",
   "settings.tabRemote": "원격 접속",
-  "settings.tabOtherPcs": "다른 PC",
+  "settings.remoteShareHeading": "이 PC 공유",
+  "settings.remoteBrowseHeading": "다른 PC 보기",
   "settings.tabAudio": "오디오",
   "settings.tabCommands": "명령",
   "settings.language": "언어",
@@ -1724,7 +1725,7 @@ export const ko: Catalog = {
     '상대 PC의 설정 › 원격 접속 › "다른 {app} 연결"에 표시되는 코드를 붙여넣으세요.',
   "settings.hostCode": "다른 {app} 연결",
   "settings.hostCodeDesc":
-    "다른 PC의 {app}에서 이 PC의 공유 워크스페이스를 열 수 있게 합니다. 코드를 상대 PC에 보내 설정 › 다른 PC에 연결 › PC 추가에 붙여넣게 하세요.",
+    "다른 PC의 {app}에서 이 PC의 공유 워크스페이스를 열 수 있게 합니다. 코드를 상대 PC에 보내 설정 › 원격 접속 › PC 추가에 붙여넣게 하세요.",
   "settings.hostCodeStart": "코드 표시",
   "settings.hostCodeLabel": "페어링 코드",
   "settings.hostCodeCopy": "복사",
