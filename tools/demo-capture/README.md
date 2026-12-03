@@ -51,7 +51,23 @@ tools/demo-capture/fake-network.sh xvfb-run -a -s "-screen 0 1920x1200x24" \
   env MEGURI_DEMO_MEDIA=/tmp/Videos node tools/demo-capture/record-remote.mjs
 # remote-settings.png, phone-pair.png, phone-list.png, phone-grid.png,
 # phone-player.png, phone.gif, remote-phone.png, tablet.png
+
+tools/demo-capture/fake-network.sh xvfb-run -a -s "-screen 0 1920x1200x24" \
+  node tools/demo-capture/record-other-pcs.mjs
+# other-pcs-pair.png, other-pcs-add.png, other-pcs-browse.png,
+# other-pcs-offline.png
 ```
+
+`record-other-pcs.mjs` opens two Meguri windows: one shares two workspaces
+(videos and pictures from the sample library) and shows a code under **Pair
+another Meguri**, the other pastes it under **Add a PC**, opens the shared
+videos and shoots the offline screen once the first window has closed.
+`fake-network.sh` also gives the namespace a made-up host name (`studio-pc`),
+since the code and the rail show it.
+
+From a Wayland session, start these with `env -u WAYLAND_DISPLAY -u
+XDG_SESSION_TYPE`, or Electron opens its windows on the desktop instead of
+in Xvfb.
 
 `record-remote.mjs` turns remote access on, pairs a mobile-sized Chromium
 (Playwright's; `npx playwright install chromium` once) through the made-up home

@@ -7,11 +7,15 @@ Meguri peut ouvrir les espaces de travail partagés d'un autre PC qui exécute M
 1.  Ouvrez **Paramètres → Accès à distance** et activez-le, puis cochez sous **Espaces de travail partagés** ceux que l'autre PC peut voir (voir [Accès à distance depuis votre téléphone](./remote)). Windows peut vous demander s'il faut laisser passer Meguri à travers le pare-feu.
 2.  Dans le même onglet, sous **Associer un autre Meguri**, choisissez **Afficher le code d'association** et copiez le code avec **Copier**. Le code ne fonctionne qu'une fois et expire au bout de cinq minutes. **Nouveau code** en crée un autre.
 
+![Paramètres → Accès à distance sur le PC qui contient la bibliothèque, avec un code d'association sous Associer un autre Meguri](../../docs/assets/other-pcs-pair.png)
+
 ## Sur le PC depuis lequel vous parcourez
 
 1.  Ouvrez **Paramètres → Accès à distance** et activez **Se connecter à d'autres PC**.
 2.  Choisissez **Ajouter un PC** et collez le code dans **Code d'association**. La fenêtre indique le nom de l'autre PC et le nombre de minutes qu'il reste au code.
 3.  Dans **Nom de ce PC**, saisissez le nom sous lequel l'autre PC affichera celui-ci dans **Appareils associés**, puis choisissez **Ajouter**.
+
+![La fenêtre Ajouter un PC avec un code collé : elle affiche le nom de l'autre PC, ses adresses et le temps restant](../../docs/assets/other-pcs-add.png)
 
 ## Donnez à l'hôte une adresse fixe sur le réseau domestique {#other-pcs-fixed-address}
 
@@ -20,6 +24,8 @@ L'association mémorise les adresses que l'autre PC avait à ce moment-là. Un P
 ## La barre latérale
 
 Chaque PC associé a un groupe dans la barre latérale, après vos propres espaces de travail : une pastille avec les initiales du PC et un point d'état, et une vignette par espace de travail partagé. Quand il en partage deux ou plus, le groupe a aussi une vignette **Tout sur** suivie du nom du PC, qui les recherche tous à la fois. Cliquez sur la pastille pour replier ou déplier le groupe.
+
+![L'espace de travail Videos d'un autre PC ouvert dans Meguri : son groupe dans le rail et son nom dans l'en-tête, en lecture seule](../../docs/assets/other-pcs-browse.png)
 
 | Point                          | État                                               | Que faire                                                                                                                                                                                                                                                       |
 | ------------------------------ | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -30,6 +36,8 @@ Chaque PC associé a un groupe dans la barre latérale, après vos propres espac
 | Gris                           | Vérification                                       | Patientez un instant.                                                                                                                                                                                                                                           |
 
 L'écran « hors ligne » précise aussi que l'adresse du PC a peut-être changé, par exemple parce qu'il est passé sur un autre réseau ; **Associer de nouveau** avec un nouveau code règle le problème.
+
+![L'écran affiché à la place de la bibliothèque tant que l'autre PC est injoignable, avec Réessayer et Associer de nouveau](../../docs/assets/other-pcs-offline.png)
 
 Si l'autre PC cesse de partager l'espace de travail ouvert, Meguri l'indique à la place de la bibliothèque et propose les espaces de travail que ce PC partage encore.
 

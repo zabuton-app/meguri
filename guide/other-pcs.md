@@ -7,11 +7,15 @@ Meguri can open the shared workspaces of another PC that runs Meguri, so you can
 1.  Open **Settings → Remote access** and turn it on, then share the workspaces the other PC may see under **Shared workspaces** (see [Remote access from your phone](./remote)). Windows may ask whether to allow Meguri through the firewall.
 2.  In the same tab, under **Pair another Meguri**, choose **Show pairing code** and copy the code with **Copy**. The code works once and expires after five minutes. **New code** makes another one.
 
+![Settings → Remote access on the PC that holds the library, with a pairing code under Pair another Meguri](../docs/assets/other-pcs-pair.png)
+
 ## On the PC you browse from
 
 1.  Open **Settings → Remote access** and turn on **Connect to other PCs**.
 2.  Choose **Add a PC** and paste the code under **Pairing code**. The dialog shows the name of the other PC and how many minutes the code has left.
 3.  Under **This PC's name**, enter the name the other PC lists this PC under in **Paired devices**, then choose **Add**.
+
+![The Add a PC dialog with a code pasted, showing the other PC's name, its addresses and the time left](../docs/assets/other-pcs-add.png)
 
 ## Give the host a fixed address on the home network {#other-pcs-fixed-address}
 
@@ -20,6 +24,8 @@ A pairing remembers the addresses the other PC had when you paired. A PC that re
 ## The rail
 
 Each paired PC gets a group in the rail, after your own workspaces: a pill with the PC's initials and a status dot, and a tile for each workspace it shares. When it shares two or more workspaces, the group also has an **All on** tile, labelled with the PC's name, that searches them together. Click the pill to collapse or expand the group.
+
+![Another PC's Videos workspace open in Meguri: its group in the rail and its name in the header, marked read-only](../docs/assets/other-pcs-browse.png)
 
 | Dot                 | State                                            | What to do                                                                                                                                                                                                                          |
 | ------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -30,6 +36,8 @@ Each paired PC gets a group in the rail, after your own workspaces: a pill with 
 | Grey                | Checking                                         | Wait a moment.                                                                                                                                                                                                                      |
 
 The offline screen also says that the PC's address may have changed, for example because it moved to another network; **Pair again** with a new code fixes it.
+
+![The screen shown in place of the library while the other PC cannot be reached, with Try again and Pair again](../docs/assets/other-pcs-offline.png)
 
 When the other PC stops sharing the workspace you have open, Meguri says so in place of the library and offers the workspaces that PC still shares.
 
