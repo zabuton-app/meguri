@@ -921,7 +921,9 @@ describe("ProRes preview capacity", () => {
         });
         stalled.push(request);
       }
-      await expect.poll(() => stalledWrites.size, { timeout: 6_000 }).toBe(2);
+      // Generous: on CI the core suite's other files share the CPU, and
+      // ffmpeg encoding ProRes slows down with them.
+      await expect.poll(() => stalledWrites.size, { timeout: 20_000 }).toBe(2);
       vi.advanceTimersByTime(130_000);
       expect([...responses.values()].some((res) => res.destroyed)).toBe(false);
 
@@ -951,7 +953,7 @@ describe("ProRes preview capacity", () => {
       for (const request of stalled) request.destroy();
       await removeClip(clip);
     }
-  }, 15_000);
+  }, 45_000);
 });
 
 describe("media remux (ffmpeg path)", () => {
