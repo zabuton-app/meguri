@@ -877,6 +877,13 @@ export const zhCN: Catalog = {
   "discover.emptyHint": "执行“扫描”导入视频、图片和音频后，这里会随机推荐。",
   "discover.sceneHint": "点击场景即可跳转",
   "discover.moreScenes": "+{count}",
+  "onThisDay.title": "那年今日",
+  "onThisDay.yearsAgo": "{count} 年前",
+  "onThisDay.summary": "往年的 {count} 个文件",
+  "onThisDay.widened": "往年的今天没有拍摄的文件，因此显示前后 {count} 天。",
+  "onThisDay.more": "还有 {count} 个",
+  "onThisDay.empty": "往年今天前后没有拍摄的文件。",
+  "onThisDay.loadFailed": "无法加载这一天的文件。请重试。",
 
   // 播放历史
   "history.title": "播放历史",

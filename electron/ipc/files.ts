@@ -17,6 +17,7 @@ import type {
   SearchResult,
 } from "../core/types.js";
 import { MAX_BULK_FILES } from "../../shared/tags.js";
+import type { OnThisDay } from "../../shared/ipc/onThisDay.js";
 import type { IpcContext } from "./context.js";
 import {
   bulkTargetCores,
@@ -64,6 +65,14 @@ export function registerFileHandlers(ctx: IpcContext): void {
           query: query ?? {},
         });
   });
+  // Every workspace, like the All view, whichever is active (#694).
+  handle("files_on_this_day", ({ today }) =>
+    queryClient.run<OnThisDay>({
+      kind: "onThisDay",
+      targets: queryTargets(ws.allCores()),
+      today,
+    }),
+  );
   handle("file_get", async ({ id, workspaceId }) => {
     const { db, root } = coreById(ws, workspaceId);
     q.recordAccess(db, id);

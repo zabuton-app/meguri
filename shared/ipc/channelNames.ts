@@ -63,6 +63,7 @@ export const INVOKE_CHANNELS = [
   "graph_layout_set",
   "activity_days",
   "timeline_counts",
+  "files_on_this_day",
   "file_get",
   "file_download_origin",
   "file_photo_details",

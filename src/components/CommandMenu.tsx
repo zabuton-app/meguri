@@ -17,6 +17,7 @@ import {
   Grid3X3,
   Heart,
   HelpCircle,
+  CalendarHeart,
   History,
   Info,
   Layers,
@@ -135,6 +136,7 @@ interface CommandMenuProps {
   canDiscover?: boolean;
   onTags: () => void;
   onHistory: () => void;
+  onOnThisDay: () => void;
   onDuplicates: () => void;
   onAutoTag: () => void;
   onSettings: () => void;
@@ -431,6 +433,7 @@ function CommandMenuBody({
   canDiscover = ready,
   onTags,
   onHistory,
+  onOnThisDay,
   onDuplicates,
   onAutoTag,
   onSettings,
@@ -808,6 +811,7 @@ function CommandMenuBody({
               onDiscover={onDiscover}
               onTags={onTags}
               onHistory={onHistory}
+              onOnThisDay={onOnThisDay}
               onDuplicates={onDuplicates}
               onAutoTag={onAutoTag}
               onSettings={onSettings}
@@ -1587,6 +1591,7 @@ function FixedGroups({
   onDiscover,
   onTags,
   onHistory,
+  onOnThisDay,
   onDuplicates,
   onAutoTag,
   onSettings,
@@ -1614,6 +1619,7 @@ function FixedGroups({
   onDiscover: () => void;
   onTags: () => void;
   onHistory: () => void;
+  onOnThisDay: () => void;
   onDuplicates: () => void;
   onAutoTag: () => void;
   onSettings: () => void;
@@ -1654,6 +1660,12 @@ function FixedGroups({
       id: "history",
       icon: History,
       run: () => closeThen(onHistory),
+    }),
+    action(t, "onThisDay.title", {
+      id: "on-this-day",
+      icon: CalendarHeart,
+      disabled: !ready,
+      run: () => closeThen(onOnThisDay),
     }),
     action(t, "duplicates.title", {
       id: "duplicates",

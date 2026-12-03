@@ -84,6 +84,8 @@ export const PEER_ROUTES: { [C in ChannelName]: Route<C> } = {
   graph_layout_set: "refuse",
   activity_days: { forward: true, scope: "active" },
   timeline_counts: { forward: true, scope: "active" },
+  // Every local workspace, whichever view is active.
+  files_on_this_day: "local",
   file_get: { forward: true, scope: "input" },
   file_download_origin: { empty: () => [] },
   file_photo_details: { forward: true, scope: "input" },

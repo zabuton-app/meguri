@@ -1023,6 +1023,28 @@ export const es: Catalog = {
     "Ejecuta «Escanear» para importar vídeos, imágenes y audios y se recomendarán aquí al azar.",
   "discover.sceneHint": "Haz clic en una escena para saltar a ese punto",
   "discover.moreScenes": "+{count}",
+  "onThisDay.title": "Un día como hoy",
+  "onThisDay.yearsAgo": {
+    one: "Hace {count} año",
+    other: "Hace {count} años",
+  },
+  "onThisDay.summary": {
+    one: "{count} archivo de años anteriores",
+    other: "{count} archivos de años anteriores",
+  },
+  "onThisDay.widened": {
+    one: "No hay nada capturado en la fecha de hoy en años anteriores, así que se muestra {count} día antes y después.",
+    other:
+      "No hay nada capturado en la fecha de hoy en años anteriores, así que se muestran {count} días antes y después.",
+  },
+  "onThisDay.more": {
+    one: "y {count} más",
+    other: "y {count} más",
+  },
+  "onThisDay.empty":
+    "No hay nada capturado cerca de la fecha de hoy en años anteriores.",
+  "onThisDay.loadFailed":
+    "No se pudieron cargar los archivos de este día. Inténtalo de nuevo.",
 
   // Historial de reproducción
   "history.title": "Historial de reproducción",

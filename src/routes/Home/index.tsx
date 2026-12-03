@@ -1234,6 +1234,7 @@ export default function Home() {
           canDiscover={hasPool}
           onTags={openTags}
           onHistory={() => void navigate("/history")}
+          onOnThisDay={() => void navigate("/on-this-day")}
           onDuplicates={() => void navigate("/duplicates")}
           onAutoTag={() => void navigate("/auto-tag")}
           onSettings={openSettings}

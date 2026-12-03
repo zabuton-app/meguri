@@ -7,6 +7,7 @@ import Player from "@/routes/Player";
 import History from "@/routes/History";
 import Duplicates from "@/routes/Duplicates";
 import Missing from "@/routes/Missing";
+import OnThisDay from "@/routes/OnThisDay";
 import Tags from "@/routes/Tags";
 import { registerRouterNavigate } from "@/lib/routerBridge";
 import { RemoteStateGate } from "@/components/RemoteStateScreen";
@@ -34,6 +35,8 @@ export function createAppRouter(extraRoutes: readonly RouteObject[] = []) {
           ),
         },
         { path: "play", element: <Player /> },
+        // Every local workspace, whichever is active, so no RemoteStateGate.
+        { path: "on-this-day", element: <OnThisDay /> },
         {
           path: "history",
           element: (

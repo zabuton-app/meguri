@@ -153,6 +153,7 @@ export function forgetDeletedFile(
   qc.removeQueries({ queryKey: ["file_get", workspaceId, fileId] });
   void qc.invalidateQueries({ queryKey: ["files_search"] });
   void qc.invalidateQueries({ queryKey: ["files_random"] });
+  void qc.invalidateQueries({ queryKey: ["files_on_this_day"] });
   void qc.invalidateQueries({ queryKey: ["folders_list", workspaceId] });
   void qc.invalidateQueries({ queryKey: ["history_list"] });
   void qc.invalidateQueries({ queryKey: ["duplicates_list"] });
@@ -342,6 +343,7 @@ export function invalidateFileCaches(qc: QueryClient): void {
   void qc.invalidateQueries({ queryKey: ["timeline_counts"] });
   void qc.invalidateQueries({ queryKey: ["files_search"] });
   void qc.invalidateQueries({ queryKey: ["files_random"] });
+  void qc.invalidateQueries({ queryKey: ["files_on_this_day"] });
   void qc.invalidateQueries({ queryKey: ["file_get"] });
   // Its groups carry file rows too (their resume progress, among others).
   void qc.invalidateQueries({ queryKey: ["duplicates_list"] });

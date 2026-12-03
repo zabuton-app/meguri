@@ -194,6 +194,7 @@ function renderMenu(
     onApplySaved: vi.fn(),
     onSearch: vi.fn(),
     onHistory: vi.fn(),
+    onOnThisDay: vi.fn(),
     onDuplicates: vi.fn(),
     onAutoTag: vi.fn(),
     filter: {},
@@ -224,6 +225,7 @@ function baseProps(): Parameters<typeof CommandMenu>[0] {
     onApplySaved: vi.fn(),
     onSearch: vi.fn(),
     onHistory: vi.fn(),
+    onOnThisDay: vi.fn(),
     onDuplicates: vi.fn(),
     onAutoTag: vi.fn(),
     filter: {},
@@ -383,6 +385,7 @@ describe("file actions group", () => {
           onApplySaved={vi.fn()}
           onSearch={vi.fn()}
           onHistory={vi.fn()}
+          onOnThisDay={vi.fn()}
           onDuplicates={vi.fn()}
           onAutoTag={vi.fn()}
           filter={{}}
@@ -648,6 +651,12 @@ describe("more commands", () => {
     await waitFor(() => expect(props.onHistory).toHaveBeenCalled());
     expect(screen.getByText("Duplicate Files")).toBeTruthy();
     expect(screen.getByText("Auto tagging")).toBeTruthy();
+  });
+
+  it("opens On this day", async () => {
+    const { props } = renderMenu();
+    fireEvent.click(screen.getByText("On this day"));
+    await waitFor(() => expect(props.onOnThisDay).toHaveBeenCalled());
   });
 
   it("does not offer to clear filters when there are none", () => {

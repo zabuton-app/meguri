@@ -83,6 +83,7 @@ import {
 } from "./graph.js";
 import { ACTIVITY_MAX_DAYS, type ActivityDays } from "./activity.js";
 import type { TimelineCounts } from "./timeline.js";
+import type { OnThisDay } from "./onThisDay.js";
 import { daySpan, parseDay } from "../day.js";
 import { MAX_FOLDER_FILES_PATHS, ROOT_FOLDER } from "../folderPath.js";
 import { MAX_MEDIA_SEC } from "../resume.js";
@@ -449,6 +450,10 @@ export const ChannelInputs = {
     query: SearchQuerySchema,
     axis: TimelineAxisSchema,
   }),
+  // The files captured on today's month and day in earlier years, across
+  // every workspace. `today` comes from the renderer, so the day it shows is
+  // the one the view asked for.
+  files_on_this_day: z.object({ today: DaySchema }),
   file_get: FileTarget,
   file_download_origin: FileTarget,
   file_photo_details: FileTarget,
@@ -843,6 +848,7 @@ export interface ChannelOutputs {
   graph_layout_set: void;
   activity_days: ActivityDays;
   timeline_counts: TimelineCounts;
+  files_on_this_day: OnThisDay;
   file_get: FileDetail | null;
   file_download_origin: DownloadOriginEntry[];
   /** Null for a file that is not an image. */

@@ -2,14 +2,15 @@ import { useCallback, useLayoutEffect, useRef, type RefObject } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { playHref, type PlayHrefOpts } from "@/lib/playHref";
 import { DISCOVER_FILTER_PARAM } from "@/routes/Home/utils";
+import { ON_THIS_DAY_FROM, ON_THIS_DAY_PATH } from "@/routes/OnThisDay/utils";
 import { announceVideoHandOff } from "@/video/videoHandOff";
 import type { PlayerHandle } from "./VideoPlayer";
 
 /**
  * Where leaving the detail view lands.
  *
- * Closing the modal = drop the child route. Return to Discovery or the playlist
- * player if we came from there, otherwise back to the list (the list stays
+ * Closing the modal = drop the child route. Return to Discovery, On this day or
+ * the playlist player if we came from there, otherwise back to the list (the list stays
  * mounted underneath). A detail opened from outside the router (the bottom
  * bar) goes back to the route it was opened over. The way *into* the playlist
  * from here (`openPlaylist`) is the mirror of the player's own "open details":
@@ -108,6 +109,10 @@ export function useCloseTarget({
     }
     if (from === "player") {
       returnToParkedPass();
+      return;
+    }
+    if (from === ON_THIS_DAY_FROM) {
+      void navigate(ON_THIS_DAY_PATH);
       return;
     }
     if (from !== "discover") {

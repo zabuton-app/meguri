@@ -977,6 +977,28 @@ export const en: Catalog = {
     'Run "Scan" to import videos, images, and audio, and they\'ll be recommended here at random.',
   "discover.sceneHint": "Click a scene to jump to it",
   "discover.moreScenes": "+{count}",
+  "onThisDay.title": "On this day",
+  "onThisDay.yearsAgo": {
+    one: "{count} year ago",
+    other: "{count} years ago",
+  },
+  "onThisDay.summary": {
+    one: "{count} file from earlier years",
+    other: "{count} files from earlier years",
+  },
+  "onThisDay.widened": {
+    one: "Nothing was captured on today's date in earlier years, so this shows {count} day either side of it.",
+    other:
+      "Nothing was captured on today's date in earlier years, so this shows {count} days either side of it.",
+  },
+  "onThisDay.more": {
+    one: "and {count} more",
+    other: "and {count} more",
+  },
+  "onThisDay.empty":
+    "Nothing was captured around today's date in earlier years.",
+  "onThisDay.loadFailed":
+    "Could not load the files from this day. Please try again.",
 
   // Play history
   "history.title": "Play history",

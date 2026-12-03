@@ -126,6 +126,12 @@ describe("MediaDetail close target", () => {
     await waitFor(() => expect(at()).toBe("/discover?filter=video"));
   });
 
+  it("returns to On this day when it came from there", async () => {
+    await openDetail(`/file/1?ws=${WS_ID}&from=on-this-day`);
+    close();
+    await waitFor(() => expect(at()).toBe("/on-this-day"));
+  });
+
   it("hands playback back when it came from the player", async () => {
     await openDetail(`/file/1?ws=${WS_ID}&from=player`);
     close();

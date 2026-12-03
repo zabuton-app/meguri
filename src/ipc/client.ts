@@ -146,6 +146,8 @@ export const api = {
     invoke("activity_days", input),
   timelineCounts: (input: ChannelInput<"timeline_counts">) =>
     invoke("timeline_counts", input),
+  /** Files captured on `today`'s month and day ("YYYY-MM-DD") in earlier years. */
+  filesOnThisDay: (today: string) => invoke("files_on_this_day", { today }),
   graphLayoutGet: (scope: string, dims: GraphDims = 2) =>
     invoke("graph_layout_get", { scope, dims }),
   graphLayoutSet: (

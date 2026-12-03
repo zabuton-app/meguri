@@ -560,6 +560,11 @@ previews. The History route lists `history_list` pages (day-grouped, infinite
 scroll, virtualized) across the active or all workspaces. The Missing route (opened from
 the scan menu) lists `missing_files_list` (on the query worker, virtualized)
 and removes the files the user selects with `missing_files_purge`.
+The On this day route (`/on-this-day`, from the command menu or the first slide
+of Discover while it has anything) lists `files_on_this_day`: the files of
+every local workspace captured on today's month and day in earlier years, a
+section per year (capped per year, so not virtualized). Its detail links carry
+`from=on-this-day`, so closing the detail returns to it.
 
 Hovering a video thumbnail scrubs through frames fetched from the `frame`
 endpoint (`src/hooks/useHoverFramePreview.ts`, shared by `MediaThumbnail` and

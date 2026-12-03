@@ -906,6 +906,15 @@ export const ko: Catalog = {
     "「스캔」으로 동영상, 이미지, 오디오를 가져오면 여기에서 무작위로 추천됩니다.",
   "discover.sceneHint": "장면을 클릭하면 해당 위치로 이동합니다",
   "discover.moreScenes": "+{count}",
+  "onThisDay.title": "과거의 오늘",
+  "onThisDay.yearsAgo": "{count}년 전",
+  "onThisDay.summary": "지난 몇 년의 파일 {count}개",
+  "onThisDay.widened":
+    "지난 몇 년 동안 오늘 날짜에 촬영된 파일이 없어 앞뒤 {count}일을 표시합니다.",
+  "onThisDay.more": "외 {count}개",
+  "onThisDay.empty": "지난 몇 년 동안 오늘 날짜 전후에 촬영된 파일이 없습니다.",
+  "onThisDay.loadFailed":
+    "이날의 파일을 불러올 수 없습니다. 다시 시도해 주세요.",
 
   // 재생 기록
   "history.title": "재생 기록",

@@ -45,6 +45,8 @@ import {
 } from "@/routes/MediaDetail/MediaModal";
 import { DiscoverCard } from "./DiscoverCard";
 import { DiscoverModal } from "./DiscoverModal";
+import { OnThisDayCard } from "./OnThisDayCard";
+import { useOnThisDay } from "@/hooks/useOnThisDay";
 import {
   DISCOVER_FILTER_PARAM,
   QUEUE_SIZE,
@@ -107,6 +109,11 @@ export default function Discover() {
     refetchOnWindowFocus: false,
   });
   const items = queue.data ?? [];
+  // On this day leads the queue while it has anything (#694). The queue's
+  // slides follow it, so their carousel index is `lead` ahead of the item's.
+  const onThisDay = useOnThisDay();
+  const onThisDayData = onThisDay.data?.years.length ? onThisDay.data : null;
+  const lead = onThisDayData ? 1 : 0;
 
   const [embla, setEmbla] = useState<CarouselApi>();
   const [current, setCurrent] = useState(0);
@@ -135,10 +142,10 @@ export default function Discover() {
     restoredRef.current = true;
     const target = restoreTargetRef.current;
     if (target && target.wsId === wsId && target.filterKey === filterKey) {
-      const idx = Math.min(target.index, items.length - 1);
+      const idx = Math.min(target.index, items.length - 1 + lead);
       if (idx > 0) embla.scrollTo(idx, true); // jump (no animation)
     }
-  }, [embla, filterKey, items.length, wsId]);
+  }, [embla, filterKey, items.length, lead, wsId]);
 
   const reshuffling = useRef(false);
   const reshuffle = useCallback(async () => {
@@ -229,7 +236,8 @@ export default function Discover() {
     : t("media.modalMinimize");
 
   const ready = status.data?.ready ?? false;
-  const loading = queue.isLoading && ready;
+  // Both, so the lead slide is not put in front of the queue once it shows.
+  const loading = (queue.isLoading || onThisDay.isLoading) && ready;
   // The folder the queue is drawn from ("Music / YouTube"; the workspace
   // alone for its root).
   const folderLabel = useFolderScopeLabel(discoverFilter.folder?.path);
@@ -249,10 +257,10 @@ export default function Discover() {
         >
           {t("discover.title")}
         </span>
-        {items.length > 0 && (
+        {items.length > 0 && current >= lead && (
           <span className="text-xs tabular-nums text-muted drop-shadow-md">
             {t("discover.progress", {
-              current: current + 1,
+              current: current - lead + 1,
               total: items.length,
             })}
           </span>
@@ -310,7 +318,7 @@ export default function Discover() {
             onRetry={() => void queue.refetch()}
             retrying={queue.isFetching}
           />
-        ) : items.length === 0 ? (
+        ) : items.length === 0 && !onThisDayData ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-muted">
             <Sparkles className="size-10 opacity-50" />
             <p>{t("discover.empty")}</p>
@@ -326,6 +334,15 @@ export default function Discover() {
               containerClassName="h-full"
               className="ml-0 h-full"
             >
+              {onThisDayData && (
+                <CarouselItem key="on-this-day" className="h-full pl-0">
+                  <OnThisDayCard
+                    onThisDay={onThisDayData}
+                    mediaBase={mediaBase}
+                    t={t}
+                  />
+                </CarouselItem>
+              )}
               {items.map((f, i) => (
                 <CarouselItem
                   key={`${f.workspaceId}:${f.id}`}
@@ -343,11 +360,11 @@ export default function Discover() {
                     }
                     watchLater={watchLater}
                     watchLaterRef={
-                      i === current ? activeWatchLaterRef : undefined
+                      i + lead === current ? activeWatchLaterRef : undefined
                     }
                     filterParam={filterParam}
                     workspaceName={wsNames.get(f.workspaceId)}
-                    isActive={i === current}
+                    isActive={i + lead === current}
                     t={t}
                     lang={lang}
                   />

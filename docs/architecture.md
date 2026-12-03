@@ -480,6 +480,20 @@ applied, within the folder shown under the folder view — per calendar day.
   deliberately not used: it does not agree with `Date` for every year or on
   every platform, and a file would land in a cell whose list leaves it out.
 
+### On this day
+
+`files_on_this_day` (#694) returns the files captured on today's month and
+day in earlier years, across every local workspace whichever view is active
+(`electron/core/onThisDay.ts` on the query worker). The renderer sends today
+as `YYYY-MM-DD`; for each year from the oldest capture date to last year the
+main process builds that day's local range of seconds and reads
+`captured_at` in it (`queries/onThisDay.ts`), so `idx_files_captured` answers
+each year with a range scan and no month-and-day expression index is needed
+(about 4 ms for 500,000 files over 20 years). Only the capture date counts:
+a file without one is left out. When no year has anything, the range widens
+to three days either side of today. Each year lists at most 100 files,
+newest first, with its full count.
+
 ### Timeline
 
 The timeline is the list cut into calendar days. The files come from

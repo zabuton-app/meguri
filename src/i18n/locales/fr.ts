@@ -1026,6 +1026,28 @@ export const fr: Catalog = {
     "Lancez « Analyser » pour importer des vidéos, des images et des fichiers audio ; ils seront recommandés ici au hasard.",
   "discover.sceneHint": "Cliquez sur une scène pour y accéder",
   "discover.moreScenes": "+{count}",
+  "onThisDay.title": "Ce jour-là",
+  "onThisDay.yearsAgo": {
+    one: "Il y a {count} an",
+    other: "Il y a {count} ans",
+  },
+  "onThisDay.summary": {
+    one: "{count} fichier des années précédentes",
+    other: "{count} fichiers des années précédentes",
+  },
+  "onThisDay.widened": {
+    one: "Rien n’a été pris à la date d’aujourd’hui les années précédentes : {count} jour avant et après est affiché.",
+    other:
+      "Rien n’a été pris à la date d’aujourd’hui les années précédentes : {count} jours avant et après sont affichés.",
+  },
+  "onThisDay.more": {
+    one: "et {count} autre",
+    other: "et {count} autres",
+  },
+  "onThisDay.empty":
+    "Rien n’a été pris autour de la date d’aujourd’hui les années précédentes.",
+  "onThisDay.loadFailed":
+    "Impossible de charger les fichiers de ce jour. Veuillez réessayer.",
 
   // Historique de lecture
   "history.title": "Historique de lecture",

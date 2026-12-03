@@ -4,11 +4,14 @@
 // WAL mode allows these readers to coexist with the main process's writer.
 import * as cw from "./crossWorkspace.js";
 import { MANUAL_SORT } from "../../shared/sortDir.js";
+import { parseDay } from "../../shared/day.js";
 import { openDbReadonly, type DB } from "./db.js";
 import { buildGraph } from "./graph/buildGraph.js";
 import type { GraphPayload } from "../../shared/ipc/graph.js";
 import { buildActivityDays } from "./activityDays.js";
 import { buildTimelineCounts } from "./timelineCounts.js";
+import { buildOnThisDay } from "./onThisDay.js";
+import type { OnThisDay } from "../../shared/ipc/onThisDay.js";
 import type {
   TimelineAxis,
   TimelineCounts,
@@ -89,6 +92,9 @@ export type QueryRequest =
       refs?: cw.FileRef[];
       axis: TimelineAxis;
     }
+  // today: "YYYY-MM-DD" (see shared/day.ts), whose month and day are looked
+  // up in every earlier year.
+  | { kind: "onThisDay"; targets: QueryTarget[]; today: string }
   | {
       kind: "folderFiles";
       targets: QueryTarget[];
@@ -117,7 +123,8 @@ export type QueryResponse =
   | FolderFilesResult
   | GraphPayload
   | ActivityDays
-  | TimelineCounts;
+  | TimelineCounts
+  | OnThisDay;
 
 const DUP_REFS_CACHE_TTL_MS = 5_000;
 const DUP_REFS_CACHE_MAX_ENTRIES = 16;
@@ -308,6 +315,10 @@ export class QueryExecutor {
         // Same target resolution as "search" above.
         const refs = this.resolveRefs(cores, req.query, req.refs);
         return buildTimelineCounts(cores, req.query, { axis: req.axis, refs });
+      }
+      case "onThisDay": {
+        const today = parseDay(req.today);
+        return today ? buildOnThisDay(cores, today) : { spread: 0, years: [] };
       }
       case "random": {
         // Random ignores the sort key entirely, manual included.

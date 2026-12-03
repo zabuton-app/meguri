@@ -912,6 +912,15 @@ export const ja = {
     "「スキャン」で動画や画像、音声を取り込むと、ここでランダムにおすすめされます。",
   "discover.sceneHint": "シーンをクリックするとその位置に移動します",
   "discover.moreScenes": "+{count}",
+  "onThisDay.title": "過去のこの日",
+  "onThisDay.yearsAgo": "{count}年前",
+  "onThisDay.summary": "過去の{count}件",
+  "onThisDay.widened":
+    "過去の今日の日付に撮影されたファイルがないため、前後{count}日間を表示しています。",
+  "onThisDay.more": "ほか{count}件",
+  "onThisDay.empty": "過去の今日の前後に撮影されたファイルはありません。",
+  "onThisDay.loadFailed":
+    "この日のファイルを読み込めませんでした。もう一度お試しください。",
 
   // 再生履歴
   "history.title": "再生履歴",
