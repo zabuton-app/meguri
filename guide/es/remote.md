@@ -1,6 +1,6 @@
 # Acceso remoto desde el teléfono
 
-El acceso remoto permite que tu teléfono explore, busque y reproduzca tu biblioteca a través de tu red doméstica o de Tailscale. Está **desactivado por defecto**.
+El acceso remoto permite que tu teléfono explore, busque y reproduzca tu biblioteca a través de tu red doméstica o de Tailscale. Está **desactivado por defecto**. Para explorar una biblioteca desde otro PC que ejecute Meguri, consulta [Explorar las bibliotecas de otro PC](./other-pcs).
 
 1.  Abre **Ajustes → Acceso remoto** y actívalo. Puede que Windows te pregunte si quieres dejar pasar a Meguri por el cortafuegos.
 2.  En **Espacios de trabajo compartidos**, marca los espacios de trabajo que puede ver el teléfono, o activa **Compartir todos los espacios de trabajo**. No se comparte nada hasta que lo hagas.

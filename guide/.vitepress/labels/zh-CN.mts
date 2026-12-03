@@ -33,6 +33,7 @@ export const zhCN: Labels = {
     workspaces: "工作区",
     "scan-exclusions": "将文件和文件夹排除在扫描之外",
     remote: "从手机远程访问",
+    "other-pcs": "浏览另一台电脑的媒体库",
     appearance: "主题、语言与缩放",
     tray: "托盘图标与退出",
     data: "数据存放在哪里",

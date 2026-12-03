@@ -1,6 +1,6 @@
 # Accès à distance depuis votre téléphone
 
-L'accès à distance permet à votre téléphone de parcourir, rechercher et lire votre bibliothèque via votre réseau domestique ou Tailscale. Il est **désactivé par défaut**.
+L'accès à distance permet à votre téléphone de parcourir, rechercher et lire votre bibliothèque via votre réseau domestique ou Tailscale. Il est **désactivé par défaut**. Pour parcourir une bibliothèque depuis un autre PC qui exécute Meguri, voir [Parcourir les bibliothèques d'un autre PC](./other-pcs).
 
 1.  Ouvrez **Paramètres → Accès à distance** et activez-le. Windows peut vous demander s'il faut laisser passer Meguri à travers le pare-feu.
 2.  Sous **Espaces de travail partagés**, cochez les espaces de travail que le téléphone peut voir, ou activez **Partager tous les espaces de travail**. Rien n'est partagé tant que vous ne l'avez pas fait.

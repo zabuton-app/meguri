@@ -1,6 +1,6 @@
 # Remote access from your phone
 
-Remote access lets your phone browse, search, and play your library over your home network or Tailscale. It is **off by default**.
+Remote access lets your phone browse, search, and play your library over your home network or Tailscale. It is **off by default**. To browse a library from another PC that runs Meguri, see [Browsing another PC's libraries](./other-pcs).
 
 1.  Open **Settings → Remote access** and turn it on. Windows may ask whether to allow Meguri through the firewall.
 2.  Under **Shared workspaces**, check the workspaces the phone may see, or turn on **Share all workspaces**. Nothing is shared until you do.

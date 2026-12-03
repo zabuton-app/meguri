@@ -33,6 +33,7 @@ export const ko: Labels = {
     workspaces: "워크스페이스",
     "scan-exclusions": "파일과 폴더를 스캔에서 제외하기",
     remote: "휴대폰에서 원격 접속하기",
+    "other-pcs": "다른 PC의 라이브러리 둘러보기",
     appearance: "테마, 언어, 확대/축소",
     tray: "트레이 아이콘과 종료",
     data: "데이터가 저장되는 위치",

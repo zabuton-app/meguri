@@ -43,7 +43,7 @@ export const SECTIONS: { key: SectionKey; pages: string[] }[] = [
   },
   {
     key: "advanced",
-    pages: ["commands", "workspaces", "scan-exclusions", "remote"],
+    pages: ["commands", "workspaces", "scan-exclusions", "remote", "other-pcs"],
   },
   { key: "more", pages: ["appearance", "tray", "data", "pet", "faq"] },
 ];
