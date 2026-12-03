@@ -1026,6 +1026,15 @@ export const fr: Catalog = {
     "Lancez « Analyser » pour importer des vidéos, des images et des fichiers audio ; ils seront recommandés ici au hasard.",
   "discover.sceneHint": "Cliquez sur une scène pour y accéder",
   "discover.moreScenes": "+{count}",
+  // Why the card was picked (#770).
+  "discover.reason.neverOpened": "Jamais ouvert",
+  "discover.reason.notOpened": {
+    one: "Pas ouvert depuis {count} mois",
+    other: "Pas ouvert depuis {count} mois",
+  },
+  "discover.reason.staleFavorite":
+    "Un favori que vous n’avez pas ouvert depuis un moment",
+  "discover.reason.favorite": "Un de vos favoris",
 
   // Historique de lecture
   "history.title": "Historique de lecture",

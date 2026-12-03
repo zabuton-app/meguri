@@ -1,6 +1,7 @@
 // File search, listing and detail queries. Dynamic SQL is built safely with placeholders.
 import { naturalNameKey } from "../nameKey.js";
-import type { DB } from "../db.js";
+import { nowUnix, type DB } from "../db.js";
+import { discoverWeight } from "../discoverWeight.js";
 import { fileTags } from "../tags.js";
 import { attachBookmarkSecs, listBookmarksByMetaKey } from "./bookmarks.js";
 import { thumbOffsetByKey } from "./meta.js";
@@ -24,6 +25,7 @@ import {
 } from "../../../shared/tags.js";
 import { noteSearchKey } from "../../../shared/noteSearch.js";
 import type {
+  DiscoverReason,
   FileDetail,
   FileRow,
   PlayEntry,
@@ -805,48 +807,103 @@ export function orderByFor(sort?: string, dir?: string): string {
   }
 }
 
+export interface RandomOptions {
+  /** File IDs Discovery already dealt this session, made less likely. */
+  shown?: ReadonlySet<number>;
+  /** Uniform in [0, 1); injected by tests. */
+  random?: () => number;
+  /** Unix seconds; injected by tests. */
+  now?: number;
+}
+
+/** One sampled row and its A-Res key (smaller is a stronger pick). */
+export interface RandomPick {
+  row: FileRow;
+  key: number;
+}
+
 /**
- * Pick random files (discovery queue). Uniform random over files matching the
- * query filters. Instead of "ORDER BY RANDOM() LIMIT n" (which assigns a random
- * to every matching row and sorts them all, O(N log N) on wide rows), stream
- * the matching ids through a size-`lim` reservoir (Algorithm R) — memory stays
- * O(lim) rather than one array entry per matching row — and materialize only
- * the sampled rows via primary-key lookups.
+ * Pick random files (discovery queue), weighted towards forgotten ones (#770;
+ * see discoverWeight.ts) over files matching the query filters. Instead of
+ * "ORDER BY RANDOM() LIMIT n" (which assigns a random to every matching row and
+ * sorts them all, O(N log N) on wide rows), stream the matching ids with the
+ * few columns the weight needs through a size-`lim` weighted reservoir (A-Res:
+ * keep the `lim` smallest -ln(u)/w) — memory stays O(lim) rather than one array
+ * entry per matching row — and materialize only the sampled rows via
+ * primary-key lookups.
+ *
+ * The picks come back by key, smallest first, which is itself a weighted
+ * random order. The keys are returned so the All view and collections can keep
+ * the `lim` smallest across workspaces, one weighted sample of the whole set.
  *
  * Every kind takes part, audio included: Discover renders a track's cover art
  * (or the kind's glyph) and plays it through the bottom bar, so nothing here
  * needs to be filtered beyond what the caller's SearchQuery asks for.
  */
-export function randomFiles(db: DB, query: SearchQuery): FileRow[] {
+export function randomPicks(
+  db: DB,
+  query: SearchQuery,
+  opts: RandomOptions = {},
+): RandomPick[] {
   const lim = Math.max(1, Math.min(MAX_LIMIT, query.limit ?? 20));
+  const random = opts.random ?? Math.random;
+  const now = opts.now ?? nowUnix();
   const args: unknown[] = [];
-  let sql = `SELECT f.id ${fromFor(query)} WHERE f.deleted_at IS NULL`;
+  let sql = `SELECT f.id, m.last_accessed_at AS lastAccessedAt, m.rating, m.favorite ${fromFor(query)} WHERE f.deleted_at IS NULL`;
   sql = appendSearchConditions(db, sql, args, query);
 
-  const reservoir: number[] = [];
-  let seen = 0;
-  for (const id of db
-    .prepare(sql)
-    .pluck()
-    .iterate(...args)) {
-    if (seen < lim) {
-      reservoir.push(id as number);
-    } else {
-      const j = Math.floor(Math.random() * (seen + 1));
-      if (j < lim) reservoir[j] = id as number;
+  type Kept = { id: number; key: number; reason: DiscoverReason | null };
+  const kept: Kept[] = [];
+  // Index of the largest key in `kept`, once it is full.
+  let worst = -1;
+  const findWorst = () => {
+    worst = 0;
+    for (let i = 1; i < kept.length; i++) {
+      if (kept[i].key > kept[worst].key) worst = i;
     }
-    seen++;
+  };
+  for (const r of db.prepare(sql).iterate(...args) as Iterable<{
+    id: number;
+    lastAccessedAt: number | null;
+    rating: number | null;
+    favorite: number | null;
+  }>) {
+    const { weight, reason } = discoverWeight(
+      { ...r, shown: opts.shown?.has(r.id) ?? false },
+      now,
+    );
+    // 1 - random() is in (0, 1], so the log is finite.
+    const key = -Math.log(1 - random()) / weight;
+    if (kept.length < lim) {
+      kept.push({ id: r.id, key, reason });
+      if (kept.length === lim) findWorst();
+    } else if (key < kept[worst].key) {
+      kept[worst] = { id: r.id, key, reason };
+      findWorst();
+    }
   }
-  // The reservoir is a uniform sample, but its internal order is biased
-  // (early rows tend to stay near the front) — shuffle before presenting.
-  for (let i = reservoir.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [reservoir[i], reservoir[j]] = [reservoir[j], reservoir[i]];
-  }
-  const items = filesByIds(db, reservoir);
+  kept.sort((a, b) => a.key - b.key);
+  const items = filesByIds(
+    db,
+    kept.map((k) => k.id),
+  );
   attachTags(db, items);
   attachBookmarkSecs(db, items);
-  return items;
+  const byId = new Map(kept.map((k) => [k.id, k]));
+  return items.map((row) => {
+    const k = byId.get(row.id)!;
+    if (k.reason) row.discoverReason = k.reason;
+    return { row, key: k.key };
+  });
+}
+
+/** randomPicks() without the keys, for a single workspace. */
+export function randomFiles(
+  db: DB,
+  query: SearchQuery,
+  opts?: RandomOptions,
+): FileRow[] {
+  return randomPicks(db, query, opts).map((p) => p.row);
 }
 
 /** Attach tags to a set of files in a single query (for grid display, avoids N+1). Exported for the All view's merge, which attaches tags only to the final page. */

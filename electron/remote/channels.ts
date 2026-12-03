@@ -174,6 +174,8 @@ export const REMOTE_CHANNELS = {
       deps,
       shared,
     ) =>
+      // input.shown is not passed on: it names files by the client's own
+      // workspace IDs, which match none here.
       deps.queryClient.run<FileRow[]>({
         kind: "random",
         targets: scopeTargets(core, id, deps, shared),

@@ -48,7 +48,9 @@ import { DiscoverModal } from "./DiscoverModal";
 import {
   DISCOVER_FILTER_PARAM,
   QUEUE_SIZE,
+  markShown,
   parseDiscoverFilter,
+  shownThisSession,
 } from "./utils";
 import { isLayerOnTop, isTyping } from "@/lib/keyTarget";
 
@@ -101,7 +103,11 @@ export default function Discover() {
   // Keep the queue stable across remounts; reshuffle is explicit (the button below).
   const queue = useQuery({
     queryKey: queueKey,
-    queryFn: () => api.filesRandom({ ...discoverFilter, limit: QUEUE_SIZE }),
+    queryFn: () =>
+      api.filesRandom(
+        { ...discoverFilter, limit: QUEUE_SIZE },
+        shownThisSession(),
+      ),
     enabled: status.data?.ready ?? false,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
@@ -125,6 +131,12 @@ export default function Discover() {
       embla.off("reInit", sync);
     };
   }, [embla, filterKey, wsId]);
+
+  // The slide on stage counts as shown, so a reshuffle deals it less often.
+  const shownFile = items[current] as FileRow | undefined;
+  useEffect(() => {
+    if (shownFile) markShown(shownFile);
+  }, [shownFile]);
 
   // Capture the restore target on the very first render, before the carousel's initial
   // "select" event overwrites savedPosition with index 0.

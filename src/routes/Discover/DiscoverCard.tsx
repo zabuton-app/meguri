@@ -7,7 +7,7 @@ import {
   type RefObject,
 } from "react";
 import { Link } from "react-router";
-import { AudioLines, ExternalLink, Pause, Play } from "lucide-react";
+import { AudioLines, ExternalLink, Pause, Play, Sparkles } from "lucide-react";
 import { kindIcon } from "@/lib/mediaKind";
 import { fileHref } from "@/lib/fileHref";
 import { hasThumbFile, thumbUrl } from "@/lib/thumbUrl";
@@ -26,7 +26,7 @@ import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useFileShellActions } from "@/hooks/useFileShellActions";
 import { useReadOnly } from "@/hooks/useReadOnly";
 import { useActivateFile } from "@/audio/useActivateFile";
-import type { FileRow } from "@/ipc/types";
+import type { DiscoverReason, FileRow } from "@/ipc/types";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { FavoriteButton } from "@/components/FavoriteButton";
@@ -354,6 +354,12 @@ export function DiscoverCard({
           </h2>
 
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            {file.discoverReason && (
+              <Chip className="gap-1 text-primary">
+                <Sparkles className="size-3" aria-hidden />
+                {discoverReasonLabel(t, file.discoverReason)}
+              </Chip>
+            )}
             {workspaceName && <Chip>{workspaceName}</Chip>}
             {file.width && file.height ? (
               <Chip>
@@ -560,6 +566,19 @@ function DiscoverPreview({
 }
 
 /** Small translucent meta chip used in the bottom overlay. */
+function discoverReasonLabel(t: TFunc, reason: DiscoverReason): string {
+  switch (reason.kind) {
+    case "neverOpened":
+      return t("discover.reason.neverOpened");
+    case "notOpened":
+      return t("discover.reason.notOpened", { count: reason.months ?? 1 });
+    case "staleFavorite":
+      return t("discover.reason.staleFavorite");
+    case "favorite":
+      return t("discover.reason.favorite");
+  }
+}
+
 function Chip({
   children,
   interactive,

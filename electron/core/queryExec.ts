@@ -55,6 +55,8 @@ export type QueryRequest =
       targets: QueryTarget[];
       query: SearchQuery;
       refs?: cw.FileRef[];
+      /** Files Discovery already dealt this session (made less likely). */
+      shown?: cw.FileRef[];
     }
   | { kind: "history"; targets: QueryTarget[]; query: HistoryQuery }
   | { kind: "duplicates"; targets: QueryTarget[] }
@@ -313,8 +315,8 @@ export class QueryExecutor {
         // Random ignores the sort key entirely, manual included.
         const refs = this.resolveRefs(cores, req.query, req.refs);
         return refs
-          ? cw.randomCollection(cores, refs, req.query)
-          : cw.randomWorkspaces(cores, req.query);
+          ? cw.randomCollection(cores, refs, req.query, req.shown)
+          : cw.randomWorkspaces(cores, req.query, req.shown);
       }
       case "history":
         return cw.listHistoryWorkspaces(cores, req.query);

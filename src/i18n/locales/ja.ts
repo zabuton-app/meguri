@@ -912,6 +912,11 @@ export const ja = {
     "「スキャン」で動画や画像、音声を取り込むと、ここでランダムにおすすめされます。",
   "discover.sceneHint": "シーンをクリックするとその位置に移動します",
   "discover.moreScenes": "+{count}",
+  // Why the card was picked (#770).
+  "discover.reason.neverOpened": "一度も開いていない",
+  "discover.reason.notOpened": "{count}か月開いていない",
+  "discover.reason.staleFavorite": "しばらく開いていないお気に入り",
+  "discover.reason.favorite": "お気に入り",
 
   // 再生履歴
   "history.title": "再生履歴",

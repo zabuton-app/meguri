@@ -22,7 +22,7 @@ import {
   listMissingFiles,
   listPlayHistory,
   numericCursor,
-  randomFiles,
+  randomPicks,
   searchFiles,
   sortValueOf,
   type DuplicateFileRow,
@@ -1080,17 +1080,46 @@ export function duplicateFileRefs(
   return dupRefs.filter((r) => member.has(`${r.workspaceId}:${r.fileId}`));
 }
 
+/** The `lim` strongest picks across workspaces: one weighted sample of the
+ *  whole set, since each workspace's keys come from the same A-Res draw. */
+function mergePicks(
+  picks: { row: FileRow; key: number }[],
+  lim: number,
+): FileRow[] {
+  picks.sort((a, b) => a.key - b.key);
+  return picks.slice(0, lim).map((p) => p.row);
+}
+
+/** File IDs per workspace, for randomPicks()' `shown`. */
+function idsByWorkspace(refs: FileRef[] | undefined): Map<string, Set<number>> {
+  const out = new Map<string, Set<number>>();
+  for (const ref of refs ?? []) {
+    let ids = out.get(ref.workspaceId);
+    if (!ids) out.set(ref.workspaceId, (ids = new Set()));
+    ids.add(ref.fileId);
+  }
+  return out;
+}
+
 export function randomWorkspaces(
   cores: CoreTarget[],
   query: SearchQuery,
+  shown?: FileRef[],
 ): FileRow[] {
   const lim = Math.max(1, query.limit ?? DEFAULT_LIMIT);
-  const all: FileRow[] = [];
+  const shownByWs = idsByWorkspace(shown);
+  const all: { row: FileRow; key: number }[] = [];
   for (const { id, core } of cores) {
-    all.push(...inject(randomFiles(core.db, { ...query, limit: lim }), id));
+    for (const p of randomPicks(
+      core.db,
+      { ...query, limit: lim },
+      { shown: shownByWs.get(id) },
+    )) {
+      p.row.workspaceId = id;
+      all.push(p);
+    }
   }
-  shuffle(all);
-  return all.slice(0, lim);
+  return mergePicks(all, lim);
 }
 
 /** Random sampling restricted to a collection's items (per-workspace fileIds). */
@@ -1098,6 +1127,7 @@ export function randomCollection(
   cores: CoreTarget[],
   refs: FileRef[],
   query: SearchQuery,
+  shown?: FileRef[],
 ): FileRow[] {
   if (refs.length === 0) return [];
   const lim = Math.max(1, query.limit ?? DEFAULT_LIMIT);
@@ -1107,16 +1137,21 @@ export function randomCollection(
     ids.push(ref.fileId);
     idsByWs.set(ref.workspaceId, ids);
   }
-  const all: FileRow[] = [];
+  const shownByWs = idsByWorkspace(shown);
+  const all: { row: FileRow; key: number }[] = [];
   for (const { id, core } of cores) {
     const fileIds = idsByWs.get(id);
     if (!fileIds?.length) continue;
-    all.push(
-      ...inject(randomFiles(core.db, { ...query, fileIds, limit: lim }), id),
-    );
+    for (const p of randomPicks(
+      core.db,
+      { ...query, fileIds, limit: lim },
+      { shown: shownByWs.get(id) },
+    )) {
+      p.row.workspaceId = id;
+      all.push(p);
+    }
   }
-  shuffle(all);
-  return all.slice(0, lim);
+  return mergePicks(all, lim);
 }
 
 /**
@@ -1242,11 +1277,4 @@ function cmpNullableNum(
   if (a == null) return 1;
   if (b == null) return -1;
   return cmpNum(a, b, dir);
-}
-
-function shuffle<T>(arr: T[]): void {
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
 }

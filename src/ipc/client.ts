@@ -128,8 +128,10 @@ export const api = {
   scanUnreadableWorkspaces: () => invoke("scan_unreadable_workspaces"),
   filesSearch: (query: ChannelInput<"files_search">["query"]) =>
     invoke("files_search", { query }),
-  filesRandom: (query?: ChannelInput<"files_random">["query"]) =>
-    invoke("files_random", { query }),
+  filesRandom: (
+    query?: ChannelInput<"files_random">["query"],
+    shown?: ChannelInput<"files_random">["shown"],
+  ) => invoke("files_random", { query, shown }),
   /** Child folders of one folder in a workspace (folder view). */
   foldersList: (workspaceId: string, path: string) =>
     invoke("folders_list", { workspaceId, path }),
