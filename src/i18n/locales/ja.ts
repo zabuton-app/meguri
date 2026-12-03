@@ -1300,6 +1300,11 @@ export const ja = {
   "workspace.removeConfirm":
     "「{label}」を削除しますか？\nファイルの一覧とサムネイルは削除されます（メディアファイル自体は削除されません）。お気に入り・評価・タグ・ブックマーク・再生履歴は残り、同じフォルダを追加し直すと元に戻ります。",
   "workspace.removeAction": "削除",
+  "workspace.peerOnline": "オンライン",
+  "workspace.peerOffline": "オフライン",
+  "workspace.peerShared": "{count}つを共有中",
+  "workspace.peerAll": "{name}のすべて",
+  "workspace.peerRemove": "このPCを削除",
   "workspace.addedToast": "ワークスペースを追加しました",
   "workspace.removedToast": "ワークスペースを削除しました",
   "workspace.removedToastDetail": "「{label}」を削除しました。",

@@ -1291,6 +1291,11 @@ export const ko: Catalog = {
   "workspace.removeConfirm":
     "「{label}」을(를) 삭제하시겠습니까?\n파일 목록과 썸네일이 삭제됩니다 (미디어 파일 자체는 삭제되지 않습니다). 즐겨찾기, 평점, 태그, 북마크, 재생 기록은 남으며, 같은 폴더를 다시 추가하면 복원됩니다.",
   "workspace.removeAction": "삭제",
+  "workspace.peerOnline": "온라인",
+  "workspace.peerOffline": "오프라인",
+  "workspace.peerShared": "{count}개 공유 중",
+  "workspace.peerAll": "{name}의 전체",
+  "workspace.peerRemove": "이 PC 제거",
   "workspace.addedToast": "워크스페이스를 추가했습니다",
   "workspace.removedToast": "워크스페이스를 삭제했습니다",
   "workspace.removedToastDetail": "「{label}」을(를) 삭제했습니다.",

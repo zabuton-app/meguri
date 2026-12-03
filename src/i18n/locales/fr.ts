@@ -1484,6 +1484,14 @@ export const fr: Catalog = {
   "workspace.removeConfirm":
     "Supprimer « {label} » ?\nSa liste de fichiers et ses miniatures seront supprimées (les fichiers multimédias eux-mêmes sont conservés). Les favoris, notes, tags, signets et l'historique de lecture sont conservés et reviennent si vous ajoutez à nouveau le même dossier.",
   "workspace.removeAction": "Supprimer",
+  "workspace.peerOnline": "En ligne",
+  "workspace.peerOffline": "Hors ligne",
+  "workspace.peerShared": {
+    one: "partage {count} espace de travail",
+    other: "partage {count} espaces de travail",
+  },
+  "workspace.peerAll": "Tout sur {name}",
+  "workspace.peerRemove": "Retirer ce PC",
   "workspace.addedToast": "Espace de travail ajouté",
   "workspace.removedToast": "Espace de travail supprimé",
   "workspace.removedToastDetail": "« {label} » a été supprimé.",

@@ -1405,6 +1405,14 @@ export const en: Catalog = {
   "workspace.removeConfirm":
     'Delete "{label}"?\nIts file list and thumbnails will be deleted (the media files themselves are kept). Favorites, ratings, tags, bookmarks and play history stay, and come back if you add the same folder again.',
   "workspace.removeAction": "Delete",
+  "workspace.peerOnline": "Online",
+  "workspace.peerOffline": "Offline",
+  "workspace.peerShared": {
+    one: "sharing {count} workspace",
+    other: "sharing {count} workspaces",
+  },
+  "workspace.peerAll": "All on {name}",
+  "workspace.peerRemove": "Remove this PC",
   "workspace.addedToast": "Workspace added",
   "workspace.removedToast": "Workspace deleted",
   "workspace.removedToastDetail": '"{label}" was removed.',

@@ -1241,6 +1241,11 @@ export const zhCN: Catalog = {
   "workspace.removeConfirm":
     "要删除“{label}”吗？\n其文件列表和缩略图会被删除（媒体文件本身会保留）。收藏、评分、标签、书签和播放历史会保留，重新添加同一文件夹即可恢复。",
   "workspace.removeAction": "删除",
+  "workspace.peerOnline": "在线",
+  "workspace.peerOffline": "离线",
+  "workspace.peerShared": "共享 {count} 个",
+  "workspace.peerAll": "{name} 的全部",
+  "workspace.peerRemove": "移除这台电脑",
   "workspace.addedToast": "已添加工作区",
   "workspace.removedToast": "已删除工作区",
   "workspace.removedToastDetail": "已删除“{label}”。",

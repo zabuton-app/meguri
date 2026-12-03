@@ -18,27 +18,18 @@ import { Switch } from "@/components/ui/switch";
 import { usePeers } from "@/hooks/usePeers";
 import { useI18n } from "@/i18n/I18nProvider";
 import { api } from "@/ipc/client";
-import { peerInitials, peerStatusTone, type PeerTone } from "@/lib/remote";
+import {
+  PEER_TONE_DOT,
+  PEER_TONE_TEXT,
+  peerInitials,
+  peerStatusTone,
+  type PeerTone,
+} from "@/lib/remote";
 import { AddPcDialog } from "./AddPcDialog";
 import type { PeersState, PeerView } from "@shared/ipc/schema";
 
 const QUERY_KEY = ["peers"];
 const MAX_NAME = 64;
-
-const TONE_TEXT: Record<PeerTone, string> = {
-  ok: "text-success",
-  offline: "text-warn",
-  error: "text-error",
-  old: "text-accent2",
-  checking: "text-muted",
-};
-const TONE_DOT: Record<PeerTone, string> = {
-  ok: "bg-success",
-  offline: "bg-warn",
-  error: "bg-error",
-  old: "bg-accent2",
-  checking: "bg-muted",
-};
 
 /** Mounted per PC (keyed), so the field starts from that PC's name. */
 function RenameDialog({
@@ -250,12 +241,12 @@ export function OtherPcsSection() {
                   >
                     {peerInitials(p.name)}
                     <span
-                      className={`size-1.5 rounded-full ${TONE_DOT[status.tone]}`}
+                      className={`size-1.5 rounded-full ${PEER_TONE_DOT[status.tone]}`}
                     />
                   </span>
                   <div className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-sm text-fg">{p.name}</span>
-                    <span className={`text-xs ${TONE_TEXT[status.tone]}`}>
+                    <span className={`text-xs ${PEER_TONE_TEXT[status.tone]}`}>
                       {status.text}
                     </span>
                   </div>

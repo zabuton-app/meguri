@@ -44,6 +44,24 @@ export function peerStatusTone(status: PeerStatus): PeerTone {
   }
 }
 
+/** Text colour per tone, for status lines. */
+export const PEER_TONE_TEXT: Record<PeerTone, string> = {
+  ok: "text-success",
+  offline: "text-warn",
+  error: "text-error",
+  old: "text-accent2",
+  checking: "text-muted",
+};
+
+/** Fill per tone, for status dots. */
+export const PEER_TONE_DOT: Record<PeerTone, string> = {
+  ok: "bg-success",
+  offline: "bg-warn",
+  error: "bg-error",
+  old: "bg-accent2",
+  checking: "bg-muted",
+};
+
 /** The labels worth showing on rows: all of them when more than one local
  *  workspace exists (the list always holds the virtual "All" entry, so > 2),
  *  otherwise only the peers' — a remote row always names its PC. */

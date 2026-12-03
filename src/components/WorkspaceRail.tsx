@@ -64,6 +64,8 @@ import { useOsFolderDrop, type DroppedItems } from "@/hooks/useOsFolderDrop";
 import { useAddFilesToCollection } from "@/hooks/useAddFilesToCollection";
 import type { DraggedFile } from "@/lib/fileDrag";
 import { AppLogo } from "@/components/AppLogo";
+import { PeerRailGroups } from "@/components/PeerRailGroup";
+import { TILE, TILE_IDLE, TILE_SELECTED } from "@/components/railTiles";
 import { usePreferences } from "@/settings/PreferencesProvider";
 
 /** Never animate sortable layout changes, so items snap to their final position on drop. */
@@ -77,16 +79,6 @@ const animateLayoutChanges: AnimateLayoutChanges = () => false;
 const DROP_OVER =
   "ring-2 ring-primary ring-offset-2 ring-offset-chrome motion-safe:scale-110 motion-reduce:transition-none";
 
-/**
- * The rail's buttons sit on the frame with no fill of their own, as the title
- * bar's do (#585): a tint on hover, and the selected one tinted with a bar at
- * the rail's edge, as VS Code's activity bar.
- */
-const TILE =
-  "flex size-11 shrink-0 items-center justify-center rounded-card transition";
-const TILE_IDLE = "text-muted hover:bg-fg/10 hover:text-fg";
-const TILE_SELECTED =
-  "relative bg-primary/15 text-fg before:absolute before:inset-y-3 before:-left-2.5 before:w-0.75 before:rounded-full before:bg-primary";
 const TILE_ADD = `${TILE} border border-dashed border-border text-muted hover:border-primary hover:text-primary`;
 
 /** Builds avatar initials from a label (2 chars for alphanumerics, 1 char for Japanese, etc.). */
@@ -457,6 +449,7 @@ export function WorkspaceRail() {
             >
               <Plus className="size-5" />
             </button>
+            <PeerRailGroups onOpen={(id) => switchTo.mutate(id)} />
           </div>
         </ScrollArea>
 

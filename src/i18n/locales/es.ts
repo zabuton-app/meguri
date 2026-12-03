@@ -1480,6 +1480,14 @@ export const es: Catalog = {
   "workspace.removeConfirm":
     "¿Eliminar «{label}»?\nSe eliminarán su lista de archivos y sus miniaturas (los archivos multimedia se conservan). Los favoritos, las valoraciones, las etiquetas, los marcadores y el historial de reproducción se mantienen y vuelven si añades de nuevo la misma carpeta.",
   "workspace.removeAction": "Eliminar",
+  "workspace.peerOnline": "En línea",
+  "workspace.peerOffline": "Sin conexión",
+  "workspace.peerShared": {
+    one: "comparte {count} espacio de trabajo",
+    other: "comparte {count} espacios de trabajo",
+  },
+  "workspace.peerAll": "Todo en {name}",
+  "workspace.peerRemove": "Quitar este PC",
   "workspace.addedToast": "Espacio de trabajo añadido",
   "workspace.removedToast": "Espacio de trabajo eliminado",
   "workspace.removedToastDetail": "Se eliminó «{label}».",
