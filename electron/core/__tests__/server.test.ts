@@ -1822,7 +1822,7 @@ describe("a peer's media", () => {
   let seen: { url?: string; range?: string; extra?: string }[];
   let hostClosed: Promise<void>;
   let onFailure: Mock<(failure: PeerFailure) => void>;
-  let failWith: PeerError | null;
+  let failWith: Error | null;
   let hostStatus: number;
 
   beforeAll(async () => {
@@ -1842,6 +1842,10 @@ describe("a peer's media", () => {
           "access-control-allow-origin": "https://evil.example",
         });
         res.end("T");
+        return;
+      }
+      if (req.url?.includes("/thumb/14")) {
+        res.writeHead(304, { etag: '"e1"' }).end();
         return;
       }
       if (req.url?.includes("/thumb/12")) {
@@ -1988,6 +1992,24 @@ describe("a peer's media", () => {
     });
     expect(r.status).toBe(502);
     expect(r.headers.get("location")).toBeNull();
+    expect(onFailure).not.toHaveBeenCalled();
+  });
+
+  it("relays a 304 to a revalidating player", async () => {
+    reset();
+    const r = await fetch(`${relayBase}/ws/${REMOTE}/thumb/14`, {
+      headers: { ...authHeader(), "If-None-Match": '"e1"' },
+    });
+    expect(r.status).toBe(304);
+    expect(r.headers.get("etag")).toBe('"e1"');
+    expect(onFailure).not.toHaveBeenCalled();
+  });
+
+  it("answers 502 to an unexpected error from the client, without reporting it", async () => {
+    reset();
+    failWith = new Error("boom");
+    const r = await fetch(`${relayBase}/ws/${REMOTE}/media/7`, authHeaders());
+    expect(r.status).toBe(502);
     expect(onFailure).not.toHaveBeenCalled();
   });
 

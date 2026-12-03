@@ -63,8 +63,9 @@ export function relayPeerMedia(
       res.writeHead(401).end();
       return;
     }
-    // A redirect would send the player somewhere the host chose.
-    if (status >= 300 && status < 400) {
+    // A redirect would send the player somewhere the host chose; a 304 is
+    // the answer to a revalidation the player asked for.
+    if (status >= 300 && status < 400 && status !== 304) {
       up.destroy();
       res.writeHead(502).end();
       return;
@@ -84,8 +85,9 @@ export function relayPeerMedia(
       }
     },
     (e: unknown) => {
-      const failure = e instanceof PeerError ? e.failure : "offline";
-      onFailure(failure);
+      // Anything but a PeerError is a fault here, which says nothing about the host.
+      const failure = e instanceof PeerError ? e.failure : null;
+      if (failure) onFailure(failure);
       if (res.headersSent) res.destroy();
       else
         res
