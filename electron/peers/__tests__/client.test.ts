@@ -136,12 +136,13 @@ async function failure(p: Promise<unknown>): Promise<PeerFailure> {
 async function fakeHost(
   handler: http.RequestListener,
   host = "127.0.0.1",
+  port = 0,
 ): Promise<number> {
   const server = https.createServer(
     { key: hostCert.key, cert: hostCert.cert },
     handler,
   );
-  await new Promise<void>((r) => server.listen(0, host, r));
+  await new Promise<void>((r) => server.listen(port, host, r));
   cleanups.push(async () => {
     server.closeAllConnections();
     await new Promise((r) => server.close(r));
@@ -302,6 +303,31 @@ describe("PeerClient", () => {
     expect(out).toEqual({ workspaces: [{ id: WS, label: "Videos" }] });
   });
 
+  it("pair does not move on once the request went to an address", async () => {
+    const opts = await start();
+    // Completes the handshake with the host's certificate, then never answers.
+    await fakeHost(() => {}, "127.0.0.2", cfg.port);
+    const { secret } = peerPairing.start();
+    expect(
+      await failure(
+        client({
+          addresses: ["127.0.0.2", "127.0.0.1"],
+          timeoutMs: 200,
+        }).pair(secret, "Desk"),
+      ),
+    ).toBe("offline");
+    expect(opts.isAllowed).not.toHaveBeenCalled();
+    expect(cfg.devices).toEqual([]);
+  });
+
+  it("pair still moves past an address it could not connect to", async () => {
+    await start();
+    const { address } = await client({
+      addresses: ["127.0.0.2", "127.0.0.1"],
+    }).pair(peerPairing.start().secret, "Desk");
+    expect(address).toBe("127.0.0.1");
+  });
+
   it("a wrong pairing secret is unauthorized", async () => {
     await start();
     peerPairing.start();
@@ -323,6 +349,84 @@ describe("PeerClient", () => {
     expect(await failure(client({ token }).call("nope", null, undefined))).toBe(
       "not_found",
     );
+  });
+
+  it.each([503, 403])("a hello answered with %i is offline", async (status) => {
+    const port = await fakeHost((_req, res) => res.writeHead(status).end());
+    const c = new PeerClient({
+      addresses: ["127.0.0.1"],
+      port,
+      fingerprint: hostCert.fingerprint,
+      token: null,
+      lastGood: null,
+    });
+    expect(await failure(c.hello())).toBe("offline");
+  });
+
+  it("a body above the cap is bad_response", async () => {
+    // Valid JSON (one long string), so only the cap can refuse it.
+    const chunk = Buffer.alloc(1024 * 1024, 0x61);
+    const port = await fakeHost((_req, res) => {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.write('"');
+      let sent = 0;
+      const pump = () => {
+        while (sent < 20 && !res.destroyed) {
+          sent++;
+          if (!res.write(chunk)) return void res.once("drain", pump);
+        }
+        res.end('"');
+      };
+      pump();
+    });
+    const c = new PeerClient({
+      addresses: ["127.0.0.1"],
+      port,
+      fingerprint: hostCert.fingerprint,
+      token: "t",
+      lastGood: null,
+    });
+    expect(await failure(c.call("workspaces_list", null, undefined))).toBe(
+      "bad_response",
+    );
+  });
+
+  it("a declared length above the cap is bad_response before reading", async () => {
+    const port = await fakeHost((_req, res) => {
+      res.writeHead(200, {
+        "Content-Type": "application/json",
+        "Content-Length": String(17 * 1024 * 1024),
+      });
+      res.write("{");
+    });
+    const c = new PeerClient({
+      addresses: ["127.0.0.1"],
+      port,
+      fingerprint: hostCert.fingerprint,
+      token: "t",
+      lastGood: null,
+    });
+    expect(await failure(c.call("workspaces_list", null, undefined))).toBe(
+      "bad_response",
+    );
+  });
+
+  it("the channel name is encoded in the URL", async () => {
+    let url: string | undefined;
+    const port = await fakeHost((req, res) => {
+      url = req.url;
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end("{}");
+    });
+    const c = new PeerClient({
+      addresses: ["127.0.0.1"],
+      port,
+      fingerprint: hostCert.fingerprint,
+      token: "t",
+      lastGood: null,
+    });
+    await c.call("a/../b?c", null, undefined);
+    expect(url).toBe("/api/call/a%2F..%2Fb%3Fc");
   });
 
   it("other statuses and bad JSON are bad_response", async () => {

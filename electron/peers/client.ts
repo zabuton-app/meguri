@@ -9,6 +9,8 @@ import { REMOTE_PROTOCOL } from "../remote/protocol.js";
 
 const DEFAULT_TIMEOUT_MS = 8000;
 const COOKIE = "meguri_token";
+// Far above any answer a host sends; only guards against a runaway stream.
+const MAX_BODY_BYTES = 16 * 1024 * 1024;
 
 export type PeerFailure =
   | "offline"
@@ -65,7 +67,12 @@ export class PeerClient {
     const { res, address } = await this.send("GET", "/api/hello", this.auth());
     if (res.statusCode !== 200) {
       res.destroy();
-      throw new PeerError("bad_response");
+      // 503: remote access is off there; 403: it refuses this address.
+      throw new PeerError(
+        res.statusCode === 503 || res.statusCode === 403
+          ? "offline"
+          : "bad_response",
+      );
     }
     const parsed = Hello.safeParse(await this.readJson(res));
     if (!parsed.success) throw new PeerError("bad_response");
@@ -84,6 +91,8 @@ export class PeerClient {
       "/api/pair",
       { "Content-Type": "application/json" },
       JSON.stringify({ secret, name }),
+      // The code may already be redeemed where the request went.
+      false,
     );
     res.destroy();
     if (res.statusCode === 403) throw new PeerError("unauthorized");
@@ -105,7 +114,7 @@ export class PeerClient {
         : { workspaceId: hostWorkspaceId, input };
     const { res } = await this.send(
       "POST",
-      `/api/call/${channel}`,
+      `/api/call/${encodeURIComponent(channel)}`,
       {
         ...this.auth(),
         "x-meguri": "1",
@@ -154,10 +163,18 @@ export class PeerClient {
     path: string,
     headers: Record<string, string>,
     body?: string,
+    retryAfterWrite = true,
   ): Promise<{ res: http.IncomingMessage; address: string }> {
     for (const address of this.order()) {
       try {
-        const res = await this.attempt(address, method, path, headers, body);
+        const res = await this.attempt(
+          address,
+          method,
+          path,
+          headers,
+          body,
+          retryAfterWrite,
+        );
         this.lastGood = address;
         return { res, address };
       } catch (e) {
@@ -173,6 +190,7 @@ export class PeerClient {
     path: string,
     headers: Record<string, string>,
     body: string | undefined,
+    retryAfterWrite: boolean,
   ): Promise<http.IncomingMessage> {
     const { port, fingerprint } = this.o;
     return new Promise((resolve, reject) => {
@@ -185,8 +203,11 @@ export class PeerClient {
         port,
         rejectUnauthorized: false,
       });
+      let written = false;
       const fail = (e: Error) => {
         clearTimeout(timer);
+        if (e instanceof Unreachable && written && !retryAfterWrite)
+          e = new PeerError("offline");
         socket.destroy();
         reject(e);
       };
@@ -210,6 +231,7 @@ export class PeerClient {
           resolve(res);
         });
         req.end(body);
+        written = true;
       });
     });
   }
@@ -222,8 +244,15 @@ export class PeerClient {
         reject(new PeerError(failure));
       };
       const timer = setTimeout(() => fail("offline"), this.timeoutMs);
+      if (Number(res.headers["content-length"] ?? 0) > MAX_BODY_BYTES)
+        return fail("bad_response");
       const chunks: Buffer[] = [];
-      res.on("data", (c: Buffer) => chunks.push(c));
+      let size = 0;
+      res.on("data", (c: Buffer) => {
+        size += c.length;
+        if (size > MAX_BODY_BYTES) fail("bad_response");
+        else chunks.push(c);
+      });
       res.on("error", () => fail("offline"));
       res.on("close", () => {
         if (!res.complete) fail("offline");
