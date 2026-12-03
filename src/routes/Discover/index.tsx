@@ -18,6 +18,7 @@ import { Maximize2, Minimize2, RefreshCw, Sparkles, X } from "lucide-react";
 import { api } from "@/ipc/client";
 import { useAppStatus } from "@/hooks/useAppStatus";
 import { useWatchLater } from "@/hooks/useWatchLater";
+import { useWorkspaceLabels } from "@/hooks/useWorkspaceLabels";
 import { syncFileRowAcrossCaches } from "@/lib/queryCache";
 import { cn } from "@/lib/utils";
 import type { FileRow } from "@/ipc/types";
@@ -86,18 +87,11 @@ export default function Discover() {
     [wsId, discoverFilter],
   );
 
-  // Workspace labels for the per-card meta chip (cache shared with WorkspaceRail).
-  const wsList = useQuery({
-    queryKey: ["workspaces_list"],
-    queryFn: api.workspacesList,
-  });
-  const wsNames = useMemo(
-    () => new Map(wsList.data?.workspaces.map((w) => [w.id, w.label]) ?? []),
-    [wsList.data],
-  );
+  // Workspace labels for the per-card meta chip, another PC's included.
+  const wsNames = useWorkspaceLabels();
 
   // Watch Later membership for the card toggles. Shares the workspaces_list
-  // cache with wsList above, so this costs no extra request.
+  // cache with the labels above, so this costs no extra request.
   const watchLater = useWatchLater();
   // Points at the selected slide's toggle so the "w" shortcut can activate it
   // through the button itself (same mutation, toast, effect and disabled state).

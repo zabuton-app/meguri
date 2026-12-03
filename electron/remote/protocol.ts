@@ -1,17 +1,19 @@
-// The wire contract between the host and the phone client. The hash pins the
-// remote channels' schemas, so a change to what a phone sends or receives is
-// never made by accident. The phone page always comes from the host it talks
-// to, so the version only guards clients that do not: once a release has
-// shipped it, raise it whenever the hash changes. Until then it stays 1.
+// The wire contract between the host and its clients (a phone, another PC).
+// The hash pins the remote channels' schemas, so a change to what a client
+// sends or receives is never made by accident. The phone page always comes
+// from the host it talks to, so the version only guards clients that do not
+// (another PC's Meguri). When the hash changes: if the released version
+// already shipped this protocol number, raise it; if it did not (the number
+// was raised since the last release), keep it and only record the new hash.
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { REMOTE_CHANNELS } from "./channels.js";
 
-export const REMOTE_PROTOCOL = 1;
+export const REMOTE_PROTOCOL = 2;
 
 /** Recorded hash of the remote channels' schemas. */
 export const REMOTE_SCHEMA_HASH =
-  "2d11c2f80321869722996e30acfae0c5c231a4fa66ef8e38229ab9cd3eab152a";
+  "e69121e72ea923f0218cc70a45d55c53ee2a8171bbd4fd4592eaf142202011b1";
 
 export function remoteSchemaHash(): string {
   const schemas: Record<string, { input: unknown; output: unknown }> = {};

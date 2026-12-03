@@ -91,6 +91,20 @@ describe("ScanManager", () => {
     expect(scans.start()).not.toBe("");
   });
 
+  it("starts no scan while a remote workspace is active", () => {
+    const scans = new ScanManager(
+      makeDeps({
+        ws: {
+          isAll: () => false,
+          active: () => null,
+          activeId: "remote:6f1c2d3e-4a5b-4c6d-8e7f-0123456789ab:ab12",
+        } as unknown as Deps["ws"],
+      }),
+    );
+    expect(scans.start()).toBe("");
+    expect(runScan).not.toHaveBeenCalled();
+  });
+
   it("leaves the auto-tagging settings to be read when the tagging starts", async () => {
     // A save while the files are walked and hashed is no reason to skip
     // tagging them: the scan reads the settings only once it tags.

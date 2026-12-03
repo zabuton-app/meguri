@@ -19,6 +19,7 @@ import { MAX_TAG_LIST, tagSearchToken } from "@shared/tags";
 import type { TagRef, TagSummary } from "@/ipc/types";
 import { api } from "@/ipc/client";
 import { useAppStatus } from "@/hooks/useAppStatus";
+import { useReadOnly } from "@/hooks/useReadOnly";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useConfirm } from "@/components/ConfirmDialog";
 import type { ModalSize } from "@/routes/MediaDetail/MediaModal";
@@ -102,6 +103,9 @@ export default function Tags() {
   const status = useAppStatus();
   const ready = status.data?.ready ?? false;
   const wsId = status.data?.workspaceId ?? "";
+  // A paired PC's tags: listed and filtered by, never renamed, merged or
+  // deleted from here.
+  const readOnly = useReadOnly();
 
   const catalog = useQuery({
     queryKey: ["tags_list_all", wsId],
@@ -120,7 +124,8 @@ export default function Tags() {
   const libraryCatalog = useQuery({
     queryKey: libraryKey,
     queryFn: () => api.tagsListAll({ allWorkspaces: true }),
-    enabled: ready,
+    // Read only for those edits.
+    enabled: ready && !readOnly,
   });
 
   const label = useCallback(
@@ -391,7 +396,7 @@ export default function Tags() {
         </div>
       </header>
 
-      {!isCloud && selectedTags.length > 0 && (
+      {!isCloud && !readOnly && selectedTags.length > 0 && (
         <div className="flex items-center gap-2 border-b border-border bg-surface px-3 py-1.5">
           <span className="text-xs text-fg">
             {t("tags.selected", { count: selectedTags.length })}
@@ -508,6 +513,7 @@ export default function Tags() {
                           onFilter={onFilterByTag}
                           onRename={setRenameTarget}
                           onDelete={onDeleteRow}
+                          readOnly={readOnly}
                         />
                       ))}
                     </ul>

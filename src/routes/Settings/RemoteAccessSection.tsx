@@ -5,6 +5,7 @@
 // link, a cable) while the tab is open.
 import { useCallback, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Monitor } from "lucide-react";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import { useI18n } from "@/i18n/I18nProvider";
 import { api } from "@/ipc/client";
 import { platform } from "@/lib/platform";
+import { PairAnotherMeguri } from "./PairAnotherMeguri";
 import { RemoteAdvanced } from "./RemoteAdvanced";
 import { RemoteConnect } from "./RemoteConnect";
 import { ALL_ID } from "@shared/workspaceIds";
@@ -179,6 +181,9 @@ export function RemoteAccessSection() {
       {enabled && data && (
         <RemoteConnect listenerKey={listenerKey} onPairingError={onError} />
       )}
+      {enabled && data && (
+        <PairAnotherMeguri listenerKey={listenerKey} onError={onError} />
+      )}
 
       <section className="flex flex-col gap-2 border-b border-border py-3">
         <div className="flex items-start justify-between gap-3">
@@ -244,7 +249,15 @@ export function RemoteAccessSection() {
             className="flex items-center justify-between gap-3 rounded-card border border-border bg-bg px-3 py-2"
           >
             <div className="flex min-w-0 flex-col">
-              <span className="truncate text-sm text-fg">{d.name}</span>
+              <span className="flex items-center gap-1.5 text-sm text-fg">
+                <span className="truncate">{d.name}</span>
+                {d.kind === "pc" && (
+                  <span className="flex shrink-0 items-center gap-1 rounded-control border border-border px-1.5 text-[11px] text-muted">
+                    <Monitor className="size-3" aria-hidden />
+                    {t("settings.remotePcKind")}
+                  </span>
+                )}
+              </span>
               <span className="text-xs text-muted">
                 {d.address &&
                   `${t("settings.remoteDeviceVia", { address: d.address })} · `}

@@ -20,9 +20,12 @@ const HIGHLIGHT_MS = 1200;
 export function SearchTrigger({
   value,
   onChange,
+  placeholder,
 }: {
   value: SearchQuery;
   onChange: (q: SearchQuery) => void;
+  /** In place of the usual one (a paired PC's workspace names itself). */
+  placeholder?: string;
 }) {
   const { t } = useI18n();
   const q = value.q ?? "";
@@ -102,7 +105,7 @@ export function SearchTrigger({
           );
         })}
         <span className={cn("truncate", !q && "text-muted")}>
-          {q ? text : t("filter.searchPlaceholder")}
+          {q ? text : (placeholder ?? t("filter.searchPlaceholder"))}
         </span>
       </span>
       {q ? (

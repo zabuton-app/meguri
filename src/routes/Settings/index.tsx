@@ -54,6 +54,7 @@ import { ThemeSection } from "./ThemeSection";
 import { CustomCssSection } from "./CustomCssSection";
 import { CommandsSection } from "./CommandsSection";
 import { RemoteAccessSection } from "./RemoteAccessSection";
+import { OtherPcsSection } from "./OtherPcsSection";
 import { FolderExclusionsSection } from "./FolderExclusionsSection";
 import { ScanExclusionsSection } from "./ScanExclusionsSection";
 import { NoteTemplateSection } from "./NoteTemplateSection";
@@ -146,6 +147,11 @@ type TabId =
   | "remote"
   | "app"
   | `extra-${string}`;
+
+/** The Remote access tab's two directions, a step above its sections (as the
+ *  shortcut overlay's groups). */
+const REMOTE_GROUP_HEADING =
+  "text-xs font-semibold uppercase tracking-wide text-primary";
 
 const OWN_TABS: readonly TabId[] = [
   "general",
@@ -856,7 +862,20 @@ export default function Settings() {
 
           {tab === "commands" && <CommandsSection />}
 
-          {tab === "remote" && <RemoteAccessSection />}
+          {/* Both directions on one tab: the code one PC shows is pasted on
+              the other PC's same tab. */}
+          {tab === "remote" && (
+            <>
+              <h2 className={REMOTE_GROUP_HEADING}>
+                {t("settings.remoteShareHeading")}
+              </h2>
+              <RemoteAccessSection />
+              <h2 className={`${REMOTE_GROUP_HEADING} pt-6`}>
+                {t("settings.remoteBrowseHeading")}
+              </h2>
+              <OtherPcsSection />
+            </>
+          )}
 
           {tab === "app" && (
             <>

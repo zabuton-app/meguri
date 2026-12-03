@@ -30,8 +30,9 @@ export function SceneBookmarks({
   /** sec being applied (or null if a revert-to-auto is in flight); undefined when idle. */
   pendingThumbSec: number | null | undefined;
   onSeek: (t: number) => void;
-  onRemove: (bookmarkId: number) => void;
-  onSetMainThumb: (sec: number | null) => void;
+  /** Both omitted for a file that cannot be changed: no star, no delete. */
+  onRemove?: (bookmarkId: number) => void;
+  onSetMainThumb?: (sec: number | null) => void;
   t: TFunc;
 }) {
   return (
@@ -85,8 +86,9 @@ function BookmarkThumb({
   isMainThumb: boolean;
   thumbPending: boolean;
   onSeek: (t: number) => void;
-  onRemove: (bookmarkId: number) => void;
-  onSetMainThumb: (sec: number | null) => void;
+  /** Both omitted for a file that cannot be changed: no star, no delete. */
+  onRemove?: (bookmarkId: number) => void;
+  onSetMainThumb?: (sec: number | null) => void;
   t: TFunc;
 }) {
   const [loaded, setLoaded] = useState(false);
@@ -114,27 +116,31 @@ function BookmarkThumb({
           {fmtTime(bookmark.sec)}
         </span>
       </button>
-      <MainThumbStar
-        isMainThumb={isMainThumb}
-        pending={thumbPending}
-        onClick={() => onSetMainThumb(isMainThumb ? null : bookmark.sec)}
-        t={t}
-        alwaysVisible={isMainThumb}
-      />
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onRemove(bookmark.id);
-        }}
-        title={t("media.bookmarkRemove")}
-        aria-label={t("media.bookmarkRemove")}
-        // Hidden by default; revealed on parent hover OR when the button itself is focused
-        // (keyboard users need to reach it without a pointer).
-        className="absolute right-1 top-1 hidden h-6 w-6 items-center justify-center rounded-full bg-black/70 text-white transition hover:bg-black/85 focus-visible:flex group-hover/bm:flex"
-      >
-        <X size={14} />
-      </button>
+      {onSetMainThumb && (
+        <MainThumbStar
+          isMainThumb={isMainThumb}
+          pending={thumbPending}
+          onClick={() => onSetMainThumb(isMainThumb ? null : bookmark.sec)}
+          t={t}
+          alwaysVisible={isMainThumb}
+        />
+      )}
+      {onRemove && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onRemove(bookmark.id);
+          }}
+          title={t("media.bookmarkRemove")}
+          aria-label={t("media.bookmarkRemove")}
+          // Hidden by default; revealed on parent hover OR when the button itself is focused
+          // (keyboard users need to reach it without a pointer).
+          className="absolute right-1 top-1 hidden h-6 w-6 items-center justify-center rounded-full bg-black/70 text-white transition hover:bg-black/85 focus-visible:flex group-hover/bm:flex"
+        >
+          <X size={14} />
+        </button>
+      )}
     </div>
   );
 }

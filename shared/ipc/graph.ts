@@ -1,5 +1,7 @@
-// Graph view payload types and shared constants. The payload only travels
-// main → renderer, so it is typed rather than Zod-validated (see channels.ts).
+// Graph view payload types and shared constants. The payload has a schema
+// because a paired PC's host sends it over the wire (see
+// electron/remote/channels.ts).
+import { z } from "zod";
 
 /** Relationship kinds the graph can draw. Widened when a new source lands
  *  (e.g. "ai-similar" for embedding kNN edges). */
@@ -49,6 +51,34 @@ export interface GraphPayload {
   /** True when some matching files were left out by the cap. */
   truncated: boolean;
 }
+
+export const GraphPayloadSchema = z.object({
+  workspaces: z.array(z.string()),
+  files: z.object({
+    ws: z.array(z.number()),
+    id: z.array(z.number()),
+    metaKey: z.array(z.string()),
+    relPath: z.array(z.string()),
+    kind: z.array(z.string()),
+    hasThumb: z.array(z.boolean()),
+    plays: z.array(z.number()),
+  }),
+  tags: z.object({
+    namespace: z.array(z.string()),
+    name: z.array(z.string()),
+  }),
+  edgeSets: z.array(
+    z.object({
+      source: z.literal("tag"),
+      kind: z.enum(["file-tag", "file-file"]),
+      a: z.array(z.number()),
+      b: z.array(z.number()),
+      weight: z.array(z.number()).optional(),
+    }),
+  ),
+  totalFiles: z.number(),
+  truncated: z.boolean(),
+}) satisfies z.ZodType<GraphPayload>;
 
 /** Files one graph shows by default; past it the view says it was cut. */
 export const GRAPH_MAX_FILES = 5_000;

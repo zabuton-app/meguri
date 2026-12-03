@@ -141,9 +141,19 @@ export const INVOKE_CHANNELS = [
   "remote_access_set",
   "remote_tailscale_check",
   "remote_pairing_start",
+  "remote_peer_code_start",
   "remote_open_codes",
   "remote_device_revoke",
   "remote_theme_report",
+  "peers_get",
+  "peers_set_enabled",
+  "peer_code_inspect",
+  "peer_add",
+  "peer_rename",
+  "peer_remove",
+  "peer_check",
+  "peer_set_collapsed",
+  "peer_file_download",
   "css_themes_get",
   "css_theme_select",
   "css_themes_open_folder",
@@ -181,6 +191,7 @@ export const EVENT_CHANNELS = [
   "window:state",
   "command:jobs",
   "commands:changed",
+  "peers:changed",
 ] as const;
 
 export type PreloadInvokeChannel = (typeof PRELOAD_INVOKE_CHANNELS)[number];

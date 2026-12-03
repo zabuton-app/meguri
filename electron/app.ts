@@ -10,6 +10,7 @@ import {
   Menu,
   nativeImage,
   powerMonitor,
+  safeStorage,
   session,
   shell,
   Tray,
@@ -66,7 +67,11 @@ import { createRemoteThemeStore } from "./remote/theme.js";
 import { loadStaticFiles } from "./remote/static.js";
 import { registerIpc, type IpcContext } from "./ipc/index.js";
 import { forwardWindowState, titleBarOptions } from "./ipc/window.js";
-import { handleExtraFor, type HandleExtra } from "./core/ipcHandler.js";
+import {
+  handleExtraFor,
+  installPeerRouter,
+  type HandleExtra,
+} from "./core/ipcHandler.js";
 import { ScanManager } from "./scanManager.js";
 import { AutoTagWorkerClient } from "./core/autoTagDeriver.js";
 import { WorkspacePasses } from "./core/workspacePasses.js";
@@ -75,6 +80,15 @@ import { CommandRegistry } from "./core/commands/registry.js";
 import { COMMANDS_FILE } from "./core/commands/userCommands.js";
 import { FFMPEG, FFPROBE } from "./core/ffmpeg-paths.js";
 import { coreById, ensureFileInsideRoot } from "./ipc/helpers.js";
+import { listeningAddresses } from "./ipc/remoteAccess.js";
+import { sharesWorkspace } from "./ipc/peers.js";
+import { peerClients } from "./peers/client.js";
+import { patchPeer } from "./peers/config.js";
+import { relayPeerMedia } from "./peers/media.js";
+import { PeerMonitor } from "./peers/monitor.js";
+import { createPeerRouter } from "./peers/router.js";
+import { electronTokenCipher } from "./peers/tokenCipher.js";
+import { parseRemoteWorkspaceId } from "../shared/workspaceIds.js";
 import { mediaFileOf } from "./core/tags.js";
 import { isAppUrl, setRendererIndex } from "./core/appUrl.js";
 import { restrictPermissions } from "./core/permissions.js";
@@ -331,6 +345,8 @@ export function startApp(options: AppOptions): void {
   const isQuitting = (): boolean => quitPhase !== "idle";
   let mediaServer: http.Server | null = null;
   let remote: RemoteServer | null = null;
+  // Checks the other PCs this one connects to; made once the app is ready.
+  let peerMonitor: PeerMonitor | null = null;
   let controlServer: http.Server | null = null;
   let relaunchAfterQuit = false;
 
@@ -992,16 +1008,69 @@ export function startApp(options: AppOptions): void {
     }
     markStartup("workspaces");
 
+    // Other PCs. The cipher only after ready: before it, safeStorage may say
+    // it cannot encrypt, and a token would be sealed as plain text.
+    const tokenCipher = electronTokenCipher(safeStorage);
+    const storedPeers = () => loadConfig().peers.items;
+    const peersEnabled = () => loadConfig().peers.enabled;
+    const clients = peerClients(tokenCipher);
+    const monitor = new PeerMonitor({
+      peers: storedPeers,
+      enabled: peersEnabled,
+      clientFor: clients.clientFor,
+      patch: patchPeer,
+      onChange: () => emit("peers:changed", undefined),
+    });
+    peerMonitor = monitor;
+    // A peer's workspace left active last time, whose peer or workspace is
+    // no longer stored, or with the switch off, gives way to a local one.
+    const activeRemote = ws.activeRemote();
+    if (
+      activeRemote &&
+      (!peersEnabled() || !sharesWorkspace(storedPeers(), activeRemote))
+    ) {
+      ws.leaveRemote();
+    }
+    installPeerRouter(
+      createPeerRouter({
+        ws,
+        monitor,
+        peers: storedPeers,
+        mediaBase: mediaOrigin,
+        isDevMode,
+        // Errors are settled by the monitor; nobody awaits this.
+        onForeignWorkspace: (peerId) => void monitor.check(peerId),
+      }),
+    );
+
     // The media server resolves the DB by workspace ID to serve (independent of the active one).
     ({ port: mediaPort, server: mediaServer } = await startServer(
       (id) => ws.byId(id),
       mediaToken,
+      (remoteId, kind, fileId, search, req, res) => {
+        const target = parseRemoteWorkspaceId(remoteId);
+        // Null for an unknown peer, the switch off, or a token that won't open.
+        const client = target && monitor.client(target.peerId);
+        if (!target || !client) return false;
+        relayPeerMedia(
+          client,
+          target.hostId,
+          kind,
+          fileId,
+          search,
+          req,
+          res,
+          (f) => monitor.report(target.peerId, f),
+        );
+        return true;
+      },
     ));
     installMediaAuthHeader();
     log.info(`media server on http://127.0.0.1:${mediaPort}`);
     markStartup("media server");
 
     const pairing = new PairingCodes();
+    const peerPairing = new PairingCodes();
     const remoteTheme = createRemoteThemeStore();
     remote = new RemoteServer({
       cert: () => loadOrCreateCert(baseDataDir()),
@@ -1012,6 +1081,7 @@ export function startApp(options: AppOptions): void {
         theme: () => remoteTheme.get(),
         logo: () =>
           `data:image/png;base64,${options.logos.app[loadConfig().logo]}`,
+        isScanning: (id) => scans.isScanning(id),
       },
       mediaBase: mediaOrigin,
       mediaToken: () => mediaToken,
@@ -1023,6 +1093,8 @@ export function startApp(options: AppOptions): void {
         refreshTray();
       },
       pairing,
+      peerPairing,
+      helloAddresses: () => listeningAddresses({ remote: remote! }),
       addDevice,
       touchDevice,
       tailscaleCert: new TailscaleCert({
@@ -1063,6 +1135,14 @@ export function startApp(options: AppOptions): void {
       remote,
       remoteTheme,
       pairing,
+      peerPairing,
+      peers: {
+        list: storedPeers,
+        enabled: peersEnabled,
+        monitor,
+        cipher: tokenCipher,
+        forget: clients.forget,
+      },
       isDevMode,
       emit,
       scans,
@@ -1104,6 +1184,8 @@ export function startApp(options: AppOptions): void {
     await installReactDevTools();
     createWindow();
     markStartup("window");
+    // Does nothing while the switch is off; turning it on starts it.
+    monitor.start();
     if (isDevMode()) {
       globalShortcut.register("CommandOrControl+Shift+I", () => {
         mainWindow?.webContents.openDevTools({ mode: "right" });
@@ -1152,6 +1234,7 @@ export function startApp(options: AppOptions): void {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.hide();
     mediaServer?.close();
     remote?.stop().catch((e) => log.warn("stopping remote access failed:", e));
+    peerMonitor?.stop();
     controlServer?.close();
   }
 

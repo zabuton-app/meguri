@@ -31,6 +31,7 @@ const mocks = vi.hoisted(() => ({
   commandRun: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   commandPreview: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   onOpenFolder: vi.fn<(path: string) => void>(),
+  peerFileDownload: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
 }));
 
 vi.mock("@/ipc/client", () => ({
@@ -90,6 +91,7 @@ vi.mock("@/ipc/client", () => ({
     }),
     commandRun: (...args: unknown[]) => mocks.commandRun(...args),
     commandPreview: (...args: unknown[]) => mocks.commandPreview(...args),
+    peerFileDownload: (...args: unknown[]) => mocks.peerFileDownload(...args),
   },
   ALL_ID: "__all__",
 }));
@@ -104,6 +106,7 @@ beforeEach(() => {
   mocks.folderOpenInFileManager.mockResolvedValue(undefined);
   mocks.folderCopyPath.mockResolvedValue(undefined);
   mocks.commandRun.mockResolvedValue({ jobIds: ["j"] });
+  mocks.peerFileDownload.mockResolvedValue({ saved: true });
 });
 
 afterEach(() => {
@@ -548,6 +551,71 @@ describe("FileContextMenu", () => {
     act(() => setFocusedFile(f));
 
     fireEvent.keyDown(window, { key: "ContextMenu" });
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+});
+
+// A paired PC's file (#845): looked at and downloaded, never changed.
+describe("FileContextMenu on a paired PC's file", () => {
+  const REMOTE_WS = "remote:0b6c8f9e-1d2a-4c3b-8e7f-9a0b1c2d3e4f:a1b2c3d4";
+  const remoteFile = file(7, {
+    workspaceId: REMOTE_WS,
+    relPath: "videos/trip.mp4",
+  });
+
+  it("offers opening and Download, and nothing that edits", () => {
+    renderView([remoteFile]);
+    fireEvent.contextMenu(screen.getByTestId("card-7"));
+
+    const labels = within(menu())
+      .getAllByRole("menuitem")
+      .map((el) => el.textContent ?? "");
+    expect(labels).toEqual([
+      expect.stringMatching(/^Open/),
+      expect.stringMatching(/^Open details without playing/),
+      "Download",
+    ]);
+  });
+
+  it("downloads the file from its own workspace, under its name", async () => {
+    renderView([remoteFile]);
+    fireEvent.contextMenu(screen.getByTestId("card-7"));
+    fireEvent.click(item("Download"));
+
+    await waitFor(() =>
+      expect(mocks.peerFileDownload).toHaveBeenCalledWith({
+        workspaceId: REMOTE_WS,
+        fileId: 7,
+        name: "trip.mp4",
+      }),
+    );
+  });
+
+  it("edit hotkeys are inert on a remote file", async () => {
+    renderView([remoteFile]);
+    fireEvent.contextMenu(screen.getByTestId("card-7"));
+    // The digits pick a rating inside the Rating submenu: there is none.
+    expect(
+      within(menu()).queryByRole("menuitem", { name: /^rating/i }),
+    ).toBeNull();
+    for (const key of ["1", "3", "5"]) fireEvent.keyDown(menu(), { key });
+    await act(() => Promise.resolve());
+    expect(mocks.filesBulkMeta).not.toHaveBeenCalled();
+    expect(mocks.collectionSetMembership).not.toHaveBeenCalled();
+  });
+
+  it("offers no folder actions on a paired PC's folder", () => {
+    renderWithProviders(
+      <FileContextMenu
+        items={[]}
+        mediaBase="http://media"
+        workspaceId={REMOTE_WS}
+        active
+      >
+        <div data-folder-path="videos/old" data-testid="folder" />
+      </FileContextMenu>,
+    );
+    fireEvent.contextMenu(screen.getByTestId("folder"));
     expect(screen.queryByRole("menu")).toBeNull();
   });
 });

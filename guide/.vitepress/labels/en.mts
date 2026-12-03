@@ -35,6 +35,7 @@ export const en: Labels = {
     workspaces: "Workspaces",
     "scan-exclusions": "Keeping files and folders out of scans",
     remote: "Remote access from your phone",
+    "other-pcs": "Browsing another PC's libraries",
     appearance: "Themes, language, and zoom",
     tray: "The tray icon and quitting",
     data: "Where your data lives",

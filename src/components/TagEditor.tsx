@@ -24,6 +24,8 @@ interface Props {
    * carries the bare value; see tagSearchToken). Omit to render inert labels.
    */
   onTagClick?: (token: string) => void;
+  /** Shows the tags only: no field to add one, no button to remove one. */
+  readOnly?: boolean;
 }
 
 export function TagEditor({
@@ -32,6 +34,7 @@ export function TagEditor({
   onAdd,
   onRemove,
   onTagClick,
+  readOnly = false,
 }: Props) {
   const { t } = useI18n();
   const [input, setInput] = useState("");
@@ -88,7 +91,7 @@ export function TagEditor({
               ) : (
                 label
               )}
-              {tag.source === "manual" && (
+              {tag.source === "manual" && !readOnly && (
                 <button
                   type="button"
                   onClick={() => onRemove(tag.id)}
@@ -102,27 +105,31 @@ export function TagEditor({
           );
         })}
       </div>
-      <input
-        value={input}
-        list={listId}
-        maxLength={MAX_TAG_NAME}
-        onChange={(e) => setInput(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") submit();
-        }}
-        placeholder={t("tag.addPlaceholder")}
-        className="h-8 rounded-md border border-border-strong bg-bg px-2 text-sm outline-none focus:ring-2 focus:ring-ring"
-      />
-      {tooLong && (
-        <p className="text-xs text-error">
-          {t("tags.nameTooLong", { max: MAX_TAG_NAME })}
-        </p>
+      {!readOnly && (
+        <>
+          <input
+            value={input}
+            list={listId}
+            maxLength={MAX_TAG_NAME}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") submit();
+            }}
+            placeholder={t("tag.addPlaceholder")}
+            className="h-8 rounded-md border border-border-strong bg-bg px-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+          />
+          {tooLong && (
+            <p className="text-xs text-error">
+              {t("tags.nameTooLong", { max: MAX_TAG_NAME })}
+            </p>
+          )}
+          <datalist id={listId}>
+            {suggestions.map((s) => (
+              <option key={s} value={s} />
+            ))}
+          </datalist>
+        </>
       )}
-      <datalist id={listId}>
-        {suggestions.map((s) => (
-          <option key={s} value={s} />
-        ))}
-      </datalist>
     </div>
   );
 }

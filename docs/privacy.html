@@ -49,15 +49,16 @@
   <header>
     <a href="./index.html"><img class="logo" src="./assets/icon.png" alt="Meguri logo"></a>
     <h1>Privacy Policy</h1>
-    <p class="meta">Effective date: December 2, 2026</p>
+    <p class="meta">Effective date: December 3, 2026</p>
   </header>
 
   <div class="summary">
     <p><strong>In short: Meguri does not collect any personal data.</strong>
     It is a local-first application — your media and everything derived from
     it stay on your machine. It makes a network request only for an optional
-    update check, and accepts connections only from devices you pair if you
-    turn on remote access. Both are described below.</p>
+    update check, accepts connections only from devices you pair if you
+    turn on remote access, and connects to other PCs only if you turn that on
+    and pair them. All three are described below.</p>
   </div>
 
   <h2>Data stored locally</h2>
@@ -87,10 +88,12 @@
   whatever that program does.</p>
 
   <h2>Network access</h2>
-  <p>Meguri makes exactly one kind of outgoing network request: an optional
+  <p>Meguri makes one kind of outgoing network request on its own: an optional
   update check. It queries the GitHub API
   (<code>api.github.com</code>) for the latest release of Meguri to let you
-  know when a new version is available.</p>
+  know when a new version is available. The only other outgoing connections
+  are to PCs you paired yourself, described under “Connecting to other PCs”
+  below, and they are off until you turn them on.</p>
   <ul>
     <li>The request contains no personal data or identifiers beyond what any
     HTTP request technically exposes (such as your IP address), which is
@@ -149,14 +152,58 @@
     disconnected at once. Turning remote access off stops it at once.</li>
   </ul>
 
+  <h2>Connecting to other PCs</h2>
+  <p>The remote access above lets another PC's Meguri open the workspaces you
+  share. This is the other direction: with <strong>Settings → Remote access →
+  Connect to other PCs</strong> turned on, Meguri on this PC opens the shared
+  workspaces of Meguri on a PC you paired. It is off by default, and while it
+  is off Meguri contacts no PC. Nothing is sent to the Meguri project or any
+  third party, and no server of ours is involved.</p>
+  <ul>
+    <li><strong>Where it connects.</strong> Only to the PCs you paired, at the
+    addresses the other PC gave when you paired it (and the ones it reports
+    later), and nowhere else. You pair by pasting a code the other PC shows
+    under <strong>Pair another Meguri</strong>; the code is valid for five
+    minutes and works once. It is carried between the PCs by whatever means
+    you choose, not by Meguri.</li>
+    <li><strong>What it sends.</strong> When pairing, the one-time secret from
+    the code and the name of this computer. After that, a token the other PC
+    gave in return accompanies every request. The requests are what you do
+    in that PC's workspace: searches, which file or view you open, and the
+    requests that play or download a file. They go to that PC only. Meguri
+    also asks each paired PC from time to time whether it is reachable and
+    which workspaces it shares, while this switch is on.</li>
+    <li><strong>What it receives.</strong> What the other PC shares with a
+    paired device, as described under “Remote access” above, including notes,
+    play history, tags, ratings and photo location. Everything is read-only:
+    Meguri cannot change anything on the other PC, and playing a file does not
+    add to either PC's play history. A file is saved to this PC only when you
+    choose <strong>Download</strong> and a location.</li>
+    <li><strong>What is stored.</strong> For each paired PC, on this
+    computer only: its name, its addresses and port, the fingerprint of its
+    certificate, the list of workspaces it shares, when it last answered, and
+    the token. The token is encrypted with the operating system's secure
+    storage where the system provides one. Where it does not (for example
+    Linux without a keyring), it is stored as plain text in Meguri's
+    settings, and the settings say so. Removing a PC deletes these.</li>
+    <li><strong>Encryption.</strong> Connections use HTTPS. The other PC's
+    certificate is self-signed, so Meguri trusts it by the fingerprint stored
+    at pairing and checks it before sending a request. A PC that answers with
+    a different certificate is refused.</li>
+    <li><strong>Control.</strong> You can turn the switch off, or remove a PC,
+    at any time; Meguri then stops contacting it. The other PC lists this one
+    among its paired devices, and can revoke it.</li>
+  </ul>
+
   <h2>Analytics and telemetry</h2>
   <p>Meguri contains no analytics, telemetry, automatic crash reporting,
-  advertising, or tracking of any kind, including in remote access. There are
+  advertising, or tracking of any kind, including in remote access and in
+  connecting to other PCs. There are
   no user accounts and no cloud services.</p>
 
   <h2>Third parties</h2>
   <p>Meguri never shares your media, library data, or settings with third
-  parties. Paired devices you choose to connect are yours, not third parties.
+  parties. Paired devices and PCs you choose to connect are yours, not third parties.
   The only third party involved is
   GitHub, which receives standard request metadata (such as your IP address)
   when the optional update check runs, as described under “Network access”

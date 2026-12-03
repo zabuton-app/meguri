@@ -47,6 +47,7 @@ import {
   needsVideoPreview,
 } from "../../shared/playbackTracks.js";
 import { readEmbeddedTracks } from "../../shared/embeddedSubtitles.js";
+import { ALL_ID, parseRemoteWorkspaceId } from "../../shared/workspaceIds.js";
 import { probePlaybackMetadata } from "./playbackMetadata.js";
 import { videoCodecOf } from "./media.js";
 
@@ -190,11 +191,12 @@ function parseRange(header: string | undefined, len: number): ParsedRange {
 export function startServer(
   resolveWorkspace: (id: string) => Core | null,
   authToken: string,
+  peerMedia?: PeerMedia,
 ): Promise<{ port: number; server: http.Server }> {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
       // handle() catches its own errors; nothing to await here.
-      void handle(req, res, resolveWorkspace, authToken);
+      void handle(req, res, resolveWorkspace, authToken, peerMedia);
     });
     server.on("error", () => resolve({ port: 0, server }));
     server.listen(0, "127.0.0.1", () => {
@@ -209,9 +211,23 @@ export function startServer(
 
 const AUTH_HEADER = "x-api-token";
 
-// URLs have the form /ws/<workspaceId>/<kind>/<fileId>.
-const ROUTE =
-  /^\/ws\/([0-9a-f]+)\/(thumb|media|frame|waveform|download)\/(\d+)$/;
+/**
+ * Relays a request for a peer's workspace (`remoteId` is `remote:<peer>:<host>`);
+ * false when there is nothing to relay it to, which answers 404.
+ */
+export type PeerMedia = (
+  remoteId: string,
+  kind: string,
+  fileId: string,
+  search: string,
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+) => boolean;
+
+// URLs have the form /ws/<workspaceId>/<kind>/<fileId>. A peer's workspace ID
+// has colons, which the renderer may or may not have percent-encoded.
+const ROUTE = /^\/ws\/([^/]+)\/(thumb|media|frame|waveform|download)\/(\d+)$/;
+const LOCAL_ID = /^[0-9a-f]+$/;
 
 // Each workspace's roots as resolved for the path check, kept for the
 // workspace's lifetime: resolving the root again on every request would walk
@@ -260,6 +276,7 @@ async function handle(
   res: http.ServerResponse,
   resolveWorkspace: (id: string) => Core | null,
   authToken: string,
+  peerMedia: PeerMedia | undefined,
 ) {
   try {
     // The renderer origin (localhost:5173 in dev, file:// in prod) differs from
@@ -283,7 +300,14 @@ async function handle(
     }
     const url = new URL(req.url ?? "", "http://127.0.0.1");
     const m = url.pathname.match(ROUTE);
-    if (!m) {
+    let wsId = "";
+    try {
+      wsId = m ? decodeURIComponent(m[1]) : "";
+    } catch {
+      // malformed escape: falls through to 400
+    }
+    const remote = parseRemoteWorkspaceId(wsId);
+    if (!m || (!remote && !LOCAL_ID.test(wsId))) {
       res.writeHead(400).end();
       return;
     }
@@ -293,7 +317,15 @@ async function handle(
       res.writeHead(401).end();
       return;
     }
-    const [, wsId, kind, idStr] = m;
+    const [, , kind, idStr] = m;
+    if (remote) {
+      // ALL_ID is a view over workspaces, not one that has media.
+      const relayed =
+        remote.hostId !== ALL_ID &&
+        peerMedia?.(wsId, kind, idStr, url.search, req, res);
+      if (!relayed) res.writeHead(404).end();
+      return;
+    }
     const core = resolveWorkspace(wsId);
     if (!core) {
       res.writeHead(404).end();

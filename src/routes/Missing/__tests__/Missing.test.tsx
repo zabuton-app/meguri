@@ -36,11 +36,18 @@ vi.mock("@/ipc/client", () => ({
   api: {
     appStatus: () => mocks.appStatus(),
     workspacesList: () => mocks.workspacesList(),
+    peersGet: async () => ({
+      enabled: false,
+      encrypted: false,
+      thisName: "",
+      peers: [],
+    }),
     missingFilesList: () => mocks.missingFilesList(),
     missingFilesPurge: (
       targets: { workspaceId: string; fileIds: number[] }[],
     ) => mocks.missingFilesPurge(targets),
   },
+  events: { onPeersChanged: () => () => {} },
 }));
 
 const row = (id: number, relPath: string): MissingFileRow => ({
@@ -80,6 +87,30 @@ describe("Missing", () => {
     });
     renderWithProviders(<MissingRoute />, { route: "/missing" });
     expect(await screen.findByText("No missing files.")).toBeTruthy();
+  });
+
+  it("offers no removal while a paired PC's workspace is open", async () => {
+    mocks.appStatus.mockResolvedValue({
+      ...defaultAppStatus,
+      workspaceId: "remote:0b6c8f9e-1d2a-4c3b-8e7f-9a0b1c2d3e4f:a1b2c3d4",
+      remote: {
+        peerId: "0b6c8f9e-1d2a-4c3b-8e7f-9a0b1c2d3e4f",
+        host: "study-pc",
+        workspace: "Movies",
+        status: "online",
+        shared: true,
+      },
+    });
+    renderWithProviders(<MissingRoute />, { route: "/missing" });
+    expect(await screen.findByText("a.mp4")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
+  it("offers removal for a local workspace", async () => {
+    renderWithProviders(<MissingRoute />, { route: "/missing" });
+    expect(await screen.findByText("a.mp4")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Remove/ })).toBeTruthy();
   });
 
   it("shows a load error with a retry instead of the empty state", async () => {

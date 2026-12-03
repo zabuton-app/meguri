@@ -1,6 +1,7 @@
-// Heatmap (contribution graph) payload types and shared constants. The payload only
-// travels main → renderer, so it is typed rather than Zod-validated (see
-// channels.ts).
+// Heatmap (contribution graph) payload types and shared constants. The result
+// has a schema because a paired PC's host sends it over the wire (see
+// electron/remote/channels.ts).
+import { z } from "zod";
 
 /**
  * What a day's count is made of:
@@ -51,3 +52,7 @@ export interface ActivityDay {
 export interface ActivityDays {
   days: ActivityDay[];
 }
+
+export const ActivityDaysSchema = z.object({
+  days: z.array(z.object({ date: z.string(), count: z.number() })),
+}) satisfies z.ZodType<ActivityDays>;

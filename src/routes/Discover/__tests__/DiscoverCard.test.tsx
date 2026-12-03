@@ -77,11 +77,17 @@ const membership = (included: boolean): WatchLaterMembership => ({
   has: () => included,
 });
 
-function Harness({ included }: { included: boolean }) {
+function Harness({
+  included,
+  workspaceId = file.workspaceId,
+}: {
+  included: boolean;
+  workspaceId?: string;
+}) {
   const { t, lang } = useI18n();
   return (
     <DiscoverCard
-      file={file}
+      file={{ ...file, workspaceId }}
       mediaBase=""
       onRate={() => {}}
       watchLater={membership(included)}
@@ -165,6 +171,37 @@ describe("DiscoverCard open externally", () => {
     );
     expect(mocks.openExternal).toHaveBeenCalledWith(7, "ws");
     toastError.mockRestore();
+  });
+});
+
+// A paired PC's file (#845): its rating shows, nothing on the card edits it.
+describe("DiscoverCard on a paired PC's file", () => {
+  it("draws no favorite, Watch Later or open-externally button", () => {
+    renderWithProviders(
+      <Harness
+        included={false}
+        workspaceId="remote:0b6c8f9e-1d2a-4c3b-8e7f-9a0b1c2d3e4f:a1b2c3d4"
+      />,
+    );
+    expect(document.querySelector("svg.lucide-clock")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Add to favorites" }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Open externally" }),
+    ).toBeNull();
+    for (const star of screen.getAllByRole("button", { name: /stars$/ }))
+      expect(star.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("a local file keeps them", () => {
+    renderWithProviders(<Harness included={false} />);
+    expect(
+      screen.getByRole("button", { name: "Add to favorites" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Open externally" }),
+    ).toBeTruthy();
   });
 });
 

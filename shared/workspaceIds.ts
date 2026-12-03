@@ -26,3 +26,30 @@ export function collectionTarget(id: string): string {
  * main process an arbitrary amount of data.
  */
 export const MAX_WORKSPACE_ID = 64;
+
+/** Prefix of the ID of a workspace shared by another Meguri (a peer). */
+export const REMOTE_PREFIX = "remote:";
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const HEX_RE = /^[0-9a-f]+$/;
+
+/** ID of a peer's workspace (`hostId` is the peer's own ID, or `ALL_ID`). */
+export function remoteWorkspaceId(peerId: string, hostId: string): string {
+  return `${REMOTE_PREFIX}${peerId}:${hostId}`;
+}
+
+/** Split a remote workspace ID; null when `id` is not a well-formed one. */
+export function parseRemoteWorkspaceId(
+  id: string,
+): { peerId: string; hostId: string } | null {
+  if (!id.startsWith(REMOTE_PREFIX)) return null;
+  const rest = id.slice(REMOTE_PREFIX.length);
+  const sep = rest.indexOf(":");
+  if (sep < 0) return null;
+  const peerId = rest.slice(0, sep);
+  const hostId = rest.slice(sep + 1);
+  if (!UUID_RE.test(peerId)) return null;
+  if (hostId !== ALL_ID && !HEX_RE.test(hostId)) return null;
+  return { peerId, hostId };
+}

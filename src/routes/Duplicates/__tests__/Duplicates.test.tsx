@@ -27,10 +27,17 @@ vi.mock("@/ipc/client", () => ({
   api: {
     appStatus: () => mocks.appStatus(),
     workspacesList: () => mocks.workspacesList(),
+    peersGet: async () => ({
+      enabled: false,
+      encrypted: false,
+      thisName: "",
+      peers: [],
+    }),
     duplicatesList: () => mocks.duplicatesList(),
     openFolder: (id: number, ws: string) => mocks.openFolder(id, ws),
     copyFilePath: (id: number, ws: string) => mocks.copyFilePath(id, ws),
   },
+  events: { onPeersChanged: () => () => {} },
 }));
 
 function file(id: number, relPath: string, patch: Partial<FileRow> = {}) {
@@ -152,6 +159,26 @@ describe("Duplicates", () => {
         sampleFileRow.workspaceId,
       );
     });
+  });
+
+  it("offers no folder or path for a paired PC's copies", async () => {
+    const REMOTE_WS = "remote:0b6c8f9e-1d2a-4c3b-8e7f-9a0b1c2d3e4f:a1b2c3d4";
+    mocks.duplicatesList.mockResolvedValue({
+      ...result,
+      groups: result.groups.map((g) => ({
+        ...g,
+        files: g.files.map((f) => ({ ...f, workspaceId: REMOTE_WS })),
+      })),
+    });
+    renderWithProviders(<DuplicatesRoute />, { route: "/duplicates" });
+    expect(await screen.findByText("2 groups")).toBeTruthy();
+    expect(detail().getAllByRole("link", { name: /Open/ })).toHaveLength(2);
+    expect(
+      detail().queryByRole("button", { name: "Open containing folder" }),
+    ).toBeNull();
+    expect(
+      detail().queryByRole("button", { name: "Copy File Path" }),
+    ).toBeNull();
   });
 
   it("copies a group's hash and searches the list for its copies (#302)", async () => {

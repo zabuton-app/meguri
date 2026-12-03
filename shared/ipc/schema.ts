@@ -33,6 +33,8 @@ import { GRAPH_NODE_KEY_MAX } from "./graph.js";
 import { ACTIVITY_METRICS } from "./activity.js";
 import { TIMELINE_AXES } from "./timeline.js";
 import { parseDay } from "../day.js";
+import type { SubtitleCue } from "../embeddedSubtitles.js";
+import type { PhotoDetailsResult } from "../photoInfo.js";
 
 export const KindSchema = z.enum(["video", "image", "audio"]);
 export type Kind = z.infer<typeof KindSchema>;
@@ -539,6 +541,86 @@ export type LibraryMergeEvent = z.infer<typeof LibraryMergeEventSchema>;
 export const ConfigProblemSchema = z.enum(["moved-aside", "unreadable"]);
 export type ConfigProblem = z.infer<typeof ConfigProblemSchema>;
 
+/** Whether a paired PC answers, and if not, why. */
+export const PeerStatusSchema = z.enum([
+  "checking",
+  "online",
+  "offline",
+  "unauthorized",
+  "cert_changed",
+  "host_old",
+  "client_old",
+]);
+export type PeerStatus = z.infer<typeof PeerStatusSchema>;
+
+/** A paired PC as the renderer sees it: no token, address or fingerprint. */
+export const PeerViewSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  status: PeerStatusSchema,
+  /** Unix seconds. */
+  lastConnectedAt: z.number().nullable(),
+  collapsed: z.boolean(),
+  /** The remote ID of the PC's All, only when it shares two or more. */
+  allId: z.string().nullable(),
+  /** The PC's workspaces; `id` is the remote ID. */
+  workspaces: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      emoji: z.string().optional(),
+    }),
+  ),
+});
+export type PeerView = z.infer<typeof PeerViewSchema>;
+
+export const PeersStateSchema = z.object({
+  /** The "Connect to other PCs" switch. */
+  enabled: z.boolean(),
+  /** False when a token is, or would be, stored as plain text. */
+  encrypted: z.boolean(),
+  /** The name this PC gives itself when pairing. */
+  thisName: z.string(),
+  peers: z.array(PeerViewSchema),
+});
+export type PeersState = z.infer<typeof PeersStateSchema>;
+
+/** What a pasted PC code says, before pairing. */
+export const PeerCodeInspectionSchema = z.discriminatedUnion("ok", [
+  z.object({
+    ok: z.literal(true),
+    name: z.string(),
+    addressCount: z.number(),
+    expiresAt: z.number(),
+    /** The stored PC with the same certificate: pairing replaces it. */
+    knownPeerId: z.string().nullable(),
+  }),
+  z.object({
+    ok: z.literal(false),
+    reason: z.enum(["format", "version", "expired"]),
+  }),
+]);
+export type PeerCodeInspection = z.infer<typeof PeerCodeInspectionSchema>;
+
+export const PeerAddResultSchema = z.discriminatedUnion("ok", [
+  z.object({ ok: z.literal(true), peerId: z.string() }),
+  z.object({
+    ok: z.literal(false),
+    reason: z.enum([
+      "format",
+      "version",
+      "expired",
+      "unreachable",
+      "rejected",
+      "client_old",
+      "host_old",
+    ]),
+    /** The addresses tried, when none answered. */
+    tried: z.array(z.string()).optional(),
+  }),
+]);
+export type PeerAddResult = z.infer<typeof PeerAddResultSchema>;
+
 export const AppStatusSchema = z.object({
   root: z.string().nullable(),
   ready: z.boolean(),
@@ -565,6 +647,21 @@ export const AppStatusSchema = z.object({
    *  config.json.corrupt-<time>; "unreadable" when the library or config.json
    *  could not be read, and no setting is written until the next launch. */
   configProblem: ConfigProblemSchema.optional(),
+  /** Set while a workspace of another PC is active: which one, and whether
+   *  that PC answers. */
+  remote: z
+    .object({
+      peerId: z.string(),
+      /** The PC's name. */
+      host: z.string(),
+      /** The workspace's name, or "All". */
+      workspace: z.string(),
+      status: PeerStatusSchema,
+      /** False once the PC no longer shares the workspace (or, for All, no
+       *  longer shares two). Known from the PC's last answer. */
+      shared: z.boolean(),
+    })
+    .optional(),
 });
 export type AppStatus = z.infer<typeof AppStatusSchema>;
 
@@ -607,6 +704,43 @@ export const WorkspacesListSchema = z.object({
   activeId: z.string().nullable(),
 });
 export type WorkspacesList = z.infer<typeof WorkspacesListSchema>;
+
+/** One cue of an embedded subtitle track (shared/embeddedSubtitles.ts). */
+export const SubtitleCueSchema = z.object({
+  start: z.number(),
+  end: z.number(),
+  text: z.string(),
+}) satisfies z.ZodType<SubtitleCue>;
+
+/** What file_photo_details returns (shared/photoInfo.ts). */
+export const PhotoDetailsResultSchema = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("ok"),
+    details: z.object({
+      takenAt: z.number().optional(),
+      takenOffset: z.string().optional(),
+      make: z.string().optional(),
+      model: z.string().optional(),
+      lens: z.string().optional(),
+      fNumber: z.number().optional(),
+      exposureTime: z.number().optional(),
+      iso: z.number().optional(),
+      exposureBias: z.number().optional(),
+      focalLength: z.number().optional(),
+      focalLength35mm: z.number().optional(),
+      meteringMode: z.number().optional(),
+      flashFired: z.boolean().optional(),
+      whiteBalance: z.number().optional(),
+      exposureProgram: z.number().optional(),
+      width: z.number().optional(),
+      height: z.number().optional(),
+      software: z.string().optional(),
+      artist: z.string().optional(),
+      copyright: z.string().optional(),
+    }),
+  }),
+  z.object({ status: z.literal("unreadable") }),
+]) satisfies z.ZodType<PhotoDetailsResult>;
 
 export const WorkspaceStatsSchema = z.object({
   /** Visible file count (matches the list view). Sums across roots when the "All" view is active. */
@@ -772,6 +906,7 @@ export const RemoteAccessStateSchema = z.object({
       lastSeenAt: z.number().nullable(),
       /** The host it paired through; null for older pairings. */
       address: z.string().nullable(),
+      kind: z.enum(["phone", "pc"]),
     }),
   ),
 });
@@ -817,6 +952,15 @@ export const RemotePairingSchema = z.object({
   codes: z.array(RemoteCodeSchema),
 });
 export type RemotePairing = z.infer<typeof RemotePairingSchema>;
+
+/** One pairing secret for another PC, as text to paste there. */
+export const RemotePeerCodeSchema = z.object({
+  code: z.string(),
+  expiresAt: z.number(),
+  /** This machine's host name, as the code carries it. */
+  name: z.string(),
+});
+export type RemotePeerCode = z.infer<typeof RemotePeerCodeSchema>;
 
 /** The phone app's address, as a link and QR code per address a phone can reach. */
 export const RemoteOpenCodesSchema = z.object({

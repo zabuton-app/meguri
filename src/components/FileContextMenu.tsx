@@ -17,6 +17,7 @@ import {
   CircleCheck,
   Clock,
   Copy,
+  Download,
   ExternalLink,
   Folder,
   FolderOpen,
@@ -45,6 +46,7 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { useSelection } from "@/components/SelectionContext";
+import { useFileDownload } from "@/hooks/useFileDownload";
 import { useActivateFile } from "@/audio/useActivateFile";
 import { getFocusedFile } from "@/hooks/useFocusedFile";
 import {
@@ -54,13 +56,15 @@ import {
 } from "@/hooks/useFileActions";
 import { useCommandList, useRunCommand } from "@/hooks/useCommands";
 import { useExcludeFolder } from "@/hooks/useExcludeFolder";
+import { useReadOnly } from "@/hooks/useReadOnly";
 import { useFolderPathActions } from "@/hooks/useFolderPathActions";
 import { useWatchLater } from "@/hooks/useWatchLater";
 import { useI18n, type TFunc } from "@/i18n/I18nProvider";
 import type { FileRow } from "@/ipc/types";
 import { mediaSortId } from "@/lib/mediaSortId";
 import { mediaSrcOf } from "@/lib/mediaSrc";
-import { folderPathOf } from "@/lib/relPath";
+import { isRemoteId } from "@/lib/remote";
+import { fileNameOf, folderPathOf } from "@/lib/relPath";
 import { applicableCommands, commandName } from "@/lib/commands";
 import { showFolderInLibrary } from "@/lib/ui-events";
 import { copyImageToClipboard } from "@/routes/MediaDetail/utils";
@@ -157,7 +161,8 @@ export function FileContextMenu({
           onContextMenu={(e) => {
             const card = cardOf(e.target);
             const folder = card?.getAttribute(FOLDER_PATH_ATTR);
-            if (folder && workspaceId) {
+            // A paired PC's folders have nothing here to open or exclude.
+            if (folder && workspaceId && !isRemoteId(workspaceId)) {
               const count = Number(card?.getAttribute(FOLDER_COUNT_ATTR));
               setTarget({ folder, count: Number.isFinite(count) ? count : 0 });
               return;
@@ -184,7 +189,7 @@ export function FileContextMenu({
           onEscapeKeyDown={stopEscape}
         >
           {"file" in target ? (
-            <FileMenuBody file={target.file} mediaBase={mediaBase} />
+            <FileMenuGate file={target.file} mediaBase={mediaBase} />
           ) : (
             workspaceId && (
               <FolderMenuBody
@@ -198,6 +203,83 @@ export function FileContextMenu({
         </ContextMenuContent>
       )}
     </ContextMenu>
+  );
+}
+
+/** A paired PC's file gets the menu that only looks at it. */
+function FileMenuGate(props: { file: FileRow; mediaBase: string }) {
+  return useReadOnly(props.file.workspaceId) ? (
+    <ReadOnlyFileMenuBody {...props} />
+  ) : (
+    <FileMenuBody {...props} />
+  );
+}
+
+/**
+ * For a paired PC's file: open it, look at it, copy the image, save it here.
+ * Nothing that changes it or hands it to this PC's shell, and nothing for a
+ * selection, whose every action is an edit.
+ */
+function ReadOnlyFileMenuBody({
+  file,
+  mediaBase,
+}: {
+  file: FileRow;
+  mediaBase: string;
+}) {
+  const { t } = useI18n();
+  const selection = useSelection();
+  const { activate } = useActivateFile();
+  const { download } = useFileDownload();
+  const { keybindingPreset } = usePreferences();
+  const keys = GRID_BINDINGS[keybindingPreset];
+  const imageSrc =
+    file.kind === "image" && mediaBase
+      ? mediaSrcOf(mediaBase, file.workspaceId, file.id)
+      : "";
+
+  if (selection.active && selection.isSelected(file)) {
+    return (
+      <ContextMenuItem onSelect={selection.exit}>
+        <X />
+        <span className="flex-1">{t("select.exit")}</span>
+        <Shortcut>Esc</Shortcut>
+      </ContextMenuItem>
+    );
+  }
+  return (
+    <>
+      <ContextMenuItem onSelect={() => activate(file)}>
+        <Play />
+        <span className="flex-1">{t("fileMenu.open")}</span>
+        <Shortcut>{formatChords(keys.open)}</Shortcut>
+      </ContextMenuItem>
+      <ContextMenuItem onSelect={() => activate(file, { autoplay: false })}>
+        <Info />
+        <span className="flex-1">{t("fileMenu.inspect")}</span>
+        <Shortcut>{formatChords(keys.inspect)}</Shortcut>
+      </ContextMenuItem>
+      {imageSrc && (
+        <ContextMenuItem onSelect={() => copyImage(imageSrc, t)}>
+          <ImageDown />
+          {t("media.copyImage")}
+        </ContextMenuItem>
+      )}
+      <ContextMenuSeparator />
+      <ContextMenuItem
+        onSelect={() =>
+          download({
+            // The file's own workspace: rows of a host's All carry theirs.
+            workspaceId: file.workspaceId,
+            fileId: file.id,
+            name: fileNameOf(file.relPath),
+          })
+        }
+      >
+        <Download />
+        {t("remote.download")}
+      </ContextMenuItem>
+    </>
   );
 }
 

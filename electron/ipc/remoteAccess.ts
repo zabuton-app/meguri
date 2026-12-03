@@ -1,10 +1,13 @@
+import os from "node:os";
 import QRCode from "qrcode";
 import type {
   RemoteAccessState,
   RemoteOpenCodes,
   RemotePairing,
+  RemotePeerCode,
   RemoteThemes,
 } from "../../shared/ipc/schema.js";
+import { encodePeerCode, PEER_NAME_MAX } from "../../shared/peerCode.js";
 import { loadConfig } from "../core/appConfig.js";
 import { handle } from "../core/ipcHandler.js";
 import type { Workspaces } from "../core/workspaces.js";
@@ -27,6 +30,7 @@ export interface RemoteIpcDeps {
     | "tailscaleBound"
   >;
   pairing: PairingCodes;
+  peerPairing: PairingCodes;
   theme: { set(t: RemoteThemes): void };
   scan?: () => { addresses: ListenAddress[]; skipped: number };
 }
@@ -66,6 +70,7 @@ export function remoteAccessState(deps: RemoteIpcDeps): RemoteAccessState {
       createdAt: d.createdAt,
       lastSeenAt: d.lastSeenAt,
       address: d.address,
+      kind: d.kind,
     })),
   };
 }
@@ -103,18 +108,20 @@ export async function remoteTailscaleCheck(
   return remoteAccessState(deps);
 }
 
-/** The addresses a phone can reach now, as hosts for a URL: bound without
- *  error, and an interface's IPv6 one only when it has no IPv4 one (the two
- *  reach the same machine, and every phone has IPv4). Throws while off or
- *  with none listening. */
-function reachableHosts(deps: RemoteIpcDeps): {
+type Host = {
   address: string;
   host: string;
   tailscale: boolean;
   trusted: boolean;
   iface: string | null;
-}[] {
-  const { enabled, tailscaleCert } = loadConfig().remoteAccess;
+};
+
+/** The IP addresses a phone can reach now, as hosts for a URL: bound without
+ *  error, and an interface's IPv6 one only when it has no IPv4 one (the two
+ *  reach the same machine, and every phone has IPv4). The Tailscale name is
+ *  reachableHosts' to add. Throws while off or with none listening. */
+function listeningHosts(deps: Pick<RemoteIpcDeps, "remote" | "scan">): Host[] {
+  const { enabled } = loadConfig().remoteAccess;
   const bound = new Set(
     deps.remote
       .status()
@@ -134,13 +141,32 @@ function reachableHosts(deps: RemoteIpcDeps): {
   );
   if (reachable.length === 0)
     throw new Error("No address a phone can reach is listening");
-  const hosts = reachable.map((a) => ({
+  return reachable.map((a) => ({
     address: a.address,
     host: a.family === 6 ? `[${a.address}]` : a.address,
     tailscale: a.tailscale,
     trusted: false,
     iface: a.iface,
   }));
+}
+
+/** The IP addresses a PC code carries, for `/api/hello` to repeat to a paired
+ *  PC. Empty when nothing is listening. */
+export function listeningAddresses(
+  deps: Pick<RemoteIpcDeps, "remote" | "scan">,
+): string[] {
+  try {
+    return listeningHosts(deps).map((h) => h.address);
+  } catch {
+    return [];
+  }
+}
+
+/** listeningHosts, with the Tailscale name in place of its IPs while the
+ *  certificate is in use. */
+function reachableHosts(deps: RemoteIpcDeps): Host[] {
+  const hosts = listeningHosts(deps);
+  const { tailscaleCert } = loadConfig().remoteAccess;
   // The name resolves to this machine's Tailscale addresses only, and the
   // listeners present the certificate only there, so it stands in for every
   // Tailscale entry (they would all give the same URL) and nothing else.
@@ -197,6 +223,29 @@ export async function remotePairingStart(
   return { expiresAt, fingerprint, codes };
 }
 
+/** The text another PC pastes to pair with this one. Carries IP addresses
+ *  only: the Tailscale name would present Tailscale's certificate, not the
+ *  pinned one. */
+export function remotePeerCodeStart(deps: RemoteIpcDeps): RemotePeerCode {
+  const hosts = listeningHosts(deps);
+  const { port } = loadConfig().remoteAccess;
+  const fingerprint = deps.remote.fingerprint()!;
+  const { secret, expiresAt } = deps.peerPairing.start();
+  // A long host name (macOS's can be) would make a code the other side
+  // refuses as not a code at all.
+  const name = os.hostname().slice(0, PEER_NAME_MAX);
+  const code = encodePeerCode({
+    v: 1,
+    name,
+    addresses: hosts.map((h) => h.address),
+    port,
+    secret,
+    fingerprint,
+    expiresAt,
+  });
+  return { code, expiresAt, name };
+}
+
 /** The phone app's address per reachable address, for a phone already paired.
  *  Carries no secret: an unpaired phone lands on the "not paired" page. */
 export async function remoteOpenCodes(
@@ -223,12 +272,14 @@ export function registerRemoteAccessHandlers(ctx: IpcContext): void {
     ws: ctx.ws,
     remote: ctx.remote,
     pairing: ctx.pairing,
+    peerPairing: ctx.peerPairing,
     theme: ctx.remoteTheme,
   };
   handle("remote_access_get", () => remoteAccessState(deps));
   handle("remote_access_set", (patch) => remoteAccessSet(deps, patch));
   handle("remote_tailscale_check", () => remoteTailscaleCheck(deps));
   handle("remote_pairing_start", () => remotePairingStart(deps));
+  handle("remote_peer_code_start", () => remotePeerCodeStart(deps));
   handle("remote_open_codes", () => remoteOpenCodes(deps));
   handle("remote_device_revoke", ({ id }) => remoteDeviceRevoke(deps, id));
   handle("remote_theme_report", (theme) => deps.theme.set(theme));

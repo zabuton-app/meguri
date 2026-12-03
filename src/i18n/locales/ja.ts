@@ -52,6 +52,8 @@ export const ja = {
   "settings.tabPlayback": "プレイリスト再生",
   "settings.tabApp": "アプリ",
   "settings.tabRemote": "リモートアクセス",
+  "settings.remoteShareHeading": "このPCを共有する",
+  "settings.remoteBrowseHeading": "ほかのPCを見る",
   "settings.tabAudio": "オーディオ",
   "settings.tabCommands": "コマンド",
   "settings.language": "言語",
@@ -1299,6 +1301,41 @@ export const ja = {
   "workspace.removeConfirm":
     "「{label}」を削除しますか？\nファイルの一覧とサムネイルは削除されます（メディアファイル自体は削除されません）。お気に入り・評価・タグ・ブックマーク・再生履歴は残り、同じフォルダを追加し直すと元に戻ります。",
   "workspace.removeAction": "削除",
+  "workspace.peerOnline": "オンライン",
+  "workspace.peerOffline": "オフライン",
+  "workspace.peerShared": "{count}つを共有中",
+  "workspace.peerAll": "{name}のすべて",
+  "workspace.peerRemove": "このPCを削除",
+  "home.scanOnHost": "スキャンは{host}で行います",
+  "remote.readOnly": "閲覧のみ",
+  "remote.readOnlyHint": "このPCからは見るだけで、変更はできません",
+  "remote.download": "ダウンロード",
+  "remote.downloadSaved": "保存しました",
+  "remote.downloadFailed": "ダウンロードできませんでした",
+  "filter.searchRemotePlaceholder": "{host}の{workspace}を検索",
+  "peerState.offlineTitle": "{host}に接続できません",
+  "peerState.offlineBody":
+    "{host}の電源が入っていて{app}が起動しているか、両方のPCが同じネットワークかTailscaleにつながっているか確認してください。{host}のファイアウォールが接続を止めていることもあります。つながると自動で表示されます。",
+  "peerState.offlineMoved":
+    "{host}が別のネットワークに移ったりアドレスが変わったりした場合は、「もう一度ペアリング」で新しいコードを貼り付けてください。",
+  "peerState.unsharedTitle": "{host}はこのワークスペースを共有しなくなりました",
+  "peerState.unsharedBody":
+    "{host}がまだ共有しているワークスペースを開くか、{host}でこのワークスペースをもう一度共有してください。",
+  "peerState.unsharedNone":
+    "{host}は今、ワークスペースを共有していません。{host}でもう一度共有すると、ここで見られます。",
+  "peerState.unauthorizedTitle": "{host}へのアクセスが取り消されました",
+  "peerState.unauthorizedBody":
+    "{host}の「ペアリング済みの端末」で、このPCが解除されました。もう一度見るには、{host}で新しいコードを出してペアリングし直してください。",
+  "peerState.certChangedTitle": "{host}の識別情報が変わりました",
+  "peerState.certChangedBody":
+    "{host}が以前と違う証明書を使っています。そのPCで{app}を入れ直すとこうなります。{host}で新しいコードを出してペアリングし直してください。",
+  "peerState.hostOldTitle": "{host}の{app}を更新してください",
+  "peerState.hostOldBody":
+    "{host}の{app}は古いバージョンのため、このPCからは開けません。そのPCの{app}を最新版に更新すると開けるようになります。",
+  "peerState.clientOldTitle": "この{app}を更新してください",
+  "peerState.clientOldBody":
+    "{host}の{app}のほうが新しいため開けません。このPCの{app}を更新すると開けるようになります。",
+  "peerState.checkUpdates": "更新を確認",
   "workspace.addedToast": "ワークスペースを追加しました",
   "workspace.removedToast": "ワークスペースを削除しました",
   "workspace.removedToastDetail": "「{label}」を削除しました。",
@@ -1665,6 +1702,74 @@ export const ja = {
   "settings.remoteSkipped":
     "仮想ネットワーク（Dockerなど）とリンクローカルのアドレス{count}件は使いません。",
   "settings.remoteError": "リモートアクセスの設定を変更できませんでした",
+  "settings.peers": "ほかのPCにつなぐ",
+  "settings.peersDesc":
+    "ペアリングしたPCの共有ワークスペースを、レールから開けます。閲覧と再生だけで、相手のファイルは変更しません。",
+  "settings.peersList": "ペアリングしたPC",
+  "settings.peersNone": "ペアリングしたPCはありません",
+  "settings.peersAdd": "PCを追加",
+  "settings.peerChecking": "確認中…",
+  "settings.peerOnline": "オンライン · {count}つのワークスペースを共有",
+  "settings.peerOffline": "オフライン · 最終接続: {date}",
+  "settings.peerOfflineNever": "オフライン · まだ接続していません",
+  "settings.peerPaused": "接続していません · 最終接続: {date}",
+  "settings.peerUnauthorized": "アクセスが取り消されました",
+  "settings.peerCertChanged":
+    "証明書が変わりました。もう一度ペアリングしてください",
+  "settings.peerHostOld": "相手のPCの{app}を更新してください",
+  "settings.peerClientOld": "このPCの{app}を更新してください",
+  "settings.peerRename": "名前を変更",
+  "settings.peerRenameTitle": "PCの名前を変更",
+  "settings.peerRenameSave": "保存",
+  "settings.peerName": "名前",
+  "settings.peerRemove": "削除",
+  "settings.peerRemoveTitle": "PCを削除",
+  "settings.peerRemoveMessage":
+    "{name}を一覧から削除し、レールに出さなくなります。もう一度使うには、ペアリングし直します。",
+  "settings.peerPairAgain": "もう一度ペアリング",
+  "settings.peerCheck": "再確認",
+  "settings.peersRemoveNote":
+    "削除しても、相手のPCの「ペアリング済みの端末」にはこのPCが残ります。相手のPCでも解除してください。",
+  "settings.peersUnencrypted":
+    "このPCにはキーリングがないため、接続用のトークンを暗号化せずに保存しています。",
+  "settings.peersError": "ほかのPCの設定を変更できませんでした",
+  "settings.addPcDesc":
+    "相手のPCの設定「リモートアクセス」→「ほかの{app}をつなぐ」に出るコードを貼り付けます。",
+  "settings.hostCode": "ほかの{app}をつなぐ",
+  "settings.hostCodeDesc":
+    "別のPCの{app}から、このPCの共有ワークスペースを開けるようにします。コードを相手のPCに送り、設定の「リモートアクセス」→「PCを追加」に貼り付けてもらいます。",
+  "settings.hostCodeStart": "コードを表示",
+  "settings.hostCodeLabel": "ペアリングコード",
+  "settings.hostCodeCopy": "コピー",
+  "settings.hostCodeCopied": "ペアリングコードをコピーしました",
+  "settings.hostCodeNew": "新しいコード",
+  "settings.hostCodeOnce": "使えるのは1回だけです。",
+  "settings.hostCodeName": "相手のPCにはこのPCが「{name}」と表示されます。",
+  "settings.hostCodeExpired": "このコードは失効しました。",
+  "settings.remotePcKind": "PC",
+  "settings.addPcCode": "ペアリングコード",
+  "settings.addPcCodeOk": "{name} · アドレス{count}つ · あと{minutes}分有効",
+  "settings.addPcKnown":
+    "このPCはペアリング済みです。追加すると、今のペアリングを置き換えます。",
+  "settings.addPcFormat": "{app}のペアリングコードではありません",
+  "settings.addPcVersion":
+    "このコードは別のバージョンの{app}が出したものです。両方の{app}を最新にしてください",
+  "settings.addPcExpired":
+    "このコードは期限切れです。相手のPCで新しいコードを出してください",
+  "settings.addPcThisName": "このPCの名前",
+  "settings.addPcThisNameDesc":
+    "相手のPCの「ペアリング済みの端末」にこの名前で出ます。",
+  "settings.addPcPair": "追加",
+  "settings.addPcRetry": "もう一度試す",
+  "settings.addPcUnreachableTitle": "{name}に接続できませんでした。",
+  "settings.addPcUnreachable":
+    "{addresses} のどれも応答がありません。{name}で{app}が起動していてリモートアクセスがオンか、ファイアウォールでポートが許可されているかを確認してください。",
+  "settings.addPcRejected":
+    "{name}がペアリングを受け付けませんでした。相手のPCで新しいコードを出して、もう一度試してください。",
+  "settings.addPcHostOld":
+    "{name}の{app}が古いため、ペアリングできません。{name}の{app}を更新してください。",
+  "settings.addPcClientOld":
+    "このPCの{app}が古いため、ペアリングできません。このPCの{app}を更新してください。",
   "phone.pairTitle": "このスマホをペアリング",
   "phone.pairName": "端末の名前",
   "phone.pairButton": "ペアリング",

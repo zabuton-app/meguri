@@ -9,6 +9,7 @@ const device = (token: string, id: string): RemoteDevice => ({
   createdAt: 1,
   lastSeenAt: 1,
   address: null,
+  kind: "phone" as const,
 });
 
 describe("tokens", () => {

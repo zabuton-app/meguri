@@ -85,6 +85,7 @@ let cfg: RemoteAccessConfig;
 let registered: { id: string; path: string; label: string; active: boolean }[];
 let remote: RemoteServer | null = null;
 let pairing: PairingCodes;
+let peerPairing: PairingCodes;
 const cleanups: (() => Promise<void> | void)[] = [];
 
 afterEach(async () => {
@@ -109,6 +110,7 @@ function device(): RemoteDevice {
     createdAt: 1,
     lastSeenAt: null,
     address: null,
+    kind: "phone",
   };
 }
 
@@ -128,6 +130,7 @@ async function start(
     devices: [device()],
   };
   pairing = new PairingCodes();
+  peerPairing = new PairingCodes();
   registered = [{ id: WS, path: root, label: "Videos", active: true }];
   const deps: RemoteDeps = {
     ws: {
@@ -139,6 +142,7 @@ async function start(
     },
     theme: () => null,
     logo: () => "data:image/png;base64,AAA",
+    isScanning: () => false,
   };
   const opts: RemoteServerOptions = {
     cert: vi.fn(async () => hostCert),
@@ -147,6 +151,8 @@ async function start(
     mediaBase: () => mediaBase,
     mediaToken: () => MEDIA_TOKEN,
     pairing,
+    peerPairing,
+    helloAddresses: () => ["192.0.2.7"],
     addDevice: vi.fn((d: RemoteDevice) => {
       cfg = { ...cfg, devices: [...cfg.devices, d] };
     }),
@@ -289,6 +295,48 @@ describe("RemoteServer", () => {
     expect(r.headers["access-control-allow-origin"]).toBeUndefined();
   });
 
+  it("hello with a valid token adds the addresses and the port", async () => {
+    const { opts } = await start();
+    const r = await request("GET", "/api/hello", bearer);
+    expect(r.status).toBe(200);
+    expect(JSON.parse(r.body)).toEqual({
+      protocol: REMOTE_PROTOCOL,
+      addresses: ["192.0.2.7"],
+      port: cfg.port,
+    });
+    // Authenticated like any call (not a pairing attempt).
+    expect(opts.touchDevice).toHaveBeenCalledWith("dev1", expect.any(Number));
+  });
+
+  it("hello with an unknown or revoked token has no addresses", async () => {
+    await start();
+    const wrong = await request("GET", "/api/hello", {
+      Authorization: "Bearer nope",
+    });
+    expect(JSON.parse(wrong.body)).toEqual({ protocol: REMOTE_PROTOCOL });
+    cfg = { ...cfg, devices: [] };
+    const revoked = await request("GET", "/api/hello", bearer);
+    expect(revoked.status).toBe(200);
+    expect(JSON.parse(revoked.body)).toEqual({ protocol: REMOTE_PROTOCOL });
+  });
+
+  it("a waveform request is relayed", async () => {
+    const stub = http.createServer((req, res) => {
+      res.writeHead(200, { "Content-Type": "image/png" });
+      res.end(`wave:${req.url}`);
+    });
+    await new Promise<void>((r) => stub.listen(0, "127.0.0.1", r));
+    cleanups.push(() => new Promise<void>((r) => stub.close(() => r())));
+    const base = `http://127.0.0.1:${(stub.address() as net.AddressInfo).port}`;
+    await start({ mediaBase: () => base });
+    const r = await request("GET", `/ws/${WS}/waveform/${fileId}`, bearer);
+    expect(r.status).toBe(200);
+    expect(r.body).toBe(`wave:/ws/${WS}/waveform/${fileId}`);
+    expect((await request("GET", `/ws/${WS}/waveform/${fileId}`)).status).toBe(
+      401,
+    );
+  });
+
   it("pairing sets a cookie that authenticates calls", async () => {
     const { opts } = await start();
     cfg.devices = [];
@@ -337,6 +385,34 @@ describe("RemoteServer", () => {
     );
     const [, at] = vi.mocked(opts.touchDevice).mock.calls[0];
     expect(Math.abs(at - nowUnix())).toBeLessThanOrEqual(2);
+  });
+
+  const redeem = (secret: string, name: string) =>
+    request(
+      "POST",
+      "/api/pair",
+      { "Content-Type": "application/json" },
+      JSON.stringify({ secret, name }),
+    );
+
+  it("records the device kind by the code that was redeemed", async () => {
+    await start();
+    cfg.devices = [];
+    expect((await redeem(peerPairing.start().secret, "Desk")).status).toBe(200);
+    expect((await redeem(pairing.start().secret, "Phone")).status).toBe(200);
+    expect(cfg.devices.map((d) => [d.name, d.kind])).toEqual([
+      ["Desk", "pc"],
+      ["Phone", "phone"],
+    ]);
+  });
+
+  it("a PC code and a phone code are live at once", async () => {
+    await start();
+    cfg.devices = [];
+    const phone = pairing.start().secret;
+    const pc = peerPairing.start().secret;
+    expect((await redeem(pc, "Desk")).status).toBe(200);
+    expect((await redeem(phone, "Phone")).status).toBe(200);
   });
 
   it("pairing by name records the name the phone asked for", async () => {

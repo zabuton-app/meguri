@@ -1235,6 +1235,24 @@ describe("VideoPlayer", () => {
     toastError.mockRestore();
   });
 
+  it("offers to open externally on the error screen for a local file only", () => {
+    const { video } = renderPlayer();
+    fireVideoError(video, 4);
+    expect(
+      screen.queryByRole("button", { name: "player.openExternal" }),
+    ).not.toBeNull();
+    cleanup();
+
+    const remote = renderPlayer({
+      wsId: "remote:3f2b8c1e-9a4d-4e6f-8b1a-2c3d4e5f6a7b:ab12",
+    });
+    fireVideoError(remote.video, 4);
+    expect(screen.queryByText("player.playFailed")).not.toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "player.openExternal" }),
+    ).toBeNull();
+  });
+
   it("remounts the video with the reload button after a fatal error", () => {
     const { video } = renderPlayer();
 

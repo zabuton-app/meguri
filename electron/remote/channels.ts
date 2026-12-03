@@ -12,15 +12,45 @@ import * as q from "../core/queries.js";
 import type { QueryWorkerClient } from "../core/queryWorkerClient.js";
 import type { Workspaces } from "../core/workspaces.js";
 import { queryTargets } from "../ipc/helpers.js";
+import { subtitleCues } from "../ipc/subtitles.js";
+import { photoDetailsOf } from "../core/photoDetails.js";
 import { ChannelInputs } from "../../shared/ipc/channels.js";
+import {
+  ActivityDaysSchema,
+  type ActivityDays,
+} from "../../shared/ipc/activity.js";
+import {
+  TimelineCountsSchema,
+  type TimelineCounts,
+} from "../../shared/ipc/timeline.js";
+import {
+  GRAPH_MAX_FILES,
+  GraphPayloadSchema,
+  type GraphPayload,
+} from "../../shared/ipc/graph.js";
+import { MAX_BULK_FILES } from "../../shared/tags.js";
 import { ALL_ID } from "../../shared/workspaceIds.js";
 import {
   FileDetailSchema,
+  FileRowSchema,
+  PhotoDetailsResultSchema,
+  SubtitleCueSchema,
+  TagListSchema,
+  WorkspaceStatsSchema,
+  type FileRow,
+  type TagList,
+  type WorkspaceStats,
   RemoteThemesSchema,
   type RemoteThemes,
   SearchResultSchema,
   WorkspaceInfoSchema,
   type SearchResult,
+  DuplicatesResultSchema,
+  HistoryPageSchema,
+  MissingFilesResultSchema,
+  type DuplicatesResult,
+  type HistoryPage,
+  type MissingFilesResult,
 } from "../../shared/ipc/schema.js";
 
 export interface RemoteDeps {
@@ -30,6 +60,8 @@ export interface RemoteDeps {
   theme: () => RemoteThemes | null;
   /** The app logo picked on the desktop, as a PNG data URL. */
   logo: () => string;
+  /** Whether a scan of the workspace is running or queued. */
+  isScanning: (workspaceId: string) => boolean;
 }
 
 export type CallResult =
@@ -49,6 +81,29 @@ interface RemoteChannel {
     deps: RemoteDeps,
     shared: readonly string[],
   ): unknown;
+}
+
+/** Every shared workspace, for ALL_ID. Only shared IDs are ever opened; one
+ *  that fails to open is skipped, as on the desktop's All view. */
+function sharedTargets(deps: RemoteDeps, shared: readonly string[]) {
+  return queryTargets(
+    shared.flatMap((sid) => {
+      const c = deps.ws.byId(sid);
+      return c ? [{ id: sid, core: c }] : [];
+    }),
+  );
+}
+
+/** The one bound workspace's target, or every shared one for ALL_ID. */
+function scopeTargets(
+  core: Core | null,
+  id: string,
+  deps: RemoteDeps,
+  shared: readonly string[],
+) {
+  return id === ALL_ID
+    ? sharedTargets(deps, shared)
+    : queryTargets(core ? [{ id, core }] : []);
 }
 
 export const REMOTE_CHANNELS = {
@@ -97,14 +152,7 @@ export const REMOTE_CHANNELS = {
       id === ALL_ID
         ? deps.queryClient.run<SearchResult>({
             kind: "search",
-            // Only shared IDs are ever opened; one that fails to open is
-            // skipped, as on the desktop's All view.
-            targets: queryTargets(
-              shared.flatMap((sid) => {
-                const c = deps.ws.byId(sid);
-                return c ? [{ id: sid, core: c }] : [];
-              }),
-            ),
+            targets: sharedTargets(deps, shared),
             // A folder path belongs to one workspace; across several it would
             // match unrelated folders that happen to share the name.
             query: { ...input.query, folder: undefined },
@@ -114,6 +162,172 @@ export const REMOTE_CHANNELS = {
             targets: queryTargets(core ? [{ id, core }] : []),
             query: input.query,
           }),
+  },
+  files_random: {
+    input: ChannelInputs.files_random,
+    output: z.array(FileRowSchema),
+    all: true,
+    run: (
+      core: Core | null,
+      id,
+      input: z.infer<typeof ChannelInputs.files_random>,
+      deps,
+      shared,
+    ) =>
+      deps.queryClient.run<FileRow[]>({
+        kind: "random",
+        targets: scopeTargets(core, id, deps, shared),
+        // As files_search: a folder path belongs to one workspace.
+        query:
+          id === ALL_ID
+            ? { ...input.query, folder: undefined }
+            : (input.query ?? {}),
+      }),
+  },
+  tags_list_all: {
+    input: ChannelInputs.tags_list_all,
+    output: TagListSchema,
+    all: true,
+    // allWorkspaces is ignored: the scope is the bound workspace, or the
+    // shared ones for ALL_ID.
+    run: (core: Core | null, id, _input, deps, shared) =>
+      deps.queryClient.run<TagList>({
+        kind: "tagsList",
+        targets: scopeTargets(core, id, deps, shared),
+      }),
+  },
+  workspace_stats: {
+    input: ChannelInputs.workspace_stats,
+    output: WorkspaceStatsSchema,
+    all: true,
+    run: (core: Core | null, id, _input, deps, shared) =>
+      deps.queryClient.run<WorkspaceStats>({
+        kind: "stats",
+        targets: scopeTargets(core, id, deps, shared),
+      }),
+  },
+  graph_build: {
+    input: ChannelInputs.graph_build,
+    output: GraphPayloadSchema,
+    all: true,
+    run: (
+      core: Core | null,
+      id,
+      input: z.infer<typeof ChannelInputs.graph_build>,
+      deps,
+      shared,
+    ) =>
+      deps.queryClient.run<GraphPayload>({
+        kind: "graph",
+        targets: scopeTargets(core, id, deps, shared),
+        // As files_search: a folder path belongs to one workspace.
+        query:
+          id === ALL_ID ? { ...input.query, folder: undefined } : input.query,
+        maxFiles: input.maxFiles ?? GRAPH_MAX_FILES,
+      }),
+  },
+  timeline_counts: {
+    input: ChannelInputs.timeline_counts,
+    output: TimelineCountsSchema,
+    all: true,
+    run: (
+      core: Core | null,
+      id,
+      input: z.infer<typeof ChannelInputs.timeline_counts>,
+      deps,
+      shared,
+    ) =>
+      deps.queryClient.run<TimelineCounts>({
+        kind: "timeline",
+        targets: scopeTargets(core, id, deps, shared),
+        // As files_search: a folder path belongs to one workspace.
+        query:
+          id === ALL_ID ? { ...input.query, folder: undefined } : input.query,
+        axis: input.axis,
+      }),
+  },
+  activity_days: {
+    input: ChannelInputs.activity_days,
+    output: ActivityDaysSchema,
+    all: true,
+    run: (
+      core: Core | null,
+      id,
+      input: z.infer<typeof ChannelInputs.activity_days>,
+      deps,
+      shared,
+    ) =>
+      deps.queryClient.run<ActivityDays>({
+        kind: "activity",
+        targets: scopeTargets(core, id, deps, shared),
+        query:
+          id === ALL_ID ? { ...input.query, folder: undefined } : input.query,
+        metric: input.metric,
+        from: input.from,
+        to: input.to,
+      }),
+  },
+  // The cursor carries the host's workspace ID under `ws`; it stays opaque to
+  // the accessing side, which sends it back to the same host.
+  history_list: {
+    input: ChannelInputs.history_list,
+    output: HistoryPageSchema,
+    all: true,
+    run: (
+      core: Core | null,
+      id,
+      input: z.infer<typeof ChannelInputs.history_list>,
+      deps,
+      shared,
+    ) =>
+      deps.queryClient.run<HistoryPage>({
+        kind: "history",
+        targets: scopeTargets(core, id, deps, shared),
+        query: input.query ?? {},
+      }),
+  },
+  duplicates_list: {
+    input: ChannelInputs.duplicates_list,
+    output: DuplicatesResultSchema,
+    all: true,
+    run: (core: Core | null, id, _input, deps, shared) =>
+      deps.queryClient.run<DuplicatesResult>({
+        kind: "duplicates",
+        targets: scopeTargets(core, id, deps, shared),
+      }),
+  },
+  // As on the desktop: a workspace being scanned is left out (its files not
+  // yet reached read as missing) and `scanning` says so.
+  missing_files_list: {
+    input: ChannelInputs.missing_files_list,
+    output: MissingFilesResultSchema,
+    all: true,
+    run: async (core: Core | null, id, _input, deps, shared) => {
+      const all = scopeTargets(core, id, deps, shared);
+      const idle = all.filter((t) => !deps.isScanning(t.id));
+      const result = await deps.queryClient.run<
+        Omit<MissingFilesResult, "scanning">
+      >({ kind: "missing", targets: idle, limit: MAX_BULK_FILES });
+      return { ...result, scanning: idle.length < all.length };
+    },
+  },
+  file_photo_details: {
+    input: ChannelInputs.file_photo_details,
+    output: PhotoDetailsResultSchema.nullable(),
+    run: (
+      core: Core,
+      _id,
+      input: z.infer<typeof ChannelInputs.file_photo_details>,
+    ) => photoDetailsOf(core, input.id),
+  },
+  file_subtitles: {
+    input: ChannelInputs.file_subtitles,
+    output: z.array(SubtitleCueSchema),
+    run: (
+      core: Core,
+      _id,
+      input: z.infer<typeof ChannelInputs.file_subtitles>,
+    ) => subtitleCues(core, input.id, input.track, input.windowStart),
   },
   file_get: {
     input: ChannelInputs.file_get,

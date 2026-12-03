@@ -33,6 +33,7 @@ export const fr: Labels = {
     workspaces: "Espaces de travail",
     "scan-exclusions": "Exclure des fichiers et des dossiers des analyses",
     remote: "Accès à distance depuis votre téléphone",
+    "other-pcs": "Parcourir les bibliothèques d'un autre PC",
     appearance: "Thèmes, langue et zoom",
     tray: "L'icône de la zone de notification et quitter Meguri",
     data: "Où sont vos données",

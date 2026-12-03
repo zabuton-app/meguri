@@ -9,7 +9,11 @@ import {
   tagIdentityKey,
   splitSearchTokens,
 } from "@shared/tags";
-import { ALL_ID, COLLECTION_ID_PREFIX } from "@shared/workspaceIds";
+import {
+  ALL_ID,
+  COLLECTION_ID_PREFIX,
+  parseRemoteWorkspaceId,
+} from "@shared/workspaceIds";
 import type { TagSummary } from "@/ipc/types";
 
 /**
@@ -203,14 +207,15 @@ export function tagSuggestions(
 }
 
 /**
- * Whether the view is of one workspace, as opposed to all of them or a
- * collection (which spans them): only then is a tag held elsewhere out of
- * reach of a search.
+ * Whether the view is of one workspace, as opposed to all of them (here or on
+ * another PC) or a collection (which spans them): only then is a tag held
+ * elsewhere out of reach of a search.
  */
 export function viewIsOneWorkspace(workspaceId: string | null): boolean {
   return (
     workspaceId !== null &&
     workspaceId !== ALL_ID &&
-    !workspaceId.startsWith(COLLECTION_ID_PREFIX)
+    !workspaceId.startsWith(COLLECTION_ID_PREFIX) &&
+    parseRemoteWorkspaceId(workspaceId)?.hostId !== ALL_ID
   );
 }

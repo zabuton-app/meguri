@@ -31,9 +31,16 @@ vi.mock("@/ipc/client", () => ({
   api: {
     appStatus: () => mocks.appStatus(),
     workspacesList: () => mocks.workspacesList(),
+    peersGet: async () => ({
+      enabled: false,
+      encrypted: false,
+      thisName: "",
+      peers: [],
+    }),
     historyList: (query: unknown) => mocks.historyList(query),
     historyClear: () => mocks.historyClear(),
   },
+  events: { onPeersChanged: () => () => {} },
 }));
 
 const entry: HistoryEntryRow = {
@@ -74,6 +81,30 @@ describe("History", () => {
     const link = screen.getByText("sample.mp4").closest("a");
     expect(link?.getAttribute("href")).toContain(`/file/${sampleFileRow.id}`);
     expect(link?.getAttribute("href")).toContain(`ws=${WS_ID}`);
+  });
+
+  it("offers Clear for a local workspace", async () => {
+    renderWithProviders(<HistoryRoute />, { route: "/history" });
+    expect(
+      await screen.findByRole("button", { name: "Clear history" }),
+    ).toBeTruthy();
+  });
+
+  it("offers no Clear while a paired PC's workspace is open", async () => {
+    mocks.appStatus.mockResolvedValue({
+      ...defaultAppStatus,
+      workspaceId: "remote:0b6c8f9e-1d2a-4c3b-8e7f-9a0b1c2d3e4f:a1b2c3d4",
+      remote: {
+        peerId: "0b6c8f9e-1d2a-4c3b-8e7f-9a0b1c2d3e4f",
+        host: "study-pc",
+        workspace: "Movies",
+        status: "online",
+        shared: true,
+      },
+    });
+    renderWithProviders(<HistoryRoute />, { route: "/history" });
+    expect(await screen.findByText("sample.mp4")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Clear history" })).toBeNull();
   });
 
   it("loads the next page as the end of the list comes into view", async () => {

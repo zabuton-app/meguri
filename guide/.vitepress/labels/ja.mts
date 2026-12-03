@@ -33,6 +33,7 @@ export const ja: Labels = {
     workspaces: "ワークスペース",
     "scan-exclusions": "ファイルやフォルダをスキャンから除外する",
     remote: "スマホからのリモートアクセス",
+    "other-pcs": "ほかのPCのライブラリを見る",
     appearance: "テーマ・言語・ズーム",
     tray: "トレイアイコンと終了",
     data: "データの保存場所",

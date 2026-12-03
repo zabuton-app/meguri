@@ -332,10 +332,24 @@ export const api = {
     invoke("remote_access_set", patch),
   remoteTailscaleCheck: () => invoke("remote_tailscale_check"),
   remotePairingStart: () => invoke("remote_pairing_start"),
+  remotePeerCodeStart: () => invoke("remote_peer_code_start"),
   remoteOpenCodes: () => invoke("remote_open_codes"),
   remoteDeviceRevoke: (id: string) => invoke("remote_device_revoke", { id }),
   remoteThemeReport: (theme: ChannelInput<"remote_theme_report">) =>
     invoke("remote_theme_report", theme),
+  /** Other PCs this one connects to; no token or address reaches the renderer. */
+  peersGet: () => invoke("peers_get"),
+  peersSetEnabled: (enabled: boolean) =>
+    invoke("peers_set_enabled", { enabled }),
+  peerCodeInspect: (code: string) => invoke("peer_code_inspect", { code }),
+  peerAdd: (input: ChannelInput<"peer_add">) => invoke("peer_add", input),
+  peerRename: (id: string, name: string) => invoke("peer_rename", { id, name }),
+  peerRemove: (id: string) => invoke("peer_remove", { id }),
+  peerCheck: (id: string) => invoke("peer_check", { id }),
+  peerFileDownload: (input: ChannelInput<"peer_file_download">) =>
+    invoke("peer_file_download", input),
+  peerSetCollapsed: (id: string, collapsed: boolean) =>
+    invoke("peer_set_collapsed", { id, collapsed }),
   /** Scan exclusions (#282); saving hides what the patterns cover at once. */
   scanExclusionsGet: () => invoke("scan_exclusions_get"),
   scanExclusionsSetPatterns: (patterns: ExclusionPattern[]) =>
@@ -409,4 +423,7 @@ export const events = {
     bridge.on("command:jobs", (p) => cb(p as CommandJob[])),
   onCommandsChanged: (cb: (state: CommandsState) => void): Unlisten =>
     bridge.on("commands:changed", (p) => cb(p as CommandsState)),
+  /** The stored peers or their status changed; ask peersGet() again. */
+  onPeersChanged: (cb: () => void): Unlisten =>
+    bridge.on("peers:changed", () => cb()),
 };

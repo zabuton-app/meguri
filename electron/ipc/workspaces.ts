@@ -16,9 +16,11 @@ import {
   droppedDirectory,
 } from "../core/paths.js";
 import { unshareWorkspace } from "../remote/config.js";
+import { parseRemoteWorkspaceId } from "../../shared/workspaceIds.js";
 import type { WorkspaceAddResult } from "../../shared/ipc/channels.js";
 import type { IpcContext } from "./context.js";
 import { bulkTargetCores } from "./helpers.js";
+import { sharesWorkspace } from "./peers.js";
 
 export function registerWorkspaceHandlers(ctx: IpcContext): void {
   const { ws, queryClient, emit } = ctx;
@@ -125,6 +127,16 @@ export function registerWorkspaceHandlers(ctx: IpcContext): void {
       return;
     }
     if (id.startsWith(COLLECTION_ID_PREFIX)) {
+      ws.setActive(id);
+      emit("workspace:changed", { activeId: ws.activeId });
+      return;
+    }
+    const remote = parseRemoteWorkspaceId(id);
+    if (remote) {
+      // Only a workspace the peer shares, as last stored, and only while
+      // connecting to other PCs is on; there is nothing here to scan.
+      if (!ctx.peers.enabled() || !sharesWorkspace(ctx.peers.list(), remote))
+        return;
       ws.setActive(id);
       emit("workspace:changed", { activeId: ws.activeId });
       return;

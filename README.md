@@ -117,6 +117,23 @@ A tablet gets a wider layout with a workspace rail. The
 [guide](https://zabuton-app.github.io/meguri/guide.html#remote) has the
 details, and [Privacy](#privacy) says exactly what a paired device receives.
 
+### Browse another PC's libraries
+
+Remote access also lets Meguri on one PC open the shared workspaces of Meguri on
+another. Each paired PC becomes a group in the workspace rail, with the
+workspaces it shares and its own **All**. Search, the grid, the timeline, the
+graph and the player work as on your own library, but files are read-only:
+you can play them and **Download** one to this PC, not change them.
+
+1. On the PC that holds the library, turn on **Settings → Remote access**,
+   share the workspaces, and choose **Pair another Meguri** to get a code.
+2. On the other PC, open **Settings → Remote access**, turn on **Connect to
+   other PCs**, choose **Add a PC** and paste the code. It is valid for five minutes
+   and works once.
+
+Meguri connects only to the PCs you paired, and remembers each one's
+certificate, so a different machine answering at the same address is refused.
+
 ## Download
 
 Windows users can install Meguri from the
@@ -269,6 +286,9 @@ Or run from source — see [Setup and Launch](#setup-and-launch).
 - 📱 **Remote access** — optionally let a paired phone browse, search, and play
   (or download) your shared workspaces over your local network or Tailscale; off by default
   ([see above](#-remote-access--your-library-on-your-phone))
+- 🖥️ **Other PCs** — optionally browse, play, and download the shared
+  workspaces of Meguri on another PC you paired, read-only; off by default
+  ([see above](#browse-another-pcs-libraries))
 - 🔒 **Privacy-first** — no telemetry, no analytics, and your data goes nowhere
   but the devices you pair; the only external request is an optional update
   check ([see below](#privacy))
@@ -675,9 +695,24 @@ a device of your own.
   warns once; if your phone's warning shows a fingerprint, compare it with the one in
   the settings. The settings list each device with when it last connected,
   and you can revoke it. Nothing goes through a server of ours.
+- **Connecting to other PCs is opt-in too.** The switch **Settings → Remote
+  access → Connect to other PCs** is off by default, and while it is off Meguri
+  contacts no PC. Once on, it connects only to the PCs you paired by pasting
+  their code, and nowhere else. Pairing sends that PC the one-time secret from
+  the code and this PC's name, and receives a token in return; after that
+  every request carries the token. What you search for and open in a PC's
+  workspace is sent to that PC, and what it shares comes back (see above for
+  what that includes), read-only; files you download are saved where you
+  choose. Meguri keeps, per PC, its name, addresses, port, certificate
+  fingerprint, list of shared workspaces and the token. The token is
+  encrypted with the operating system's keychain where one is available;
+  where it is not (for example Linux without a keyring), it is stored as
+  plain text in Meguri's settings, and Settings says so. Nothing goes through
+  a server of ours.
 - **Works offline.** All features work without an internet connection. The
-  network is used in two cases only: the optional update check, and remote
-  access once you turn it on.
+  network is used in three cases only: the optional update check, remote
+  access once you turn it on, and connecting to other PCs once you turn that
+  on.
 
 New features are held to the same standard. The criteria a feature that
 needs the network has to meet are in

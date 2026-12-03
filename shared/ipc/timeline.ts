@@ -1,5 +1,7 @@
-// Timeline view payload types and shared constants. The payload only travels
-// main → renderer, so it is typed rather than Zod-validated (see channels.ts).
+// Timeline view payload types and shared constants. The result has a schema
+// because a paired PC's host sends it over the wire (see
+// electron/remote/channels.ts).
+import { z } from "zod";
 
 /**
  * The date a timeline is ordered and cut into days by (each has a sort key
@@ -42,3 +44,8 @@ export interface TimelineCounts {
   /** Files with no date on the axis: the tail of the list. */
   undated: number;
 }
+
+export const TimelineCountsSchema = z.object({
+  days: z.array(z.object({ day: z.string(), count: z.number() })),
+  undated: z.number(),
+}) satisfies z.ZodType<TimelineCounts>;

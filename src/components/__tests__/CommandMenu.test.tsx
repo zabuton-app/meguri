@@ -24,7 +24,10 @@ import { setFocusedFile } from "@/hooks/useFocusedFile";
 import { resetRecentSearchesForTest } from "@/hooks/useRecentSearches";
 import { RECENT_SEARCHES_KEY } from "@/lib/recentSearches";
 import { sampleFileRow } from "@/test/fixtures";
-import { renderWithProviders } from "@/test/renderWithProviders";
+import {
+  createTestQueryClient,
+  renderWithProviders,
+} from "@/test/renderWithProviders";
 import type { FileRow } from "@/ipc/types";
 
 const mocks = vi.hoisted(() => ({
@@ -713,6 +716,11 @@ describe("search field", () => {
   const type = (value: string) =>
     fireEvent.change(field(), { target: { value } });
 
+  it("names a paired PC's workspace in its prompt", () => {
+    renderMenu({ searchPlaceholder: "Search Movies on study-pc" });
+    expect(field().placeholder).toBe("Search Movies on study-pc");
+  });
+
   it("starts from the search on screen, chips and words", () => {
     renderMenu({ filter: { q: "tag:beach sunset" } });
     expect(chips()).toEqual(["tag:beach"]);
@@ -1072,5 +1080,55 @@ describe("placement", () => {
       window.innerWidth = width;
       search.remove();
     }
+  });
+});
+
+// A paired PC's workspace (#845): it is scanned there, and its files are only
+// looked at from here.
+describe("command menu on a paired PC's workspace", () => {
+  const REMOTE_WS = "remote:0b6c8f9e-1d2a-4c3b-8e7f-9a0b1c2d3e4f:a1b2c3d4";
+
+  function renderRemote() {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryDefaults(["app_status"], { staleTime: Infinity });
+    queryClient.setQueryData(["app_status"], {
+      ready: true,
+      workspaceId: REMOTE_WS,
+      root: null,
+      remote: {
+        peerId: "0b6c8f9e-1d2a-4c3b-8e7f-9a0b1c2d3e4f",
+        host: "study-pc",
+        workspace: "Movies",
+        status: "online",
+      },
+    });
+    act(() => setFocusedFile({ ...file(7), workspaceId: REMOTE_WS }));
+    return renderWithProviders(<CommandMenu {...baseProps()} />, {
+      queryClient,
+    });
+  }
+
+  it("offers no Scan or Rebuild", () => {
+    renderRemote();
+    expect(screen.queryByText("Scan")).toBeNull();
+    expect(screen.queryByText("Rebuild index")).toBeNull();
+  });
+
+  it("offers opening the focused file and nothing that edits it", () => {
+    renderRemote();
+    expect(screen.getByText("Open")).toBeTruthy();
+    for (const name of [
+      "Open externally",
+      "Add to favorites",
+      "Edit tags",
+      "Copy File Path",
+      "Delete From Index",
+    ])
+      expect(screen.queryByText(name)).toBeNull();
+  });
+
+  it("a local workspace still offers Scan", () => {
+    renderMenu();
+    expect(screen.getByText("Scan")).toBeTruthy();
   });
 });

@@ -14,6 +14,7 @@ import { canCompare } from "@/compare/canCompare";
 import { useSelection } from "@/components/SelectionContext";
 import { isSelectAllKey } from "@/hooks/useSelectAllGuard";
 import { isTyping } from "@/lib/keyTarget";
+import { useReadOnly } from "@/hooks/useReadOnly";
 
 interface Props {
   /**
@@ -26,6 +27,8 @@ interface Props {
 
 export function SelectionLayer({ active }: Props) {
   const selection = useSelection();
+  // A paired PC's files take no tags: "T" opens nothing.
+  const readOnly = useReadOnly();
   const [tagsOpen, setTagsOpen] = useState(false);
   // The pair is kept as it was when the view opened: the selection can change
   // underneath (a refresh after an edit elsewhere), the view should not.
@@ -70,7 +73,14 @@ export function SelectionLayer({ active }: Props) {
         e.key === "t" ||
         e.key === "T" ||
         (e.key.length !== 1 && e.code === "KeyT");
-      if (isTagKey && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+      if (
+        isTagKey &&
+        !readOnly &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !e.shiftKey
+      ) {
         // Not while a picked folder is still fetching its files, nor past
         // the cap: the dialog would open onto an edit it cannot apply.
         if (
@@ -85,7 +95,7 @@ export function SelectionLayer({ active }: Props) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, selection, exitSelection, tagsOpen]);
+  }, [active, selection, exitSelection, tagsOpen, readOnly]);
 
   return (
     <>

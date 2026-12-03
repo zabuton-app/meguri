@@ -119,6 +119,31 @@ describe("Tags screen", () => {
     expect(screen.getAllByRole("checkbox")).toHaveLength(3);
   });
 
+  it("offers no rename, merge, delete or selection while a paired PC's workspace is open", async () => {
+    mocks.appStatus.mockResolvedValue({
+      ...defaultAppStatus,
+      workspaceId: "remote:0b6c8f9e-1d2a-4c3b-8e7f-9a0b1c2d3e4f:a1b2c3d4",
+      remote: {
+        peerId: "0b6c8f9e-1d2a-4c3b-8e7f-9a0b1c2d3e4f",
+        host: "study-pc",
+        workspace: "Movies",
+        status: "online",
+        shared: true,
+      },
+    });
+    render();
+    // The host's tags are listed as ever.
+    expect(await screen.findByText("beach")).toBeTruthy();
+    expect(screen.queryByLabelText("Rename")).toBeNull();
+    expect(screen.queryByLabelText("Delete")).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Merge" })).toBeNull();
+    // Only the workspace's own catalog: the library-wide one serves edits.
+    expect(mocks.tagsListAll).not.toHaveBeenCalledWith({
+      allWorkspaces: true,
+    });
+  });
+
   it("narrows the list with the filter box and reports no match", async () => {
     render();
     // Wait for the catalog: typing while it is still loading would only prove

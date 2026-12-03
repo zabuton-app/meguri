@@ -39,7 +39,8 @@ const MAX_NAME_LENGTH = 64;
 // before the old one expires.
 const TAILSCALE_REFRESH_MS = 24 * 3600_000;
 const CALL_ROUTE = /^\/api\/call\/([a-z_]+)$/;
-const MEDIA_ROUTE = /^\/ws\/([0-9a-f]+)\/(thumb|media|frame|download)\/(\d+)$/;
+const MEDIA_ROUTE =
+  /^\/ws\/([0-9a-f]+)\/(thumb|media|frame|waveform|download)\/(\d+)$/;
 
 // The phone page loads nothing from outside the host and cannot be framed.
 const PAGE_CSP =
@@ -54,9 +55,13 @@ export interface RemoteServerOptions {
   mediaBase: () => string | null;
   mediaToken: () => string;
   pairing: PairingCodes;
+  /** The codes another Meguri redeems; a device paired with one is a PC. */
+  peerPairing: PairingCodes;
   addDevice: (d: RemoteDevice) => void;
   touchDevice: (id: string, now: number) => void;
   addresses?: () => ListenAddress[];
+  /** The IP addresses a PC code carries, repeated to a paired PC by hello. */
+  helloAddresses: () => string[];
   isAllowed?: (remote: string) => boolean;
   resyncMs?: number;
   /**
@@ -229,6 +234,7 @@ export class RemoteServer {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
     this.o.pairing.clear();
+    this.o.peerPairing.clear();
     await Promise.all([...this.listeners.keys()].map((a) => this.unbind(a)));
     this.deviceSockets.clear();
     this.port = null;
@@ -314,8 +320,16 @@ export class RemoteServer {
     const call = CALL_ROUTE.exec(pathname);
     const media = MEDIA_ROUTE.exec(pathname);
 
-    if (req.method === "GET" && pathname === "/api/hello")
-      return sendJson(res, 200, { protocol: REMOTE_PROTOCOL });
+    if (req.method === "GET" && pathname === "/api/hello") {
+      // Not a pairing attempt: a token that is not valid answers as none does.
+      if (!this.authenticate(req, config))
+        return sendJson(res, 200, { protocol: REMOTE_PROTOCOL });
+      return sendJson(res, 200, {
+        protocol: REMOTE_PROTOCOL,
+        addresses: this.o.helloAddresses(),
+        port: config.port,
+      });
+    }
     if (req.method === "POST" && pathname === "/api/pair")
       return this.pair(req, res);
     if (req.method === "POST" && call) {
@@ -405,7 +419,13 @@ export class RemoteServer {
       trimmed.length > MAX_NAME_LENGTH
     )
       return send(res, 400);
-    if (!this.o.pairing.redeem(secret)) return send(res, 403);
+    // Which code matched decides the kind; the request never does.
+    const kind = this.o.pairing.redeem(secret)
+      ? "phone"
+      : this.o.peerPairing.redeem(secret)
+        ? "pc"
+        : null;
+    if (!kind) return send(res, 403);
     const token = newToken();
     this.o.addDevice({
       id: crypto.randomUUID(),
@@ -414,6 +434,7 @@ export class RemoteServer {
       createdAt: nowUnix(),
       lastSeenAt: null,
       address: pairedThrough(req),
+      kind,
     });
     res.setHeader("Set-Cookie", `${COOKIE}=${token}; ${COOKIE_ATTRS}`);
     sendJson(res, 200, { ok: true });

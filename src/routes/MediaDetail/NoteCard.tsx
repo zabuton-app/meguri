@@ -42,11 +42,14 @@ export default function NoteCard({
   fileId,
   wsId,
   note,
+  readOnly = false,
 }: {
   fileId: number;
   wsId: string;
   /** The note as the detail last loaded it. */
   note: string | null;
+  /** A paired PC's file: the note is shown, never edited or started. */
+  readOnly?: boolean;
 }) {
   const { t, lang } = useI18n();
   const qc = useQueryClient();
@@ -176,7 +179,7 @@ export default function NoteCard({
   }, []);
 
   const collapsed = !editing && !expanded && overflowing;
-  const showAdd = !editing && view.isEmpty;
+  const showAdd = !editing && view.isEmpty && !readOnly;
 
   return (
     // Separated from the sections around it by a rule, like them (#589). While
@@ -190,7 +193,7 @@ export default function NoteCard({
           {t("media.note")}
         </span>
         <NoteSaveStatus state={state} onRetry={flush} t={t} />
-        {!editing && !view.isEmpty && (
+        {!editing && !view.isEmpty && !readOnly && (
           <Button
             variant="outline"
             size="compact"

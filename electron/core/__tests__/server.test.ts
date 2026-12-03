@@ -1,6 +1,14 @@
 // Regression tests for the media HTTP server: URL routing, Range serving, the
 // path-confinement guards, and the ffmpeg remux path.
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+  type Mock,
+} from "vitest";
 import { execFileSync, type SpawnOptions } from "node:child_process";
 import { FFMPEG, FFPROBE } from "../ffmpeg-paths.js";
 import { extractMeta } from "../media.js";
@@ -9,11 +17,18 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
+import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import type { Server } from "node:http";
 import { openDb, nowUnix, type DB } from "../db.js";
 import { upsertScanRoot } from "../queries.js";
 import { contentDisposition, startServer } from "../server.js";
+import {
+  PeerError,
+  type PeerClient,
+  type PeerFailure,
+} from "../../peers/client.js";
+import { relayPeerMedia } from "../../peers/media.js";
 import { CAN_SYMLINK } from "./symlink.js";
 import type { Core } from "../index.js";
 
@@ -223,6 +238,33 @@ describe("routing", () => {
     expect((await fetch(`${base}/nope`)).status).toBe(400);
     expect((await fetch(`${base}/ws/${WS}/bogus/1`)).status).toBe(400);
   });
+
+  it.each(["..", "%2e%2e", "ab%2Fcd", "%zz", "AB12", "remote%3Abad"])(
+    "answers 400 to the workspace ID %s",
+    async (id) => {
+      // http.request sends the path as written; fetch would normalise "..".
+      // No shared agent: a kept-alive socket left in it would be reused,
+      // possibly half closed, by the ProRes capacity test's requests.
+      const status = await new Promise<number | undefined>((resolve, reject) =>
+        http
+          .get(
+            {
+              host: "127.0.0.1",
+              port: new URL(base).port,
+              path: `/ws/${id}/media/${mediaId}`,
+              headers: authHeader(),
+              agent: false,
+            },
+            (res) => {
+              res.resume();
+              resolve(res.statusCode);
+            },
+          )
+          .on("error", reject),
+      );
+      expect(status).toBe(400);
+    },
+  );
 
   it("returns 404 for an unknown workspace id", async () => {
     expect(
@@ -1771,6 +1813,226 @@ describe("download", () => {
   it("refuses a download without the token", async () => {
     const r = await fetch(`${base}/ws/${WS}/download/${mediaId}`);
     expect(r.status).toBe(401);
+  });
+});
+
+describe("a peer's media", () => {
+  const PEER = "11111111-2222-3333-4444-555555555555";
+  const REMOTE = `remote:${PEER}:ab12`;
+  let hostServer: Server;
+  let relayBase: string;
+  let relayServer: Server;
+  let seen: { url?: string; range?: string; extra?: string }[];
+  let hostClosed: Promise<void>;
+  let onFailure: Mock<(failure: PeerFailure) => void>;
+  let failWith: Error | null;
+  let hostStatus: number;
+
+  beforeAll(async () => {
+    hostServer = http.createServer((req, res) => {
+      seen.push({
+        url: req.url,
+        range: req.headers.range,
+        extra: req.headers["x-evil"] as string | undefined,
+      });
+      if (req.url?.includes("/thumb/11")) {
+        res.writeHead(200, {
+          "content-type": "image/webp",
+          etag: '"e1"',
+          "cache-control": "max-age=5",
+          "set-cookie": "a=b",
+          "x-host-secret": "1",
+          "access-control-allow-origin": "https://evil.example",
+        });
+        res.end("T");
+        return;
+      }
+      if (req.url?.includes("/thumb/14")) {
+        res.writeHead(304, { etag: '"e1"' }).end();
+        return;
+      }
+      if (req.url?.includes("/thumb/12")) {
+        res.writeHead(302, { location: "http://192.0.2.1/" }).end();
+        return;
+      }
+      if (req.url?.includes("/thumb/9")) {
+        res.writeHead(200, { "content-type": "image/webp" });
+        res.write("part");
+        hostClosed = new Promise((resolve) => req.on("close", resolve));
+        return;
+      }
+      res.writeHead(hostStatus, { "content-type": "image/webp" }).end("T");
+    });
+    await new Promise<void>((r) => hostServer.listen(0, "127.0.0.1", r));
+    const hostPort = (hostServer.address() as { port: number }).port;
+    const client = {
+      media: (p: string, headers: Record<string, string>) => {
+        if (failWith) return Promise.reject(failWith);
+        // A header Node refuses to send on: the relay itself fails.
+        if (p.includes("/thumb/13"))
+          return Promise.resolve(
+            Object.assign(Readable.from(["T"]), {
+              statusCode: 200,
+              headers: { "content-type": "image/webp\u0007" },
+            }),
+          );
+        return new Promise<http.IncomingMessage>((resolve, reject) =>
+          http
+            .get(`http://127.0.0.1:${hostPort}${p}`, { headers }, resolve)
+            .on("error", reject),
+        );
+      },
+    } as unknown as PeerClient;
+    onFailure = vi.fn<(failure: PeerFailure) => void>();
+    ({ server: relayServer } = await startServer(
+      () => null,
+      TOKEN,
+      (id, kind, fileId, search, req, res) => {
+        if (!id.startsWith(`remote:${PEER}:`)) return false;
+        relayPeerMedia(
+          client,
+          id.slice(id.lastIndexOf(":") + 1),
+          kind,
+          fileId,
+          search,
+          req,
+          res,
+          onFailure,
+        );
+        return true;
+      },
+    ));
+    relayBase = `http://127.0.0.1:${(relayServer.address() as { port: number }).port}`;
+  });
+  afterAll(async () => {
+    await new Promise<void>((r) => relayServer.close(() => r()));
+    hostServer.closeAllConnections();
+    await new Promise<void>((r) => hostServer.close(() => r()));
+  });
+  const reset = () => {
+    seen = [];
+    failWith = null;
+    hostStatus = 200;
+    onFailure.mockClear();
+  };
+
+  it.each([REMOTE, encodeURIComponent(REMOTE)])(
+    "relays %s to the host with the host's own ID and the range",
+    async (id) => {
+      reset();
+      const r = await fetch(`${relayBase}/ws/${id}/thumb/7?t=3`, {
+        headers: { ...authHeader(), Range: "bytes=0-1", "X-Evil": "1" },
+      });
+      expect(r.status).toBe(200);
+      expect(await r.text()).toBe("T");
+      expect(seen).toEqual([
+        { url: "/ws/ab12/thumb/7?t=3", range: "bytes=0-1", extra: undefined },
+      ]);
+    },
+  );
+
+  it("needs the local token", async () => {
+    reset();
+    const r = await fetch(`${relayBase}/ws/${REMOTE}/thumb/7`);
+    expect(r.status).toBe(401);
+    expect(seen).toEqual([]);
+  });
+
+  it("answers 404 for an unknown peer and for the all-workspaces view", async () => {
+    reset();
+    const other = `remote:99999999-2222-3333-4444-555555555555:ab12`;
+    for (const id of [other, `remote:${PEER}:__all__`]) {
+      const r = await fetch(`${relayBase}/ws/${id}/thumb/7`, authHeaders());
+      expect(r.status).toBe(404);
+    }
+  });
+
+  it("reports a host that refuses the token and answers 401", async () => {
+    reset();
+    hostStatus = 401;
+    const r = await fetch(`${relayBase}/ws/${REMOTE}/media/7`, authHeaders());
+    expect(r.status).toBe(401);
+    expect(onFailure).toHaveBeenCalledWith("unauthorized");
+  });
+
+  it("answers 504 offline and 502 otherwise, reporting the failure", async () => {
+    reset();
+    failWith = new PeerError("offline");
+    let r = await fetch(`${relayBase}/ws/${REMOTE}/media/7`, authHeaders());
+    expect(r.status).toBe(504);
+    expect(onFailure).toHaveBeenCalledWith("offline");
+    failWith = new PeerError("cert_changed");
+    r = await fetch(`${relayBase}/ws/${REMOTE}/media/7`, authHeaders());
+    expect(r.status).toBe(502);
+    expect(onFailure).toHaveBeenCalledWith("cert_changed");
+  });
+
+  it("answers 504 to a host that took too long, and hands the failure on", async () => {
+    reset();
+    failWith = new PeerError("timeout");
+    const r = await fetch(`${relayBase}/ws/${REMOTE}/media/7`, authHeaders());
+    expect(r.status).toBe(504);
+    expect(onFailure).toHaveBeenCalledWith("timeout");
+  });
+
+  it("passes on only the response headers a player needs", async () => {
+    reset();
+    const r = await fetch(`${relayBase}/ws/${REMOTE}/thumb/11`, authHeaders());
+    expect(r.status).toBe(200);
+    expect(r.headers.get("content-type")).toBe("image/webp");
+    expect(r.headers.get("etag")).toBe('"e1"');
+    expect(r.headers.get("cache-control")).toBe("max-age=5");
+    expect(r.headers.get("set-cookie")).toBeNull();
+    expect(r.headers.get("x-host-secret")).toBeNull();
+    expect(r.headers.get("access-control-allow-origin")).toBe("*");
+  });
+
+  it("answers 502 to a redirect from the host, without reporting it", async () => {
+    reset();
+    const r = await fetch(`${relayBase}/ws/${REMOTE}/thumb/12`, {
+      ...authHeaders(),
+      redirect: "manual",
+    });
+    expect(r.status).toBe(502);
+    expect(r.headers.get("location")).toBeNull();
+    expect(onFailure).not.toHaveBeenCalled();
+  });
+
+  it("relays a 304 to a revalidating player", async () => {
+    reset();
+    const r = await fetch(`${relayBase}/ws/${REMOTE}/thumb/14`, {
+      headers: { ...authHeader(), "If-None-Match": '"e1"' },
+    });
+    expect(r.status).toBe(304);
+    expect(r.headers.get("etag")).toBe('"e1"');
+    expect(onFailure).not.toHaveBeenCalled();
+  });
+
+  it("answers 502 to an unexpected error from the client, without reporting it", async () => {
+    reset();
+    failWith = new Error("boom");
+    const r = await fetch(`${relayBase}/ws/${REMOTE}/media/7`, authHeaders());
+    expect(r.status).toBe(502);
+    expect(onFailure).not.toHaveBeenCalled();
+  });
+
+  it("answers 502 when relaying the answer fails, without reporting the peer", async () => {
+    reset();
+    const r = await fetch(`${relayBase}/ws/${REMOTE}/thumb/13`, authHeaders());
+    expect(r.status).toBe(502);
+    expect(onFailure).not.toHaveBeenCalled();
+  });
+
+  it("destroys the upstream when the client goes away", async () => {
+    reset();
+    const ctl = new AbortController();
+    const r = await fetch(`${relayBase}/ws/${REMOTE}/thumb/9`, {
+      ...authHeaders(),
+      signal: ctl.signal,
+    });
+    expect(r.status).toBe(200);
+    ctl.abort();
+    await hostClosed;
   });
 });
 

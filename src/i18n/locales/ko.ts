@@ -53,6 +53,8 @@ export const ko: Catalog = {
   "settings.tabPlayback": "재생 목록 재생",
   "settings.tabApp": "앱",
   "settings.tabRemote": "원격 접속",
+  "settings.remoteShareHeading": "이 PC 공유",
+  "settings.remoteBrowseHeading": "다른 PC 보기",
   "settings.tabAudio": "오디오",
   "settings.tabCommands": "명령",
   "settings.language": "언어",
@@ -1290,6 +1292,42 @@ export const ko: Catalog = {
   "workspace.removeConfirm":
     "「{label}」을(를) 삭제하시겠습니까?\n파일 목록과 썸네일이 삭제됩니다 (미디어 파일 자체는 삭제되지 않습니다). 즐겨찾기, 평점, 태그, 북마크, 재생 기록은 남으며, 같은 폴더를 다시 추가하면 복원됩니다.",
   "workspace.removeAction": "삭제",
+  "workspace.peerOnline": "온라인",
+  "workspace.peerOffline": "오프라인",
+  "workspace.peerShared": "{count}개 공유 중",
+  "workspace.peerAll": "{name}의 전체",
+  "workspace.peerRemove": "이 PC 제거",
+  "home.scanOnHost": "스캔은 {host}에서 합니다",
+  "remote.readOnly": "보기 전용",
+  "remote.readOnlyHint": "이 PC에서는 보기만 할 수 있고 변경할 수 없습니다",
+  "remote.download": "다운로드",
+  "remote.downloadSaved": "저장했습니다",
+  "remote.downloadFailed": "파일을 다운로드할 수 없습니다",
+  "filter.searchRemotePlaceholder": "{host}의 {workspace} 검색",
+  "peerState.offlineTitle": "{host}에 연결할 수 없습니다",
+  "peerState.offlineBody":
+    "{host}의 전원이 켜져 있고 {app}이(가) 실행 중인지, 두 PC가 같은 네트워크나 Tailscale에 연결되어 있는지 확인하세요. {host}의 방화벽이 연결을 막고 있을 수도 있습니다. 연결되면 자동으로 표시됩니다.",
+  "peerState.offlineMoved":
+    '{host}이(가) 다른 네트워크로 옮겼거나 주소가 바뀌었다면 "다시 페어링"으로 새 코드를 붙여 넣으세요.',
+  "peerState.unsharedTitle":
+    "{host}에서 이 워크스페이스를 더 이상 공유하지 않습니다",
+  "peerState.unsharedBody":
+    "{host}에서 아직 공유 중인 워크스페이스를 열거나, {host}에서 이 워크스페이스를 다시 공유하세요.",
+  "peerState.unsharedNone":
+    "{host}에서 지금 공유 중인 워크스페이스가 없습니다. {host}에서 다시 공유하면 여기에서 볼 수 있습니다.",
+  "peerState.unauthorizedTitle": "{host}에서 이 PC의 접근이 취소되었습니다",
+  "peerState.unauthorizedBody":
+    '{host}의 "페어링한 기기"에서 이 PC가 해제되었습니다. 다시 보려면 {host}에서 새 코드를 표시하고 다시 페어링하세요.',
+  "peerState.certChangedTitle": "{host}의 식별 정보가 바뀌었습니다",
+  "peerState.certChangedBody":
+    "{host}이(가) 이전과 다른 인증서를 사용하고 있습니다. 그 PC에 {app}을(를) 다시 설치하면 이렇게 됩니다. {host}에서 새 코드를 표시하고 다시 페어링하세요.",
+  "peerState.hostOldTitle": "{host}의 {app}을(를) 업데이트하세요",
+  "peerState.hostOldBody":
+    "{host}의 {app}이(가) 오래된 버전이라 이 PC에서 열 수 없습니다. 그 PC에서 최신 버전으로 업데이트하면 열 수 있습니다.",
+  "peerState.clientOldTitle": "이 {app}을(를) 업데이트하세요",
+  "peerState.clientOldBody":
+    "{host}의 {app}이(가) 더 새로운 버전입니다. 이 PC의 {app}을(를) 업데이트하면 열 수 있습니다.",
+  "peerState.checkUpdates": "업데이트 확인",
   "workspace.addedToast": "워크스페이스를 추가했습니다",
   "workspace.removedToast": "워크스페이스를 삭제했습니다",
   "workspace.removedToastDetail": "「{label}」을(를) 삭제했습니다.",
@@ -1659,6 +1697,73 @@ export const ko: Catalog = {
   "settings.remoteSkipped":
     "가상 네트워크(Docker 등)와 링크 로컬 주소 {count}개는 사용하지 않습니다.",
   "settings.remoteError": "원격 접속 설정을 변경하지 못했습니다",
+  "settings.peers": "다른 PC에 연결",
+  "settings.peersDesc":
+    "페어링한 PC의 공유 워크스페이스를 레일에서 열 수 있습니다. 탐색과 재생만 하며, 상대 PC의 파일은 변경하지 않습니다.",
+  "settings.peersList": "페어링한 PC",
+  "settings.peersNone": "페어링한 PC가 없습니다",
+  "settings.peersAdd": "PC 추가",
+  "settings.peerChecking": "확인 중…",
+  "settings.peerOnline": "온라인 · 워크스페이스 {count}개 공유 중",
+  "settings.peerOffline": "오프라인 · 마지막 연결: {date}",
+  "settings.peerOfflineNever": "오프라인 · 아직 연결한 적 없음",
+  "settings.peerPaused": "연결하지 않음 · 마지막 연결: {date}",
+  "settings.peerUnauthorized": "접근이 취소되었습니다",
+  "settings.peerCertChanged": "인증서가 바뀌었습니다. 다시 페어링하세요",
+  "settings.peerHostOld": "상대 PC의 {app}을(를) 업데이트하세요",
+  "settings.peerClientOld": "이 PC의 {app}을(를) 업데이트하세요",
+  "settings.peerRename": "이름 변경",
+  "settings.peerRenameTitle": "PC 이름 변경",
+  "settings.peerRenameSave": "저장",
+  "settings.peerName": "이름",
+  "settings.peerRemove": "삭제",
+  "settings.peerRemoveTitle": "PC 삭제",
+  "settings.peerRemoveMessage":
+    "{name}이(가) 이 목록과 레일에서 사라집니다. 다시 사용하려면 새로 페어링해야 합니다.",
+  "settings.peerPairAgain": "다시 페어링",
+  "settings.peerCheck": "다시 확인",
+  "settings.peersRemoveNote":
+    '여기서 삭제해도 상대 PC의 "페어링한 기기"에는 이 PC가 남습니다. 상대 PC에서도 해제하세요.',
+  "settings.peersUnencrypted":
+    "이 PC에는 키링이 없어 연결용 토큰을 암호화하지 않고 저장합니다.",
+  "settings.peersError": "다른 PC 설정을 변경하지 못했습니다",
+  "settings.addPcDesc":
+    '상대 PC의 설정 › 원격 접속 › "다른 {app} 연결"에 표시되는 코드를 붙여넣으세요.',
+  "settings.hostCode": "다른 {app} 연결",
+  "settings.hostCodeDesc":
+    "다른 PC의 {app}에서 이 PC의 공유 워크스페이스를 열 수 있게 합니다. 코드를 상대 PC에 보내 설정 › 원격 접속 › PC 추가에 붙여넣게 하세요.",
+  "settings.hostCodeStart": "코드 표시",
+  "settings.hostCodeLabel": "페어링 코드",
+  "settings.hostCodeCopy": "복사",
+  "settings.hostCodeCopied": "페어링 코드를 복사했습니다",
+  "settings.hostCodeNew": "새 코드",
+  "settings.hostCodeOnce": "한 번만 사용할 수 있습니다.",
+  "settings.hostCodeName": '상대 PC에는 이 PC가 "{name}"(으)로 표시됩니다.',
+  "settings.hostCodeExpired": "이 코드는 만료되었습니다.",
+  "settings.remotePcKind": "PC",
+  "settings.addPcCode": "페어링 코드",
+  "settings.addPcCodeOk": "{name} · 주소 {count}개 · {minutes}분 남음",
+  "settings.addPcKnown":
+    "이미 페어링한 PC입니다. 추가하면 현재 페어링을 대체합니다.",
+  "settings.addPcFormat": "{app}의 페어링 코드가 아닙니다",
+  "settings.addPcVersion":
+    "이 코드는 다른 버전의 {app}에서 만든 것입니다. 두 PC의 {app}을(를) 모두 최신으로 업데이트하세요",
+  "settings.addPcExpired":
+    "이 코드는 만료되었습니다. 상대 PC에서 새 코드를 만드세요",
+  "settings.addPcThisName": "이 PC의 이름",
+  "settings.addPcThisNameDesc":
+    '상대 PC의 "페어링한 기기"에 이 이름으로 표시됩니다.',
+  "settings.addPcPair": "추가",
+  "settings.addPcRetry": "다시 시도",
+  "settings.addPcUnreachableTitle": "{name}에 연결하지 못했습니다.",
+  "settings.addPcUnreachable":
+    "{addresses} 중 어느 것도 응답하지 않습니다. {name}에서 {app}이(가) 실행 중이고 원격 접속이 켜져 있는지, 방화벽에서 포트가 허용되어 있는지 확인하세요.",
+  "settings.addPcRejected":
+    "{name}이(가) 페어링을 받아들이지 않았습니다. 상대 PC에서 새 코드를 만들어 다시 시도하세요.",
+  "settings.addPcHostOld":
+    "{name}의 {app}이(가) 오래되어 페어링할 수 없습니다. {name}의 {app}을(를) 업데이트하세요.",
+  "settings.addPcClientOld":
+    "이 PC의 {app}이(가) 오래되어 페어링할 수 없습니다. 이 PC의 {app}을(를) 업데이트하세요.",
   "phone.pairTitle": "이 휴대폰 페어링",
   "phone.pairName": "기기 이름",
   "phone.pairButton": "페어링",

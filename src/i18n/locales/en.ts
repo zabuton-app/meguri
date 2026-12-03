@@ -53,6 +53,8 @@ export const en: Catalog = {
   "settings.tabPlayback": "Playlist playback",
   "settings.tabApp": "App",
   "settings.tabRemote": "Remote access",
+  "settings.remoteShareHeading": "Share this PC",
+  "settings.remoteBrowseHeading": "Browse other PCs",
   "settings.tabAudio": "Audio",
   "settings.tabCommands": "Commands",
   "settings.language": "Language",
@@ -1404,6 +1406,44 @@ export const en: Catalog = {
   "workspace.removeConfirm":
     'Delete "{label}"?\nIts file list and thumbnails will be deleted (the media files themselves are kept). Favorites, ratings, tags, bookmarks and play history stay, and come back if you add the same folder again.',
   "workspace.removeAction": "Delete",
+  "workspace.peerOnline": "Online",
+  "workspace.peerOffline": "Offline",
+  "workspace.peerShared": {
+    one: "sharing {count} workspace",
+    other: "sharing {count} workspaces",
+  },
+  "workspace.peerAll": "All on {name}",
+  "workspace.peerRemove": "Remove this PC",
+  "home.scanOnHost": "Scanning happens on {host}",
+  "remote.readOnly": "Read-only",
+  "remote.readOnlyHint": "This PC can only view it: nothing can be changed",
+  "remote.download": "Download",
+  "remote.downloadSaved": "Saved",
+  "remote.downloadFailed": "Couldn't download the file",
+  "filter.searchRemotePlaceholder": "Search {workspace} on {host}",
+  "peerState.offlineTitle": "Can't connect to {host}",
+  "peerState.offlineBody":
+    "Check that {host} is on with {app} running, and that both PCs are on the same network or Tailscale. A firewall on {host} may also block the connection. It opens by itself once it answers.",
+  "peerState.offlineMoved":
+    "{host}'s address may have changed (it moved to another network, say). Pasting a new code with Pair again fixes it.",
+  "peerState.unsharedTitle": "{host} no longer shares this workspace",
+  "peerState.unsharedBody":
+    "Open one of the workspaces {host} still shares, or ask for this one to be shared again on {host}.",
+  "peerState.unsharedNone":
+    "{host} shares no workspaces now. Share one again on {host} to browse it here.",
+  "peerState.unauthorizedTitle": "This PC's access was removed on {host}",
+  "peerState.unauthorizedBody":
+    'This PC was removed from "Paired devices" on {host}. To open it again, show a new code on {host} and pair again.',
+  "peerState.certChangedTitle": "{host}'s identity changed",
+  "peerState.certChangedBody":
+    "{host} now presents a different certificate. This happens after reinstalling {app} there. Show a new code on {host} and pair again.",
+  "peerState.hostOldTitle": "Update {app} on {host}",
+  "peerState.hostOldBody":
+    "{app} on {host} is too old to open from this PC. Update it to the latest version there.",
+  "peerState.clientOldTitle": "Update this {app}",
+  "peerState.clientOldBody":
+    "{host} runs a newer {app}. Update {app} on this PC to open it.",
+  "peerState.checkUpdates": "Check for updates",
   "workspace.addedToast": "Workspace added",
   "workspace.removedToast": "Workspace deleted",
   "workspace.removedToastDetail": '"{label}" was removed.',
@@ -1813,6 +1853,80 @@ export const en: Catalog = {
       "{count} addresses on virtual networks (Docker and others) or link-local are not used.",
   },
   "settings.remoteError": "Could not change the remote access settings",
+  "settings.peers": "Connect to other PCs",
+  "settings.peersDesc":
+    "Open the shared workspaces of paired PCs from the rail. Browsing and playback only: nothing on the other PC is changed.",
+  "settings.peersList": "Paired PCs",
+  "settings.peersNone": "No paired PCs",
+  "settings.peersAdd": "Add a PC",
+  "settings.peerChecking": "Checking…",
+  "settings.peerOnline": {
+    one: "Online · sharing {count} workspace",
+    other: "Online · sharing {count} workspaces",
+  },
+  "settings.peerOffline": "Offline · Last connected: {date}",
+  "settings.peerOfflineNever": "Offline · Never connected",
+  "settings.peerPaused": "Not connecting · Last connected: {date}",
+  "settings.peerUnauthorized": "Access was removed",
+  "settings.peerCertChanged":
+    "Its certificate changed. Pair again to keep using it",
+  "settings.peerHostOld": "Update {app} on that PC",
+  "settings.peerClientOld": "Update {app} on this PC",
+  "settings.peerRename": "Rename",
+  "settings.peerRenameTitle": "Rename PC",
+  "settings.peerRenameSave": "Save",
+  "settings.peerName": "Name",
+  "settings.peerRemove": "Remove",
+  "settings.peerRemoveTitle": "Remove PC",
+  "settings.peerRemoveMessage":
+    "{name} leaves this list and the rail. Using it again takes a new pairing.",
+  "settings.peerPairAgain": "Pair again",
+  "settings.peerCheck": "Check again",
+  "settings.peersRemoveNote":
+    'Removing a PC here does not remove this PC from its "Paired devices". Revoke it on that PC too.',
+  "settings.peersUnencrypted":
+    "This PC has no keyring, so the connection tokens are stored without encryption.",
+  "settings.peersError": "Could not change the settings for other PCs",
+  "settings.addPcDesc":
+    'Paste the code shown on the other PC under Settings › Remote access › "Pair another {app}".',
+  "settings.hostCode": "Pair another {app}",
+  "settings.hostCodeDesc":
+    "Let another PC's {app} open this PC's shared workspaces. Send the code to that PC and have them paste it under Settings › Remote access › Add a PC.",
+  "settings.hostCodeStart": "Show pairing code",
+  "settings.hostCodeLabel": "Pairing code",
+  "settings.hostCodeCopy": "Copy",
+  "settings.hostCodeCopied": "Pairing code copied",
+  "settings.hostCodeNew": "New code",
+  "settings.hostCodeOnce": "It works once.",
+  "settings.hostCodeName": "The other PC will see this PC as {name}.",
+  "settings.hostCodeExpired": "This code has expired.",
+  "settings.remotePcKind": "PC",
+  "settings.addPcCode": "Pairing code",
+  "settings.addPcCodeOk": {
+    one: "{name} · {count} address · {minutes} min left",
+    other: "{name} · {count} addresses · {minutes} min left",
+  },
+  "settings.addPcKnown":
+    "This PC is already paired. Adding it replaces the current pairing.",
+  "settings.addPcFormat": "This is not a pairing code from {app}",
+  "settings.addPcVersion":
+    "This code comes from a different version of {app}. Update {app} on both PCs",
+  "settings.addPcExpired":
+    "This code has expired. Get a new code on the other PC",
+  "settings.addPcThisName": "This PC's name",
+  "settings.addPcThisNameDesc":
+    'The other PC lists this PC under this name in "Paired devices".',
+  "settings.addPcPair": "Add",
+  "settings.addPcRetry": "Try again",
+  "settings.addPcUnreachableTitle": "Could not connect to {name}.",
+  "settings.addPcUnreachable":
+    "None of {addresses} answered. Check that {app} is running on {name} with remote access on, and that its firewall allows the port.",
+  "settings.addPcRejected":
+    "{name} did not accept the pairing. Get a new code on that PC and try again.",
+  "settings.addPcHostOld":
+    "{app} on {name} is too old to pair. Update {app} on {name}.",
+  "settings.addPcClientOld":
+    "{app} on this PC is too old to pair. Update {app} on this PC.",
   "phone.pairTitle": "Pair this phone",
   "phone.pairName": "Device name",
   "phone.pairButton": "Pair",

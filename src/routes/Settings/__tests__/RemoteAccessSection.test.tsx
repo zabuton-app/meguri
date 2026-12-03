@@ -72,6 +72,7 @@ const ON: RemoteAccessState = {
       createdAt: 1_700_000_000,
       lastSeenAt: null,
       address: null,
+      kind: "phone" as const,
     },
   ],
 };
@@ -413,6 +414,7 @@ describe("RemoteAccessSection", () => {
           createdAt: 1_700_000_000,
           lastSeenAt: 1_700_100_000,
           address: null,
+          kind: "phone" as const,
         },
       ],
     });
@@ -662,5 +664,38 @@ describe("RemoteAccessSection", () => {
       );
       await waitFor(() => expect(remoteOpenCodes).toHaveBeenCalledTimes(2));
     });
+  });
+
+  it("offers to pair another Meguri only while remote access is on", async () => {
+    remoteAccessGet.mockResolvedValue(OFF);
+    const off = renderWithProviders(<RemoteAccessSection />);
+    await screen.findByRole("switch", { name: "Remote access" });
+    expect(screen.queryByText("Pair another Meguri")).toBeNull();
+    off.unmount();
+    remoteAccessGet.mockResolvedValue(ON);
+    renderWithProviders(<RemoteAccessSection />);
+    expect(await screen.findByText("Pair another Meguri")).toBeTruthy();
+  });
+
+  it("marks a paired PC as a PC and leaves a phone unmarked", async () => {
+    remoteAccessGet.mockResolvedValue({
+      ...ON,
+      devices: [
+        ...ON.devices,
+        {
+          id: "d2",
+          name: "desk-pc",
+          createdAt: 1_700_000_000,
+          lastSeenAt: null,
+          address: null,
+          kind: "pc" as const,
+        },
+      ],
+    });
+    renderWithProviders(<RemoteAccessSection />);
+    const pc = (await screen.findByText("desk-pc")).closest("div");
+    const phone = screen.getByText("Pixel").closest("div");
+    expect(pc?.textContent).toContain("PC");
+    expect(phone?.textContent).not.toContain("PC");
   });
 });

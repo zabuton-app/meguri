@@ -51,6 +51,8 @@ export const zhCN: Catalog = {
   "settings.tabPlayback": "播放列表播放",
   "settings.tabApp": "应用",
   "settings.tabRemote": "远程访问",
+  "settings.remoteShareHeading": "共享这台电脑",
+  "settings.remoteBrowseHeading": "浏览其他电脑",
   "settings.tabAudio": "音频",
   "settings.tabCommands": "命令",
   "settings.language": "语言",
@@ -1240,6 +1242,41 @@ export const zhCN: Catalog = {
   "workspace.removeConfirm":
     "要删除“{label}”吗？\n其文件列表和缩略图会被删除（媒体文件本身会保留）。收藏、评分、标签、书签和播放历史会保留，重新添加同一文件夹即可恢复。",
   "workspace.removeAction": "删除",
+  "workspace.peerOnline": "在线",
+  "workspace.peerOffline": "离线",
+  "workspace.peerShared": "共享 {count} 个",
+  "workspace.peerAll": "{name} 的全部",
+  "workspace.peerRemove": "移除这台电脑",
+  "home.scanOnHost": "扫描在 {host} 上进行",
+  "remote.readOnly": "只读",
+  "remote.readOnlyHint": "这台电脑只能查看，无法做任何更改",
+  "remote.download": "下载",
+  "remote.downloadSaved": "已保存",
+  "remote.downloadFailed": "无法下载文件",
+  "filter.searchRemotePlaceholder": "搜索 {host} 上的 {workspace}",
+  "peerState.offlineTitle": "无法连接到 {host}",
+  "peerState.offlineBody":
+    "请确认 {host} 已开机并在运行 {app}，并且两台电脑在同一网络或 Tailscale 上。{host} 的防火墙也可能阻止了连接。对方响应后会自动打开。",
+  "peerState.offlineMoved":
+    "如果 {host} 换到了其他网络或地址发生了变化，请通过“重新配对”粘贴新的代码。",
+  "peerState.unsharedTitle": "{host} 已不再共享此工作区",
+  "peerState.unsharedBody":
+    "请打开 {host} 仍在共享的工作区，或在 {host} 上重新共享此工作区。",
+  "peerState.unsharedNone":
+    "{host} 目前没有共享任何工作区。在 {host} 上重新共享后即可在这里查看。",
+  "peerState.unauthorizedTitle": "{host} 已撤销这台电脑的访问权限",
+  "peerState.unauthorizedBody":
+    "这台电脑已从 {host} 的“已配对的设备”中移除。要再次打开，请在 {host} 上显示新的代码并重新配对。",
+  "peerState.certChangedTitle": "{host} 的身份已更改",
+  "peerState.certChangedBody":
+    "{host} 现在使用的是不同的证书。在那台电脑上重新安装 {app} 后会出现这种情况。请在 {host} 上显示新的代码并重新配对。",
+  "peerState.hostOldTitle": "请更新 {host} 上的 {app}",
+  "peerState.hostOldBody":
+    "{host} 上的 {app} 版本过旧，无法从这台电脑打开。请在那台电脑上将其更新到最新版本。",
+  "peerState.clientOldTitle": "请更新这台电脑上的 {app}",
+  "peerState.clientOldBody":
+    "{host} 运行的是更新版本的 {app}。请更新这台电脑上的 {app} 后再打开。",
+  "peerState.checkUpdates": "检查更新",
   "workspace.addedToast": "已添加工作区",
   "workspace.removedToast": "已删除工作区",
   "workspace.removedToastDetail": "已删除“{label}”。",
@@ -1586,6 +1623,70 @@ export const zhCN: Catalog = {
   "settings.remoteSkipped":
     "不使用虚拟网络（Docker 等）和链路本地地址共 {count} 个。",
   "settings.remoteError": "无法更改远程访问设置",
+  "settings.peers": "连接其他电脑",
+  "settings.peersDesc":
+    "可从侧栏打开已配对电脑共享的工作区。仅浏览和播放，不会更改对方的文件。",
+  "settings.peersList": "已配对的电脑",
+  "settings.peersNone": "没有已配对的电脑",
+  "settings.peersAdd": "添加电脑",
+  "settings.peerChecking": "正在检查…",
+  "settings.peerOnline": "在线 · 共享 {count} 个工作区",
+  "settings.peerOffline": "离线 · 上次连接：{date}",
+  "settings.peerOfflineNever": "离线 · 尚未连接过",
+  "settings.peerPaused": "未连接 · 上次连接：{date}",
+  "settings.peerUnauthorized": "访问权限已被撤销",
+  "settings.peerCertChanged": "其证书已更改。请重新配对",
+  "settings.peerHostOld": "请更新那台电脑上的 {app}",
+  "settings.peerClientOld": "请更新这台电脑上的 {app}",
+  "settings.peerRename": "重命名",
+  "settings.peerRenameTitle": "重命名电脑",
+  "settings.peerRenameSave": "保存",
+  "settings.peerName": "名称",
+  "settings.peerRemove": "删除",
+  "settings.peerRemoveTitle": "删除电脑",
+  "settings.peerRemoveMessage":
+    "{name} 将从此列表和侧栏中移除。要再次使用，需要重新配对。",
+  "settings.peerPairAgain": "重新配对",
+  "settings.peerCheck": "重新检查",
+  "settings.peersRemoveNote":
+    "在此删除后，对方电脑的“已配对的设备”中仍会保留这台电脑。请在对方电脑上也解除配对。",
+  "settings.peersUnencrypted":
+    "这台电脑没有密钥环，因此连接令牌以未加密的形式保存。",
+  "settings.peersError": "无法更改其他电脑的设置",
+  "settings.addPcDesc":
+    "粘贴对方电脑在“设置 › 远程访问 › 配对另一个 {app}”中显示的代码。",
+  "settings.hostCode": "配对另一个 {app}",
+  "settings.hostCodeDesc":
+    "让另一台电脑上的 {app} 打开这台电脑的共享工作区。把代码发给对方，请对方粘贴到“设置 › 远程访问 › 添加电脑”中。",
+  "settings.hostCodeStart": "显示配对码",
+  "settings.hostCodeLabel": "配对码",
+  "settings.hostCodeCopy": "复制",
+  "settings.hostCodeCopied": "已复制配对码",
+  "settings.hostCodeNew": "新代码",
+  "settings.hostCodeOnce": "只能使用一次。",
+  "settings.hostCodeName": "对方电脑会将这台电脑显示为“{name}”。",
+  "settings.hostCodeExpired": "此代码已失效。",
+  "settings.remotePcKind": "电脑",
+  "settings.addPcCode": "配对代码",
+  "settings.addPcCodeOk": "{name} · {count} 个地址 · 还剩 {minutes} 分钟",
+  "settings.addPcKnown": "这台电脑已经配对。添加后将替换当前的配对。",
+  "settings.addPcFormat": "这不是 {app} 的配对代码",
+  "settings.addPcVersion":
+    "此代码来自不同版本的 {app}。请将两台电脑上的 {app} 都更新到最新版本",
+  "settings.addPcExpired": "此代码已过期。请在对方电脑上生成新代码",
+  "settings.addPcThisName": "这台电脑的名称",
+  "settings.addPcThisNameDesc": "对方电脑的“已配对的设备”中将以此名称显示。",
+  "settings.addPcPair": "添加",
+  "settings.addPcRetry": "重试",
+  "settings.addPcUnreachableTitle": "无法连接到 {name}。",
+  "settings.addPcUnreachable":
+    "{addresses} 均无响应。请确认 {name} 上的 {app} 正在运行且已开启远程访问，并且防火墙允许该端口。",
+  "settings.addPcRejected":
+    "{name} 未接受配对。请在那台电脑上生成新代码后重试。",
+  "settings.addPcHostOld":
+    "{name} 上的 {app} 版本过旧，无法配对。请更新 {name} 上的 {app}。",
+  "settings.addPcClientOld":
+    "这台电脑上的 {app} 版本过旧，无法配对。请更新这台电脑上的 {app}。",
   "phone.pairTitle": "配对此手机",
   "phone.pairName": "设备名称",
   "phone.pairButton": "配对",

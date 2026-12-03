@@ -23,7 +23,9 @@ export function useExtCatalog(enabled: boolean): ExtCatalog {
   const status = useAppStatus();
   const viewId = status.data?.workspaceId ?? null;
   const { data } = useQuery({
-    queryKey: EXT_CATALOG_QUERY_KEY,
+    // Per view: another PC's view answers empty, and that answer must not
+    // stand in for this PC's catalog (nor the other way round).
+    queryKey: [...EXT_CATALOG_QUERY_KEY, viewId],
     queryFn: () => api.extListAll(),
     enabled: (status.data?.ready ?? false) && enabled,
     staleTime: 60_000,

@@ -46,17 +46,36 @@ function setup() {
     queryClient: { run } as unknown as RemoteDeps["queryClient"],
     theme: () => themeReport,
     logo: () => logoUrl,
+    isScanning: (id) => scanning.has(id),
   };
   return { db, rootId, run, deps };
 }
 
 beforeEach(() => {
   themeReport = null;
+  scanning.clear();
   logoUrl = "data:image/png;base64,AAA";
   fx = setup();
   shared = ["a"];
 });
 
+const emptyGraph = {
+  workspaces: ["a"],
+  files: {
+    ws: [0],
+    id: [1],
+    metaKey: ["m"],
+    relPath: ["x.mp4"],
+    kind: ["video"],
+    hasThumb: [true],
+    plays: [0],
+  },
+  tags: { namespace: [], name: [] },
+  edgeSets: [],
+  totalFiles: 1,
+  truncated: false,
+};
+const scanning = new Set<string>();
 let logoUrl = "data:image/png;base64,AAA";
 let shared: readonly string[] = ["a"];
 const call = (channel: string, body: unknown) =>
@@ -113,12 +132,23 @@ describe("callRemote", () => {
       expect(await call(ch, { workspaceId: "a" })).toEqual({ status: 404 });
   });
 
-  it("exposes exactly the five channels", () => {
+  it("exposes exactly these channels", () => {
     expect(Object.keys(REMOTE_CHANNELS).sort()).toEqual([
+      "activity_days",
+      "duplicates_list",
       "file_get",
+      "file_photo_details",
+      "file_subtitles",
+      "files_random",
       "files_search",
+      "graph_build",
+      "history_list",
       "logo_image",
+      "missing_files_list",
+      "tags_list_all",
       "theme_get",
+      "timeline_counts",
+      "workspace_stats",
       "workspaces_list",
     ]);
   });
@@ -292,6 +322,7 @@ describe("callRemote with ALL_ID", () => {
       queryClient: { run } as unknown as RemoteDeps["queryClient"],
       theme: () => null,
       logo: () => "data:image/png;base64,AAA",
+      isScanning: () => false,
     };
     return { deps, run };
   }
@@ -398,5 +429,247 @@ describe("containsHostPath", () => {
     expect(containsHostPath("C:\\Users\\a\\x.mp4", ["C:\\Users\\a"])).toBe(
       true,
     );
+  });
+});
+
+describe("the read-only channels for a paired PC", () => {
+  const scoped = [
+    "files_random",
+    "tags_list_all",
+    "workspace_stats",
+    "timeline_counts",
+    "graph_build",
+    "activity_days",
+    "history_list",
+    "duplicates_list",
+    "missing_files_list",
+  ] as const;
+  const inputs: Partial<Record<(typeof scoped)[number], unknown>> = {
+    files_random: {},
+    timeline_counts: { query: {}, axis: "btime" },
+    graph_build: { query: {} },
+    activity_days: {
+      query: {},
+      metric: "played",
+      from: "2026-01-01",
+      to: "2026-01-31",
+    },
+  };
+  const inputOf = (ch: (typeof scoped)[number]) => inputs[ch];
+  const callScoped = (
+    ch: (typeof scoped)[number],
+    workspaceId: string,
+    sharedIds: readonly string[],
+  ) => callRemote(fx.deps, ch, { workspaceId, input: inputOf(ch) }, sharedIds);
+  type Req = { targets: { id: string }[]; query?: { folder?: string } };
+  const answer = (ch: (typeof scoped)[number]) => {
+    const body =
+      ch === "files_random"
+        ? []
+        : ch === "tags_list_all"
+          ? { tags: [], truncated: false }
+          : ch === "graph_build"
+            ? emptyGraph
+            : ch === "timeline_counts"
+              ? { days: [{ day: "2026-01-02", count: 2 }], undated: 1 }
+              : ch === "activity_days"
+                ? { days: [{ date: "2026-01-02", count: 2 }] }
+                : ch === "history_list"
+                  ? { items: [], nextCursor: null }
+                  : ch === "duplicates_list"
+                    ? { groups: [], fileCount: 0, truncated: false }
+                    : ch === "missing_files_list"
+                      ? { items: [], total: 0, scanning: false }
+                      : { fileCount: 3, lastScanAt: null };
+    fx.run.mockResolvedValueOnce(
+      (ch === "missing_files_list" ? { items: [], total: 0 } : body) as never,
+    );
+    return body;
+  };
+
+  for (const ch of scoped) {
+    it(`${ch} answers for a shared workspace only`, async () => {
+      const body = answer(ch);
+      expect(await callScoped(ch, "a", ["a"])).toEqual({ status: 200, body });
+      const req = fx.run.mock.calls[0] as unknown as [Req];
+      expect(req[0].targets.map((t) => t.id)).toEqual(["a"]);
+      expect(await callScoped(ch, "b", ["a"])).toEqual({ status: 404 });
+      expect(await callScoped(ch, "zzz", ["a"])).toEqual({ status: 404 });
+    });
+
+    it(`${ch} over ALL_ID needs two shared workspaces and uses only them`, async () => {
+      expect(await callScoped(ch, ALL_ID, ["a"])).toEqual({ status: 404 });
+      expect(await callScoped(ch, ALL_ID, [])).toEqual({ status: 404 });
+      const body = answer(ch);
+      expect(await callScoped(ch, ALL_ID, ["a", "b"])).toEqual({
+        status: 200,
+        body,
+      });
+      const req = fx.run.mock.calls[0] as unknown as [Req];
+      expect(req[0].targets.map((t) => t.id)).toEqual(["a", "b"]);
+    });
+  }
+
+  it("files_random drops a folder scope across workspaces", async () => {
+    answer("files_random");
+    await callRemote(
+      fx.deps,
+      "files_random",
+      {
+        workspaceId: ALL_ID,
+        input: { query: { folder: { path: "x", recursive: true } } },
+      },
+      ["a", "b"],
+    );
+    const req = fx.run.mock.calls[0] as unknown as [Req];
+    expect(req[0].query?.folder).toBeUndefined();
+  });
+
+  it("timeline_counts, graph_build and activity_days drop a folder scope across workspaces", async () => {
+    const folder = { path: "x", recursive: true };
+    for (const [ch, input] of [
+      ["graph_build", { query: { folder } }],
+      ["timeline_counts", { query: { folder }, axis: "btime" }],
+      [
+        "activity_days",
+        {
+          query: { folder },
+          metric: "played",
+          from: "2026-01-01",
+          to: "2026-01-02",
+        },
+      ],
+    ] as const) {
+      fx.run.mockClear();
+      fx.run.mockResolvedValueOnce(
+        (ch === "graph_build" ? emptyGraph : { days: [], undated: 0 }) as never,
+      );
+      await callRemote(fx.deps, ch, { workspaceId: ALL_ID, input }, ["a", "b"]);
+      const req = fx.run.mock.calls[0] as unknown as [Req];
+      expect(req[0].query?.folder, ch).toBeUndefined();
+    }
+  });
+
+  it("missing_files_list leaves out a workspace being scanned and says so", async () => {
+    scanning.add("b");
+    fx.run.mockResolvedValueOnce({ items: [], total: 0 } as never);
+    const r = await callRemote(
+      fx.deps,
+      "missing_files_list",
+      { workspaceId: ALL_ID },
+      ["a", "b"],
+    );
+    expect(r).toEqual({
+      status: 200,
+      body: { items: [], total: 0, scanning: true },
+    });
+    const req = fx.run.mock.calls[0] as unknown as [Req];
+    expect(req[0].targets.map((t) => t.id)).toEqual(["a"]);
+  });
+
+  it("history_list leaves the cursor as the host wrote it", async () => {
+    const query = { cursor: { at: 5, id: 1, ws: "a" } };
+    fx.run.mockResolvedValueOnce({ items: [], nextCursor: null });
+    await callRemote(
+      fx.deps,
+      "history_list",
+      { workspaceId: "a", input: { query } },
+      ["a"],
+    );
+    const req = fx.run.mock.calls[0] as unknown as [{ query: unknown }];
+    expect(req[0].query).toEqual(query);
+  });
+
+  it("tags_list_all ignores allWorkspaces", async () => {
+    answer("tags_list_all");
+    const r = await callRemote(
+      fx.deps,
+      "tags_list_all",
+      { workspaceId: "a", input: { allWorkspaces: true } },
+      ["a", "b"],
+    );
+    expect(r.status).toBe(200);
+    const req = fx.run.mock.calls[0] as unknown as [Req];
+    expect(req[0].targets.map((t) => t.id)).toEqual(["a"]);
+  });
+
+  it("file_photo_details and file_subtitles are bound to one shared workspace", async () => {
+    const id = insertFile(fx.db, fx.rootId, {
+      relPath: "p.jpg",
+      kind: "image",
+    });
+    const photo = (ws: string, sharedIds: readonly string[]) =>
+      callRemote(
+        fx.deps,
+        "file_photo_details",
+        { workspaceId: ws, input: { id, workspaceId: ws } },
+        sharedIds,
+      );
+    // The file is not on disk, which the detail view reports as unreadable.
+    expect(await photo("a", ["a"])).toEqual({
+      status: 200,
+      body: { status: "unreadable" },
+    });
+    expect(await photo("b", ["a"])).toEqual({ status: 404 });
+    expect(await photo(ALL_ID, ["a", "b"])).toEqual({ status: 404 });
+    const subtitles = (ws: string) =>
+      callRemote(
+        fx.deps,
+        "file_subtitles",
+        {
+          workspaceId: ws,
+          input: { id, workspaceId: ws, track: 0, windowStart: 0 },
+        },
+        ["a"],
+      );
+    // Not a video: the local handler's error becomes a 500, never a body.
+    expect(await subtitles("a")).toEqual({ status: 500 });
+    expect(await subtitles("b")).toEqual({ status: 404 });
+  });
+
+  it("none of them writes to the workspace DB", async () => {
+    const id = insertFile(fx.db, fx.rootId, {
+      relPath: "w.jpg",
+      kind: "image",
+    });
+    const dump = () =>
+      JSON.stringify(
+        ["files", "file_meta", "bookmarks", "play_history"].flatMap((t) => {
+          try {
+            return fx.db.prepare(`SELECT * FROM ${t}`).all();
+          } catch {
+            return [];
+          }
+        }),
+      );
+    const before = dump();
+    for (const ch of scoped) {
+      answer(ch);
+      await callScoped(ch, "a", ["a"]);
+    }
+    await callRemote(
+      fx.deps,
+      "file_photo_details",
+      { workspaceId: "a", input: { id, workspaceId: "a" } },
+      ["a"],
+    );
+    await callRemote(
+      fx.deps,
+      "file_subtitles",
+      {
+        workspaceId: "a",
+        input: { id, workspaceId: "a", track: 0, windowStart: 0 },
+      },
+      ["a"],
+    );
+    expect(dump()).toBe(before);
+  });
+
+  it("a host root in an answer fails closed", async () => {
+    fx.run.mockResolvedValueOnce({
+      tags: [{ name: `${ROOT}/x` }],
+      truncated: false,
+    } as never);
+    expect((await callScoped("tags_list_all", "a", ["a"])).status).toBe(500);
   });
 });

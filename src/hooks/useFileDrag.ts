@@ -13,6 +13,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { api } from "@/ipc/client";
 import type { FileRow } from "@/ipc/types";
 import { groupBulkTargets } from "@/lib/bulkEdit";
+import { isRemoteId } from "@/lib/remote";
 import { dragPayload, encodeFileDrag, FILE_DRAG_MIME } from "@/lib/fileDrag";
 import { setFileDragImage } from "@/lib/fileDragImage";
 import { fileNameOf } from "@/lib/relPath";
@@ -79,7 +80,9 @@ export function useFileDrag(
     },
     [file, readSelection, selected, t],
   );
-  if (!enabled) return { dragProps: NONE };
+  // A paired PC's file is neither dropped on a collection nor dragged out to
+  // this PC's apps: no drag at all.
+  if (!enabled || isRemoteId(file.workspaceId)) return { dragProps: NONE };
   return {
     dragProps: {
       draggable: true,

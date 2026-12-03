@@ -15,7 +15,10 @@ import { MediaGrid } from "@/components/MediaGrid";
 import { SelectionProvider, useSelection } from "@/components/SelectionContext";
 import { SelectionLayer } from "@/routes/Home/SelectionLayer";
 import { sampleFileRow, WS_ID } from "@/test/fixtures";
-import { renderWithProviders } from "@/test/renderWithProviders";
+import {
+  createTestQueryClient,
+  renderWithProviders,
+} from "@/test/renderWithProviders";
 import type { FileRow, FolderEntry, FolderFilesResult } from "@/ipc/types";
 import { MAX_BULK_FILES } from "@shared/tags";
 import { SelectionBar } from "@/components/SelectionBar";
@@ -1381,5 +1384,55 @@ describe("folder selection", () => {
     );
     expect(expand).toHaveBeenCalledWith(["Movie"]);
     expect(folderBoxes()[0].getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
+// A paired PC's workspace (#845): selecting stays, editing goes.
+describe("selection on a paired PC's workspace", () => {
+  const REMOTE_WS = "remote:0b6c8f9e-1d2a-4c3b-8e7f-9a0b1c2d3e4f:a1b2c3d4";
+  const remoteItems = items.map((f) => ({ ...f, workspaceId: REMOTE_WS }));
+
+  function renderRemote() {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryDefaults(["app_status"], { staleTime: Infinity });
+    queryClient.setQueryData(["app_status"], {
+      ready: true,
+      workspaceId: REMOTE_WS,
+      root: null,
+      remote: {
+        peerId: "0b6c8f9e-1d2a-4c3b-8e7f-9a0b1c2d3e4f",
+        host: "study-pc",
+        workspace: "Movies",
+        status: "online",
+      },
+    });
+    return renderWithProviders(
+      <SelectionProvider items={remoteItems} scope="one">
+        <MediaGrid
+          items={remoteItems}
+          mediaBase="http://127.0.0.1:17345"
+          workspaceId={REMOTE_WS}
+          loading={false}
+        />
+        <SelectionLayer active />
+      </SelectionProvider>,
+      { queryClient },
+    );
+  }
+
+  it("offers no edit in the bar, and T opens no tag dialog", async () => {
+    renderRemote();
+    fireEvent.keyDown(window, { key: "a", ctrlKey: true });
+    await waitFor(() => expect(bar()).not.toBeNull());
+
+    for (const name of [
+      /^Edit tags/,
+      /^Favorite/,
+      /^Watch Later/,
+      /^Run command/,
+    ])
+      expect(within(bar()!).queryByRole("button", { name })).toBeNull();
+    fireEvent.keyDown(window, { key: "t", code: "KeyT" });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
