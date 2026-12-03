@@ -1,7 +1,7 @@
-// The example commands in the user guide (docs/guide.html, "Examples" under
-// "Running commands"): each is a valid command, and each one running the
-// bundled ffmpeg writes its file, so an example that stops working fails
-// here rather than for the user who pasted it.
+// The example commands in the user guide (guide/commands.md, "Examples"):
+// each is a valid command, and each one running the bundled ffmpeg writes its
+// file, so an example that stops working fails here rather than for the user
+// who pasted it.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -17,32 +17,34 @@ import { FFMPEG, FFPROBE } from "../ffmpeg-paths.js";
 import { CommandJobs } from "../commands/jobs.js";
 import { parseUserCommands } from "../commands/userCommands.js";
 
+// The English page: the other languages show the same examples unchanged.
 const GUIDE = fileURLToPath(
-  new URL("../../../docs/guide.html", import.meta.url),
+  new URL("../../../guide/commands.md", import.meta.url),
 );
 
-function unescapeHtml(text: string): string {
-  return text
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#x27;/g, "'")
-    .replace(/&amp;/g, "&");
+/** The examples in a page of the guide: a json block after the marker. */
+function examplesIn(markdown: string): unknown[] {
+  return [
+    ...markdown.matchAll(
+      /<!-- command-example -->\s*```json\r?\n([\s\S]*?)\r?\n```/g,
+    ),
+  ].map((m) => JSON.parse(m[1]) as unknown);
 }
 
 /** The examples as the guide shows them. */
 function examples(): unknown[] {
-  const html = fs.readFileSync(GUIDE, "utf8");
-  return [
-    ...html.matchAll(
-      /<pre><code data-command-example>([\s\S]*?)<\/code><\/pre>/g,
-    ),
-  ].map((m) => JSON.parse(unescapeHtml(m[1])) as unknown);
+  return examplesIn(fs.readFileSync(GUIDE, "utf8"));
 }
 
 describe("the guide's example commands", () => {
   it("are there", () => {
     expect(examples().length).toBeGreaterThan(5);
+  });
+
+  // A Windows checkout can have the page with CRLF line endings.
+  it("are found with CRLF line endings too", () => {
+    const markdown = fs.readFileSync(GUIDE, "utf8").replace(/\r?\n/g, "\r\n");
+    expect(examplesIn(markdown)).toEqual(examples());
   });
 
   it("are each a valid command, with an id of their own", () => {

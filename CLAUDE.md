@@ -30,6 +30,7 @@ npm run typecheck     # tsc --noEmit for src, electron and e2e
 npm test              # Vitest: core (Electron as Node), then renderer (happy-dom)
 npm run lint          # ESLint
 npm run format:check  # Prettier
+npm --prefix guide run dev  # the user guide (VitePress, guide/) at /meguri/guide/
 ```
 
 A change is verified with `npm run typecheck`, `npm test`, `npm run lint` and `npm run format:check` (the same checks as CI), plus a manual `npm run dev` for UI changes. Tests are `electron/**/*.test.ts` (core) and `src/**/*.test.{ts,tsx}` (renderer), mostly in `__tests__/` folders.

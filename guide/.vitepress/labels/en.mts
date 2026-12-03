@@ -1,0 +1,46 @@
+import type { Labels } from "../sidebar.mts";
+
+// English is VitePress's own language, so the theme and search keep their
+// default words.
+export const en: Labels = {
+  sections: {
+    gettingStarted: "Getting started",
+    browsing: "Browsing",
+    playing: "Playing and viewing",
+    organizing: "Organizing",
+    advanced: "Advanced",
+    more: "Settings and more",
+  },
+  pages: {
+    "getting-started": "Getting started",
+    browsing: "Browsing your library",
+    folders: "Browsing by folder",
+    timeline: "Timeline view",
+    filmstrip: "Filmstrip view",
+    graph: "Graph view",
+    discovery: "Discovery",
+    playing: "Playing videos and viewing photos",
+    "photo-details": "Photo details",
+    audio: "Listening to audio",
+    compare: "Comparing two images",
+    playlist: "Playlist playback",
+    bookmarks: "Scene bookmarks and history",
+    search: "Search and filters",
+    tags: "Tags, ratings, and favorites",
+    notes: "File notes",
+    "auto-tag": "Auto tagging",
+    "bulk-edit": "Editing several files at once",
+    collections: "Collections",
+    commands: "Running commands",
+    workspaces: "Workspaces",
+    "scan-exclusions": "Keeping files and folders out of scans",
+    remote: "Remote access from your phone",
+    appearance: "Themes, language, and zoom",
+    tray: "The tray icon and quitting",
+    data: "Where your data lives",
+    pet: "The pet",
+    faq: "FAQ",
+  },
+  theme: {},
+  search: { translations: {} },
+};
