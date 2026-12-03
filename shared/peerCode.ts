@@ -4,9 +4,12 @@ import { z } from "zod";
 
 const PREFIX = "meguri-pair:";
 
+/** The longest PC name a code carries; longer host names are cut to it. */
+export const PEER_NAME_MAX = 64;
+
 const PeerCodeSchema = z.object({
   v: z.literal(1),
-  name: z.string().min(1).max(64),
+  name: z.string().min(1).max(PEER_NAME_MAX),
   addresses: z.array(z.string().min(1)).min(1).max(16),
   port: z.number().int().min(1024).max(65535),
   secret: z.string().min(1),

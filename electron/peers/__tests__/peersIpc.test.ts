@@ -15,6 +15,7 @@ import {
 } from "../../../shared/workspaceIds.js";
 import type { PeerClient } from "../client.js";
 import type { TokenCipher } from "../tokenCipher.js";
+import { OTHER_LOOPBACKS } from "./loopback.js";
 
 let userData = "";
 const showSaveDialog = vi.hoisted(() => vi.fn());
@@ -350,55 +351,61 @@ describe("peers IPC", () => {
     expect(app.loadConfig().peers.items).toEqual([]);
   });
 
-  it("after a call succeeds on the second address, the next call tries that address first", async () => {
-    const { loadOrCreateCert } = await import("../../remote/cert.js");
-    const cert = await loadOrCreateCert(path.join(userData, "cert"));
-    const host = https.createServer(
-      { key: cert.key, cert: cert.cert },
-      (_req, res) => {
-        res.writeHead(200, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ items: [], nextCursor: null }));
-      },
-    );
-    await new Promise<void>((r) => host.listen(0, "127.0.0.1", r));
-    const port = (host.address() as net.AddressInfo).port;
-    // An address that accepts and drops at once: counted, and quick to fail.
-    let dead = 0;
-    const deadServer = net.createServer((s) => {
-      dead++;
-      s.destroy();
-    });
-    await new Promise<void>((r) => deadServer.listen(port, "127.0.0.2", r));
-    try {
-      const { invoke, handle } = await setup({
-        enabled: true,
-        realClients: true,
-        active: remoteWorkspaceId(P, "ab12"),
-        items: [
-          peer({
-            addresses: ["127.0.0.2", "127.0.0.1"],
-            port,
-            fingerprint: cert.fingerprint,
-            lastGoodAddress: "127.0.0.2",
-            token: { scheme: "plain", value: "t" },
-          }),
-        ],
+  it.runIf(OTHER_LOOPBACKS)(
+    "after a call succeeds on the second address, the next call tries that address first",
+    async () => {
+      const { loadOrCreateCert } = await import("../../remote/cert.js");
+      const cert = await loadOrCreateCert(path.join(userData, "cert"));
+      const host = https.createServer(
+        { key: cert.key, cert: cert.cert },
+        (_req, res) => {
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ items: [], nextCursor: null }));
+        },
+      );
+      await new Promise<void>((r) => host.listen(0, "127.0.0.1", r));
+      const port = (host.address() as net.AddressInfo).port;
+      // An address that accepts and drops at once: counted, and quick to fail.
+      let dead = 0;
+      const deadServer = net.createServer((s) => {
+        dead++;
+        s.destroy();
       });
-      handle("files_search", () => {
-        throw new Error("ran locally");
-      });
-      const search = () => invoke("files_search", { query: {} });
-      await expect(search()).resolves.toEqual({ items: [], nextCursor: null });
-      expect(dead).toBe(1);
-      await search();
-      await search();
-      expect(dead).toBe(1);
-    } finally {
-      host.closeAllConnections();
-      await new Promise((r) => host.close(r));
-      await new Promise((r) => deadServer.close(r));
-    }
-  });
+      await new Promise<void>((r) => deadServer.listen(port, "127.0.0.2", r));
+      try {
+        const { invoke, handle } = await setup({
+          enabled: true,
+          realClients: true,
+          active: remoteWorkspaceId(P, "ab12"),
+          items: [
+            peer({
+              addresses: ["127.0.0.2", "127.0.0.1"],
+              port,
+              fingerprint: cert.fingerprint,
+              lastGoodAddress: "127.0.0.2",
+              token: { scheme: "plain", value: "t" },
+            }),
+          ],
+        });
+        handle("files_search", () => {
+          throw new Error("ran locally");
+        });
+        const search = () => invoke("files_search", { query: {} });
+        await expect(search()).resolves.toEqual({
+          items: [],
+          nextCursor: null,
+        });
+        expect(dead).toBe(1);
+        await search();
+        await search();
+        expect(dead).toBe(1);
+      } finally {
+        host.closeAllConnections();
+        await new Promise((r) => host.close(r));
+        await new Promise((r) => deadServer.close(r));
+      }
+    },
+  );
 
   describe("peer_file_download", () => {
     const ID = remoteWorkspaceId(P, "ab12");

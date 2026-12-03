@@ -21,6 +21,7 @@ import type { ListenAddress } from "../../remote/ranges.js";
 import { RemoteServer } from "../../remote/server.js";
 import type { PeerClient } from "../client.js";
 import type { TokenCipher } from "../tokenCipher.js";
+import { OTHER_LOOPBACKS } from "./loopback.js";
 
 vi.mock("../../core/logger.js", () => {
   const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn() };
@@ -245,22 +246,25 @@ describe("addPeer", () => {
     });
   });
 
-  it("reports unreachable with every address tried", async () => {
-    await startHost();
-    const dead = await freePort();
-    const { addPeer } = await modules();
-    const r = await addPeer({
-      text: code({ addresses: ["127.0.0.1", "127.0.0.2"], port: dead }),
-      thisName: "L",
-      cipher,
-      now: Date.now(),
-    });
-    expect(r).toEqual({
-      ok: false,
-      reason: "unreachable",
-      tried: ["127.0.0.1", "127.0.0.2"],
-    });
-  });
+  it.runIf(OTHER_LOOPBACKS)(
+    "reports unreachable with every address tried",
+    async () => {
+      await startHost();
+      const dead = await freePort();
+      const { addPeer } = await modules();
+      const r = await addPeer({
+        text: code({ addresses: ["127.0.0.1", "127.0.0.2"], port: dead }),
+        thisName: "L",
+        cipher,
+        now: Date.now(),
+      });
+      expect(r).toEqual({
+        ok: false,
+        reason: "unreachable",
+        tried: ["127.0.0.1", "127.0.0.2"],
+      });
+    },
+  );
 
   it("rejects a used code, and a different certificate", async () => {
     await startHost();

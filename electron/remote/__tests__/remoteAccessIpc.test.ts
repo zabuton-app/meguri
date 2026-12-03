@@ -162,12 +162,12 @@ describe("remote access IPC handlers", () => {
       tailscaleBound: true,
     });
     const res = ipc.remotePeerCodeStart(deps);
-    expect(res.name).toBe(os.hostname());
+    expect(res.name).toBe(os.hostname().slice(0, 64));
     const decoded = decodePeerCode(res.code);
     if (!decoded.ok) throw new Error("not decodable");
     expect(decoded.code).toMatchObject({
       v: 1,
-      name: os.hostname(),
+      name: os.hostname().slice(0, 64),
       addresses: ["192.168.1.5", "100.64.0.9", "fd00::5"],
       port: 50000,
       fingerprint: "AA:BB",
@@ -177,6 +177,26 @@ describe("remote access IPC handlers", () => {
     expect(peerPairing.redeem(decoded.code.secret)).toBe(true);
     // The phone code is a separate secret.
     expect(pairing.redeem(decoded.code.secret)).toBe(false);
+  });
+
+  it("the PC code cuts a long host name, so it still decodes", async () => {
+    const hostname = vi.spyOn(os, "hostname").mockReturnValue("m".repeat(90));
+    try {
+      const { ipc, config, pairing } = await fresh();
+      config.setRemoteAccess({ enabled: true, port: 50000 });
+      const addresses = [addr("192.168.1.5")];
+      const { deps } = makeDeps(pairing, {
+        status: [{ address: "192.168.1.5", error: null }],
+        addresses,
+        fingerprint: "AA:BB",
+      });
+      const res = ipc.remotePeerCodeStart(deps);
+      const decoded = decodePeerCode(res.code);
+      expect(decoded.ok && decoded.code.name).toBe("m".repeat(64));
+      expect(res.name).toBe("m".repeat(64));
+    } finally {
+      hostname.mockRestore();
+    }
   });
 
   it("the PC code is refused while off", async () => {

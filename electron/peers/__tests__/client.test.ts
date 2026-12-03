@@ -27,6 +27,7 @@ import {
 } from "../client.js";
 import type { PeerRecord } from "../../core/appConfig.js";
 import type { TokenCipher } from "../tokenCipher.js";
+import { OTHER_LOOPBACKS } from "./loopback.js";
 
 vi.mock("../../core/logger.js", () => {
   const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn() };
@@ -221,36 +222,45 @@ describe("PeerClient", () => {
     expect(opts.isAllowed).not.toHaveBeenCalled();
   });
 
-  it("passes over an address with another certificate to the host's own", async () => {
-    await start();
-    await otherTlsServer("127.0.0.2", cfg.port);
-    const hello = await client({
-      addresses: ["127.0.0.2", "127.0.0.1"],
-    }).hello();
-    expect(hello.address).toBe("127.0.0.1");
-  });
+  it.runIf(OTHER_LOOPBACKS)(
+    "passes over an address with another certificate to the host's own",
+    async () => {
+      await start();
+      await otherTlsServer("127.0.0.2", cfg.port);
+      const hello = await client({
+        addresses: ["127.0.0.2", "127.0.0.1"],
+      }).hello();
+      expect(hello.address).toBe("127.0.0.1");
+    },
+  );
 
-  it("is a changed certificate when no address has the pinned one", async () => {
-    await start();
-    await otherTlsServer("127.0.0.2", cfg.port);
-    expect(
-      await failure(
-        client({
-          addresses: ["127.0.0.2", "127.0.0.3"],
-        }).hello(),
-      ),
-    ).toBe("cert_changed");
-  });
+  it.runIf(OTHER_LOOPBACKS)(
+    "is a changed certificate when no address has the pinned one",
+    async () => {
+      await start();
+      await otherTlsServer("127.0.0.2", cfg.port);
+      expect(
+        await failure(
+          client({
+            addresses: ["127.0.0.2", "127.0.0.3"],
+          }).hello(),
+        ),
+      ).toBe("cert_changed");
+    },
+  );
 
-  it("falls through a dead address to the live one and reports it", async () => {
-    await start();
-    const hello = await client({
-      addresses: ["127.0.0.2", "127.0.0.1"],
-    }).hello();
-    expect(hello.address).toBe("127.0.0.1");
-  });
+  it.runIf(OTHER_LOOPBACKS)(
+    "falls through a dead address to the live one and reports it",
+    async () => {
+      await start();
+      const hello = await client({
+        addresses: ["127.0.0.2", "127.0.0.1"],
+      }).hello();
+      expect(hello.address).toBe("127.0.0.1");
+    },
+  );
 
-  it("tries the last good address first", async () => {
+  it.runIf(OTHER_LOOPBACKS)("tries the last good address first", async () => {
     await start();
     const other = await silentServer("127.0.0.2", cfg.port);
     const hello = await client({
@@ -277,7 +287,7 @@ describe("PeerClient", () => {
     expect(Date.now() - started).toBeGreaterThanOrEqual(150);
   });
 
-  it("is offline when no address answers", async () => {
+  it.runIf(OTHER_LOOPBACKS)("is offline when no address answers", async () => {
     await start();
     expect(
       await failure(client({ addresses: ["127.0.0.2", "127.0.0.3"] }).hello()),
@@ -333,30 +343,36 @@ describe("PeerClient", () => {
     expect(out).toEqual({ workspaces: [{ id: WS, label: "Videos" }] });
   });
 
-  it("pair does not move on once the request went to an address", async () => {
-    const opts = await start();
-    // Completes the handshake with the host's certificate, then never answers.
-    await fakeHost(() => {}, "127.0.0.2", cfg.port);
-    const { secret } = peerPairing.start();
-    expect(
-      await failure(
-        client({
-          addresses: ["127.0.0.2", "127.0.0.1"],
-          timeoutMs: 200,
-        }).pair(secret, "Desk"),
-      ),
-    ).toBe("timeout");
-    expect(opts.isAllowed).not.toHaveBeenCalled();
-    expect(cfg.devices).toEqual([]);
-  });
+  it.runIf(OTHER_LOOPBACKS)(
+    "pair does not move on once the request went to an address",
+    async () => {
+      const opts = await start();
+      // Completes the handshake with the host's certificate, then never answers.
+      await fakeHost(() => {}, "127.0.0.2", cfg.port);
+      const { secret } = peerPairing.start();
+      expect(
+        await failure(
+          client({
+            addresses: ["127.0.0.2", "127.0.0.1"],
+            timeoutMs: 200,
+          }).pair(secret, "Desk"),
+        ),
+      ).toBe("timeout");
+      expect(opts.isAllowed).not.toHaveBeenCalled();
+      expect(cfg.devices).toEqual([]);
+    },
+  );
 
-  it("pair still moves past an address it could not connect to", async () => {
-    await start();
-    const { address } = await client({
-      addresses: ["127.0.0.2", "127.0.0.1"],
-    }).pair(peerPairing.start().secret, "Desk");
-    expect(address).toBe("127.0.0.1");
-  });
+  it.runIf(OTHER_LOOPBACKS)(
+    "pair still moves past an address it could not connect to",
+    async () => {
+      await start();
+      const { address } = await client({
+        addresses: ["127.0.0.2", "127.0.0.1"],
+      }).pair(peerPairing.start().secret, "Desk");
+      expect(address).toBe("127.0.0.1");
+    },
+  );
 
   it("a wrong pairing secret is unauthorized", async () => {
     await start();
@@ -559,94 +575,111 @@ describe("PeerClient waiting for a host it reached", () => {
     return { port, seen };
   }
 
-  it("a call the host is slow to answer times out without going to another address", async () => {
-    const { port, seen } = await twoHosts(() => {});
-    const c = new PeerClient({
-      addresses: ["127.0.0.2", "127.0.0.1"],
-      port,
-      fingerprint: hostCert.fingerprint,
-      token: "t",
-      lastGood: null,
-      timeoutMs: 100,
-      responseTimeoutMs: 300,
-    });
-    const started = Date.now();
-    expect(await failure(c.call("workspaces_list", null, undefined))).toBe(
-      "timeout",
-    );
-    expect(Date.now() - started).toBeGreaterThanOrEqual(250);
-    expect(seen).toEqual({ slow: 1, live: 0 });
-  });
+  it.runIf(OTHER_LOOPBACKS)(
+    "a call the host is slow to answer times out without going to another address",
+    async () => {
+      const { port, seen } = await twoHosts(() => {});
+      const c = new PeerClient({
+        addresses: ["127.0.0.2", "127.0.0.1"],
+        port,
+        fingerprint: hostCert.fingerprint,
+        token: "t",
+        lastGood: null,
+        timeoutMs: 100,
+        responseTimeoutMs: 300,
+      });
+      const started = Date.now();
+      expect(await failure(c.call("workspaces_list", null, undefined))).toBe(
+        "timeout",
+      );
+      expect(Date.now() - started).toBeGreaterThanOrEqual(250);
+      expect(seen).toEqual({ slow: 1, live: 0 });
+    },
+  );
 
-  it("waits past the connect limit for a host that is working", async () => {
-    const { port, seen } = await twoHosts((_req, res) => {
-      setTimeout(() => {
-        res.writeHead(200, { "Content-Type": "application/json" });
-        res.end('{"done":true}');
-      }, 300);
-    });
-    const c = new PeerClient({
-      addresses: ["127.0.0.2", "127.0.0.1"],
-      port,
-      fingerprint: hostCert.fingerprint,
-      token: "t",
-      lastGood: null,
-      timeoutMs: 100,
-    });
-    expect(await c.call("workspaces_list", null, undefined)).toEqual({
-      done: true,
-    });
-    expect(seen).toEqual({ slow: 1, live: 0 });
-  });
+  it.runIf(OTHER_LOOPBACKS)(
+    "waits past the connect limit for a host that is working",
+    async () => {
+      const { port, seen } = await twoHosts((_req, res) => {
+        setTimeout(() => {
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end('{"done":true}');
+        }, 300);
+      });
+      const c = new PeerClient({
+        addresses: ["127.0.0.2", "127.0.0.1"],
+        port,
+        fingerprint: hostCert.fingerprint,
+        token: "t",
+        lastGood: null,
+        timeoutMs: 100,
+      });
+      expect(await c.call("workspaces_list", null, undefined)).toEqual({
+        done: true,
+      });
+      expect(seen).toEqual({ slow: 1, live: 0 });
+    },
+  );
 
-  it("media times out waiting for the headers, on the address it reached", async () => {
-    const { port, seen } = await twoHosts(() => {});
-    const c = new PeerClient({
-      addresses: ["127.0.0.2", "127.0.0.1"],
-      port,
-      fingerprint: hostCert.fingerprint,
-      token: "t",
-      lastGood: null,
-      timeoutMs: 100,
-      responseTimeoutMs: 300,
-    });
-    expect(await failure(c.media(`/ws/${WS}/waveform/1`, {}))).toBe("timeout");
-    expect(seen).toEqual({ slow: 1, live: 0 });
-  });
+  it.runIf(OTHER_LOOPBACKS)(
+    "media times out waiting for the headers, on the address it reached",
+    async () => {
+      const { port, seen } = await twoHosts(() => {});
+      const c = new PeerClient({
+        addresses: ["127.0.0.2", "127.0.0.1"],
+        port,
+        fingerprint: hostCert.fingerprint,
+        token: "t",
+        lastGood: null,
+        timeoutMs: 100,
+        responseTimeoutMs: 300,
+      });
+      expect(await failure(c.media(`/ws/${WS}/waveform/1`, {}))).toBe(
+        "timeout",
+      );
+      expect(seen).toEqual({ slow: 1, live: 0 });
+    },
+  );
 
-  it("a connection the host drops after the check is offline, not resent", async () => {
-    const { port, seen } = await twoHosts((req) => req.socket.destroy());
-    const c = new PeerClient({
-      addresses: ["127.0.0.2", "127.0.0.1"],
-      port,
-      fingerprint: hostCert.fingerprint,
-      token: "t",
-      lastGood: null,
-    });
-    expect(await failure(c.call("workspaces_list", null, undefined))).toBe(
-      "offline",
-    );
-    expect(seen).toEqual({ slow: 1, live: 0 });
-  });
+  it.runIf(OTHER_LOOPBACKS)(
+    "a connection the host drops after the check is offline, not resent",
+    async () => {
+      const { port, seen } = await twoHosts((req) => req.socket.destroy());
+      const c = new PeerClient({
+        addresses: ["127.0.0.2", "127.0.0.1"],
+        port,
+        fingerprint: hostCert.fingerprint,
+        token: "t",
+        lastGood: null,
+      });
+      expect(await failure(c.call("workspaces_list", null, undefined))).toBe(
+        "offline",
+      );
+      expect(seen).toEqual({ slow: 1, live: 0 });
+    },
+  );
 });
 
 describe("PeerClient keeps the address that answered", () => {
-  it("a call that fell through to another address goes there first next time", async () => {
-    await start();
-    const token = await pairedToken();
-    const dead = await silentServer("127.0.0.2", cfg.port);
-    const c = client({
-      addresses: ["127.0.0.2", "127.0.0.1"],
-      lastGood: "127.0.0.2",
-      token,
-      timeoutMs: 200,
-    });
-    await c.call("workspaces_list", null, undefined);
-    expect(dead.connections()).toBe(1);
-    await c.call("workspaces_list", null, undefined);
-    await c.media(`/ws/${WS}/thumb/1`, {}).then((res) => res.destroy());
-    expect(dead.connections()).toBe(1);
-  });
+  it.runIf(OTHER_LOOPBACKS)(
+    "a call that fell through to another address goes there first next time",
+    async () => {
+      await start();
+      const token = await pairedToken();
+      const dead = await silentServer("127.0.0.2", cfg.port);
+      const c = client({
+        addresses: ["127.0.0.2", "127.0.0.1"],
+        lastGood: "127.0.0.2",
+        token,
+        timeoutMs: 200,
+      });
+      await c.call("workspaces_list", null, undefined);
+      expect(dead.connections()).toBe(1);
+      await c.call("workspaces_list", null, undefined);
+      await c.media(`/ws/${WS}/thumb/1`, {}).then((res) => res.destroy());
+      expect(dead.connections()).toBe(1);
+    },
+  );
 });
 
 describe("peerClients", () => {

@@ -7,7 +7,7 @@ import type {
   RemotePeerCode,
   RemoteThemes,
 } from "../../shared/ipc/schema.js";
-import { encodePeerCode } from "../../shared/peerCode.js";
+import { encodePeerCode, PEER_NAME_MAX } from "../../shared/peerCode.js";
 import { loadConfig } from "../core/appConfig.js";
 import { handle } from "../core/ipcHandler.js";
 import type { Workspaces } from "../core/workspaces.js";
@@ -231,7 +231,9 @@ export function remotePeerCodeStart(deps: RemoteIpcDeps): RemotePeerCode {
   const { port } = loadConfig().remoteAccess;
   const fingerprint = deps.remote.fingerprint()!;
   const { secret, expiresAt } = deps.peerPairing.start();
-  const name = os.hostname();
+  // A long host name (macOS's can be) would make a code the other side
+  // refuses as not a code at all.
+  const name = os.hostname().slice(0, PEER_NAME_MAX);
   const code = encodePeerCode({
     v: 1,
     name,
