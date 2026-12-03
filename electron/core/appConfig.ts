@@ -7,6 +7,7 @@
 // used to live, is imported once and then left alone.
 import { app } from "electron";
 import fs from "node:fs";
+import net from "node:net";
 import path from "node:path";
 import {
   AutoTagFolderSchema,
@@ -538,6 +539,46 @@ function isStr(v: unknown): v is string {
   return typeof v === "string";
 }
 
+// What a host says about itself is checked the same way when it answers
+// (peers/pairPeer.ts readHost) and when it is read back from here: a hostile
+// or buggy host must not make this PC dial anything it names, nor fill the
+// settings with what it likes.
+const MAX_PEER_ADDRESSES = 16;
+const PEER_WORKSPACE_ID = /^[0-9a-f]{1,32}$/;
+const MAX_PEER_WORKSPACE_NAME = 200;
+const MAX_PEER_EMOJI = 16;
+
+/** A port a host listens on (as a PC code allows). */
+export function isPeerPort(v: unknown): v is number {
+  return (
+    typeof v === "number" && Number.isInteger(v) && v >= 1024 && v <= 65535
+  );
+}
+
+/** The IP addresses among `values`, at most 16. A zone ID names an interface
+ *  of the host, which means nothing here. */
+export function peerAddresses(values: unknown[]): string[] {
+  return values
+    .filter(
+      (a): a is string => isStr(a) && net.isIP(a) !== 0 && !a.includes("%"),
+    )
+    .slice(0, MAX_PEER_ADDRESSES);
+}
+
+/** A host's workspace as stored, or null for an ID no workspace has. A long
+ *  name is cut; an emoji that is no emoji is left out. */
+export function peerWorkspace(
+  id: unknown,
+  name: unknown,
+  emoji: unknown,
+): PeerRecord["workspaces"][number] | null {
+  if (!isStr(id) || !PEER_WORKSPACE_ID.test(id) || !isStr(name)) return null;
+  const cut = Array.from(name).slice(0, MAX_PEER_WORKSPACE_NAME).join("");
+  return isStr(emoji) && emoji.length > 0 && emoji.length <= MAX_PEER_EMOJI
+    ? { id, name: cut, emoji }
+    : { id, name: cut };
+}
+
 function parsePeer(value: unknown): PeerRecord | null {
   if (typeof value !== "object" || value === null) return null;
   const p = value as Record<string, unknown>;
@@ -546,35 +587,33 @@ function parsePeer(value: unknown): PeerRecord | null {
     !isStr(p.id) ||
     !isStr(p.name) ||
     !isStr(p.fingerprint) ||
-    typeof p.port !== "number" ||
-    !Number.isInteger(p.port) ||
+    p.fingerprint.length === 0 ||
+    !isPeerPort(p.port) ||
     !t ||
     typeof t !== "object" ||
     (t.scheme !== "safe" && t.scheme !== "plain") ||
-    !isStr(t.value)
+    !isStr(t.value) ||
+    t.value.length === 0
   ) {
     return null;
   }
-  const addresses = Array.isArray(p.addresses) ? p.addresses.filter(isStr) : [];
+  const addresses = Array.isArray(p.addresses)
+    ? peerAddresses(p.addresses)
+    : [];
+  const [lastGood] = peerAddresses([p.lastGoodAddress]);
   return {
     id: p.id,
     name: p.name,
     addresses,
     port: p.port,
     fingerprint: p.fingerprint,
-    lastGoodAddress: isStr(p.lastGoodAddress) ? p.lastGoodAddress : null,
+    lastGoodAddress: lastGood ?? null,
     token: { scheme: t.scheme, value: t.value },
     workspaces: Array.isArray(p.workspaces)
       ? p.workspaces.flatMap((w: unknown) => {
           const o = w as Record<string, unknown> | null;
-          if (!o || typeof o !== "object" || !isStr(o.id) || !isStr(o.name)) {
-            return [];
-          }
-          return [
-            isStr(o.emoji)
-              ? { id: o.id, name: o.name, emoji: o.emoji }
-              : { id: o.id, name: o.name },
-          ];
+          if (!o || typeof o !== "object") return [];
+          return peerWorkspace(o.id, o.name, o.emoji) ?? [];
         })
       : [],
     lastConnectedAt:

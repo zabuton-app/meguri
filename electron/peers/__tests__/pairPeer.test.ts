@@ -19,6 +19,7 @@ import type { RemoteDeps } from "../../remote/channels.js";
 import { PairingCodes } from "../../remote/pairing.js";
 import type { ListenAddress } from "../../remote/ranges.js";
 import { RemoteServer } from "../../remote/server.js";
+import type { PeerClient } from "../client.js";
 import type { TokenCipher } from "../tokenCipher.js";
 
 vi.mock("../../core/logger.js", () => {
@@ -76,7 +77,10 @@ async function freePort(): Promise<number> {
   return port;
 }
 
-async function startHost(shared: string[] = ["w1"]) {
+async function startHost(
+  shared: string[] = ["a1"],
+  list?: RemoteDeps["ws"]["list"],
+) {
   cfg = {
     enabled: true,
     tailscaleCert: false,
@@ -89,10 +93,12 @@ async function startHost(shared: string[] = ["w1"]) {
   const deps: RemoteDeps = {
     ws: {
       byId: () => null,
-      list: () => [
-        { id: "w1", path: "/videos", label: "Videos", active: true },
-        { id: "w2", path: "/music", label: "Music", active: false },
-      ],
+      list:
+        list ??
+        (() => [
+          { id: "a1", path: "/videos", label: "Videos", active: true },
+          { id: "b2", path: "/music", label: "Music", active: false },
+        ]),
     },
     queryClient: { run: vi.fn() as never },
     theme: () => null,
@@ -140,7 +146,7 @@ async function modules() {
 
 describe("addPeer", () => {
   it("adds a peer whose workspaces are the shared ones, without __all__", async () => {
-    await startHost(["w1", "w2"]);
+    await startHost(["a1", "b2"]);
     const { addPeer, loadConfig } = await modules();
     const r = await addPeer({
       text: code(),
@@ -160,8 +166,8 @@ describe("addPeer", () => {
     });
     expect(p.token.value).toBeTruthy();
     expect(p.workspaces.map((w) => [w.id, w.name])).toEqual([
-      ["w1", "Videos"],
-      ["w2", "Music"],
+      ["a1", "Videos"],
+      ["b2", "Music"],
     ]);
     expect(p.lastConnectedAt).toBeGreaterThan(1_000_000_000);
     expect(p.lastConnectedAt).toBeLessThan(10_000_000_000);
@@ -278,6 +284,31 @@ describe("addPeer", () => {
     ).toEqual({ ok: false, reason: "rejected" });
   });
 
+  it("keeps the pairing when the host's details cannot be read after it", async () => {
+    await startHost(["a1"], () => {
+      throw new Error("db closed");
+    });
+    const { addPeer, loadConfig } = await modules();
+    const r = await addPeer({
+      text: code({ addresses: ["127.0.0.1", "not-an-ip"] }),
+      thisName: "Laptop",
+      cipher,
+      now: Date.now(),
+    });
+    expect(r.ok).toBe(true);
+    expect(cfg.devices).toHaveLength(1);
+    const [p] = loadConfig().peers.items;
+    expect(p).toMatchObject({
+      name: "Desk",
+      addresses: ["127.0.0.1"],
+      port: cfg.port,
+      fingerprint: hostCert.fingerprint,
+      lastGoodAddress: "127.0.0.1",
+      workspaces: [],
+    });
+    expect(p.token.value).toBeTruthy();
+  });
+
   it("reports format errors", async () => {
     const { addPeer, inspectPeerCode } = await modules();
     expect(inspectPeerCode("nope", 0)).toEqual({ ok: false, reason: "format" });
@@ -301,6 +332,38 @@ describe("inspectPeerCode", () => {
     const r = await addPeer({ text, thisName: "L", cipher, now: Date.now() });
     expect(inspectPeerCode(code(), Date.now())).toMatchObject({
       knownPeerId: r.ok ? r.peerId : "x",
+    });
+  });
+});
+
+describe("readHost", () => {
+  it("keeps only what this PC can use of what the host says", async () => {
+    const { readHost } = await modules();
+    const many = Array.from({ length: 20 }, (_, i) => `10.0.0.${i + 1}`);
+    const client = {
+      hello: async () => ({
+        protocol: 2,
+        address: "127.0.0.1",
+        port: 70000,
+        addresses: ["evil.example", "fe80::1%eth0", ...many],
+      }),
+      call: async () => ({
+        workspaces: [
+          { id: "__all__", label: "All" },
+          { id: "../x", label: "Bad" },
+          { id: "c3", label: "n".repeat(300), emoji: "e".repeat(17) },
+          { id: "d4", label: "Music", emoji: "🎵" },
+        ],
+      }),
+    } as unknown as PeerClient;
+    expect(await readHost(client)).toEqual({
+      address: "127.0.0.1",
+      port: undefined,
+      addresses: many.slice(0, 16),
+      workspaces: [
+        { id: "c3", name: "n".repeat(200) },
+        { id: "d4", name: "Music", emoji: "🎵" },
+      ],
     });
   });
 });

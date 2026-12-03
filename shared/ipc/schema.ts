@@ -33,6 +33,8 @@ import { GRAPH_NODE_KEY_MAX } from "./graph.js";
 import { ACTIVITY_METRICS } from "./activity.js";
 import { TIMELINE_AXES } from "./timeline.js";
 import { parseDay } from "../day.js";
+import type { SubtitleCue } from "../embeddedSubtitles.js";
+import type { PhotoDetailsResult } from "../photoInfo.js";
 
 export const KindSchema = z.enum(["video", "image", "audio"]);
 export type Kind = z.infer<typeof KindSchema>;
@@ -705,7 +707,7 @@ export const SubtitleCueSchema = z.object({
   start: z.number(),
   end: z.number(),
   text: z.string(),
-});
+}) satisfies z.ZodType<SubtitleCue>;
 
 /** What file_photo_details returns (shared/photoInfo.ts). */
 export const PhotoDetailsResultSchema = z.discriminatedUnion("status", [
@@ -735,7 +737,7 @@ export const PhotoDetailsResultSchema = z.discriminatedUnion("status", [
     }),
   }),
   z.object({ status: z.literal("unreadable") }),
-]);
+]) satisfies z.ZodType<PhotoDetailsResult>;
 
 export const WorkspaceStatsSchema = z.object({
   /** Visible file count (matches the list view). Sums across roots when the "All" view is active. */

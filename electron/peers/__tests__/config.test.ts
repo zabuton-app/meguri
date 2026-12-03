@@ -24,7 +24,7 @@ const peer = (id: string, over: Record<string, unknown> = {}) => ({
   fingerprint: `fp-${id}`,
   lastGoodAddress: null,
   token: { scheme: "plain" as const, value: `tok-${id}` },
-  workspaces: [{ id: "w1", name: "Videos", emoji: "🎬" }],
+  workspaces: [{ id: "a1", name: "Videos", emoji: "🎬" }],
   lastConnectedAt: null,
   collapsed: false,
   ...over,
@@ -54,6 +54,53 @@ describe("the peers settings", () => {
     const p = app.loadConfig().peers;
     expect(p.enabled).toBe(true);
     expect(p.items.map((i) => i.id)).toEqual(["a", "b"]);
+  });
+
+  it("drops a record a host or a hand edit left unusable", async () => {
+    writeStoredSettings(userData, {
+      peers: {
+        enabled: true,
+        items: [
+          peer("fp", { fingerprint: "" }),
+          peer("tok", { token: { scheme: "plain", value: "" } }),
+          peer("low", { port: 80 }),
+          peer("high", { port: 70000 }),
+          peer("ok"),
+        ],
+      },
+    });
+    const { app } = await fresh();
+    expect(app.loadConfig().peers.items.map((i) => i.id)).toEqual(["ok"]);
+  });
+
+  it("keeps only addresses and workspaces this PC can use", async () => {
+    const many = Array.from({ length: 20 }, (_, i) => `10.0.0.${i + 1}`);
+    writeStoredSettings(userData, {
+      peers: {
+        enabled: true,
+        items: [
+          peer("a", {
+            addresses: ["evil.example", "fe80::1%eth0", "::1", ...many],
+            lastGoodAddress: "evil.example",
+            workspaces: [
+              { id: "../x", name: "Bad" },
+              { id: "A1", name: "Upper" },
+              { id: "0123456789abcdef0123456789abcdef0", name: "Long" },
+              { id: "b2", name: "n".repeat(300), emoji: "e".repeat(17) },
+              { id: "c3", name: "Music", emoji: "🎵" },
+            ],
+          }),
+        ],
+      },
+    });
+    const { app } = await fresh();
+    const [p] = app.loadConfig().peers.items;
+    expect(p.addresses).toEqual(["::1", ...many.slice(0, 15)]);
+    expect(p.lastGoodAddress).toBeNull();
+    expect(p.workspaces).toEqual([
+      { id: "b2", name: "n".repeat(200) },
+      { id: "c3", name: "Music", emoji: "🎵" },
+    ]);
   });
 
   it("upserts by id and removes", async () => {

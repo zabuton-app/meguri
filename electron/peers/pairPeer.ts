@@ -1,13 +1,25 @@
 // Pairing with a host from the text it shows (see shared/peerCode.ts).
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import type {
+  PeerAddResult,
+  PeerCodeInspection,
+} from "../../shared/ipc/schema.js";
 import { decodePeerCode, type PeerCode } from "../../shared/peerCode.js";
-import { loadConfig, type PeerRecord } from "../core/appConfig.js";
+import {
+  isPeerPort,
+  loadConfig,
+  peerAddresses,
+  peerWorkspace,
+  type PeerRecord,
+} from "../core/appConfig.js";
+import { scopedLog } from "../core/logger.js";
 import { PeerClient, PeerError } from "./client.js";
-import { findPeerByFingerprint, upsertPeer } from "./config.js";
+import { findPeerByFingerprint, patchPeer, upsertPeer } from "./config.js";
 import type { TokenCipher } from "./tokenCipher.js";
 
-const ALL_WORKSPACES = "__all__";
+const log = scopedLog("peers");
+// Only the shape here; what of it this PC keeps is peerWorkspace's to decide.
 const WorkspacesList = z.object({
   workspaces: z.array(
     z.object({
@@ -33,40 +45,16 @@ export async function readHost(client: PeerClient): Promise<{
   if (!list.success) throw new PeerError("bad_response");
   return {
     address: hello.address,
-    port: hello.port,
-    // A zone ID names an interface of the host, which means nothing here.
-    addresses: (hello.addresses ?? []).filter((a) => !a.includes("%")),
-    workspaces: list.data.workspaces
-      .filter((w) => w.id !== ALL_WORKSPACES)
-      .map((w) => ({
-        id: w.id,
-        name: w.label,
-        ...(w.emoji ? { emoji: w.emoji } : {}),
-      })),
+    port: isPeerPort(hello.port) ? hello.port : undefined,
+    addresses: peerAddresses(hello.addresses ?? []),
+    // The all-workspaces view ("__all__") is no workspace and fails the ID check.
+    workspaces: list.data.workspaces.flatMap(
+      (w) => peerWorkspace(w.id, w.label, w.emoji) ?? [],
+    ),
   };
 }
 
-export type AddPeerFailure =
-  | "format"
-  | "version"
-  | "expired"
-  | "unreachable"
-  | "rejected"
-  | "client_old"
-  | "host_old";
-
-export function inspectPeerCode(
-  text: string,
-  now: number,
-):
-  | {
-      ok: true;
-      name: string;
-      addressCount: number;
-      expiresAt: number;
-      knownPeerId: string | null;
-    }
-  | { ok: false; reason: "format" | "version" | "expired" } {
+export function inspectPeerCode(text: string, now: number): PeerCodeInspection {
   const d = decodePeerCode(text);
   if (!d.ok) return d;
   if (d.code.expiresAt <= now) return { ok: false, reason: "expired" };
@@ -86,10 +74,7 @@ export async function addPeer(o: {
   replaceId?: string;
   cipher: TokenCipher;
   now: number;
-}): Promise<
-  | { ok: true; peerId: string }
-  | { ok: false; reason: AddPeerFailure; tried?: string[] }
-> {
+}): Promise<PeerAddResult> {
   const d = decodePeerCode(o.text);
   if (!d.ok) return d;
   const code = d.code;
@@ -100,6 +85,7 @@ export async function addPeer(o: {
     if (!(e instanceof PeerError)) throw e;
     switch (e.failure) {
       case "offline":
+      case "timeout":
         return { ok: false, reason: "unreachable", tried: code.addresses };
       case "host_old":
       case "client_old":
@@ -125,30 +111,46 @@ async function pair(
     addresses: code.addresses,
     token: null,
   }).pair(code.secret, o.thisName);
-  const client = new PeerClient({
-    ...base,
-    addresses: code.addresses,
-    token: paired.token,
-    lastGood: paired.address,
-  });
-  const host = await readHost(client);
-
+  // The host holds a device for this PC from here on, and the code is spent:
+  // the pairing is stored before anything else can fail.
   const existing =
     (o.replaceId
       ? loadConfig().peers.items.find((i) => i.id === o.replaceId)
       : null) ?? findPeerByFingerprint(code.fingerprint);
   const id = existing?.id ?? randomUUID();
+  const addresses = peerAddresses(code.addresses);
   upsertPeer({
     id,
     name: existing?.name ?? code.name,
-    addresses: host.addresses.length > 0 ? host.addresses : code.addresses,
-    port: host.port ?? code.port,
+    addresses,
+    port: code.port,
     fingerprint: code.fingerprint,
-    lastGoodAddress: host.address,
+    lastGoodAddress: paired.address,
     token: o.cipher.seal(paired.token),
-    workspaces: host.workspaces,
+    // Kept on a re-pairing until the host says otherwise.
+    workspaces: existing?.workspaces ?? [],
     lastConnectedAt: Math.floor(o.now / 1000),
     collapsed: existing?.collapsed ?? false,
   });
+
+  try {
+    const host = await readHost(
+      new PeerClient({
+        ...base,
+        addresses: code.addresses,
+        token: paired.token,
+        lastGood: paired.address,
+      }),
+    );
+    patchPeer(id, {
+      addresses: host.addresses.length > 0 ? host.addresses : addresses,
+      port: host.port ?? code.port,
+      lastGoodAddress: host.address,
+      workspaces: host.workspaces,
+    });
+  } catch (e) {
+    // The check that follows a pairing tries again.
+    log.warn("paired, but the host's details could not be read", e);
+  }
   return id;
 }
