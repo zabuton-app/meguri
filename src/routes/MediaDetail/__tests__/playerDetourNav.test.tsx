@@ -164,12 +164,12 @@ describe("detail view keys under a layer", () => {
     layer.setAttribute("role", "dialog");
     document.body.append(layer);
     try {
-      fireEvent.keyDown(window, { code: "BracketRight" });
+      fireEvent.keyDown(window, { code: "BracketRight", key: "]" });
       expect(window.location.hash).toContain("/file/5");
     } finally {
       layer.remove();
     }
-    fireEvent.keyDown(window, { code: "BracketRight" });
+    fireEvent.keyDown(window, { code: "BracketRight", key: "]" });
     await waitFor(() => expect(window.location.hash).toContain("/file/6"));
   });
 });
@@ -182,7 +182,7 @@ describe("detail view keys while a file loads", () => {
     });
     // The loading frame is up and stays up: fileGet never answers.
     await screen.findByRole("dialog");
-    fireEvent.keyDown(window, { code: "BracketRight" });
+    fireEvent.keyDown(window, { code: "BracketRight", key: "]" });
     await waitFor(() => expect(window.location.hash).toContain("/file/6"));
   });
 });

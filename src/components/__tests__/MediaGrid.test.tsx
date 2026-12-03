@@ -424,11 +424,11 @@ describe("MediaGrid", () => {
     it("toggles the focused card without it being hovered", async () => {
       // Keyboard focus alone keeps the card's toggle mounted for the shortcut.
       renderGrid();
-      fireEvent.keyDown(window, { code: "ArrowDown" });
+      fireEvent.keyDown(window, { code: "ArrowDown", key: "ArrowDown" });
       const btn = await screen.findByRole("button", { name: /Watch Later/ });
       await waitFor(() => expect(btn.hasAttribute("disabled")).toBe(false));
 
-      fireEvent.keyDown(window, { code: "KeyW" });
+      fireEvent.keyDown(window, { code: "KeyW", key: "w" });
       await waitFor(() =>
         expect(mocks.collectionAddFile).toHaveBeenCalledWith(
           "watch-later",
@@ -443,11 +443,11 @@ describe("MediaGrid", () => {
       await ready();
 
       // Nothing is focused until the user moves into the grid.
-      fireEvent.keyDown(window, { code: "KeyW" });
+      fireEvent.keyDown(window, { code: "KeyW", key: "w" });
       expect(mocks.collectionAddFile).not.toHaveBeenCalled();
 
-      fireEvent.keyDown(window, { code: "ArrowDown" });
-      fireEvent.keyDown(window, { code: "KeyW" });
+      fireEvent.keyDown(window, { code: "ArrowDown", key: "ArrowDown" });
+      fireEvent.keyDown(window, { code: "KeyW", key: "w" });
 
       await waitFor(() =>
         expect(mocks.collectionAddFile).toHaveBeenCalledWith(
@@ -461,13 +461,13 @@ describe("MediaGrid", () => {
     it("stays out of the way while typing in a text field", async () => {
       renderGrid();
       await ready();
-      fireEvent.keyDown(window, { code: "ArrowDown" });
+      fireEvent.keyDown(window, { code: "ArrowDown", key: "ArrowDown" });
 
       const input = document.createElement("input");
       document.body.appendChild(input);
       try {
         input.focus();
-        fireEvent.keyDown(window, { code: "KeyW" });
+        fireEvent.keyDown(window, { code: "KeyW", key: "w" });
       } finally {
         // Leaving a focused input behind would suppress the key in later tests.
         input.remove();
@@ -482,7 +482,7 @@ describe("MediaGrid", () => {
       // guard, since no card would be holding the ref.
       const view = renderGrid();
       await ready();
-      fireEvent.keyDown(window, { code: "ArrowDown" });
+      fireEvent.keyDown(window, { code: "ArrowDown", key: "ArrowDown" });
 
       view.rerender(
         <MediaGrid
@@ -493,7 +493,7 @@ describe("MediaGrid", () => {
           navActive={false}
         />,
       );
-      fireEvent.keyDown(window, { code: "KeyW" });
+      fireEvent.keyDown(window, { code: "KeyW", key: "w" });
 
       await expectNoToggle();
     });
@@ -504,12 +504,15 @@ describe("MediaGrid", () => {
       // claiming the key would eat it while nothing can act on it.
       mocks.workspacesList.mockReturnValue(new Promise(() => {}));
       renderGrid();
-      fireEvent.keyDown(window, { code: "ArrowDown" });
+      fireEvent.keyDown(window, { code: "ArrowDown", key: "ArrowDown" });
       // The focused card keeps its toggle mounted for the shortcut.
       await screen.findByRole("button", { name: /Watch Later/ });
 
       // fireEvent returns false when a handler called preventDefault.
-      const notSwallowed = fireEvent.keyDown(window, { code: "KeyW" });
+      const notSwallowed = fireEvent.keyDown(window, {
+        code: "KeyW",
+        key: "w",
+      });
 
       expect(notSwallowed).toBe(true);
       await expectNoToggle();
@@ -518,9 +521,13 @@ describe("MediaGrid", () => {
     it("opens the focused card on Enter, and its details without autoplay on Shift+Enter", async () => {
       renderGrid();
       await ready();
-      fireEvent.keyDown(window, { code: "ArrowDown" });
+      fireEvent.keyDown(window, { code: "ArrowDown", key: "ArrowDown" });
 
-      fireEvent.keyDown(window, { code: "Enter", shiftKey: true });
+      fireEvent.keyDown(window, {
+        code: "Enter",
+        key: "Enter",
+        shiftKey: true,
+      });
       await waitFor(() =>
         expect(window.location.hash).toBe(
           `#/file/${sampleFileRow.id}?ws=${WS_ID}&autoplay=0`,
@@ -528,7 +535,7 @@ describe("MediaGrid", () => {
       );
 
       window.location.hash = "#/";
-      fireEvent.keyDown(window, { code: "Enter" });
+      fireEvent.keyDown(window, { code: "Enter", key: "Enter" });
       await waitFor(() =>
         expect(window.location.hash).toBe(
           `#/file/${sampleFileRow.id}?ws=${WS_ID}`,
@@ -539,9 +546,9 @@ describe("MediaGrid", () => {
     it("ignores auto-repeat from a held key", async () => {
       renderGrid();
       await ready();
-      fireEvent.keyDown(window, { code: "ArrowDown" });
+      fireEvent.keyDown(window, { code: "ArrowDown", key: "ArrowDown" });
 
-      fireEvent.keyDown(window, { code: "KeyW", repeat: true });
+      fireEvent.keyDown(window, { code: "KeyW", key: "w", repeat: true });
 
       await expectNoToggle();
     });

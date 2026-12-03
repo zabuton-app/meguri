@@ -99,7 +99,7 @@
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.1",
     "three": "0.187.0",
-    "tinykeys": "^3.1.0",
+    "tinykeys": "^4.0.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
