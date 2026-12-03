@@ -27,10 +27,17 @@ vi.mock("@/ipc/client", () => ({
   api: {
     appStatus: () => mocks.appStatus(),
     workspacesList: () => mocks.workspacesList(),
+    peersGet: async () => ({
+      enabled: false,
+      encrypted: false,
+      thisName: "",
+      peers: [],
+    }),
     duplicatesList: () => mocks.duplicatesList(),
     openFolder: (id: number, ws: string) => mocks.openFolder(id, ws),
     copyFilePath: (id: number, ws: string) => mocks.copyFilePath(id, ws),
   },
+  events: { onPeersChanged: () => () => {} },
 }));
 
 function file(id: number, relPath: string, patch: Partial<FileRow> = {}) {

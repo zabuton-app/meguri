@@ -31,9 +31,16 @@ vi.mock("@/ipc/client", () => ({
   api: {
     appStatus: () => mocks.appStatus(),
     workspacesList: () => mocks.workspacesList(),
+    peersGet: async () => ({
+      enabled: false,
+      encrypted: false,
+      thisName: "",
+      peers: [],
+    }),
     historyList: (query: unknown) => mocks.historyList(query),
     historyClear: () => mocks.historyClear(),
   },
+  events: { onPeersChanged: () => () => {} },
 }));
 
 const entry: HistoryEntryRow = {

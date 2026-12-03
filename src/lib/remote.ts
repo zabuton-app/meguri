@@ -1,0 +1,45 @@
+import { parseRemoteWorkspaceId, REMOTE_PREFIX } from "@shared/workspaceIds";
+import type { PeerStatus } from "@shared/ipc/schema";
+
+/** True for the ID of a peer's workspace (a well-formed `remote:` ID). */
+export function isRemoteId(id: string | null | undefined): boolean {
+  return !!id && id.startsWith(REMOTE_PREFIX) && !!parseRemoteWorkspaceId(id);
+}
+
+const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+function graphemes(s: string): string[] {
+  return Array.from(segmenter.segment(s), (x) => x.segment);
+}
+
+/** Up to two characters for a peer's avatar: the first letters of the first
+ *  two words, else the first two characters. An emoji counts as one. */
+export function peerInitials(name: string): string {
+  const words = name.split(/[\s_-]+/).filter(Boolean);
+  if (words.length === 0) return "?";
+  const chars =
+    words.length >= 2
+      ? words.slice(0, 2).map((w) => graphemes(w)[0])
+      : graphemes(words[0]).slice(0, 2);
+  return chars.join("").toLocaleUpperCase();
+}
+
+export type PeerTone = "ok" | "offline" | "error" | "old" | "checking";
+
+/** One tone per status so the rail dot, header chip and settings list agree. */
+export function peerStatusTone(status: PeerStatus): PeerTone {
+  switch (status) {
+    case "online":
+      return "ok";
+    case "offline":
+      return "offline";
+    case "unauthorized":
+    case "cert_changed":
+      return "error";
+    case "host_old":
+    case "client_old":
+      return "old";
+    case "checking":
+      return "checking";
+  }
+}

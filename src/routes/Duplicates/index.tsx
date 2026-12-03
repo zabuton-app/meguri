@@ -11,6 +11,7 @@ import { CopyCheck, Maximize2, Minimize2, X } from "lucide-react";
 import { MAX_DUPLICATE_GROUPS } from "@shared/duplicates";
 import { api } from "@/ipc/client";
 import { useAppStatus } from "@/hooks/useAppStatus";
+import { useWorkspaceLabels } from "@/hooks/useWorkspaceLabels";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import type { ModalSize } from "@/routes/MediaDetail/MediaModal";
 import { HistoryModal } from "@/routes/History/HistoryModal";
@@ -62,18 +63,10 @@ export default function Duplicates() {
   const wsId = status.data?.workspaceId ?? "";
 
   // Workspace labels for the All view (rows carry only workspace IDs).
-  const wsList = useQuery({
-    queryKey: ["workspaces_list"],
-    queryFn: api.workspacesList,
-    enabled: ready,
-  });
-  const wsLabels = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const w of wsList.data?.workspaces ?? []) map.set(w.id, w.label);
-    // The list always contains the virtual "All" entry, so > 2 means
-    // multiple real roots; with one root the label says nothing.
-    return map.size > 2 ? map : null;
-  }, [wsList.data]);
+  const allLabels = useWorkspaceLabels();
+  // The list always contains the virtual "All" entry, so > 2 means
+  // multiple real roots; with one root the label says nothing.
+  const wsLabels = allLabels.size > 2 ? allLabels : null;
 
   const duplicates = useQuery({
     queryKey: ["duplicates_list", wsId],

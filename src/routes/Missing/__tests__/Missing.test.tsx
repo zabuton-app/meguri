@@ -36,11 +36,18 @@ vi.mock("@/ipc/client", () => ({
   api: {
     appStatus: () => mocks.appStatus(),
     workspacesList: () => mocks.workspacesList(),
+    peersGet: async () => ({
+      enabled: false,
+      encrypted: false,
+      thisName: "",
+      peers: [],
+    }),
     missingFilesList: () => mocks.missingFilesList(),
     missingFilesPurge: (
       targets: { workspaceId: string; fileIds: number[] }[],
     ) => mocks.missingFilesPurge(targets),
   },
+  events: { onPeersChanged: () => () => {} },
 }));
 
 const row = (id: number, relPath: string): MissingFileRow => ({

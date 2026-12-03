@@ -8,7 +8,6 @@ import {
   type QueryKey,
   useInfiniteQuery,
   useMutation,
-  useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -21,6 +20,7 @@ import {
 } from "lucide-react";
 import { api } from "@/ipc/client";
 import { useAppStatus } from "@/hooks/useAppStatus";
+import { useWorkspaceLabels } from "@/hooks/useWorkspaceLabels";
 import { useInfiniteScrollTrigger } from "@/hooks/useInfiniteScrollTrigger";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import type { ModalSize } from "@/routes/MediaDetail/MediaModal";
@@ -100,16 +100,7 @@ export default function History() {
   const wsId = status.data?.workspaceId ?? "";
 
   // Workspace labels for the All view (rows carry only workspace IDs).
-  const wsList = useQuery({
-    queryKey: ["workspaces_list"],
-    queryFn: api.workspacesList,
-    enabled: ready,
-  });
-  const wsLabels = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const w of wsList.data?.workspaces ?? []) map.set(w.id, w.label);
-    return map;
-  }, [wsList.data]);
+  const wsLabels = useWorkspaceLabels();
   // The list always contains the virtual "All" entry, so > 2 means multiple real roots.
   const showWsLabel = wsLabels.size > 2;
 
