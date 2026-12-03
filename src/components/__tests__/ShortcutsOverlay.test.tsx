@@ -40,6 +40,7 @@ describe("ShortcutsOverlay", () => {
       "General",
       "List",
       "Detail",
+      "Culling",
       "Playback",
       "Player",
       "Discover",
@@ -68,6 +69,23 @@ describe("ShortcutsOverlay", () => {
     expect(rowKeys("Previous / next file (images)")).toEqual(["←", "→"]);
     expect(rowKeys("Zoom in / out")).toEqual(["Ctrl", "+", "Ctrl", "-"]);
     expect(rowKeys("Reset zoom")).toEqual(["Ctrl", "0"]);
+  });
+
+  it("lists the culling keys", () => {
+    renderOverlay();
+    expect(rowKeys("Start / stop culling")).toEqual(["C"]);
+    expect(rowKeys("Keep (toggle favorite) and go to the next")).toEqual(["P"]);
+    expect(
+      rowKeys("Reject (add the tag “rejected”) and go to the next"),
+    ).toEqual(["X"]);
+    expect(rowKeys("Rate and go to the next")).toEqual([
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+    ]);
+    expect(rowKeys("Clear the rating and go to the next")).toEqual(["0"]);
   });
 
   it("takes the preset's keys from the active preset", () => {

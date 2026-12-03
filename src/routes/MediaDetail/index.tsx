@@ -68,6 +68,8 @@ import { DownloadOriginCard } from "./DownloadOriginCard";
 import { MetaChips } from "./MetaChips";
 import { PhotoDetailsCard } from "./PhotoDetailsCard";
 import { usePrevNextNavigation } from "./usePrevNextNavigation";
+import { useCulling } from "./useCulling";
+import { CullingBar } from "./CullingBar";
 import {
   dropFromWatchLaterCache,
   invalidateCollectionSearches,
@@ -306,6 +308,20 @@ export default function MediaDetail() {
 
   const d = detail.data;
 
+  // Keyboard culling: mark the image and move on (see useCulling).
+  const culling = useCulling({
+    fileId,
+    wsId,
+    markable: d?.kind === "image" && !readOnly,
+    favorite: !!d?.favorite,
+    setFavorite: actions.setFavorite,
+    setRating: actions.setRating,
+    addTag: actions.addTag,
+    goNext,
+    canNext,
+    viewRef: modalRef,
+  });
+
   // Cover art is served from the thumbnail slot; audio without embedded art is
   // 'done' with no file behind it (see FileRow.hasThumb), so key on both.
   const coverSrc =
@@ -406,6 +422,10 @@ export default function MediaDetail() {
       <div className="flex min-h-0 flex-1">
         <ScrollArea className="page-scroll min-h-0 min-w-0 flex-1">
           <div className="flex w-full flex-col gap-4 px-4 py-4">
+            {culling.active && (
+              <CullingBar tally={culling.tally} onStop={culling.toggle} t={t} />
+            )}
+
             {/* Player / viewer */}
             {d.kind === "video" ? (
               // In fullscreen, cancel the surrounding padding so the video is

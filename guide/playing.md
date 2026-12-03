@@ -18,3 +18,13 @@ The detail view is also where you edit a file's tags and rating, mark it as a fa
 For SDR video, open **Video adjustments** at the upper right of the detail player. During playback, move the pointer over the player to show the button and playback bar. Both are visible while paused. Exposure is measured in stops and rolls highlights toward white. Contrast shapes a smooth curve around the adjustable pivot. The graph shows the combined exposure and contrast response. Use subtractive saturation, temperature, and tint to adjust the color.
 
 Video adjustments opens a panel beside the player. In its **Color** section, use **On / Off** to compare the whole adjustment. Hold an individual control name to preview its neutral value, or focus the name and hold Space or Enter. Double-click a slider to reset just that control. **Reset all** returns the settings to neutral. Adjustments affect only this visit to the detail player. Source files, exported stills, and saved thumbnails are unaffected.
+
+## Culling photos from the keyboard
+
+To sort a batch of photos into keepers and rejects, open the first one and press <kbd>C</kbd> to start **culling**. Each key below marks the photo and moves on to the next:
+
+- <kbd>P</kbd> keeps it: toggles the favorite.
+- <kbd>X</kbd> rejects it: adds the tag `rejected`. Nothing is deleted; search for `tag:rejected` afterwards to act on those files.
+- <kbd>1</kbd>–<kbd>5</kbd> rate it, and <kbd>0</kbd> clears the rating.
+
+Press <kbd>C</kbd> again to stop. Stopping, marking the last photo, or closing the detail view shows how many photos were kept, rejected and rated. Videos keep their own keys, so the marks apply only to photos.
