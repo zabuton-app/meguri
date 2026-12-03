@@ -1,0 +1,103 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { writeStoredSettings } from "../../core/__tests__/storedSettings.js";
+
+let userData = "";
+vi.mock("electron", () => ({ app: { getPath: () => userData } }));
+
+// appConfig keeps the library it opened for the session, so each test gets a
+// fresh copy of the modules.
+async function fresh() {
+  vi.resetModules();
+  const app = await import("../../core/appConfig.js");
+  const peers = await import("../config.js");
+  return { app, peers };
+}
+
+const peer = (id: string, over: Record<string, unknown> = {}) => ({
+  id,
+  name: `pc ${id}`,
+  addresses: ["100.64.0.1"],
+  port: 47823,
+  fingerprint: `fp-${id}`,
+  lastGoodAddress: null,
+  token: { scheme: "plain" as const, value: `tok-${id}` },
+  workspaces: [{ id: "w1", name: "Videos", emoji: "🎬" }],
+  lastConnectedAt: null,
+  collapsed: false,
+  ...over,
+});
+
+beforeEach(() => {
+  userData = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-peers-config-"));
+});
+
+afterEach(() => {
+  fs.rmSync(userData, { recursive: true, force: true });
+});
+
+describe("the peers settings", () => {
+  it("defaults to off with no peers", async () => {
+    const { app } = await fresh();
+    expect(app.loadConfig().peers).toEqual({ enabled: false, items: [] });
+  });
+
+  it("drops an entry without a fingerprint and keeps the rest", async () => {
+    const broken: Record<string, unknown> = peer("bad");
+    delete broken.fingerprint;
+    writeStoredSettings(userData, {
+      peers: { enabled: true, items: [peer("a"), broken, peer("b")] },
+    });
+    const { app } = await fresh();
+    const p = app.loadConfig().peers;
+    expect(p.enabled).toBe(true);
+    expect(p.items.map((i) => i.id)).toEqual(["a", "b"]);
+  });
+
+  it("upserts by id and removes", async () => {
+    const { app, peers } = await fresh();
+    peers.upsertPeer(peer("a"));
+    peers.upsertPeer(peer("b"));
+    peers.upsertPeer(peer("a", { name: "renamed" }));
+    expect(app.loadConfig().peers.items.map((i) => i.name)).toEqual([
+      "renamed",
+      "pc b",
+    ]);
+    expect(peers.removePeer("a")).toBe(true);
+    expect(peers.removePeer("a")).toBe(false);
+    expect(app.loadConfig().peers.items.map((i) => i.id)).toEqual(["b"]);
+  });
+
+  it("patchPeer leaves other peers and other config keys untouched", async () => {
+    const { app, peers } = await fresh();
+    app.updateConfig((c) => ({ ...c, noteTemplate: "keep me" }));
+    peers.upsertPeer(peer("a"));
+    peers.upsertPeer(peer("b"));
+    peers.patchPeer("a", { collapsed: true, lastConnectedAt: 5 });
+    const c = app.loadConfig();
+    expect(c.peers.items[0]).toMatchObject({
+      id: "a",
+      collapsed: true,
+      lastConnectedAt: 5,
+    });
+    expect(c.peers.items[1]).toEqual(peer("b"));
+    expect(c.noteTemplate).toBe("keep me");
+  });
+
+  it("setPeersEnabled changes only enabled", async () => {
+    const { app, peers } = await fresh();
+    peers.upsertPeer(peer("a"));
+    peers.setPeersEnabled(true);
+    expect(app.loadConfig().peers.enabled).toBe(true);
+    expect(app.loadConfig().peers.items).toHaveLength(1);
+  });
+
+  it("finds a peer by fingerprint", async () => {
+    const { peers } = await fresh();
+    peers.upsertPeer(peer("a"));
+    expect(peers.findPeerByFingerprint("fp-a")?.id).toBe("a");
+    expect(peers.findPeerByFingerprint("nope")).toBeNull();
+  });
+});

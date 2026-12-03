@@ -79,6 +79,8 @@ export interface AppConfig {
   noteTemplate: string;
   /** The remote-access host for paired phones (electron/remote/). */
   remoteAccess: RemoteAccessConfig;
+  /** The other PCs this one connects to (electron/peers/). */
+  peers: PeersConfig;
 }
 
 /** A paired phone or PC. Only the SHA-256 of its token is stored. */
@@ -115,6 +117,30 @@ export interface RemoteAccessConfig {
 }
 
 export const DEFAULT_REMOTE_PORT = 47823;
+
+/** A PC this one connects to as a client. */
+export interface PeerRecord {
+  id: string;
+  name: string;
+  addresses: string[];
+  port: number;
+  /** The host's certificate fingerprint, pinned when paired. */
+  fingerprint: string;
+  lastGoodAddress: string | null;
+  /** "safe" is the safeStorage-encrypted buffer as base64; "plain" the token itself. */
+  token: { scheme: "safe" | "plain"; value: string };
+  /** The host's workspaces; id is the host's own ID. */
+  workspaces: { id: string; name: string; emoji?: string }[];
+  /** Unix seconds. */
+  lastConnectedAt: number | null;
+  collapsed: boolean;
+}
+
+export interface PeersConfig {
+  /** Off until the user turns it on. */
+  enabled: boolean;
+  items: PeerRecord[];
+}
 
 export interface CustomCssConfig {
   /** Whether custom.css is applied. Off until the user turns it on. */
@@ -163,6 +189,7 @@ const FIELD_SET: Record<keyof AppConfig, true> = {
   scanExclusions: true,
   noteTemplate: true,
   remoteAccess: true,
+  peers: true,
 };
 const FIELDS = Object.keys(FIELD_SET) as (keyof AppConfig)[];
 
@@ -213,6 +240,7 @@ function defaultConfig(): AppConfig {
     scanExclusions: emptyScanExclusions(),
     noteTemplate: "",
     remoteAccess: parseRemoteAccess(undefined),
+    peers: parsePeers(undefined),
   };
 }
 
@@ -385,6 +413,7 @@ function parseConfig(c: Record<string, unknown>): AppConfig {
     scanExclusions: parseScanExclusions(c.scanExclusions),
     noteTemplate: parseNoteTemplate(c.noteTemplate),
     remoteAccess: parseRemoteAccess(c.remoteAccess),
+    peers: parsePeers(c.peers),
   };
 }
 
@@ -501,6 +530,71 @@ function parseRemoteAccess(value: unknown): RemoteAccessConfig {
       : [],
     devices: Array.isArray(r.devices)
       ? r.devices.flatMap((d: unknown) => parseRemoteDevice(d) ?? [])
+      : [],
+  };
+}
+
+function isStr(v: unknown): v is string {
+  return typeof v === "string";
+}
+
+function parsePeer(value: unknown): PeerRecord | null {
+  if (typeof value !== "object" || value === null) return null;
+  const p = value as Record<string, unknown>;
+  const t = p.token as Record<string, unknown> | null | undefined;
+  if (
+    !isStr(p.id) ||
+    !isStr(p.name) ||
+    !isStr(p.fingerprint) ||
+    typeof p.port !== "number" ||
+    !Number.isInteger(p.port) ||
+    !t ||
+    typeof t !== "object" ||
+    (t.scheme !== "safe" && t.scheme !== "plain") ||
+    !isStr(t.value)
+  ) {
+    return null;
+  }
+  const addresses = Array.isArray(p.addresses) ? p.addresses.filter(isStr) : [];
+  return {
+    id: p.id,
+    name: p.name,
+    addresses,
+    port: p.port,
+    fingerprint: p.fingerprint,
+    lastGoodAddress: isStr(p.lastGoodAddress) ? p.lastGoodAddress : null,
+    token: { scheme: t.scheme, value: t.value },
+    workspaces: Array.isArray(p.workspaces)
+      ? p.workspaces.flatMap((w: unknown) => {
+          const o = w as Record<string, unknown> | null;
+          if (!o || typeof o !== "object" || !isStr(o.id) || !isStr(o.name)) {
+            return [];
+          }
+          return [
+            isStr(o.emoji)
+              ? { id: o.id, name: o.name, emoji: o.emoji }
+              : { id: o.id, name: o.name },
+          ];
+        })
+      : [],
+    lastConnectedAt:
+      typeof p.lastConnectedAt === "number" &&
+      Number.isFinite(p.lastConnectedAt)
+        ? p.lastConnectedAt
+        : null,
+    collapsed: p.collapsed === true,
+  };
+}
+
+function parsePeers(value: unknown): PeersConfig {
+  const r =
+    typeof value === "object" && value !== null
+      ? (value as Record<string, unknown>)
+      : {};
+  return {
+    enabled: r.enabled === true,
+    items: Array.isArray(r.items)
+      ? r.items.flatMap((p: unknown) => parsePeer(p) ?? [])
       : [],
   };
 }
