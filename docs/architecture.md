@@ -944,10 +944,10 @@ and no request goes out.
   only when it answers `null`, so a local call never waits on a peer. Every
   channel has an entry in `PEER_ROUTES`, typed over `ChannelName`, so a new
   channel fails typecheck until it is classified:
-  - `forward`: sent to the host as `POST /api/call/<channel>`. `scope:
-"active"` targets the active remote workspace, `"input"` the workspace the
-    input names. Only channels in `REMOTE_CHANNELS` can be forwarded
-    (`workspace_stats`, `files_search`, `files_random`, `tags_list_all`,
+  - `forward`: sent to the host as `POST /api/call/<channel>`.
+    `scope: "active"` targets the active remote workspace, `"input"` the
+    workspace the input names. Only channels in `REMOTE_CHANNELS` can be
+    forwarded (`workspace_stats`, `files_search`, `files_random`, `tags_list_all`,
     `graph_build`, `timeline_counts`, `activity_days`, `history_list`,
     `duplicates_list`, `missing_files_list`, `file_get`, `file_photo_details`,
     `file_subtitles`). The input's `workspaceId` is rewritten to the host's ID,
