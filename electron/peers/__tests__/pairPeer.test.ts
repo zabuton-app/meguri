@@ -1,0 +1,306 @@
+import fs from "node:fs";
+import net from "node:net";
+import os from "node:os";
+import path from "node:path";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { encodePeerCode } from "../../../shared/peerCode.js";
+import type { RemoteAccessConfig } from "../../core/appConfig.js";
+import { loadOrCreateCert, type HostCert } from "../../remote/cert.js";
+import type { RemoteDeps } from "../../remote/channels.js";
+import { PairingCodes } from "../../remote/pairing.js";
+import type { ListenAddress } from "../../remote/ranges.js";
+import { RemoteServer } from "../../remote/server.js";
+import type { TokenCipher } from "../tokenCipher.js";
+
+vi.mock("../../core/logger.js", () => {
+  const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn() };
+  return { scopedLog: () => log, default: log };
+});
+
+let userData = "";
+vi.mock("electron", () => ({ app: { getPath: () => userData } }));
+
+const cipher: TokenCipher = {
+  encrypted: () => false,
+  seal: (token) => ({ scheme: "plain", value: token }),
+  open: (t) => t.value,
+};
+
+const OTHER_FINGERPRINT = Array.from({ length: 32 }, () => "AB").join(":");
+const LOCAL: ListenAddress = {
+  address: "127.0.0.1",
+  family: 4,
+  tailscale: false,
+  iface: "lo",
+};
+
+let hostCert: HostCert;
+let certDir: string;
+let cfg: RemoteAccessConfig;
+let remote: RemoteServer | null = null;
+let peerPairing: PairingCodes;
+
+beforeAll(async () => {
+  certDir = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-pairpeer-cert-"));
+  hostCert = await loadOrCreateCert(certDir);
+});
+
+afterAll(() => {
+  fs.rmSync(certDir, { recursive: true, force: true });
+});
+
+beforeEach(() => {
+  userData = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-pairpeer-"));
+});
+
+afterEach(async () => {
+  await remote?.stop();
+  remote = null;
+  fs.rmSync(userData, { recursive: true, force: true });
+});
+
+async function freePort(): Promise<number> {
+  const s = net.createServer();
+  await new Promise<void>((r) => s.listen(0, "127.0.0.1", r));
+  const { port } = s.address() as net.AddressInfo;
+  await new Promise((r) => s.close(r));
+  return port;
+}
+
+async function startHost(shared: string[] = ["w1"]) {
+  cfg = {
+    enabled: true,
+    tailscaleCert: false,
+    port: await freePort(),
+    shareAll: false,
+    sharedWorkspaceIds: shared,
+    devices: [],
+  };
+  peerPairing = new PairingCodes();
+  const deps: RemoteDeps = {
+    ws: {
+      byId: () => null,
+      list: () => [
+        { id: "w1", path: "/videos", label: "Videos", active: true },
+        { id: "w2", path: "/music", label: "Music", active: false },
+      ],
+    },
+    queryClient: { run: vi.fn() as never },
+    theme: () => null,
+    logo: () => "data:image/png;base64,AAA",
+  };
+  remote = new RemoteServer({
+    cert: async () => hostCert,
+    config: () => cfg,
+    deps,
+    mediaBase: () => null,
+    mediaToken: () => "media-token",
+    pairing: new PairingCodes(),
+    peerPairing,
+    helloAddresses: () => ["192.0.2.7", "fe80::1%eth0"],
+    addDevice: (d) => {
+      cfg = { ...cfg, devices: [...cfg.devices, d] };
+    },
+    touchDevice: () => {},
+    addresses: () => [LOCAL],
+    isAllowed: () => true,
+  });
+  await remote.apply();
+}
+
+function code(over: Partial<Parameters<typeof encodePeerCode>[0]> = {}) {
+  const { secret, expiresAt } = peerPairing.start();
+  return encodePeerCode({
+    v: 1,
+    name: "Desk",
+    addresses: ["127.0.0.1"],
+    port: cfg.port,
+    secret,
+    fingerprint: hostCert.fingerprint,
+    expiresAt,
+    ...over,
+  });
+}
+
+async function modules() {
+  vi.resetModules();
+  const pair = await import("../pairPeer.js");
+  const app = await import("../../core/appConfig.js");
+  return { ...pair, loadConfig: app.loadConfig };
+}
+
+describe("addPeer", () => {
+  it("adds a peer whose workspaces are the shared ones, without __all__", async () => {
+    await startHost(["w1", "w2"]);
+    const { addPeer, loadConfig } = await modules();
+    const r = await addPeer({
+      text: code(),
+      thisName: "Laptop",
+      cipher,
+      now: Date.now(),
+    });
+    expect(r.ok).toBe(true);
+    const [p] = loadConfig().peers.items;
+    expect(p).toMatchObject({
+      name: "Desk",
+      addresses: ["192.0.2.7"],
+      port: cfg.port,
+      fingerprint: hostCert.fingerprint,
+      lastGoodAddress: "127.0.0.1",
+      collapsed: false,
+    });
+    expect(p.token.value).toBeTruthy();
+    expect(p.workspaces.map((w) => [w.id, w.name])).toEqual([
+      ["w1", "Videos"],
+      ["w2", "Music"],
+    ]);
+    expect(p.lastConnectedAt).toBeGreaterThan(1_000_000_000);
+    expect(p.lastConnectedAt).toBeLessThan(10_000_000_000);
+  });
+
+  it("keeps one peer and its id when a second code of the same host is pasted", async () => {
+    await startHost();
+    const { addPeer, loadConfig } = await modules();
+    const first = await addPeer({
+      text: code(),
+      thisName: "Laptop",
+      cipher,
+      now: Date.now(),
+    });
+    const second = await addPeer({
+      text: code(),
+      thisName: "Laptop",
+      cipher,
+      now: Date.now(),
+    });
+    expect(first.ok && second.ok).toBe(true);
+    expect(loadConfig().peers.items).toHaveLength(1);
+    expect(second).toEqual(first);
+  });
+
+  it("replaceId takes the new fingerprint and keeps id, name and collapsed", async () => {
+    await startHost();
+    const { addPeer, loadConfig } = await modules();
+    const { upsertPeer } = await import("../config.js");
+    upsertPeer({
+      id: "old",
+      name: "My desk",
+      addresses: ["10.0.0.1"],
+      port: 1111,
+      fingerprint: OTHER_FINGERPRINT,
+      lastGoodAddress: null,
+      token: { scheme: "plain", value: "stale" },
+      workspaces: [],
+      lastConnectedAt: null,
+      collapsed: true,
+    });
+    const r = await addPeer({
+      text: code(),
+      thisName: "Laptop",
+      replaceId: "old",
+      cipher,
+      now: Date.now(),
+    });
+    expect(r).toEqual({ ok: true, peerId: "old" });
+    const items = loadConfig().peers.items;
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({
+      id: "old",
+      name: "My desk",
+      collapsed: true,
+      fingerprint: hostCert.fingerprint,
+      port: cfg.port,
+    });
+    expect(items[0].token.value).not.toBe("stale");
+  });
+
+  it("fails an expired code without a network call", async () => {
+    await startHost();
+    const { addPeer, inspectPeerCode } = await modules();
+    const text = code({ expiresAt: 1000 });
+    expect(inspectPeerCode(text, 1000)).toEqual({
+      ok: false,
+      reason: "expired",
+    });
+    await remote?.stop();
+    expect(await addPeer({ text, thisName: "L", cipher, now: 2000 })).toEqual({
+      ok: false,
+      reason: "expired",
+    });
+  });
+
+  it("reports unreachable with every address tried", async () => {
+    await startHost();
+    const dead = await freePort();
+    const { addPeer } = await modules();
+    const r = await addPeer({
+      text: code({ addresses: ["127.0.0.1", "127.0.0.2"], port: dead }),
+      thisName: "L",
+      cipher,
+      now: Date.now(),
+    });
+    expect(r).toEqual({
+      ok: false,
+      reason: "unreachable",
+      tried: ["127.0.0.1", "127.0.0.2"],
+    });
+  });
+
+  it("rejects a used code, and a different certificate", async () => {
+    await startHost();
+    const { addPeer } = await modules();
+    const text = code();
+    expect(
+      (await addPeer({ text, thisName: "L", cipher, now: Date.now() })).ok,
+    ).toBe(true);
+    expect(
+      await addPeer({ text, thisName: "L", cipher, now: Date.now() }),
+    ).toEqual({
+      ok: false,
+      reason: "rejected",
+    });
+    expect(
+      await addPeer({
+        text: code({ fingerprint: OTHER_FINGERPRINT }),
+        thisName: "L",
+        cipher,
+        now: Date.now(),
+      }),
+    ).toEqual({ ok: false, reason: "rejected" });
+  });
+
+  it("reports format errors", async () => {
+    const { addPeer, inspectPeerCode } = await modules();
+    expect(inspectPeerCode("nope", 0)).toEqual({ ok: false, reason: "format" });
+    expect(
+      await addPeer({ text: "nope", thisName: "L", cipher, now: 0 }),
+    ).toEqual({ ok: false, reason: "format" });
+  });
+});
+
+describe("inspectPeerCode", () => {
+  it("summarises a valid code and finds a known peer", async () => {
+    await startHost();
+    const { addPeer, inspectPeerCode } = await modules();
+    const text = code({ addresses: ["127.0.0.1", "10.0.0.2"] });
+    expect(inspectPeerCode(text, Date.now())).toMatchObject({
+      ok: true,
+      name: "Desk",
+      addressCount: 2,
+      knownPeerId: null,
+    });
+    const r = await addPeer({ text, thisName: "L", cipher, now: Date.now() });
+    expect(inspectPeerCode(code(), Date.now())).toMatchObject({
+      knownPeerId: r.ok ? r.peerId : "x",
+    });
+  });
+});
