@@ -1692,6 +1692,17 @@ export const ko: Catalog = {
   "settings.peersError": "다른 PC 설정을 변경하지 못했습니다",
   "settings.addPcDesc":
     '상대 PC의 설정 › 원격 접속 › "다른 {app} 연결"에 표시되는 코드를 붙여넣으세요.',
+  "settings.hostCode": "다른 {app} 연결",
+  "settings.hostCodeDesc":
+    "다른 PC의 {app}에서 이 PC의 공유 워크스페이스를 열 수 있게 합니다. 코드를 상대 PC에 보내 설정 › 다른 PC에 연결 › PC 추가에 붙여넣게 하세요.",
+  "settings.hostCodeStart": "코드 표시",
+  "settings.hostCodeLabel": "페어링 코드",
+  "settings.hostCodeCopy": "복사",
+  "settings.hostCodeNew": "새 코드",
+  "settings.hostCodeOnce": "한 번만 사용할 수 있습니다.",
+  "settings.hostCodeName": '상대 PC에는 이 PC가 "{name}"(으)로 표시됩니다.',
+  "settings.hostCodeExpired": "이 코드는 만료되었습니다.",
+  "settings.remotePcKind": "PC",
   "settings.addPcCode": "페어링 코드",
   "settings.addPcCodeOk": "{name} · 주소 {count}개 · {minutes}분 남음",
   "settings.addPcKnown":

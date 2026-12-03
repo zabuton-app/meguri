@@ -1619,6 +1619,17 @@ export const zhCN: Catalog = {
   "settings.peersError": "无法更改其他电脑的设置",
   "settings.addPcDesc":
     "粘贴对方电脑在“设置 › 远程访问 › 配对另一个 {app}”中显示的代码。",
+  "settings.hostCode": "配对另一个 {app}",
+  "settings.hostCodeDesc":
+    "让另一台电脑上的 {app} 打开这台电脑的共享工作区。把代码发给对方，请对方粘贴到“设置 › 连接其他电脑 › 添加电脑”中。",
+  "settings.hostCodeStart": "显示配对码",
+  "settings.hostCodeLabel": "配对码",
+  "settings.hostCodeCopy": "复制",
+  "settings.hostCodeNew": "新代码",
+  "settings.hostCodeOnce": "只能使用一次。",
+  "settings.hostCodeName": "对方电脑会将这台电脑显示为“{name}”。",
+  "settings.hostCodeExpired": "此代码已失效。",
+  "settings.remotePcKind": "电脑",
   "settings.addPcCode": "配对代码",
   "settings.addPcCodeOk": "{name} · {count} 个地址 · 还剩 {minutes} 分钟",
   "settings.addPcKnown": "这台电脑已经配对。添加后将替换当前的配对。",

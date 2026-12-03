@@ -1940,6 +1940,17 @@ export const es: Catalog = {
   "settings.peersError": "No se pudo cambiar la configuración de otros PC",
   "settings.addPcDesc":
     "Pega el código que muestra el otro PC en Ajustes › Acceso remoto › «Vincular otro {app}».",
+  "settings.hostCode": "Vincular otro {app}",
+  "settings.hostCodeDesc":
+    "Permite que el {app} de otro PC abra los espacios de trabajo compartidos de este PC. Envía el código a ese PC y pídele que lo pegue en Ajustes › Conectar con otros PC › Añadir un PC.",
+  "settings.hostCodeStart": "Mostrar código de vinculación",
+  "settings.hostCodeLabel": "Código de vinculación",
+  "settings.hostCodeCopy": "Copiar",
+  "settings.hostCodeNew": "Código nuevo",
+  "settings.hostCodeOnce": "Solo funciona una vez.",
+  "settings.hostCodeName": "El otro PC verá este PC como «{name}».",
+  "settings.hostCodeExpired": "Este código ha caducado.",
+  "settings.remotePcKind": "PC",
   "settings.addPcCode": "Código de vinculación",
   "settings.addPcCodeOk": {
     one: "{name} · {count} dirección · quedan {minutes} min",

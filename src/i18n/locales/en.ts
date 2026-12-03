@@ -1850,6 +1850,17 @@ export const en: Catalog = {
   "settings.peersError": "Could not change the settings for other PCs",
   "settings.addPcDesc":
     'Paste the code shown on the other PC under Settings › Remote access › "Pair another {app}".',
+  "settings.hostCode": "Pair another {app}",
+  "settings.hostCodeDesc":
+    "Let another PC's {app} open this PC's shared workspaces. Send the code to that PC and have them paste it under Settings › Connect to other PCs › Add a PC.",
+  "settings.hostCodeStart": "Show pairing code",
+  "settings.hostCodeLabel": "Pairing code",
+  "settings.hostCodeCopy": "Copy",
+  "settings.hostCodeNew": "New code",
+  "settings.hostCodeOnce": "It works once.",
+  "settings.hostCodeName": "The other PC will see this PC as {name}.",
+  "settings.hostCodeExpired": "This code has expired.",
+  "settings.remotePcKind": "PC",
   "settings.addPcCode": "Pairing code",
   "settings.addPcCodeOk": {
     one: "{name} · {count} address · {minutes} min left",

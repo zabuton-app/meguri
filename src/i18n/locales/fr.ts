@@ -1949,6 +1949,17 @@ export const fr: Catalog = {
   "settings.peersError": "Impossible de modifier les réglages des autres PC",
   "settings.addPcDesc":
     "Collez le code affiché sur l'autre PC dans Réglages › Accès à distance › « Associer un autre {app} ».",
+  "settings.hostCode": "Associer un autre {app}",
+  "settings.hostCodeDesc":
+    "Permet à {app} sur un autre PC d'ouvrir les espaces de travail partagés de ce PC. Envoyez le code à cet autre PC et demandez-lui de le coller dans Réglages › Se connecter à d'autres PC › Ajouter un PC.",
+  "settings.hostCodeStart": "Afficher le code d'association",
+  "settings.hostCodeLabel": "Code d'association",
+  "settings.hostCodeCopy": "Copier",
+  "settings.hostCodeNew": "Nouveau code",
+  "settings.hostCodeOnce": "Il ne fonctionne qu'une seule fois.",
+  "settings.hostCodeName": "L'autre PC verra ce PC sous le nom « {name} ».",
+  "settings.hostCodeExpired": "Ce code a expiré.",
+  "settings.remotePcKind": "PC",
   "settings.addPcCode": "Code d'association",
   "settings.addPcCodeOk": {
     one: "{name} · {count} adresse · encore {minutes} min",
