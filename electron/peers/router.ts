@@ -191,6 +191,14 @@ export const PEER_ROUTES: { [C in ChannelName]: Route<C> } = {
   remote_open_codes: "local",
   remote_device_revoke: "local",
   remote_theme_report: "local",
+  peers_get: "local",
+  peers_set_enabled: "local",
+  peer_code_inspect: "local",
+  peer_add: "local",
+  peer_rename: "local",
+  peer_remove: "local",
+  peer_check: "local",
+  peer_set_collapsed: "local",
   css_themes_get: "local",
   css_theme_select: "local",
   css_themes_open_folder: "local",
@@ -266,6 +274,9 @@ export function createPeerRouter(o: {
   peers: () => PeerRecord[];
   mediaBase: () => string | null;
   isDevMode: () => boolean;
+  /** An answer named a workspace the stored list lacks: the host added one
+   *  since the last check, so the list wants refreshing. */
+  onForeignWorkspace?: (peerId: string) => void;
 }): PeerRouter {
   const peerOf = (peerId: string) =>
     o.peers().find((p) => p.id === peerId) ?? null;
@@ -330,7 +341,10 @@ export function createPeerRouter(o: {
       const parsed = REMOTE_CHANNELS[channel].output.safeParse(raw);
       if (!parsed.success) throw new PeerError("bad_response");
       return mapWorkspaceIds(parsed.data, (id) => {
-        if (!known.has(id)) throw new PeerError("bad_response");
+        if (!known.has(id)) {
+          o.onForeignWorkspace?.(t.peerId);
+          throw new PeerError("bad_response");
+        }
         return remoteWorkspaceId(t.peerId, id);
       });
     } catch (e) {

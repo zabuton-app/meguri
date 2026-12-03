@@ -48,6 +48,9 @@ import {
   type RemotePairing,
   type RemotePeerCode,
   RemoteThemesSchema,
+  type PeerAddResult,
+  type PeerCodeInspection,
+  type PeersState,
   TagRefSchema,
 } from "./schema.js";
 import {
@@ -718,6 +721,23 @@ export const ChannelInputs = {
   remote_open_codes: z.void(),
   remote_device_revoke: z.object({ id: z.string() }),
   remote_theme_report: RemoteThemesSchema,
+  peers_get: z.void(),
+  peers_set_enabled: z.object({ enabled: z.boolean() }),
+  // A PC code is a few hundred characters; the cap only bounds the payload.
+  peer_code_inspect: z.object({ code: z.string().max(4096) }),
+  peer_add: z.object({
+    code: z.string().max(4096),
+    thisName: z.string().min(1).max(64),
+    replaceId: z.string().max(64).optional(),
+  }),
+  // Trimmed and checked (1–64 characters) by the handler.
+  peer_rename: z.object({ id: z.string().max(64), name: z.string().max(256) }),
+  peer_remove: z.object({ id: z.string().max(64) }),
+  peer_check: z.object({ id: z.string().max(64) }),
+  peer_set_collapsed: z.object({
+    id: z.string().max(64),
+    collapsed: z.boolean(),
+  }),
   css_themes_get: z.void(),
   // A plain file name inside the themes directory, or null for none. Main
   // also checks that it is one of the listed files before reading it.
@@ -971,6 +991,20 @@ export interface ChannelOutputs {
   remote_device_revoke: RemoteAccessState;
   // The desktop's resolved theme colors; main keeps the last valid report for phones.
   remote_theme_report: void;
+  peers_get: PeersState;
+  // On: starts checking the peers. Off: stops, and leaves a peer's workspace.
+  // The stored peers stay either way.
+  peers_set_enabled: PeersState;
+  peer_code_inspect: PeerCodeInspection;
+  // Throws while connecting to other PCs is off.
+  peer_add: PeerAddResult;
+  // Throws unless the trimmed name is 1–64 characters.
+  peer_rename: PeersState;
+  // Leaves the peer's workspace first when it is the active one.
+  peer_remove: PeersState;
+  // Resolves once the check is done.
+  peer_check: PeersState;
+  peer_set_collapsed: PeersState;
   css_themes_get: CssThemesState;
   // Returns the state after the switch, so the renderer applies it at once.
   css_theme_select: CssThemesState;

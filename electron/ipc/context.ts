@@ -11,6 +11,9 @@ import type { PositionWriter } from "../core/positionWriter.js";
 import type { QueryWorkerClient } from "../core/queryWorkerClient.js";
 import type { WorkspacePasses } from "../core/workspacePasses.js";
 import type { Workspaces } from "../core/workspaces.js";
+import type { PeerRecord } from "../core/appConfig.js";
+import type { PeerMonitor } from "../peers/monitor.js";
+import type { TokenCipher } from "../peers/tokenCipher.js";
 import type { PairingCodes } from "../remote/pairing.js";
 import type { RemoteServer } from "../remote/server.js";
 import type { ScanManager } from "../scanManager.js";
@@ -59,6 +62,14 @@ export interface IpcContext {
   pairing: PairingCodes;
   /** The same for the codes another PC redeems. */
   peerPairing: PairingCodes;
+  /** The other PCs this one connects to: the stored records (the one source
+   *  for every reader), the monitor that checks them, and the cipher their
+   *  tokens are sealed with. */
+  peers: {
+    list: () => PeerRecord[];
+    monitor: PeerMonitor;
+    cipher: TokenCipher;
+  };
   /** The queue command runs go through; quitting and removing a workspace
    *  stop its jobs. */
   commands: CommandJobs;

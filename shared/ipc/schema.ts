@@ -551,6 +551,74 @@ export const PeerStatusSchema = z.enum([
 ]);
 export type PeerStatus = z.infer<typeof PeerStatusSchema>;
 
+/** A paired PC as the renderer sees it: no token, address or fingerprint. */
+export const PeerViewSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  status: PeerStatusSchema,
+  /** Unix seconds. */
+  lastConnectedAt: z.number().nullable(),
+  collapsed: z.boolean(),
+  /** The remote ID of the PC's All, only when it shares two or more. */
+  allId: z.string().nullable(),
+  /** The PC's workspaces; `id` is the remote ID. */
+  workspaces: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      emoji: z.string().optional(),
+    }),
+  ),
+});
+export type PeerView = z.infer<typeof PeerViewSchema>;
+
+export const PeersStateSchema = z.object({
+  /** The "Connect to other PCs" switch. */
+  enabled: z.boolean(),
+  /** False when a token is, or would be, stored as plain text. */
+  encrypted: z.boolean(),
+  /** The name this PC gives itself when pairing. */
+  thisName: z.string(),
+  peers: z.array(PeerViewSchema),
+});
+export type PeersState = z.infer<typeof PeersStateSchema>;
+
+/** What a pasted PC code says, before pairing. */
+export const PeerCodeInspectionSchema = z.discriminatedUnion("ok", [
+  z.object({
+    ok: z.literal(true),
+    name: z.string(),
+    addressCount: z.number(),
+    expiresAt: z.number(),
+    /** The stored PC with the same certificate: pairing replaces it. */
+    knownPeerId: z.string().nullable(),
+  }),
+  z.object({
+    ok: z.literal(false),
+    reason: z.enum(["format", "version", "expired"]),
+  }),
+]);
+export type PeerCodeInspection = z.infer<typeof PeerCodeInspectionSchema>;
+
+export const PeerAddResultSchema = z.discriminatedUnion("ok", [
+  z.object({ ok: z.literal(true), peerId: z.string() }),
+  z.object({
+    ok: z.literal(false),
+    reason: z.enum([
+      "format",
+      "version",
+      "expired",
+      "unreachable",
+      "rejected",
+      "client_old",
+      "host_old",
+    ]),
+    /** The addresses tried, when none answered. */
+    tried: z.array(z.string()).optional(),
+  }),
+]);
+export type PeerAddResult = z.infer<typeof PeerAddResultSchema>;
+
 export const AppStatusSchema = z.object({
   root: z.string().nullable(),
   ready: z.boolean(),

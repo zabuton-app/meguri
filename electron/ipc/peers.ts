@@ -1,0 +1,144 @@
+// The "Other PCs" channels: the switch, pairing, and the stored peers. What
+// leaves main is PeersState, which carries no token, address or fingerprint.
+import os from "node:os";
+import type { PeerRecord } from "../core/appConfig.js";
+import { loadConfig } from "../core/appConfig.js";
+import { handle } from "../core/ipcHandler.js";
+import type { Workspaces } from "../core/workspaces.js";
+import { patchPeer, removePeer, setPeersEnabled } from "../peers/config.js";
+import type { PeerMonitor } from "../peers/monitor.js";
+import { addPeer, inspectPeerCode } from "../peers/pairPeer.js";
+import type { TokenCipher } from "../peers/tokenCipher.js";
+import type { PeersState } from "../../shared/ipc/schema.js";
+import { ALL_ID, remoteWorkspaceId } from "../../shared/workspaceIds.js";
+import type { IpcContext } from "./context.js";
+
+const MAX_PEER_NAME = 64;
+
+/** Whether the stored peers name the workspace `hostId` of `peerId` (ALL_ID: two or more). */
+export function sharesWorkspace(
+  peers: PeerRecord[],
+  remote: { peerId: string; hostId: string },
+): boolean {
+  const peer = peers.find((p) => p.id === remote.peerId);
+  if (!peer) return false;
+  return remote.hostId === ALL_ID
+    ? peer.workspaces.length >= 2
+    : peer.workspaces.some((w) => w.id === remote.hostId);
+}
+
+/** What the handlers need; a narrow view so they test without Electron. */
+export interface PeersIpcDeps {
+  ws: Pick<Workspaces, "activeId" | "leaveRemote">;
+  emit: (channel: string, payload: unknown) => void;
+  list: () => PeerRecord[];
+  monitor: Pick<PeerMonitor, "start" | "stop" | "check" | "status">;
+  cipher: TokenCipher;
+}
+
+export function peersState(deps: PeersIpcDeps): PeersState {
+  const items = deps.list();
+  return {
+    enabled: loadConfig().peers.enabled,
+    // A token sealed as plain text stays so even once the keychain works.
+    encrypted:
+      deps.cipher.encrypted() && items.every((p) => p.token.scheme !== "plain"),
+    thisName: os.hostname(),
+    peers: items.map((p) => ({
+      id: p.id,
+      name: p.name,
+      status: deps.monitor.status(p.id),
+      lastConnectedAt: p.lastConnectedAt,
+      collapsed: p.collapsed,
+      allId: p.workspaces.length >= 2 ? remoteWorkspaceId(p.id, ALL_ID) : null,
+      workspaces: p.workspaces.map((w) => ({
+        id: remoteWorkspaceId(p.id, w.id),
+        name: w.name,
+        ...(w.emoji ? { emoji: w.emoji } : {}),
+      })),
+    })),
+  };
+}
+
+/** leaveRemote(), telling the renderer when the active workspace moved. */
+function leave(deps: PeersIpcDeps, peerId?: string): void {
+  const before = deps.ws.activeId;
+  deps.ws.leaveRemote(peerId);
+  if (deps.ws.activeId !== before)
+    deps.emit("workspace:changed", { activeId: deps.ws.activeId });
+}
+
+function changed(deps: PeersIpcDeps): PeersState {
+  deps.emit("peers:changed", undefined);
+  return peersState(deps);
+}
+
+export function registerPeerHandlers(ctx: IpcContext): void {
+  const deps: PeersIpcDeps = {
+    ws: ctx.ws,
+    emit: ctx.emit,
+    list: ctx.peers.list,
+    monitor: ctx.peers.monitor,
+    cipher: ctx.peers.cipher,
+  };
+
+  handle("peers_get", () => peersState(deps));
+
+  handle("peers_set_enabled", ({ enabled }) => {
+    setPeersEnabled(enabled);
+    if (enabled) {
+      deps.monitor.start();
+    } else {
+      deps.monitor.stop();
+      leave(deps);
+    }
+    return changed(deps);
+  });
+
+  handle("peer_code_inspect", ({ code }) => inspectPeerCode(code, Date.now()));
+
+  handle("peer_add", async ({ code, thisName, replaceId }) => {
+    // The UI offers Add only while on; no connection goes out while off.
+    if (!loadConfig().peers.enabled)
+      throw new Error("Connecting to other PCs is off");
+    const result = await addPeer({
+      text: code,
+      thisName,
+      replaceId,
+      cipher: deps.cipher,
+      now: Date.now(),
+    });
+    if (result.ok) {
+      deps.emit("peers:changed", undefined);
+      // The monitor has not seen it yet: "checking" until this settles.
+      void deps.monitor.check(result.peerId);
+    }
+    return result;
+  });
+
+  handle("peer_rename", ({ id, name }) => {
+    const trimmed = name.trim();
+    if (trimmed.length === 0 || trimmed.length > MAX_PEER_NAME)
+      throw new Error(`A PC name is 1 to ${MAX_PEER_NAME} characters`);
+    patchPeer(id, { name: trimmed });
+    return changed(deps);
+  });
+
+  handle("peer_remove", ({ id }) => {
+    // First, so nothing calls the peer while it is being removed.
+    leave(deps, id);
+    removePeer(id);
+    return changed(deps);
+  });
+
+  handle("peer_check", async ({ id }) => {
+    // The monitor sends peers:changed itself when the status moves.
+    await deps.monitor.check(id);
+    return peersState(deps);
+  });
+
+  handle("peer_set_collapsed", ({ id, collapsed }) => {
+    patchPeer(id, { collapsed });
+    return changed(deps);
+  });
+}

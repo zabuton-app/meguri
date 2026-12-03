@@ -99,14 +99,16 @@ function setup() {
     status: vi.fn(() => "online"),
     report: vi.fn(),
   };
+  const onForeignWorkspace = vi.fn();
   const router = createPeerRouter({
     ws: { activeRemote: () => state.active },
     monitor: monitor as unknown as PeerMonitor,
     peers: () => [peer()],
     mediaBase: () => "http://127.0.0.1:1234",
     isDevMode: () => false,
+    onForeignWorkspace,
   });
-  return { state, call, monitor, router };
+  return { state, call, monitor, router, onForeignWorkspace };
 }
 
 const value = async (r: Promise<{ value: unknown }> | null) => (await r!).value;
@@ -169,6 +171,22 @@ describe("createPeerRouter", () => {
       value(router.route("files_search", { query: {} })),
     ).rejects.toThrow("study-pc");
     expect(monitor.report).toHaveBeenCalledWith(P, "bad_response");
+  });
+
+  it("asks for a fresh list when an answer names a workspace not stored", async () => {
+    const { call, router, onForeignWorkspace } = setup();
+    // An answer that fails its schema is not about the list.
+    call.mockResolvedValueOnce({ nonsense: true });
+    await expect(
+      value(router.route("files_search", { query: {} })),
+    ).rejects.toThrow("study-pc");
+    expect(onForeignWorkspace).not.toHaveBeenCalled();
+
+    call.mockResolvedValueOnce({ items: [row("ff99")], nextCursor: null });
+    await expect(
+      value(router.route("files_search", { query: {} })),
+    ).rejects.toThrow("study-pc");
+    expect(onForeignWorkspace).toHaveBeenCalledWith(P);
   });
 
   it("sends file_get with the host's workspace ID in the input too", async () => {
@@ -321,6 +339,7 @@ describe("workspace_switch", () => {
     queryClient: {},
     emit: vi.fn(),
     scans: { start: vi.fn() },
+    peers: { list: () => stored.items as PeerRecord[] },
   };
   registerWorkspaceHandlers(ctx as never);
 
