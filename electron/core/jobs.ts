@@ -139,7 +139,7 @@ export async function resetIndex(
   // concurrent pool — a synchronous unlink loop over tens of thousands of
   // thumbnails would block the main thread.
   const thumbs = core.thumbsDir();
-  let names: string[] = [];
+  let names: string[];
   try {
     names = await fsp.readdir(thumbs);
   } catch {
