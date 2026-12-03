@@ -85,6 +85,7 @@ let cfg: RemoteAccessConfig;
 let registered: { id: string; path: string; label: string; active: boolean }[];
 let remote: RemoteServer | null = null;
 let pairing: PairingCodes;
+let peerPairing: PairingCodes;
 const cleanups: (() => Promise<void> | void)[] = [];
 
 afterEach(async () => {
@@ -109,6 +110,7 @@ function device(): RemoteDevice {
     createdAt: 1,
     lastSeenAt: null,
     address: null,
+    kind: "phone",
   };
 }
 
@@ -128,6 +130,7 @@ async function start(
     devices: [device()],
   };
   pairing = new PairingCodes();
+  peerPairing = new PairingCodes();
   registered = [{ id: WS, path: root, label: "Videos", active: true }];
   const deps: RemoteDeps = {
     ws: {
@@ -147,6 +150,7 @@ async function start(
     mediaBase: () => mediaBase,
     mediaToken: () => MEDIA_TOKEN,
     pairing,
+    peerPairing,
     addDevice: vi.fn((d: RemoteDevice) => {
       cfg = { ...cfg, devices: [...cfg.devices, d] };
     }),
@@ -337,6 +341,34 @@ describe("RemoteServer", () => {
     );
     const [, at] = vi.mocked(opts.touchDevice).mock.calls[0];
     expect(Math.abs(at - nowUnix())).toBeLessThanOrEqual(2);
+  });
+
+  const redeem = (secret: string, name: string) =>
+    request(
+      "POST",
+      "/api/pair",
+      { "Content-Type": "application/json" },
+      JSON.stringify({ secret, name }),
+    );
+
+  it("records the device kind by the code that was redeemed", async () => {
+    await start();
+    cfg.devices = [];
+    expect((await redeem(peerPairing.start().secret, "Desk")).status).toBe(200);
+    expect((await redeem(pairing.start().secret, "Phone")).status).toBe(200);
+    expect(cfg.devices.map((d) => [d.name, d.kind])).toEqual([
+      ["Desk", "pc"],
+      ["Phone", "phone"],
+    ]);
+  });
+
+  it("a PC code and a phone code are live at once", async () => {
+    await start();
+    cfg.devices = [];
+    const phone = pairing.start().secret;
+    const pc = peerPairing.start().secret;
+    expect((await redeem(pc, "Desk")).status).toBe(200);
+    expect((await redeem(phone, "Phone")).status).toBe(200);
   });
 
   it("pairing by name records the name the phone asked for", async () => {

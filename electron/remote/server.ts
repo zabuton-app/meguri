@@ -54,6 +54,8 @@ export interface RemoteServerOptions {
   mediaBase: () => string | null;
   mediaToken: () => string;
   pairing: PairingCodes;
+  /** The codes another Meguri redeems; a device paired with one is a PC. */
+  peerPairing: PairingCodes;
   addDevice: (d: RemoteDevice) => void;
   touchDevice: (id: string, now: number) => void;
   addresses?: () => ListenAddress[];
@@ -229,6 +231,7 @@ export class RemoteServer {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
     this.o.pairing.clear();
+    this.o.peerPairing.clear();
     await Promise.all([...this.listeners.keys()].map((a) => this.unbind(a)));
     this.deviceSockets.clear();
     this.port = null;
@@ -405,7 +408,13 @@ export class RemoteServer {
       trimmed.length > MAX_NAME_LENGTH
     )
       return send(res, 400);
-    if (!this.o.pairing.redeem(secret)) return send(res, 403);
+    // Which code matched decides the kind; the request never does.
+    const kind = this.o.pairing.redeem(secret)
+      ? "phone"
+      : this.o.peerPairing.redeem(secret)
+        ? "pc"
+        : null;
+    if (!kind) return send(res, 403);
     const token = newToken();
     this.o.addDevice({
       id: crypto.randomUUID(),
@@ -414,6 +423,7 @@ export class RemoteServer {
       createdAt: nowUnix(),
       lastSeenAt: null,
       address: pairedThrough(req),
+      kind,
     });
     res.setHeader("Set-Cookie", `${COOKIE}=${token}; ${COOKIE_ATTRS}`);
     sendJson(res, 200, { ok: true });

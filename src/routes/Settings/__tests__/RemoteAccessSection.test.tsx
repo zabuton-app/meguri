@@ -72,6 +72,7 @@ const ON: RemoteAccessState = {
       createdAt: 1_700_000_000,
       lastSeenAt: null,
       address: null,
+      kind: "phone" as const,
     },
   ],
 };
@@ -413,6 +414,7 @@ describe("RemoteAccessSection", () => {
           createdAt: 1_700_000_000,
           lastSeenAt: 1_700_100_000,
           address: null,
+          kind: "phone" as const,
         },
       ],
     });

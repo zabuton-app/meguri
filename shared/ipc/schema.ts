@@ -772,6 +772,7 @@ export const RemoteAccessStateSchema = z.object({
       lastSeenAt: z.number().nullable(),
       /** The host it paired through; null for older pairings. */
       address: z.string().nullable(),
+      kind: z.enum(["phone", "pc"]),
     }),
   ),
 });
@@ -817,6 +818,15 @@ export const RemotePairingSchema = z.object({
   codes: z.array(RemoteCodeSchema),
 });
 export type RemotePairing = z.infer<typeof RemotePairingSchema>;
+
+/** One pairing secret for another PC, as text to paste there. */
+export const RemotePeerCodeSchema = z.object({
+  code: z.string(),
+  expiresAt: z.number(),
+  /** This machine's host name, as the code carries it. */
+  name: z.string(),
+});
+export type RemotePeerCode = z.infer<typeof RemotePeerCodeSchema>;
 
 /** The phone app's address, as a link and QR code per address a phone can reach. */
 export const RemoteOpenCodesSchema = z.object({

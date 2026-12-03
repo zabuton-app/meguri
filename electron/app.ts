@@ -1002,6 +1002,7 @@ export function startApp(options: AppOptions): void {
     markStartup("media server");
 
     const pairing = new PairingCodes();
+    const peerPairing = new PairingCodes();
     const remoteTheme = createRemoteThemeStore();
     remote = new RemoteServer({
       cert: () => loadOrCreateCert(baseDataDir()),
@@ -1023,6 +1024,7 @@ export function startApp(options: AppOptions): void {
         refreshTray();
       },
       pairing,
+      peerPairing,
       addDevice,
       touchDevice,
       tailscaleCert: new TailscaleCert({
@@ -1063,6 +1065,7 @@ export function startApp(options: AppOptions): void {
       remote,
       remoteTheme,
       pairing,
+      peerPairing,
       isDevMode,
       emit,
       scans,

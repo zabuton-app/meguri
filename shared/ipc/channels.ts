@@ -46,6 +46,7 @@ import {
   type RemoteAccessState,
   type RemoteOpenCodes,
   type RemotePairing,
+  type RemotePeerCode,
   RemoteThemesSchema,
   TagRefSchema,
 } from "./schema.js";
@@ -713,6 +714,7 @@ export const ChannelInputs = {
   }),
   remote_tailscale_check: z.void(),
   remote_pairing_start: z.void(),
+  remote_peer_code_start: z.void(),
   remote_open_codes: z.void(),
   remote_device_revoke: z.object({ id: z.string() }),
   remote_theme_report: RemoteThemesSchema,
@@ -962,6 +964,8 @@ export interface ChannelOutputs {
   remote_tailscale_check: RemoteAccessState;
   // Throws while the feature is off or nothing is listening.
   remote_pairing_start: RemotePairing;
+  // Throws like remote_pairing_start.
+  remote_peer_code_start: RemotePeerCode;
   remote_open_codes: RemoteOpenCodes;
   // Also cuts the device's open connections.
   remote_device_revoke: RemoteAccessState;

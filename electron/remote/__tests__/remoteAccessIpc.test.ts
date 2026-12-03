@@ -4,6 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { decodePeerCode } from "../../../shared/peerCode.js";
+import { PairingCodes } from "../pairing.js";
 
 let userData = "";
 // What handle() registered, so a test can call a channel as the renderer does.
@@ -24,7 +26,6 @@ async function fresh() {
   vi.resetModules();
   const config = await import("../config.js");
   const ipc = await import("../../ipc/remoteAccess.js");
-  const { PairingCodes } = await import("../pairing.js");
   const app = await import("../../core/appConfig.js");
   return { config, ipc, app, pairing: new PairingCodes() };
 }
@@ -73,13 +74,16 @@ function makeDeps(
     tailscaleCert: () => tsCert,
     tailscaleBound: () => opts.tailscaleBound ?? false,
   };
+  const peerPairing = new PairingCodes();
   return {
     remote,
     tsCert,
+    peerPairing,
     deps: {
       ws: { list: () => (opts.workspaces ?? []).map((id) => ({ id })) },
       remote,
       pairing,
+      peerPairing,
       theme: { set: setTheme },
       scan: () => ({
         addresses: opts.addresses ?? [],
@@ -139,6 +143,48 @@ describe("remote access IPC handlers", () => {
     expect(res.codes[0].qr).toMatch(/^data:image\/png;base64,/);
     const secret = res.codes[0].url.split("#")[1];
     expect(pairing.redeem(secret)).toBe(true);
+  });
+
+  it("the PC code names the listening IPs, the port, the fingerprint and the host", async () => {
+    const { ipc, config, pairing } = await fresh();
+    config.setRemoteAccess({ enabled: true, port: 50000, tailscaleCert: true });
+    const addresses = [
+      addr("192.168.1.5"),
+      addr("100.64.0.9", { tailscale: true, iface: "tailscale0" }),
+      addr("fd00::5", { family: 6, iface: "eth1" }),
+    ];
+    const { deps, peerPairing } = makeDeps(pairing, {
+      status: addresses.map((a) => ({ address: a.address, error: null })),
+      addresses,
+      fingerprint: "AA:BB",
+      // A usable Tailscale certificate: its name must still stay out.
+      tsName: "arch-desk.taila770d4.ts.net",
+      tailscaleBound: true,
+    });
+    const res = ipc.remotePeerCodeStart(deps);
+    expect(res.name).toBe(os.hostname());
+    const decoded = decodePeerCode(res.code);
+    if (!decoded.ok) throw new Error("not decodable");
+    expect(decoded.code).toMatchObject({
+      v: 1,
+      name: os.hostname(),
+      addresses: ["192.168.1.5", "100.64.0.9", "fd00::5"],
+      port: 50000,
+      fingerprint: "AA:BB",
+      expiresAt: res.expiresAt,
+    });
+    expect(res.code).not.toContain("ts.net");
+    expect(peerPairing.redeem(decoded.code.secret)).toBe(true);
+    // The phone code is a separate secret.
+    expect(pairing.redeem(decoded.code.secret)).toBe(false);
+  });
+
+  it("the PC code is refused while off", async () => {
+    const { ipc, pairing } = await fresh();
+    const { deps } = makeDeps(pairing, { fingerprint: "AA" });
+    expect(() => ipc.remotePeerCodeStart(deps)).toThrow(
+      "Remote access is not listening",
+    );
   });
 
   it("open codes give the app's URL per reachable address, with no secret", async () => {
@@ -245,6 +291,7 @@ describe("remote access IPC handlers", () => {
       createdAt: 1,
       lastSeenAt: null,
       address: null,
+      kind: "phone",
     });
     const { deps, remote } = makeDeps(pairing);
     const state = ipc.remoteDeviceRevoke(deps, "d1");
@@ -295,6 +342,7 @@ describe("remote access IPC handlers", () => {
       createdAt: 1,
       lastSeenAt: null,
       address: "192.168.1.5",
+      kind: "phone",
     });
     const { deps } = makeDeps(pairing);
     expect(ipc.remoteAccessState(deps).devices[0].address).toBe("192.168.1.5");
@@ -309,6 +357,7 @@ describe("remote access IPC handlers", () => {
       createdAt: 1,
       lastSeenAt: null,
       address: null,
+      kind: "phone",
     });
     const { deps } = makeDeps(pairing);
     expect(JSON.stringify(ipc.remoteAccessState(deps))).not.toContain(

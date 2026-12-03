@@ -57,6 +57,8 @@ export interface IpcContext {
   remoteTheme: { set(t: RemoteThemes): void };
   /** The pairing secret, shared with the host that redeems it. */
   pairing: PairingCodes;
+  /** The same for the codes another PC redeems. */
+  peerPairing: PairingCodes;
   /** The queue command runs go through; quitting and removing a workspace
    *  stop its jobs. */
   commands: CommandJobs;

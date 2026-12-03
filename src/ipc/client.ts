@@ -332,6 +332,7 @@ export const api = {
     invoke("remote_access_set", patch),
   remoteTailscaleCheck: () => invoke("remote_tailscale_check"),
   remotePairingStart: () => invoke("remote_pairing_start"),
+  remotePeerCodeStart: () => invoke("remote_peer_code_start"),
   remoteOpenCodes: () => invoke("remote_open_codes"),
   remoteDeviceRevoke: (id: string) => invoke("remote_device_revoke", { id }),
   remoteThemeReport: (theme: ChannelInput<"remote_theme_report">) =>

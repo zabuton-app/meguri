@@ -81,7 +81,7 @@ export interface AppConfig {
   remoteAccess: RemoteAccessConfig;
 }
 
-/** A paired phone. Only the SHA-256 of its token is stored. */
+/** A paired phone or PC. Only the SHA-256 of its token is stored. */
 export interface RemoteDevice {
   id: string;
   name: string;
@@ -95,6 +95,8 @@ export interface RemoteDevice {
    * it connected to. Null for devices paired before it was recorded.
    */
   address: string | null;
+  /** Which code paired it. Devices stored before PCs could pair are phones. */
+  kind: "phone" | "pc";
 }
 
 export interface RemoteAccessConfig {
@@ -474,6 +476,7 @@ function parseRemoteDevice(value: unknown): RemoteDevice | null {
       typeof d.address === "string" && d.address.length <= 255
         ? d.address
         : null,
+    kind: d.kind === "pc" ? "pc" : "phone",
   };
 }
 

@@ -25,6 +25,7 @@ const device = (id: string, over: Record<string, unknown> = {}) => ({
   createdAt: 1000,
   lastSeenAt: null,
   address: null,
+  kind: "phone" as const,
   ...over,
 });
 
@@ -88,6 +89,24 @@ describe("the remote access settings", () => {
     expect(app.loadConfig().remoteAccess.devices.map((d) => d.address)).toEqual(
       ["arch-desk.taila770d4.ts.net", "192.168.1.5", null, null, null],
     );
+  });
+
+  it("a device stored without a kind is a phone, and a PC stays one", async () => {
+    writeStoredSettings(userData, {
+      remoteAccess: {
+        devices: [
+          device("old", { kind: undefined }),
+          device("odd", { kind: "tablet" }),
+          device("pc", { kind: "pc" }),
+        ],
+      },
+    });
+    const { app } = await fresh();
+    expect(app.loadConfig().remoteAccess.devices.map((d) => d.kind)).toEqual([
+      "phone",
+      "phone",
+      "pc",
+    ]);
   });
 
   it("setRemoteAccess keeps other owners' fields", async () => {
