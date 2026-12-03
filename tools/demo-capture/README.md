@@ -28,6 +28,7 @@ node tools/demo-capture/record-pet.mjs       # pet.gif — the pet
 node tools/demo-capture/record-filmstrip.mjs # filmstrip.gif, filmstrip.png — filmstrip view
 node tools/demo-capture/record-notes.mjs     # notes.gif, note.png — a file note started from the template
 node tools/demo-capture/record-search-directives.mjs # search-directives.gif / .png — directive completion
+node tools/demo-capture/shoot-store.mjs     # store/microsoft/ screenshots and hero art, six languages
 node tools/demo-capture/shoot-gallery.mjs    # theme-*.png / view-list.png
 node tools/demo-capture/shoot-history.mjs    # history.png — play-history view
 node tools/demo-capture/shoot-peek.mjs       # side-peek.png — side peek

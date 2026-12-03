@@ -1,0 +1,38 @@
+/*
+ * Scrollbars look like the app's (src/components/ui/scroll-area.tsx and the
+ * ::-webkit-scrollbar rules in src/styles.css): 10px wide, no track or arrow
+ * buttons, a rounded thumb that darkens on hover. The colours come from the
+ * theme, so light and dark both follow.
+ */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+  background: transparent;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-button {
+  display: none;
+}
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 9999px;
+  background-color: var(--vp-c-gray-1);
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--vp-c-text-3);
+}
+
+/*
+ * Firefox has no ::-webkit-scrollbar. Chromium also reads these standard
+ * properties and then ignores the rules above, so they are for Firefox only.
+ */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--vp-c-gray-1) transparent;
+  }
+}

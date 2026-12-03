@@ -1,0 +1,28 @@
+Meguri es una biblioteca multimedia local para tus vídeos y fotos. Elige cualquier carpeta y crea un catálogo rápido, con búsqueda y atractivo de todo lo que contiene: miniaturas, metadatos, etiquetas y valoraciones, todo guardado en tu PC. Sin cuenta, sin nube, sin subidas.
+
+EXPLORA A TU MANERA
+• Vistas de cuadrícula, lista y tabla con un desplazamiento virtualizado muy fluido
+• Miniaturas automáticas de vídeos e imágenes
+• Varias bibliotecas ("espacios de trabajo") que se cambian con un clic; cada carpeta tiene su propia base de datos independiente
+
+ENCUENTRA CUALQUIER COSA AL INSTANTE
+• Búsqueda de texto completo en nombres de archivo y etiquetas
+• Filtra y ordena por tipo, valoración, etiquetas y fecha de captura
+• Las condiciones de búsqueda aparecen como insignias que puedes quitar una a una
+• Guarda búsquedas como colecciones inteligentes
+
+REPRODUCE SIN FRICCIONES
+• Reproductor integrado con búsqueda completa, vista previa de escenas y marcadores de escenas
+• Reproduce MP4, WebM, MKV, AVI y más; los formatos que el reproductor no admite se abren en tu aplicación predeterminada
+• El historial de reproducción y la reanudación se conservan entre reinicios
+
+HAZLA TUYA
+• Etiquetas manuales con autocompletado y valoraciones con estrellas
+• Las etiquetas, valoraciones e historial se conservan al mover o renombrar archivos
+• El modo Descubrir rescata hallazgos aleatorios de tu biblioteca: redescubre lo que habías olvidado
+• Una docena de temas de color (gruvbox, nord, solarized, dracula y más)
+
+TUS ARCHIVOS SIGUEN SIENDO TUYOS
+Meguri nunca modifica tus archivos multimedia. Solo lee las carpetas que eliges y guarda sus propios datos (miniaturas y metadatos) por separado en su carpeta de datos. Si desinstalas Meguri, tus archivos quedan exactamente como estaban.
+
+Meguri es gratuito y de código abierto. Código fuente, incidencias y sugerencias: https://github.com/zabuton-app/meguri

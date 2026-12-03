@@ -1,0 +1,146 @@
+{
+  "grid": {
+    "en": [
+      "Your videos, photos and music, beautifully organized.",
+      "Point Meguri at any folder. Thumbnails, tags and ratings stay on your PC."
+    ],
+    "ja": [
+      "動画も写真も音楽も、美しく整理。",
+      "フォルダーを選ぶだけ。サムネイルもタグもレーティングも、PCの中に。"
+    ],
+    "ko": [
+      "동영상, 사진, 음악을 아름답게 정리.",
+      "폴더를 고르기만 하세요. 썸네일, 태그, 별점은 PC 안에 보관됩니다."
+    ],
+    "zh-CN": [
+      "视频、照片和音乐，井井有条。",
+      "只需选择一个文件夹。缩略图、标签和评分都保存在你的电脑上。"
+    ],
+    "es": [
+      "Tus vídeos, fotos y música, bien organizados.",
+      "Elige cualquier carpeta. Miniaturas, etiquetas y valoraciones se quedan en tu PC."
+    ],
+    "fr": [
+      "Vos vidéos, photos et musiques, joliment rangées.",
+      "Choisissez un dossier. Miniatures, tags et notes restent sur votre PC."
+    ]
+  },
+  "search": {
+    "en": [
+      "Find anything in seconds.",
+      "Search names and tags, and narrow it down with conditions you can remove one by one."
+    ],
+    "ja": [
+      "見たいものが、すぐ見つかる。",
+      "ファイル名とタグを検索。条件はバッジになって、1つずつ外せます。"
+    ],
+    "ko": [
+      "무엇이든 몇 초 만에 찾기.",
+      "파일 이름과 태그를 검색하고, 조건은 배지로 하나씩 지울 수 있습니다."
+    ],
+    "zh-CN": [
+      "几秒钟就能找到。",
+      "搜索文件名和标签，筛选条件以徽章显示，可逐个移除。"
+    ],
+    "es": [
+      "Encuentra cualquier cosa en segundos.",
+      "Busca por nombre y etiqueta, y afina con condiciones que quitas una a una."
+    ],
+    "fr": [
+      "Retrouvez tout en quelques secondes.",
+      "Cherchez par nom et par tag, et affinez avec des conditions à retirer une par une."
+    ]
+  },
+  "detail": {
+    "en": [
+      "Watch, tag and rate.",
+      "A built-in player with scene previews, tags and star ratings."
+    ],
+    "ja": [
+      "観て、タグを付けて、評価する。",
+      "シーンのプレビュー、タグ、星のレーティングを備えた内蔵プレーヤー。"
+    ],
+    "ko": [
+      "보고, 태그를 달고, 평가하세요.",
+      "장면 미리보기, 태그, 별점을 갖춘 내장 플레이어."
+    ],
+    "zh-CN": [
+      "观看、加标签、打分。",
+      "内置播放器，支持场景预览、标签和星级评分。"
+    ],
+    "es": [
+      "Mira, etiqueta y valora.",
+      "Un reproductor integrado con vista previa de escenas, etiquetas y estrellas."
+    ],
+    "fr": [
+      "Regardez, taguez, notez.",
+      "Un lecteur intégré avec aperçu des scènes, tags et notes en étoiles."
+    ]
+  },
+  "discover": {
+    "en": [
+      "Rediscover what you forgot you had.",
+      "Discovery brings back random finds from your library."
+    ],
+    "ja": [
+      "忘れていた一枚に、また会える。",
+      "ディスカバリーが、ライブラリからランダムに掘り起こします。"
+    ],
+    "ko": [
+      "잊고 있던 것을 다시 만나세요.",
+      "디스커버리가 라이브러리에서 무작위로 꺼내 보여 줍니다."
+    ],
+    "zh-CN": ["重新发现被遗忘的内容。", "发现模式从你的媒体库中随机挑选作品。"],
+    "es": [
+      "Redescubre lo que habías olvidado.",
+      "El modo Descubrir rescata hallazgos al azar de tu biblioteca."
+    ],
+    "fr": [
+      "Redécouvrez ce que vous aviez oublié.",
+      "Le mode Découverte fait ressurgir des trouvailles au hasard."
+    ]
+  },
+  "list": {
+    "en": [
+      "Every detail at a glance.",
+      "Grid, list and table views that stay smooth with thousands of files."
+    ],
+    "ja": [
+      "大事な情報を、ひと目で。",
+      "グリッド、リスト、テーブル。何千ものファイルでもなめらかに。"
+    ],
+    "ko": [
+      "모든 정보를 한눈에.",
+      "그리드, 목록, 표 보기. 수천 개의 파일도 부드럽게."
+    ],
+    "zh-CN": [
+      "所有信息，一目了然。",
+      "网格、列表和表格视图，成千上万个文件也流畅。"
+    ],
+    "es": [
+      "Todos los detalles de un vistazo.",
+      "Vistas de cuadrícula, lista y tabla, fluidas incluso con miles de archivos."
+    ],
+    "fr": [
+      "Tous les détails d'un coup d'œil.",
+      "Grille, liste et tableau, fluides même avec des milliers de fichiers."
+    ]
+  },
+  "audio": {
+    "en": [
+      "Your music, too.",
+      "Play audio right next to your videos and photos."
+    ],
+    "ja": [
+      "音楽も、同じ場所で。",
+      "動画や写真と同じ場所で、音声も再生できます。"
+    ],
+    "ko": ["음악도 함께.", "동영상, 사진과 같은 곳에서 오디오도 재생하세요."],
+    "zh-CN": ["音乐也一样。", "在视频和照片旁边，同样可以播放音频。"],
+    "es": ["También tu música.", "Reproduce audio junto a tus vídeos y fotos."],
+    "fr": [
+      "Votre musique aussi.",
+      "Écoutez vos fichiers audio à côté de vos vidéos et photos."
+    ]
+  }
+}

@@ -1,0 +1,41 @@
+# Primeros pasos
+
+Instala Meguri desde la [página de descarga](https://zabuton-app.github.io/meguri/)
+y ábrelo. La primera vez la biblioteca está vacía, y una pantalla te invita a
+añadir una carpeta.
+
+## macOS: permitir el primer inicio {#macos-first-launch}
+
+Meguri no está notarizado por Apple (para eso hace falta una cuenta de
+desarrollador de pago), así que macOS bloquea el primer inicio con un diálogo
+«Apple no ha podido verificar…». Ciérralo, abre **Ajustes del Sistema →
+Privacidad y seguridad**, baja hasta el final y haz clic en **Abrir igualmente**
+junto a la entrada de Meguri. Solo hace falta una vez. Si en cambio macOS dice
+que la app _«está dañada y no se puede abrir»_, tienes una versión v0.1.0 o
+anterior: descarga la última versión y vuelve a intentarlo.
+
+## Añadir tu primera carpeta
+
+1. Haz clic en el botón **+** de la barra lateral izquierda (o en la invitación
+   de la pantalla vacía) y elige una carpeta que contenga tus vídeos o fotos.
+2. Meguri escanea la carpeta y todas sus subcarpetas, y empieza a generar
+   miniaturas en segundo plano. Mientras trabaja muestra el progreso, y puedes
+   empezar a explorar en cuanto aparecen los elementos.
+3. Eso es todo. La carpeta queda guardada, y en cada inicio posterior se vuelve
+   a revisar automáticamente en busca de archivos nuevos, modificados, movidos
+   o eliminados.
+
+En el primer inicio, la mascota también te ofrece un breve recorrido por la
+pantalla principal, que empieza por elegir el idioma. Sáltatelo con
+<kbd>Esc</kbd>, o vuelve a verlo cuando quieras desde **Ajustes → Aplicación →
+Tutorial**.
+
+::: tip Tus archivos están a salvo
+Meguri _lee_ las carpetas que añades. Nunca modifica, mueve ni elimina tus
+archivos multimedia; lo único que escribe es el archivo nuevo que crea un
+comando cuando lo ejecutas (como una conversión para un programa de edición),
+junto al original o en la carpeta que indique el comando; consulta
+[Ejecutar comandos](./commands). Todo lo que crea (miniaturas, etiquetas, su
+base de datos) se guarda aparte, en su propia carpeta de datos de la
+aplicación; consulta [Dónde se guardan tus datos](./data).
+:::

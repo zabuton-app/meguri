@@ -44,7 +44,10 @@ const SHARED_MESSAGE =
 export default tseslint.config(
   // Build artifacts and generated output are out of scope, and assembly/ is
   // AssemblyScript (compiled by scripts/build-wasm.mjs), not TypeScript.
-  // .claude/ holds local agent worktrees: whole other checkouts.
+  // .claude/ holds local agent worktrees: whole other checkouts. guide/ is the
+  // user guide, a package of its own whose dependencies (VitePress) the lint
+  // job does not install, so typed rules could not resolve them; its build
+  // checks its config instead.
   {
     ignores: [
       "out/**",
@@ -53,6 +56,7 @@ export default tseslint.config(
       "node_modules/**",
       "assembly/**",
       ".claude/**",
+      "guide/**",
     ],
   },
 
