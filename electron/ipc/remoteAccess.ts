@@ -116,11 +116,10 @@ type Host = {
   iface: string | null;
 };
 
-/** The addresses a phone can reach now, as hosts for a URL: bound without
+/** The IP addresses a phone can reach now, as hosts for a URL: bound without
  *  error, and an interface's IPv6 one only when it has no IPv4 one (the two
- *  reach the same machine, and every phone has IPv4). Throws while off or
- *  with none listening. */
-/** (Only IPs: the Tailscale name is added by reachableHosts.) */
+ *  reach the same machine, and every phone has IPv4). The Tailscale name is
+ *  reachableHosts' to add. Throws while off or with none listening. */
 function listeningHosts(deps: Pick<RemoteIpcDeps, "remote" | "scan">): Host[] {
   const { enabled } = loadConfig().remoteAccess;
   const bound = new Set(
