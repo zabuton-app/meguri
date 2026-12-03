@@ -856,6 +856,18 @@ export const RemotePairingSchema = z.object({
 });
 export type RemotePairing = z.infer<typeof RemotePairingSchema>;
 
+/** Whether a paired PC answers, and if not, why. */
+export const PeerStatusSchema = z.enum([
+  "checking",
+  "online",
+  "offline",
+  "unauthorized",
+  "cert_changed",
+  "host_old",
+  "client_old",
+]);
+export type PeerStatus = z.infer<typeof PeerStatusSchema>;
+
 /** One pairing secret for another PC, as text to paste there. */
 export const RemotePeerCodeSchema = z.object({
   code: z.string(),

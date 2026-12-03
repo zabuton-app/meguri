@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { decodePeerCode, type PeerCode } from "../../shared/peerCode.js";
-import { loadConfig } from "../core/appConfig.js";
+import { loadConfig, type PeerRecord } from "../core/appConfig.js";
 import { PeerClient, PeerError } from "./client.js";
 import { findPeerByFingerprint, upsertPeer } from "./config.js";
 import type { TokenCipher } from "./tokenCipher.js";
@@ -17,6 +17,34 @@ const WorkspacesList = z.object({
     }),
   ),
 });
+
+/** What a host says about itself: the fields of a PeerRecord it decides. */
+export async function readHost(client: PeerClient): Promise<{
+  address: string;
+  port: number | undefined;
+  /** Empty when the host named none usable. */
+  addresses: string[];
+  workspaces: PeerRecord["workspaces"];
+}> {
+  const hello = await client.hello();
+  const list = WorkspacesList.safeParse(
+    await client.call("workspaces_list", null, undefined),
+  );
+  if (!list.success) throw new PeerError("bad_response");
+  return {
+    address: hello.address,
+    port: hello.port,
+    // A zone ID names an interface of the host, which means nothing here.
+    addresses: (hello.addresses ?? []).filter((a) => !a.includes("%")),
+    workspaces: list.data.workspaces
+      .filter((w) => w.id !== ALL_WORKSPACES)
+      .map((w) => ({
+        id: w.id,
+        name: w.label,
+        ...(w.emoji ? { emoji: w.emoji } : {}),
+      })),
+  };
+}
 
 export type AddPeerFailure =
   | "format"
@@ -103,13 +131,7 @@ async function pair(
     token: paired.token,
     lastGood: paired.address,
   });
-  const hello = await client.hello();
-  const list = WorkspacesList.safeParse(
-    await client.call("workspaces_list", null, undefined),
-  );
-  if (!list.success) throw new PeerError("bad_response");
-  // A zone ID names an interface of the host, which means nothing here.
-  const fromHost = (hello.addresses ?? []).filter((a) => !a.includes("%"));
+  const host = await readHost(client);
 
   const existing =
     (o.replaceId
@@ -119,18 +141,12 @@ async function pair(
   upsertPeer({
     id,
     name: existing?.name ?? code.name,
-    addresses: fromHost.length > 0 ? fromHost : code.addresses,
-    port: hello.port ?? code.port,
+    addresses: host.addresses.length > 0 ? host.addresses : code.addresses,
+    port: host.port ?? code.port,
     fingerprint: code.fingerprint,
-    lastGoodAddress: hello.address,
+    lastGoodAddress: host.address,
     token: o.cipher.seal(paired.token),
-    workspaces: list.data.workspaces
-      .filter((w) => w.id !== ALL_WORKSPACES)
-      .map((w) => ({
-        id: w.id,
-        name: w.label,
-        ...(w.emoji ? { emoji: w.emoji } : {}),
-      })),
+    workspaces: host.workspaces,
     lastConnectedAt: Math.floor(o.now / 1000),
     collapsed: existing?.collapsed ?? false,
   });
