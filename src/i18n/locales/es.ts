@@ -1986,6 +1986,7 @@ export const es: Catalog = {
   "settings.hostCodeStart": "Mostrar código de vinculación",
   "settings.hostCodeLabel": "Código de vinculación",
   "settings.hostCodeCopy": "Copiar",
+  "settings.hostCodeCopied": "Código de vinculación copiado",
   "settings.hostCodeNew": "Código nuevo",
   "settings.hostCodeOnce": "Solo funciona una vez.",
   "settings.hostCodeName": "El otro PC verá este PC como «{name}».",

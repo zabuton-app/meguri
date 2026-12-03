@@ -2,6 +2,7 @@
 // shared workspaces. It is single-use and short-lived, and is tied to the
 // listener it was made for, like the phone's pairing QR code.
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/I18nProvider";
 import { api } from "@/ipc/client";
@@ -60,31 +61,33 @@ export function PairAnotherMeguri({
       ) : (
         <>
           {live ? (
-            <div className="flex items-stretch gap-2">
-              <input
+            <div className="flex flex-col gap-2">
+              {/* Wrapped in full: the secret sits mid-code, so a one-line
+                  field showed the same start for every new code. */}
+              <textarea
                 readOnly
+                rows={4}
                 aria-label={t("settings.hostCodeLabel")}
                 value={live.code}
                 onFocus={(e) => e.currentTarget.select()}
-                className="h-control min-w-0 flex-1 select-text rounded-control border border-border bg-bg px-2.5 font-mono text-xs text-fg"
+                className="w-full resize-none select-text break-all rounded-control border border-border bg-bg px-2.5 py-1.5 font-mono text-xs text-fg"
               />
-              <Button
-                size="sm"
-                className="shrink-0"
-                onClick={() =>
-                  void navigator.clipboard.writeText(live.code).catch(onError)
-                }
-              >
-                {t("settings.hostCodeCopy")}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="shrink-0"
-                onClick={start}
-              >
-                {t("settings.hostCodeNew")}
-              </Button>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  onClick={() =>
+                    void navigator.clipboard
+                      .writeText(live.code)
+                      .then(() => toast.success(t("settings.hostCodeCopied")))
+                      .catch(onError)
+                  }
+                >
+                  {t("settings.hostCodeCopy")}
+                </Button>
+                <Button variant="outline" size="sm" onClick={start}>
+                  {t("settings.hostCodeNew")}
+                </Button>
+              </div>
             </div>
           ) : (
             <div className="flex items-center gap-3">

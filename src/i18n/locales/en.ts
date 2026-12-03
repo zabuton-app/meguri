@@ -1895,6 +1895,7 @@ export const en: Catalog = {
   "settings.hostCodeStart": "Show pairing code",
   "settings.hostCodeLabel": "Pairing code",
   "settings.hostCodeCopy": "Copy",
+  "settings.hostCodeCopied": "Pairing code copied",
   "settings.hostCodeNew": "New code",
   "settings.hostCodeOnce": "It works once.",
   "settings.hostCodeName": "The other PC will see this PC as {name}.",

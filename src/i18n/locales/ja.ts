@@ -1741,6 +1741,7 @@ export const ja = {
   "settings.hostCodeStart": "コードを表示",
   "settings.hostCodeLabel": "ペアリングコード",
   "settings.hostCodeCopy": "コピー",
+  "settings.hostCodeCopied": "ペアリングコードをコピーしました",
   "settings.hostCodeNew": "新しいコード",
   "settings.hostCodeOnce": "使えるのは1回だけです。",
   "settings.hostCodeName": "相手のPCにはこのPCが「{name}」と表示されます。",

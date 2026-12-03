@@ -1995,6 +1995,7 @@ export const fr: Catalog = {
   "settings.hostCodeStart": "Afficher le code d'association",
   "settings.hostCodeLabel": "Code d'association",
   "settings.hostCodeCopy": "Copier",
+  "settings.hostCodeCopied": "Code d'association copié",
   "settings.hostCodeNew": "Nouveau code",
   "settings.hostCodeOnce": "Il ne fonctionne qu'une seule fois.",
   "settings.hostCodeName": "L'autre PC verra ce PC sous le nom « {name} ».",

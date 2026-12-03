@@ -1735,6 +1735,7 @@ export const ko: Catalog = {
   "settings.hostCodeStart": "코드 표시",
   "settings.hostCodeLabel": "페어링 코드",
   "settings.hostCodeCopy": "복사",
+  "settings.hostCodeCopied": "페어링 코드를 복사했습니다",
   "settings.hostCodeNew": "새 코드",
   "settings.hostCodeOnce": "한 번만 사용할 수 있습니다.",
   "settings.hostCodeName": '상대 PC에는 이 PC가 "{name}"(으)로 표시됩니다.',

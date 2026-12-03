@@ -3,6 +3,11 @@ import { act, fireEvent, screen } from "@testing-library/react";
 import type { RemotePeerCode } from "@shared/ipc/schema";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
+const toastSuccess = vi.fn<(message: string) => void>();
+vi.mock("sonner", () => ({
+  toast: { success: (m: string) => toastSuccess(m) },
+}));
+
 const remotePeerCodeStart = vi.fn<() => Promise<RemotePeerCode>>();
 vi.mock("@/ipc/client", () => ({
   api: { remotePeerCodeStart: () => remotePeerCodeStart() },
@@ -27,6 +32,7 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: false });
   remotePeerCodeStart.mockReset();
   onError.mockReset();
+  toastSuccess.mockReset();
 });
 afterEach(() => vi.useRealTimers());
 
@@ -61,6 +67,19 @@ describe("PairAnotherMeguri", () => {
     await start();
     fireEvent.click(screen.getByRole("button", { name: "Copy" }));
     expect(writeText).toHaveBeenCalledWith("the-code");
+    await flush();
+    expect(toastSuccess).toHaveBeenCalledWith("Pairing code copied");
+  });
+
+  it("shows the whole code wrapped, so a new one visibly differs", async () => {
+    remotePeerCodeStart.mockResolvedValue(codeOf("meguri-pair:1:abc"));
+    renderWithProviders(
+      <PairAnotherMeguri listenerKey="a" onError={onError} />,
+    );
+    await start();
+    const field = screen.getByLabelText("Pairing code");
+    expect(field.tagName).toBe("TEXTAREA");
+    expect(field.className).toContain("break-all");
   });
 
   it("reports a failed copy", async () => {
@@ -78,6 +97,7 @@ describe("PairAnotherMeguri", () => {
     fireEvent.click(screen.getByRole("button", { name: "Copy" }));
     await flush();
     expect(onError).toHaveBeenCalled();
+    expect(toastSuccess).not.toHaveBeenCalled();
   });
 
   it("New code asks for another code", async () => {

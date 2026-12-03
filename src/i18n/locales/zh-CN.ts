@@ -1661,6 +1661,7 @@ export const zhCN: Catalog = {
   "settings.hostCodeStart": "显示配对码",
   "settings.hostCodeLabel": "配对码",
   "settings.hostCodeCopy": "复制",
+  "settings.hostCodeCopied": "已复制配对码",
   "settings.hostCodeNew": "新代码",
   "settings.hostCodeOnce": "只能使用一次。",
   "settings.hostCodeName": "对方电脑会将这台电脑显示为“{name}”。",
