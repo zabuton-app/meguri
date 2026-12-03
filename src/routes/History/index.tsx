@@ -24,6 +24,7 @@ import { useWorkspaceLabels } from "@/hooks/useWorkspaceLabels";
 import { useInfiniteScrollTrigger } from "@/hooks/useInfiniteScrollTrigger";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import type { ModalSize } from "@/routes/MediaDetail/MediaModal";
+import { visibleWorkspaceLabels } from "@/lib/remote";
 import { fileHref } from "@/lib/fileHref";
 import { invalidateFileCaches } from "@/lib/queryCache";
 import { formatDuration } from "@/lib/format";
@@ -100,9 +101,7 @@ export default function History() {
   const wsId = status.data?.workspaceId ?? "";
 
   // Workspace labels for the All view (rows carry only workspace IDs).
-  const wsLabels = useWorkspaceLabels();
-  // The list always contains the virtual "All" entry, so > 2 means multiple real roots.
-  const showWsLabel = wsLabels.size > 2;
+  const wsLabels = visibleWorkspaceLabels(useWorkspaceLabels());
 
   const history = useInfiniteQuery<
     HistoryPage,
@@ -298,11 +297,7 @@ export default function History() {
                           <HistoryEntry
                             row={row.entry}
                             mediaBase={mediaBase}
-                            wsLabel={
-                              showWsLabel
-                                ? wsLabels.get(row.entry.workspaceId)
-                                : undefined
-                            }
+                            wsLabel={wsLabels.get(row.entry.workspaceId)}
                           />
                         </div>
                       )}

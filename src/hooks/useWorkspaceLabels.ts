@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { remoteWorkspaceId } from "@shared/workspaceIds";
 import { api } from "@/ipc/client";
 import { usePeers } from "@/hooks/usePeers";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -19,7 +18,7 @@ export function useWorkspaceLabels(): Map<string, string> {
     for (const w of wsList.data?.workspaces ?? []) map.set(w.id, w.label);
     for (const p of peers.data?.peers ?? []) {
       for (const w of p.workspaces) {
-        map.set(remoteWorkspaceId(p.id, w.id), `${p.name} › ${w.name}`);
+        map.set(w.id, `${p.name} › ${w.name}`);
       }
       if (p.allId) map.set(p.allId, `${p.name} › ${t("workspace.all")}`);
     }

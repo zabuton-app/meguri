@@ -15,6 +15,7 @@ import { useWorkspaceLabels } from "@/hooks/useWorkspaceLabels";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import type { ModalSize } from "@/routes/MediaDetail/MediaModal";
 import { HistoryModal } from "@/routes/History/HistoryModal";
+import { visibleWorkspaceLabels } from "@/lib/remote";
 import { formatSize } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -63,10 +64,8 @@ export default function Duplicates() {
   const wsId = status.data?.workspaceId ?? "";
 
   // Workspace labels for the All view (rows carry only workspace IDs).
-  const allLabels = useWorkspaceLabels();
-  // The list always contains the virtual "All" entry, so > 2 means
-  // multiple real roots; with one root the label says nothing.
-  const wsLabels = allLabels.size > 2 ? allLabels : null;
+  const labels = visibleWorkspaceLabels(useWorkspaceLabels());
+  const wsLabels = labels.size > 0 ? labels : null;
 
   const duplicates = useQuery({
     queryKey: ["duplicates_list", wsId],

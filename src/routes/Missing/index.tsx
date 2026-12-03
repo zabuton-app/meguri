@@ -12,6 +12,7 @@ import { useWorkspaceLabels } from "@/hooks/useWorkspaceLabels";
 import { EXT_CATALOG_QUERY_KEY } from "@/hooks/useExtCatalog";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import type { ModalSize } from "@/routes/MediaDetail/MediaModal";
+import { visibleWorkspaceLabels } from "@/lib/remote";
 import { bulkTargets } from "@/lib/bulkEdit";
 import { dirOf, fileNameOf } from "@/lib/relPath";
 import type { MissingFileRow } from "@/ipc/types";
@@ -55,9 +56,7 @@ export default function Missing() {
   const wsId = status.data?.workspaceId ?? "";
 
   // Workspace labels for the All view (rows carry only workspace IDs).
-  const wsLabels = useWorkspaceLabels();
-  // The list always contains the virtual "All" entry, so > 2 means multiple real roots.
-  const showWsLabel = wsLabels.size > 2;
+  const wsLabels = visibleWorkspaceLabels(useWorkspaceLabels());
 
   const missing = useQuery({
     queryKey: ["missing_files", wsId],
@@ -298,7 +297,7 @@ export default function Missing() {
                               {dir}
                             </span>
                           )}
-                          {showWsLabel && wsLabels.get(row.workspaceId) && (
+                          {wsLabels.get(row.workspaceId) && (
                             <span className="shrink-0">
                               {wsLabels.get(row.workspaceId)}
                             </span>

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { isRemoteId, peerInitials, peerStatusTone } from "@/lib/remote";
+import {
+  isRemoteId,
+  peerInitials,
+  peerStatusTone,
+  visibleWorkspaceLabels,
+} from "@/lib/remote";
 
 const PEER = "123e4567-e89b-12d3-a456-426614174000";
 
@@ -38,5 +43,30 @@ describe("peerStatusTone", () => {
     expect(peerStatusTone("host_old")).toBe("old");
     expect(peerStatusTone("client_old")).toBe("old");
     expect(peerStatusTone("checking")).toBe("checking");
+  });
+});
+
+describe("visibleWorkspaceLabels", () => {
+  const remote = `remote:${PEER}:abc123`;
+
+  it("labels no local row when one local root has a paired PC", () => {
+    const labels = new Map([
+      ["__all__", "All"],
+      ["local1", "Videos"],
+      [remote, "study-pc › Movies"],
+    ]);
+    const visible = visibleWorkspaceLabels(labels);
+    expect(visible.get("local1")).toBeUndefined();
+    expect(visible.get(remote)).toBe("study-pc › Movies");
+  });
+
+  it("keeps every label when there are several local roots", () => {
+    const labels = new Map([
+      ["__all__", "All"],
+      ["a", "A"],
+      ["b", "B"],
+      [remote, "study-pc › Movies"],
+    ]);
+    expect(visibleWorkspaceLabels(labels)).toBe(labels);
   });
 });

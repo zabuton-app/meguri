@@ -28,7 +28,7 @@ vi.mock("@/ipc/client", () => ({
           lastConnectedAt: null,
           collapsed: false,
           allId: ALL,
-          workspaces: [{ id: "abc123", name: "Movies" }],
+          workspaces: [{ id: `remote:${PEER}:abc123`, name: "Movies" }],
         },
       ],
     }),

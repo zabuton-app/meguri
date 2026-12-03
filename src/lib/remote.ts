@@ -43,3 +43,15 @@ export function peerStatusTone(status: PeerStatus): PeerTone {
       return "checking";
   }
 }
+
+/** The labels worth showing on rows: all of them when more than one local
+ *  workspace exists (the list always holds the virtual "All" entry, so > 2),
+ *  otherwise only the peers' — a remote row always names its PC. */
+export function visibleWorkspaceLabels(
+  labels: Map<string, string>,
+): Map<string, string> {
+  let local = 0;
+  for (const id of labels.keys()) if (!isRemoteId(id)) local++;
+  if (local > 2) return labels;
+  return new Map([...labels].filter(([id]) => isRemoteId(id)));
+}
