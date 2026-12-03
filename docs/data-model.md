@@ -353,6 +353,11 @@ holds, and records the import in the same transaction; the file is then left
 alone. A library put back from
 a copy taken before the import imports it again.
 
+The paired PCs (`peers`: the switch and each PC's name, addresses, port,
+certificate fingerprint, workspace list and sealed token; see
+[Other PCs](architecture.md#other-pcs-peers)) and the phone host's settings
+(`remoteAccess`) are rows of `app_settings` like the rest.
+
 User collections have tables of their own (`electron/core/collectionStore.ts`),
 so a change writes only its rows: adding a file is one insert, however many
 files the collections hold, and rearranging a collection updates the

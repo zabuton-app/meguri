@@ -875,3 +875,143 @@ The Settings handlers (`remote_access_*`, `remote_pairing_start`,
 `remote_open_codes` (the app's address per reachable address, without a secret),
 `remote_device_revoke`) are ordinary IPC channels for the renderer, not
 remote channels.
+
+## Other PCs (peers)
+
+Meguri can open the shared workspaces of another PC's Meguri, the same host
+that serves phones (see [Remote access](#remote-access)). The other PC is a
+**peer**. The feature is **off by default**, read-only, and lives in
+`electron/peers/`; the switch is `peers.enabled` in the app config
+(`app_settings` key `peers`, with `items`), written only through
+[config.ts](../electron/peers/config.ts). While it is off no peer is contacted
+and no request goes out.
+
+- **IDs.** A peer's workspace is addressed as `remote:<peerId>:<hostId>`
+  (`remoteWorkspaceId` and `parseRemoteWorkspaceId` in
+  [workspaceIds.ts](../shared/workspaceIds.ts)). `peerId` is a UUID made when
+  the PC is paired; `hostId` is the workspace's own ID on the host, or `__all__`
+  (`ALL_ID`) for the host's "All" view, which exists while it shares two or
+  more. The renderer only ever holds these IDs, never an address or a token,
+  and `parseRemoteWorkspaceId` rejects anything else, so an ID cannot smuggle
+  in a path. The active workspace can be a remote one: it is stored as is in
+  the workspace config (`Workspaces.activeRemote()`), and `leaveRemote()`
+  moves back to the first local workspace when the peer is removed, the switch
+  turns off, or the stored peer no longer shares it.
+- **Pairing code.** The host's Settings → Remote access has **Pair another
+  Meguri** (`remote_peer_code_start`). It makes a one-time secret from the
+  same `PairingCodes` as the phone's QR code (five minutes, one use) and
+  returns a text, `meguri-pair:` plus base64url JSON
+  ([peerCode.ts](../shared/peerCode.ts)): the host's name, its listening IP
+  addresses (never the Tailscale name, which would present Tailscale's
+  certificate, not the pinned one), the port, the secret, the certificate
+  fingerprint and the expiry. The user carries the text to the other PC by
+  any means, and pastes it under **Settings → Other PCs → Add a PC**
+  (`peer_code_inspect` shows what it holds, `peer_add` pairs). A code
+  for a host that is already paired offers to replace that PC's pairing.
+- **Pairing.** `addPeer` ([pairPeer.ts](../electron/peers/pairPeer.ts)) calls
+  `POST /api/pair` with the secret and this PC's name, as a phone does; the
+  host records a device of kind `pc`. It stores the peer before anything else
+  can fail (the code is spent once the host answered), then reads the host's
+  `hello` and `workspaces_list` (`readHost`) to fill in the address list, the
+  port and the workspaces; a failure there is logged and the next check
+  retries.
+- **Client.** [PeerClient](../electron/peers/client.ts) speaks to the host's
+  HTTPS server. The host's certificate is self-signed and names no address, so
+  it is trusted by the fingerprint stored at pairing: it is compared on
+  `secureConnect`, before any byte of a request is sent, and a mismatch is
+  `cert_changed`. It tries the last address that answered first, then the
+  others, and moves on only while no address has passed the pin. `hello`
+  compares `REMOTE_PROTOCOL` (`host_old` or `client_old` when it differs). One
+  client per peer is kept ([peerClients](../electron/peers/client.ts)) and
+  rebuilt when its addresses, port, fingerprint or sealed token change.
+- **Monitor and states.** [PeerMonitor](../electron/peers/monitor.ts)
+  checks each peer (`hello` plus `workspaces_list`) when it starts, when the
+  switch turns on, after pairing and when the user asks, and retries peers that
+  are offline (or not yet settled) every 30 seconds. A successful check
+  refreshes the stored addresses, port, last good address and workspace list,
+  and `lastConnectedAt`. The status of a peer is `checking`, `online`,
+  `offline`, `unauthorized` (the host revoked this PC, or the stored token
+  cannot be opened), `cert_changed`, `host_old` or `client_old`. The last
+  three and `unauthorized` wait for the user; they are not retried. The router
+  and the media relay report their failures to the monitor
+  (`report`), which turns only those that say something about the peer as a
+  whole into a status: `not_found`, `bad_response` and `timeout` fail the one
+  call and leave the status alone. A check superseded by a newer one (`fresh`,
+  after a re-pairing) drops its result.
+- **Router.** The renderer calls the same IPC channels for a remote workspace
+  as for a local one. `handle()` asks the router
+  ([router.ts](../electron/peers/router.ts)) first and runs the local handler
+  only when it answers `null`, so a local call never waits on a peer. Every
+  channel has an entry in `PEER_ROUTES`, typed over `ChannelName`, so a new
+  channel fails typecheck until it is classified:
+  - `forward`: sent to the host as `POST /api/call/<channel>`. `scope:
+"active"` targets the active remote workspace, `"input"` the workspace the
+    input names. Only channels in `REMOTE_CHANNELS` can be forwarded
+    (`workspace_stats`, `files_search`, `files_random`, `tags_list_all`,
+    `graph_build`, `timeline_counts`, `activity_days`, `history_list`,
+    `duplicates_list`, `missing_files_list`, `file_get`, `file_photo_details`,
+    `file_subtitles`). The input's `workspaceId` is rewritten to the host's ID,
+    the answer is parsed through the channel's output schema (a bad one is
+    `bad_response`), and every workspace ID in it is mapped back to the remote
+    form; an ID the stored list lacks fails the call and asks the monitor to
+    refresh the list (`onForeignWorkspace`).
+  - `empty`: what the view already shows for "nothing", without a call
+    (`folders_list`, `tags_list`, `file_record_play`, ...). No play history
+    is kept for a remote file on either side.
+  - `local`: always the local handler (settings, window, global channels).
+  - `refuse`: a call that targets a remote workspace throws "Not available on
+    a remote workspace" (every writer); a call that names none runs locally.
+    `app_status` is answered by the router while a remote workspace is active,
+    with a `remote` field (peer, host name, workspace, status) the renderer uses
+    to draw the state screens.
+- **Media relay.** The renderer's media URLs for a remote workspace point at
+  the local media server, which hands `/ws/remote:<peerId>:<hostId>/<kind>/<fileId>`
+  to [relayPeerMedia](../electron/peers/media.ts). The upstream path is built
+  from checked parts (kind from a fixed list, a hex host ID, a numeric file
+  ID), so nothing but the query string and the `Range` and revalidation
+  headers reaches the host. The relay adds the token itself, never follows a
+  redirect, passes on only the headers a player needs, and ends the upstream
+  request when the player goes away. The peer's address and token never reach
+  the renderer.
+- **Download.** `peer_file_download`
+  ([download.ts](../electron/peers/download.ts)) saves one file of a peer
+  through the host's `download` route. The main process owns the save dialog
+  and the stream: it writes to a `.part` file beside the target and renames it
+  when done, removing it on failure.
+- **The switch.** `peers_set_enabled` starts or stops the monitor. Turning it
+  off also leaves a remote workspace, and `monitor.client()` returns `null`, so
+  the router, the relay and downloads fail without a connection.
+- **What is stored, and where.** Each peer is a `PeerRecord`
+  ([appConfig.ts](../electron/core/appConfig.ts)) in the `peers` setting of the
+  library database (see [App settings](data-model.md#app-settings)): its
+  name, addresses, port, certificate fingerprint, last good address, the
+  host's workspace list (ID, name, emoji), `lastConnectedAt`, the rail group's
+  `collapsed` flag, and the token. The token is sealed by
+  [tokenCipher.ts](../electron/peers/tokenCipher.ts): with Electron's
+  `safeStorage` (`scheme: "safe"`, base64) when it is real encryption, and
+  as plain text (`scheme: "plain"`) when the OS offers none: `safeStorage`
+  unavailable, or on Linux the `basic_text` backend, whose fixed key protects
+  nothing. A token sealed as plain stays so. Settings shows a notice then
+  (`PeersState.encrypted`). What leaves main for the renderer is `PeersState`,
+  which has no token, address or fingerprint. The host stores only the
+  token's hash, as for a phone.
+- **Renderer.** The rail shows one group per PC after the local workspaces
+  ([PeerRailGroup.tsx](../src/components/PeerRailGroup.tsx)): initials and a
+  status dot, collapsible, with the PC's All and its workspaces; its menu
+  removes the PC from this one only. While a remote workspace is open, the
+  header shows a chip with the PC and workspace instead of a folder path
+  ([RemoteChip.tsx](../src/components/RemoteChip.tsx)), and a PC that is not
+  `online` shows a state screen in place of the library
+  ([RemoteStateScreen.tsx](../src/components/RemoteStateScreen.tsx)) with the
+  next step, then refetches once it answers. Editing controls are not drawn
+  at all for a remote file (`useReadOnly`); the file's detail view offers
+  **Download** instead ([DownloadButton.tsx](../src/components/DownloadButton.tsx)).
+  The Settings tab **Other PCs** holds the switch, the list of PCs
+  (rename, check, remove) and **Add a PC**; the host's side is **Pair another
+  Meguri** in Remote access. The `peers:changed` event refreshes them.
+
+What a peer must never do: reach anything the host did not already share with
+a phone. It uses the same `REMOTE_CHANNELS`, so the rules in [Allowing a
+channel remotely](#allowing-a-channel-remotely) cover it. A new local channel
+needs a `PEER_ROUTES` entry; a channel allowed remotely and read by a view
+should be `forward`.
