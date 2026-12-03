@@ -30,6 +30,7 @@ const remote = wrapperWith({
     host: "study-pc",
     workspace: "Movies",
     status: "online",
+    shared: true,
   },
 });
 

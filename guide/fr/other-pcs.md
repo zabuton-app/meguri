@@ -31,6 +31,8 @@ Chaque PC associé a un groupe dans la barre latérale, après vos propres espac
 
 L'écran « hors ligne » précise aussi que l'adresse du PC a peut-être changé, par exemple parce qu'il est passé sur un autre réseau ; **Associer de nouveau** avec un nouveau code règle le problème.
 
+Si l'autre PC cesse de partager l'espace de travail ouvert, Meguri l'indique à la place de la bibliothèque et propose les espaces de travail que ce PC partage encore.
+
 ## Retirer un PC
 
 Faites un clic droit sur la pastille et choisissez **Retirer ce PC**, ou choisissez **Supprimer** dans **Paramètres → Accès à distance**. Cela ne retire le PC que de ce Meguri. Cela ne retire **pas** ce PC des **Appareils associés** de l'autre ; révoquez-le là-bas aussi.

@@ -224,13 +224,50 @@ describe("PeerMonitor", () => {
     },
   );
 
+  it("checks again when something was not found, to learn what is shared", async () => {
+    const t = setup();
+    await t.monitor.check("p1");
+    const calls = t.state.calls;
+    t.monitor.report("p1", "not_found");
+    expect(await t.monitor.check("p1")).toBe("online");
+    expect(t.state.calls).toBe(calls + 1);
+  });
+
+  it("leaves a PC that is already offline to the timer", async () => {
+    const t = setup("offline");
+    await t.monitor.check("p1");
+    const calls = t.state.calls;
+    t.monitor.report("p1", "offline");
+    t.monitor.report("p1", "not_found");
+    expect(t.state.calls).toBe(calls);
+  });
+
   it("takes a failure the router reports", async () => {
     const t = setup();
     await t.monitor.check("p1");
     t.onChange.mockClear();
-    t.monitor.report("p1", "offline");
-    expect(t.monitor.status("p1")).toBe("offline");
+    t.monitor.report("p1", "unauthorized");
+    expect(t.monitor.status("p1")).toBe("unauthorized");
     expect(t.onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("checks before taking a reported offline: a blip leaves it online", async () => {
+    const t = setup();
+    await t.monitor.check("p1");
+    const calls = t.state.calls;
+    t.monitor.report("p1", "offline");
+    expect(t.monitor.status("p1")).toBe("online");
+    expect(await t.monitor.check("p1")).toBe("online");
+    expect(t.state.calls).toBe(calls + 1);
+  });
+
+  it("a reported offline the check confirms takes the peer offline", async () => {
+    const t = setup();
+    await t.monitor.check("p1");
+    t.state.behavior = "offline";
+    t.monitor.report("p1", "offline");
+    expect(await t.monitor.check("p1")).toBe("offline");
+    expect(t.monitor.status("p1")).toBe("offline");
   });
 
   it("marks a peer with no usable token as unauthorized", async () => {

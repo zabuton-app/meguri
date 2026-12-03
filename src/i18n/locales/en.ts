@@ -1426,6 +1426,11 @@ export const en: Catalog = {
     "Check that {host} is on with {app} running, and that both PCs are on the same network or Tailscale. A firewall on {host} may also block the connection. It opens by itself once it answers.",
   "peerState.offlineMoved":
     "{host}'s address may have changed (it moved to another network, say). Pasting a new code with Pair again fixes it.",
+  "peerState.unsharedTitle": "{host} no longer shares this workspace",
+  "peerState.unsharedBody":
+    "Open one of the workspaces {host} still shares, or ask for this one to be shared again on {host}.",
+  "peerState.unsharedNone":
+    "{host} shares no workspaces now. Share one again on {host} to browse it here.",
   "peerState.unauthorizedTitle": "This PC's access was removed on {host}",
   "peerState.unauthorizedBody":
     'This PC was removed from "Paired devices" on {host}. To open it again, show a new code on {host} and pair again.',

@@ -158,6 +158,21 @@ async function fakeHost(
   return (server.address() as net.AddressInfo).port;
 }
 
+/** An HTTPS server with a certificate of its own, as another machine has. */
+async function otherTlsServer(host: string, port: number): Promise<void> {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-peer-other-"));
+  const own = await loadOrCreateCert(dir);
+  const server = https.createServer({ key: own.key, cert: own.cert }, (_q, r) =>
+    r.end("{}"),
+  );
+  await new Promise<void>((r) => server.listen(port, host, r));
+  cleanups.push(async () => {
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+}
+
 /** A TCP server that accepts and never answers; counts its connections. */
 async function silentServer(host = "127.0.0.1", port = 0) {
   const sockets = new Set<net.Socket>();
@@ -206,18 +221,25 @@ describe("PeerClient", () => {
     expect(opts.isAllowed).not.toHaveBeenCalled();
   });
 
-  it("a changed certificate stops at once, without trying the other addresses", async () => {
+  it("passes over an address with another certificate to the host's own", async () => {
     await start();
-    const other = await silentServer("127.0.0.2", cfg.port);
+    await otherTlsServer("127.0.0.2", cfg.port);
+    const hello = await client({
+      addresses: ["127.0.0.2", "127.0.0.1"],
+    }).hello();
+    expect(hello.address).toBe("127.0.0.1");
+  });
+
+  it("is a changed certificate when no address has the pinned one", async () => {
+    await start();
+    await otherTlsServer("127.0.0.2", cfg.port);
     expect(
       await failure(
         client({
-          addresses: ["127.0.0.1", "127.0.0.2"],
-          fingerprint: OTHER_FINGERPRINT,
+          addresses: ["127.0.0.2", "127.0.0.3"],
         }).hello(),
       ),
     ).toBe("cert_changed");
-    expect(other.connections()).toBe(0);
   });
 
   it("falls through a dead address to the live one and reports it", async () => {

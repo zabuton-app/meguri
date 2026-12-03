@@ -72,17 +72,22 @@ export async function downloadPeerFile(
   // to sleep mid-file would leave the download waiting forever.
   const idle = deps.idleTimeoutMs ?? DEFAULT_RESPONSE_TIMEOUT_MS;
   res.setTimeout(idle, () => res.destroy(new PeerError("timeout")));
+  const out = fs.createWriteStream(temp);
+  // A disk error is this PC's and keeps its own message; a stall or a dropped
+  // connection is the host's. The pipeline then fails the other stream with
+  // the same error, so the side that failed first is the one that counts.
+  let failedFirst: "host" | "disk" | null = null;
+  res.once("error", () => (failedFirst ??= "host"));
+  out.once("error", () => (failedFirst ??= "disk"));
   try {
-    await pipeline(res, fs.createWriteStream(temp));
+    await pipeline(res, out);
     await fs.promises.rename(temp, dest);
   } catch (e) {
     res.destroy();
     await fs.promises.rm(temp, { force: true });
-    if (e instanceof PeerError) {
-      deps.report(remote.peerId, e.failure);
-      throw new Error(`${peer.name} stopped sending the file`, { cause: e });
-    }
-    throw e;
+    if (failedFirst !== "host") throw e;
+    deps.report(remote.peerId, e instanceof PeerError ? e.failure : "offline");
+    throw new Error(`${peer.name} stopped sending the file`, { cause: e });
   }
   return { saved: true };
 }

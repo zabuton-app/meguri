@@ -78,6 +78,7 @@ describe("remoteWorkspaceName", () => {
     host: "study-pc",
     workspace: "All",
     status: "online" as const,
+    shared: true,
   };
   const t = (key: string) => `<${key}>`;
 

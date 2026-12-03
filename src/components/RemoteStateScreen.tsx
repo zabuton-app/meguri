@@ -6,12 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { CircleAlert, CircleArrowUp, CircleX, ShieldAlert } from "lucide-react";
-import type {
-  AppStatus,
-  PeersState,
-  PeerStatus,
-  PeerView,
-} from "@shared/ipc/schema";
+import type { AppStatus, PeersState, PeerView } from "@shared/ipc/schema";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { useActiveRemote } from "@/hooks/useActiveRemote";
@@ -24,10 +19,11 @@ import { AddPcDialog } from "@/routes/Settings/AddPcDialog";
 
 type Remote = NonNullable<AppStatus["remote"]>;
 
-/** Whether the status keeps the workspace's content from showing. While it
- *  is being checked the content shows: it is most likely fine. */
-function blocksContent(status: PeerStatus): boolean {
-  return status !== "online" && status !== "checking";
+/** Whether the PC's state keeps the workspace's content from showing. While
+ *  it is being checked the content shows: it is most likely fine. */
+function blocksContent(remote: Remote): boolean {
+  if (remote.status === "online") return !remote.shared;
+  return remote.status !== "checking";
 }
 
 export function RemoteStateScreen({
@@ -47,6 +43,10 @@ export function RemoteStateScreen({
   const onSuccess = (next: PeersState) => qc.setQueryData(["peers"], next);
   const check = useMutation({ mutationFn: api.peerCheck, onSuccess });
   const remove = useMutation({ mutationFn: api.peerRemove, onSuccess });
+  const open = useMutation({
+    mutationFn: (id: string) => api.workspaceSwitch(id),
+    onSuccess: () => invalidateWorkspaceScoped(qc),
+  });
   // As in the Other PCs settings.
   const dateFormat = useMemo(
     () =>
@@ -97,7 +97,42 @@ export function RemoteStateScreen({
   let body: string;
   let actions: ReactNode;
   let foot: string | null = null;
-  switch (remote.status) {
+  // Online but this workspace is gone: the PC still shares what the rail
+  // shows under it, so those are offered here too.
+  const unshared = remote.status === "online" && !remote.shared;
+  const others = peer
+    ? [
+        ...(peer.allId
+          ? [{ id: peer.allId, name: t("workspace.peerAll", { name: host }) }]
+          : []),
+        ...peer.workspaces,
+      ]
+    : [];
+  switch (unshared ? "unshared" : remote.status) {
+    case "unshared":
+      title = t("peerState.unsharedTitle", { host });
+      // Until the stored PC is loaded, what it still shares is not known:
+      // no "shares nothing", and no Remove beside it.
+      body = !peer
+        ? ""
+        : others.length > 0
+          ? t("peerState.unsharedBody", { host })
+          : t("peerState.unsharedNone", { host });
+      actions = !peer
+        ? null
+        : others.length > 0
+          ? others.map((w) => (
+              <Button
+                key={w.id}
+                variant="outline"
+                disabled={open.isPending}
+                onClick={() => open.mutate(w.id)}
+              >
+                {w.name}
+              </Button>
+            ))
+          : removeThis;
+      break;
     case "unauthorized":
       Icon = CircleX;
       title = t("peerState.unauthorizedTitle", { host });
@@ -159,16 +194,18 @@ export function RemoteStateScreen({
     <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
       <Icon
         aria-hidden
-        className={`size-10 ${PEER_TONE_TEXT[peerStatusTone(remote.status)]}`}
+        className={`size-10 ${PEER_TONE_TEXT[unshared ? "offline" : peerStatusTone(remote.status)]}`}
       />
       <h2 className="text-base font-semibold text-bright-fg">{title}</h2>
-      <p className="max-w-md text-xs text-muted">{body}</p>
+      {body && <p className="max-w-md text-xs text-muted">{body}</p>}
       {remote.status === "offline" && (
         <p className="max-w-md text-xs text-muted">
           {t("peerState.offlineMoved", { host })}
         </p>
       )}
-      <div className="mt-1 flex gap-2">{actions}</div>
+      <div className="mt-1 flex max-w-md flex-wrap justify-center gap-2">
+        {actions}
+      </div>
       {foot && <p className="text-2xs text-muted">{foot}</p>}
       <AddPcDialog
         open={pairing}
@@ -193,7 +230,7 @@ export function RemoteStateGate({
 }) {
   const remote = useActiveRemote();
   const qc = useQueryClient();
-  const blocked = !!remote && blocksContent(remote.status);
+  const blocked = !!remote && blocksContent(remote);
 
   // What was asked while the PC was away failed, so once it answers the
   // workspace is fetched again. One gate does this, not each quiet one.

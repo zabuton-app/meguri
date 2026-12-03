@@ -201,6 +201,7 @@ describe("PeerRailGroups", () => {
         host: "study-pc",
         workspace: "Movies",
         status: "online",
+        shared: true,
       },
     });
     renderWithProviders(<PeerRailGroups onOpen={onOpen} />);

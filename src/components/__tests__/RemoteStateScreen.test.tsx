@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => ({
   peersGet: vi.fn<() => Promise<PeersState>>(),
   peerCheck: vi.fn<(id: string) => Promise<PeersState>>(),
   peerRemove: vi.fn<(id: string) => Promise<PeersState>>(),
+  workspaceSwitch: vi.fn<(id: string) => Promise<void>>(),
   peersChanged: new Set<() => void>(),
 }));
 
@@ -33,6 +34,7 @@ vi.mock("@/ipc/client", () => ({
     peersGet: () => mocks.peersGet(),
     peerCheck: (id: string) => mocks.peerCheck(id),
     peerRemove: (id: string) => mocks.peerRemove(id),
+    workspaceSwitch: (id: string) => mocks.workspaceSwitch(id),
   },
   events: {
     onPeersChanged: (cb: () => void) => {
@@ -53,8 +55,17 @@ const STUDY: PeerView = {
   workspaces: [{ id: "remote:study:movies", name: "Movies" }],
 };
 
-function remote(status: PeerStatus): NonNullable<AppStatus["remote"]> {
-  return { peerId: "study", host: "study-pc", workspace: "Movies", status };
+function remote(
+  status: PeerStatus,
+  shared = true,
+): NonNullable<AppStatus["remote"]> {
+  return {
+    peerId: "study",
+    host: "study-pc",
+    workspace: "Movies",
+    status,
+    shared,
+  };
 }
 
 function remoteStatus(status: PeerStatus): AppStatus {
@@ -80,10 +91,14 @@ function Path() {
   return <span data-testid="path">{pathname + search}</span>;
 }
 
-function renderScreen(status: PeerStatus, peer: PeerView | undefined = STUDY) {
+function renderScreen(
+  status: PeerStatus,
+  peer: PeerView | undefined = STUDY,
+  shared = true,
+) {
   renderWithProviders(
     <>
-      <RemoteStateScreen remote={remote(status)} peer={peer} />
+      <RemoteStateScreen remote={remote(status, shared)} peer={peer} />
       <Path />
     </>,
   );
@@ -95,6 +110,7 @@ beforeEach(() => {
     mocks.peersGet,
     mocks.peerCheck,
     mocks.peerRemove,
+    mocks.workspaceSwitch,
   ])
     fn.mockReset();
   mocks.peersChanged.clear();
@@ -159,7 +175,70 @@ describe("RemoteStateScreen", () => {
   });
 });
 
+describe("RemoteStateScreen for a workspace no longer shared", () => {
+  const sharing: PeerView = {
+    ...STUDY,
+    status: "online",
+    allId: "remote:study:__all__",
+    workspaces: [
+      { id: "remote:study:music", name: "Music" },
+      { id: "remote:study:photos", name: "Photos" },
+    ],
+  };
+
+  it("says so and opens one of the workspaces the PC still shares", async () => {
+    mocks.workspaceSwitch.mockResolvedValue(undefined);
+    mocks.appStatus.mockResolvedValue(defaultAppStatus);
+    renderScreen("online", sharing, false);
+    screen.getByRole("heading", {
+      name: "study-pc no longer shares this workspace",
+    });
+    screen.getByRole("button", { name: "All on study-pc" });
+    fireEvent.click(screen.getByRole("button", { name: "Music" }));
+    await waitFor(() =>
+      expect(mocks.workspaceSwitch).toHaveBeenCalledWith("remote:study:music"),
+    );
+  });
+
+  it("offers nothing until the stored PC is loaded", () => {
+    renderWithProviders(
+      <RemoteStateScreen remote={remote("online", false)} peer={undefined} />,
+    );
+    screen.getByRole("heading", {
+      name: "study-pc no longer shares this workspace",
+    });
+    expect(screen.queryByText(/shares no workspaces now/)).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("offers Remove this PC when the PC shares nothing", () => {
+    renderScreen(
+      "online",
+      { ...STUDY, status: "online", workspaces: [] },
+      false,
+    );
+    screen.getByText(/shares no workspaces now/);
+    screen.getByRole("button", { name: "Remove this PC" });
+  });
+});
+
 describe("RemoteStateGate", () => {
+  it("hides the content when the open workspace is no longer shared", async () => {
+    mocks.appStatus.mockResolvedValue({
+      ...remoteStatus("online"),
+      remote: remote("online", false),
+    });
+    renderWithProviders(
+      <RemoteStateGate>
+        <p>library</p>
+      </RemoteStateGate>,
+    );
+    await screen.findByRole("heading", {
+      name: "study-pc no longer shares this workspace",
+    });
+    expect(screen.queryByText("library")).toBeNull();
+  });
+
   it("shows the content for a local workspace", async () => {
     mocks.appStatus.mockResolvedValue(defaultAppStatus);
     renderWithProviders(

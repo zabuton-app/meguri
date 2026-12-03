@@ -1506,6 +1506,11 @@ export const fr: Catalog = {
     "Vérifiez que {host} est allumé avec {app} ouvert, et que les deux PC sont sur le même réseau ou sur Tailscale. Un pare-feu sur {host} peut aussi bloquer la connexion. Il s'ouvrira de lui-même dès qu'il répondra.",
   "peerState.offlineMoved":
     "Si {host} a changé de réseau ou d'adresse, collez un nouveau code avec Associer de nouveau.",
+  "peerState.unsharedTitle": "{host} ne partage plus cet espace de travail",
+  "peerState.unsharedBody":
+    "Ouvrez un des espaces de travail que {host} partage encore, ou partagez à nouveau celui-ci sur {host}.",
+  "peerState.unsharedNone":
+    "{host} ne partage aucun espace de travail pour le moment. Partagez-en un à nouveau sur {host} pour le voir ici.",
   "peerState.unauthorizedTitle": "{host} a retiré l'accès de ce PC",
   "peerState.unauthorizedBody":
     "Ce PC a été retiré des « Appareils associés » sur {host}. Pour l'ouvrir de nouveau, affichez un nouveau code sur {host} et associez-le de nouveau.",

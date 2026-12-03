@@ -31,6 +31,8 @@ Each paired PC gets a group in the rail, after your own workspaces: a pill with 
 
 The offline screen also says that the PC's address may have changed, for example because it moved to another network; **Pair again** with a new code fixes it.
 
+When the other PC stops sharing the workspace you have open, Meguri says so in place of the library and offers the workspaces that PC still shares.
+
 ## Removing a PC
 
 Right-click the pill and choose **Remove this PC**, or choose **Remove** in **Settings → Remote access**. This only removes the PC from this Meguri. It does **not** remove this PC from the other PC's **Paired devices**; revoke it there too.

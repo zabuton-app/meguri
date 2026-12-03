@@ -657,6 +657,9 @@ export const AppStatusSchema = z.object({
       /** The workspace's name, or "All". */
       workspace: z.string(),
       status: PeerStatusSchema,
+      /** False once the PC no longer shares the workspace (or, for All, no
+       *  longer shares two). Known from the PC's last answer. */
+      shared: z.boolean(),
     })
     .optional(),
 });

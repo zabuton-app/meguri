@@ -98,6 +98,7 @@ describe("Missing", () => {
         host: "study-pc",
         workspace: "Movies",
         status: "online",
+        shared: true,
       },
     });
     renderWithProviders(<MissingRoute />, { route: "/missing" });

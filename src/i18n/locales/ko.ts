@@ -1309,6 +1309,12 @@ export const ko: Catalog = {
     "{host}의 전원이 켜져 있고 {app}이(가) 실행 중인지, 두 PC가 같은 네트워크나 Tailscale에 연결되어 있는지 확인하세요. {host}의 방화벽이 연결을 막고 있을 수도 있습니다. 연결되면 자동으로 표시됩니다.",
   "peerState.offlineMoved":
     '{host}이(가) 다른 네트워크로 옮겼거나 주소가 바뀌었다면 "다시 페어링"으로 새 코드를 붙여 넣으세요.',
+  "peerState.unsharedTitle":
+    "{host}에서 이 워크스페이스를 더 이상 공유하지 않습니다",
+  "peerState.unsharedBody":
+    "{host}에서 아직 공유 중인 워크스페이스를 열거나, {host}에서 이 워크스페이스를 다시 공유하세요.",
+  "peerState.unsharedNone":
+    "{host}에서 지금 공유 중인 워크스페이스가 없습니다. {host}에서 다시 공유하면 여기에서 볼 수 있습니다.",
   "peerState.unauthorizedTitle": "{host}에서 이 PC의 접근이 취소되었습니다",
   "peerState.unauthorizedBody":
     '{host}의 "페어링한 기기"에서 이 PC가 해제되었습니다. 다시 보려면 {host}에서 새 코드를 표시하고 다시 페어링하세요.',

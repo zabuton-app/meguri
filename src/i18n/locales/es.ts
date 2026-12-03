@@ -1502,6 +1502,11 @@ export const es: Catalog = {
     "Comprueba que {host} esté encendido con {app} abierto y que ambos PC estén en la misma red o en Tailscale. Un cortafuegos en {host} también puede bloquear la conexión. Se abrirá solo en cuanto responda.",
   "peerState.offlineMoved":
     "Si {host} cambió de red o su dirección cambió, pega un código nuevo con Vincular de nuevo.",
+  "peerState.unsharedTitle": "{host} ya no comparte este espacio de trabajo",
+  "peerState.unsharedBody":
+    "Abre uno de los espacios de trabajo que {host} sigue compartiendo, o vuelve a compartir este en {host}.",
+  "peerState.unsharedNone":
+    "{host} no comparte ningún espacio de trabajo ahora. Vuelve a compartir uno en {host} para verlo aquí.",
   "peerState.unauthorizedTitle": "{host} retiró el acceso de este PC",
   "peerState.unauthorizedBody":
     "Este PC se quitó de «Dispositivos vinculados» en {host}. Para volver a abrirlo, muestra un código nuevo en {host} y vincúlalo de nuevo.",

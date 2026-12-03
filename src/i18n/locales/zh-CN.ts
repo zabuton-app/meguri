@@ -1259,6 +1259,11 @@ export const zhCN: Catalog = {
     "请确认 {host} 已开机并在运行 {app}，并且两台电脑在同一网络或 Tailscale 上。{host} 的防火墙也可能阻止了连接。对方响应后会自动打开。",
   "peerState.offlineMoved":
     "如果 {host} 换到了其他网络或地址发生了变化，请通过“重新配对”粘贴新的代码。",
+  "peerState.unsharedTitle": "{host} 已不再共享此工作区",
+  "peerState.unsharedBody":
+    "请打开 {host} 仍在共享的工作区，或在 {host} 上重新共享此工作区。",
+  "peerState.unsharedNone":
+    "{host} 目前没有共享任何工作区。在 {host} 上重新共享后即可在这里查看。",
   "peerState.unauthorizedTitle": "{host} 已撤销这台电脑的访问权限",
   "peerState.unauthorizedBody":
     "这台电脑已从 {host} 的“已配对的设备”中移除。要再次打开，请在 {host} 上显示新的代码并重新配对。",

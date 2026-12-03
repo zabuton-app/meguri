@@ -12,6 +12,7 @@ const remote = {
   host: "study-pc",
   workspace: "Movies",
   status: "online" as const,
+  shared: true,
 };
 
 describe("RemoteChip", () => {

@@ -183,7 +183,10 @@ export class PeerClient {
   /**
    * Moves on to the next address only while none has passed the fingerprint
    * check: once one has, the host is reached, and a request sent again
-   * elsewhere would only make it do the same work twice.
+   * elsewhere would only make it do the same work twice. A wrong certificate
+   * also moves on, since nothing was sent to it: a stale address may now
+   * belong to another machine. It counts as a changed certificate only when
+   * no address passes the check.
    */
   private async send(
     method: string,
@@ -192,6 +195,7 @@ export class PeerClient {
     body: string | undefined,
     responseTimeoutMs: number,
   ): Promise<{ res: http.IncomingMessage; address: string }> {
+    let wrongCert = false;
     for (const address of this.order()) {
       try {
         const res = await this.attempt(
@@ -205,10 +209,12 @@ export class PeerClient {
         this.lastGood = address;
         return { res, address };
       } catch (e) {
-        if (!(e instanceof Unreachable)) throw e;
+        if (e instanceof PeerError && e.failure === "cert_changed")
+          wrongCert = true;
+        else if (!(e instanceof Unreachable)) throw e;
       }
     }
-    throw new PeerError("offline");
+    throw new PeerError(wrongCert ? "cert_changed" : "offline");
   }
 
   private attempt(

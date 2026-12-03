@@ -99,6 +99,7 @@ describe("History", () => {
         host: "study-pc",
         workspace: "Movies",
         status: "online",
+        shared: true,
       },
     });
     renderWithProviders(<HistoryRoute />, { route: "/history" });

@@ -7,7 +7,7 @@ import {
   INVOKE_CHANNELS,
   PRELOAD_INVOKE_CHANNELS,
 } from "../../../shared/ipc/channelNames.js";
-import { remoteWorkspaceId } from "../../../shared/workspaceIds.js";
+import { ALL_ID, remoteWorkspaceId } from "../../../shared/workspaceIds.js";
 import { PeerError, type PeerClient } from "../client.js";
 import type { PeerMonitor } from "../monitor.js";
 
@@ -396,9 +396,24 @@ describe("createPeerRouter", () => {
         host: "study-pc",
         workspace: "Movies",
         status: "online",
+        shared: true,
       },
     });
     expect(call).not.toHaveBeenCalled();
+  });
+
+  it("says when the PC no longer shares the open workspace", async () => {
+    const { state, router } = setup();
+    state.active = { peerId: P, hostId: "ef56" };
+    const status = await value(router.route("app_status", undefined));
+    expect(status).toMatchObject({ remote: { shared: false } });
+  });
+
+  it("counts All as shared while the PC shares two workspaces", async () => {
+    const { state, router } = setup();
+    state.active = { peerId: P, hostId: ALL_ID };
+    const status = await value(router.route("app_status", undefined));
+    expect(status).toMatchObject({ remote: { shared: true } });
   });
 
   it("leaves a call with no remote target to the local handler", () => {

@@ -137,6 +137,7 @@ describe("HomeHeader for a remote workspace", () => {
     host: "study-pc",
     workspace: "Movies",
     status: "online",
+    shared: true,
   } as const;
 
   // A workspace is passed so the pencil would show if remote did not hide it.

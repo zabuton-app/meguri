@@ -79,6 +79,28 @@ describe("downloadPeerFile", () => {
     expect(partFiles()).toEqual([]);
   });
 
+  it("says the host stopped when the connection drops mid-file", async () => {
+    behavior = (res) => {
+      res.writeHead(200, { "Content-Length": "100" });
+      res.write("part", () => res.socket?.destroy());
+    };
+    const d = deps();
+    await expect(downloadPeerFile(d, input)).rejects.toThrow(
+      "study-pc stopped sending the file",
+    );
+    expect(d.report).toHaveBeenCalledWith(P, "offline");
+    expect(partFiles()).toEqual([]);
+  });
+
+  it("keeps this PC's own error when the file cannot be written", async () => {
+    behavior = (res) => res.end("whole file");
+    const d = deps({
+      chooseFile: vi.fn(async () => path.join(dir, "missing", "out.mp4")),
+    });
+    await expect(downloadPeerFile(d, input)).rejects.toThrow(/ENOENT/);
+    expect(d.report).not.toHaveBeenCalled();
+  });
+
   it("fails for an unconnected PC without asking where to save", async () => {
     const d = deps({ client: () => null });
     await expect(downloadPeerFile(d, input)).rejects.toThrow(

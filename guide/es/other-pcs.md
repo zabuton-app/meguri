@@ -31,6 +31,8 @@ Cada PC vinculado tiene un grupo en la barra lateral, después de tus propios es
 
 La pantalla de «sin conexión» también avisa de que la dirección del PC puede haber cambiado, por ejemplo porque pasó a otra red; **Vincular de nuevo** con un código nuevo lo arregla.
 
+Si el otro PC deja de compartir el espacio de trabajo que tienes abierto, Meguri lo indica en lugar de la biblioteca y ofrece los espacios de trabajo que ese PC sigue compartiendo.
+
 ## Quitar un PC
 
 Haz clic derecho en la pastilla y elige **Quitar este PC**, o elige **Quitar** en **Ajustes → Acceso remoto**. Esto solo quita el PC de este Meguri. **No** quita este PC de los **Dispositivos vinculados** del otro; revócalo también allí.

@@ -128,6 +128,7 @@ describe("Tags screen", () => {
         host: "study-pc",
         workspace: "Movies",
         status: "online",
+        shared: true,
       },
     });
     render();

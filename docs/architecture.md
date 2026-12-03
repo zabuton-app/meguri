@@ -1003,7 +1003,10 @@ and no request goes out.
   ([RemoteChip.tsx](../src/components/RemoteChip.tsx)), and a PC that is not
   `online` shows a state screen in place of the library
   ([RemoteStateScreen.tsx](../src/components/RemoteStateScreen.tsx)) with the
-  next step, then refetches once it answers. Editing controls are not drawn
+  next step, then refetches once it answers. So does an `online` PC that no
+  longer shares the open workspace (`app_status.remote.shared`, from the
+  PC's last answer; a call that finds nothing makes the monitor check again),
+  offering the workspaces it still shares. Editing controls are not drawn
   at all for a remote file (`useReadOnly`); the file's detail view offers
   **Download** instead ([DownloadButton.tsx](../src/components/DownloadButton.tsx)).
   The Settings tab **Remote access** holds both directions: the host's side

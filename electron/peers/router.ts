@@ -303,6 +303,10 @@ export function createPeerRouter(o: {
         host: peer.name,
         workspace,
         status: o.monitor.status(t.peerId),
+        shared:
+          t.hostId === ALL_ID
+            ? peer.workspaces.length >= 2
+            : peer.workspaces.some((w) => w.id === t.hostId),
       },
     };
   };

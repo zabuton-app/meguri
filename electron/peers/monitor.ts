@@ -102,10 +102,19 @@ export class PeerMonitor {
     return next;
   }
 
-  /** The router and the media relay report a request that failed. */
+  /**
+   * The router and the download report a request that failed. One request
+   * that reached no address may be a blip of the network, and offline swaps
+   * what the user is looking at for the offline view: a check decides it.
+   * Something not found may be a workspace the host stopped sharing; the
+   * check brings back what it shares now.
+   */
   report(peerId: string, failure: PeerFailure): void {
     const status = peerStatusOf(failure);
-    if (status && this.setStatus(peerId, status)) this.o.onChange();
+    if (status === "offline" || failure === "not_found") {
+      // An offline PC is the timer's to check again, at its pace.
+      if (this.status(peerId) !== "offline") void this.check(peerId);
+    } else if (status && this.setStatus(peerId, status)) this.o.onChange();
   }
 
   private async run(peerId: string, generation: number): Promise<PeerStatus> {

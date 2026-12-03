@@ -1318,6 +1318,11 @@ export const ja = {
     "{host}の電源が入っていて{app}が起動しているか、両方のPCが同じネットワークかTailscaleにつながっているか確認してください。{host}のファイアウォールが接続を止めていることもあります。つながると自動で表示されます。",
   "peerState.offlineMoved":
     "{host}が別のネットワークに移ったりアドレスが変わったりした場合は、「もう一度ペアリング」で新しいコードを貼り付けてください。",
+  "peerState.unsharedTitle": "{host}はこのワークスペースを共有しなくなりました",
+  "peerState.unsharedBody":
+    "{host}がまだ共有しているワークスペースを開くか、{host}でこのワークスペースをもう一度共有してください。",
+  "peerState.unsharedNone":
+    "{host}は今、ワークスペースを共有していません。{host}でもう一度共有すると、ここで見られます。",
   "peerState.unauthorizedTitle": "{host}へのアクセスが取り消されました",
   "peerState.unauthorizedBody":
     "{host}の「ペアリング済みの端末」で、このPCが解除されました。もう一度見るには、{host}で新しいコードを出してペアリングし直してください。",
