@@ -57,6 +57,19 @@ describe("Workspaces with a remote workspace active", () => {
     expect(reloaded.activeId).toBe(remoteId);
   });
 
+  it("opens no workspace for a remote ID left active last time", () => {
+    const { ws } = setup();
+    ws.setActive(remoteId);
+    const reloaded = new Workspaces();
+    const open = vi.spyOn(
+      reloaded as unknown as { coreForPath: (p: string) => unknown },
+      "coreForPath",
+    );
+    reloaded.bootstrap(null);
+    expect(open).not.toHaveBeenCalled();
+    expect(reloaded.activeId).toBe(remoteId);
+  });
+
   it("ignores a malformed remote ID", () => {
     const { ws, stored } = setup();
     ws.setActive("remote:bad");

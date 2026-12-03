@@ -239,6 +239,30 @@ describe("routing", () => {
     expect((await fetch(`${base}/ws/${WS}/bogus/1`)).status).toBe(400);
   });
 
+  it.each(["..", "%2e%2e", "ab%2Fcd", "%zz", "AB12", "remote%3Abad"])(
+    "answers 400 to the workspace ID %s",
+    async (id) => {
+      // http.request sends the path as written; fetch would normalise "..".
+      const status = await new Promise<number | undefined>((resolve, reject) =>
+        http
+          .get(
+            {
+              host: "127.0.0.1",
+              port: new URL(base).port,
+              path: `/ws/${id}/media/${mediaId}`,
+              headers: authHeader(),
+            },
+            (res) => {
+              res.resume();
+              resolve(res.statusCode);
+            },
+          )
+          .on("error", reject),
+      );
+      expect(status).toBe(400);
+    },
+  );
+
   it("returns 404 for an unknown workspace id", async () => {
     expect(
       (await fetch(`${base}/ws/ffffff/media/${mediaId}`, authHeaders())).status,
