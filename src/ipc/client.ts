@@ -239,6 +239,11 @@ export const api = {
   /** Export the frame at `sec` as a still image via a native save dialog. */
   frameExport: (id: number, workspaceId: string, sec: number) =>
     invoke("frame_export", { id, workspaceId, sec }),
+  contactSheetSave: (
+    id: number,
+    workspaceId: string,
+    data: Uint8Array<ArrayBuffer>,
+  ) => invoke("contact_sheet_save", { id, workspaceId, data }),
   openExternal: (id: number, workspaceId: string) =>
     invoke("open_external", { id, workspaceId }),
   openFolder: (id: number, workspaceId: string) =>

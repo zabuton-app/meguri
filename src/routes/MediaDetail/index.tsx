@@ -544,6 +544,11 @@ export default function MediaDetail() {
                   ? () => onShowFolder(folderPath)
                   : undefined
               }
+              contactSheet={
+                d.kind === "video" && total
+                  ? { mediaBase, duration: total }
+                  : undefined
+              }
               readOnly={readOnly}
               t={t}
             />

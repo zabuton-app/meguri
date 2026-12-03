@@ -125,6 +125,7 @@ export const PEER_ROUTES: { [C in ChannelName]: Route<C> } = {
   bookmark_remove: "refuse",
   thumb_set_offset: "refuse",
   frame_export: "refuse",
+  contact_sheet_save: "refuse",
   open_external: "refuse",
   open_folder: "refuse",
   drag_files: "refuse",

@@ -567,6 +567,9 @@ export const ChannelInputs = {
   bookmark_remove: FileTarget.extend({ bookmarkId: z.number() }),
   thumb_set_offset: FileTarget.extend({ sec: z.number().nullable() }),
   frame_export: FileTarget.extend({ sec: z.number().finite().min(0) }),
+  // A video's contact sheet (#699), drawn by the renderer as a JPEG; main
+  // only asks where to save it.
+  contact_sheet_save: FileTarget.extend({ data: z.instanceof(Uint8Array) }),
   open_external: FileTarget,
   open_folder: FileTarget,
   drag_files: BulkTargets,
@@ -900,6 +903,8 @@ export interface ChannelOutputs {
   // saved=false means the user canceled the save dialog (not an error);
   // extraction failures reject instead.
   frame_export: { saved: boolean; path: string | null };
+  // saved=false means the user canceled the save dialog.
+  contact_sheet_save: { saved: boolean; path: string | null };
   open_external: void;
   open_folder: void;
   drag_files: void;
