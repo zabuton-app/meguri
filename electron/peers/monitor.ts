@@ -2,12 +2,14 @@
 // about itself (addresses, workspaces) whenever it does.
 import type { PeerRecord } from "../core/appConfig.js";
 import type { PeerStatus } from "../../shared/ipc/schema.js";
+import { scopedLog } from "../core/logger.js";
 import { PeerError, type PeerClient, type PeerFailure } from "./client.js";
 import type { patchPeer } from "./config.js";
 import { readHost } from "./pairPeer.js";
 
 export type { PeerStatus };
 
+const log = scopedLog("peers");
 const DEFAULT_RETRY_MS = 30_000;
 
 /** The status a failed call leaves; a host that talks nonsense is as good as offline. */
@@ -83,30 +85,56 @@ export class PeerMonitor {
   private async run(peerId: string): Promise<PeerStatus> {
     const peer = this.o.peers().find((p) => p.id === peerId);
     if (!peer) return this.status(peerId);
-    const client = this.o.clientFor(peer);
-    // A token that no longer opens is as good as one the host refuses.
-    if (!client) return this.settle(peerId, "unauthorized", false);
+    let result: { status: PeerStatus; patch?: Partial<PeerRecord> };
     try {
-      const host = await readHost(client);
-      const patch = {
-        addresses: host.addresses.length > 0 ? host.addresses : peer.addresses,
-        port: host.port ?? peer.port,
-        lastGoodAddress: host.address,
-        workspaces: host.workspaces,
-      };
+      const client = this.o.clientFor(peer);
+      // A token that no longer opens is as good as one the host refuses.
+      if (!client) {
+        result = { status: "unauthorized" };
+      } else {
+        const host = await readHost(client);
+        result = {
+          status: "online",
+          patch: {
+            addresses:
+              host.addresses.length > 0 ? host.addresses : peer.addresses,
+            port: host.port ?? peer.port,
+            lastGoodAddress: host.address,
+            workspaces: host.workspaces,
+          },
+        };
+      }
+    } catch (e) {
+      if (e instanceof PeerError) {
+        result = { status: statusOf(e.failure) };
+      } else {
+        // Nobody awaits a background check; leave it settled, not rejected.
+        log.error("peer check failed", e);
+        result = { status: "offline" };
+      }
+    }
+    // The peer was removed, or the switch turned off, while the host answered.
+    if (!this.o.enabled() || !this.o.peers().some((p) => p.id === peerId)) {
+      return this.status(peerId);
+    }
+    let storedChanged = false;
+    if (result.patch) {
+      const patch = result.patch;
       // lastConnectedAt moves on every success; it alone is not worth a redraw.
-      const changed = (Object.keys(patch) as (keyof typeof patch)[]).some(
+      storedChanged = (Object.keys(patch) as (keyof typeof patch)[]).some(
         (k) => JSON.stringify(patch[k]) !== JSON.stringify(peer[k]),
       );
-      this.o.patch(peerId, {
-        ...patch,
-        lastConnectedAt: Math.floor((this.o.now ?? Date.now)() / 1000),
-      });
-      return this.settle(peerId, "online", changed);
-    } catch (e) {
-      if (!(e instanceof PeerError)) throw e;
-      return this.settle(peerId, statusOf(e.failure), false);
+      try {
+        this.o.patch(peerId, {
+          ...patch,
+          lastConnectedAt: Math.floor((this.o.now ?? Date.now)() / 1000),
+        });
+      } catch (e) {
+        log.error("peer record not saved", e);
+        return this.settle(peerId, "offline", false);
+      }
     }
+    return this.settle(peerId, result.status, storedChanged);
   }
 
   private settle(

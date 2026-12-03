@@ -22,6 +22,11 @@ function record(over: Partial<PeerRecord> = {}): PeerRecord {
   };
 }
 
+vi.mock("../../core/logger.js", () => {
+  const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn() };
+  return { scopedLog: () => log, default: log };
+});
+
 type Behavior = PeerFailure | "ok";
 
 function setup(initial: Behavior = "ok", enabled = true) {
@@ -61,7 +66,17 @@ function setup(initial: Behavior = "ok", enabled = true) {
     retryMs: 30_000,
     now: () => 5_000_000,
   });
-  return { monitor, state, clientFor, patch, onChange, peers: () => peers };
+  return {
+    removeAll: () => {
+      peers = [];
+    },
+    monitor,
+    state,
+    clientFor,
+    patch,
+    onChange,
+    peers: () => peers,
+  };
 }
 
 beforeEach(() => vi.useFakeTimers());
@@ -173,5 +188,32 @@ describe("PeerMonitor", () => {
     const t = setup();
     t.clientFor.mockReturnValueOnce(null as never);
     expect(await t.monitor.check("p1")).toBe("unauthorized");
+  });
+
+  it("settles as offline when the record cannot be saved", async () => {
+    const t = setup();
+    t.patch.mockImplementationOnce(() => {
+      throw new Error("disk");
+    });
+    expect(await t.monitor.check("p1")).toBe("offline");
+    expect(t.monitor.status("p1")).toBe("offline");
+  });
+
+  it("settles as offline when the client throws something unexpected", async () => {
+    const t = setup();
+    t.clientFor.mockImplementationOnce(() => {
+      throw new Error("boom");
+    });
+    expect(await t.monitor.check("p1")).toBe("offline");
+  });
+
+  it("drops the result of a peer removed during the check", async () => {
+    const t = setup();
+    const done = t.monitor.check("p1");
+    t.removeAll();
+    await done;
+    expect(t.patch).not.toHaveBeenCalled();
+    expect(t.onChange).not.toHaveBeenCalled();
+    expect(t.monitor.status("p1")).toBe("checking");
   });
 });
