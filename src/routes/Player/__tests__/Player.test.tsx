@@ -695,3 +695,71 @@ describe("Player play recording", () => {
     });
   });
 });
+
+describe("Player media session", () => {
+  let session: {
+    metadata: { title: string } | null;
+    playbackState: string;
+    setActionHandler: (
+      action: string,
+      handler: ((d: object) => void) | null,
+    ) => void;
+    setPositionState: () => void;
+  };
+  const handlers = new Map<string, (d: object) => void>();
+  const fire = (action: string) => {
+    act(() => handlers.get(action)?.({ action }));
+  };
+
+  beforeEach(() => {
+    handlers.clear();
+    session = {
+      metadata: null,
+      playbackState: "none",
+      setActionHandler: (action, h) => {
+        if (h) handlers.set(action, h);
+        else handlers.delete(action);
+      },
+      setPositionState: () => {},
+    };
+    Object.defineProperty(navigator, "mediaSession", {
+      value: session,
+      configurable: true,
+    });
+    vi.stubGlobal(
+      "MediaMetadata",
+      class {
+        constructor(init: object) {
+          Object.assign(this, init);
+        }
+      },
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(navigator, "mediaSession");
+  });
+
+  it("shows the item on screen and moves through the queue on the OS next and previous", async () => {
+    const { unmount } = renderPlayer([
+      row(1, "video"),
+      row(3, "video"),
+      row(5, "video"),
+    ]);
+    await screen.findByText("1 / 3");
+    await waitFor(() =>
+      expect(session.metadata).toMatchObject({ title: "clip-1.mp4" }),
+    );
+    fire("nexttrack");
+    expect(await screen.findByText("2 / 3")).toBeTruthy();
+    await waitFor(() =>
+      expect(session.metadata).toMatchObject({ title: "clip-3.mp4" }),
+    );
+    fire("previoustrack");
+    expect(await screen.findByText("1 / 3")).toBeTruthy();
+
+    unmount();
+    expect(session.metadata).toBeNull();
+  });
+});

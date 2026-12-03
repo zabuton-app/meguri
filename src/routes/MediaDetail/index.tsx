@@ -44,6 +44,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { formatChords } from "@/settings/keybindings";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useResumeStart } from "@/hooks/useResumeStart";
+import { useMediaSession } from "@/hooks/useMediaSession";
 import { ResumeNotice } from "@/components/ResumeNotice";
 import { MediaModal, TopBar } from "./MediaModal";
 import { ZoomableImage } from "./ZoomableImage";
@@ -120,6 +121,8 @@ export default function MediaDetail() {
 
   // Total duration for scenes/history. Falls back to the natively obtained value when the DB duration is empty.
   const [nativeDur, setNativeDur] = useState<number | null>(null);
+  // Mirrored from the video player for the OS media controls.
+  const [videoPlaying, setVideoPlaying] = useState(false);
   // The video adjustments side panel. Kept open across files; its element is
   // where the player's adjustment controls render.
   const [adjustmentsOpen, setAdjustmentsOpen] = useState(false);
@@ -313,6 +316,31 @@ export default function MediaDetail() {
       ? thumbUrl(mediaBase, wsId, fileId, thumbVersion)
       : null;
 
+  // A video playing here shows in the OS media controls (#771). There is no
+  // queue here, so no previous/next; an audio file plays through the bar,
+  // which presents it itself.
+  useMediaSession(
+    d?.kind === "video"
+      ? {
+          title: fileNameOf(d.relPath),
+          artist: folderPathOf(d.relPath),
+          artwork: hasThumbFile(d)
+            ? thumbUrl(mediaBase, wsId, fileId, thumbVersion)
+            : null,
+          playing: videoPlaying,
+          duration: d.duration ?? nativeDur,
+          position: () => playerRef.current?.currentTime() ?? null,
+        }
+      : null,
+    {
+      play: () => {
+        if (!videoPlaying) playerRef.current?.togglePlay();
+      },
+      pause: () => playerRef.current?.pause(),
+      seekTo: (sec) => playerRef.current?.seek(sec),
+    },
+  );
+
   if (detail.isLoading) {
     return (
       <MediaModal
@@ -464,6 +492,7 @@ export default function MediaDetail() {
                     // Video demands attention, background audio yields. Pause rather
                     // than close, so the bar stays visible and the user can resume.
                     onPlaybackStart={claimPlayback}
+                    onPlayingChange={setVideoPlaying}
                     t={t}
                   />
                 </div>

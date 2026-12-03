@@ -36,6 +36,10 @@ import {
 } from "@/lib/positionReporter";
 import { resolveStartAt } from "@shared/resume";
 import { useOptionalPreferences } from "@/settings/PreferencesProvider";
+import { useMediaSession } from "@/hooks/useMediaSession";
+import { fileNameOf, folderPathOf } from "@/lib/relPath";
+import { hasThumbFile, thumbUrl } from "@/lib/thumbUrl";
+import { useBarSessionHeld } from "./barSession";
 import { attachAnalyser } from "./analyser";
 import { NORMAL_SPEED } from "@/lib/playbackSpeed";
 import {
@@ -402,6 +406,11 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     [sampleOf, playbackPosition],
   );
 
+  const currentTime = useCallback(
+    () => (currentRef.current ? (audioRef.current?.currentTime ?? null) : null),
+    [],
+  );
+
   // Dragging the slider is an explicit request to hear something, so the store
   // also unmutes — matching what the video player does on the same interaction.
   const setVolume = useCallback((v: number) => setSharedVolume(v), []);
@@ -469,6 +478,33 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     [ensureEl],
   );
 
+  // The OS media controls show the loaded track (#771), unless the playlist
+  // player is presenting it (see barSession.ts). The folder stands in for the
+  // artist until audio tags are shown.
+  const sessionHeld = useBarSessionHeld();
+  useMediaSession(
+    current && !sessionHeld
+      ? {
+          title: fileNameOf(current.file.relPath),
+          artist: folderPathOf(current.file.relPath),
+          artwork: hasThumbFile(current.file)
+            ? thumbUrl(mediaBase, current.workspaceId, current.file.id)
+            : null,
+          playing: isPlaying,
+          duration,
+          position: () => position,
+          playbackRate,
+        }
+      : null,
+    {
+      play: () => {
+        if (audioRef.current?.paused) toggle();
+      },
+      pause,
+      seekTo: seek,
+    },
+  );
+
   // Every member is a stable callback (state comes in through refs), so this
   // object is created once and AudioActionsContext never notifies.
   const actions = useMemo<AudioActions>(
@@ -480,6 +516,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       toggle,
       pause,
       seek,
+      currentTime,
       setVolume,
       setPlaybackRate,
       toggleMuted,
@@ -497,6 +534,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       toggle,
       pause,
       seek,
+      currentTime,
       setVolume,
       setPlaybackRate,
       toggleMuted,

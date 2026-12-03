@@ -135,6 +135,17 @@ so a track survives navigation. Every surface that shows audio — the bottom
 player bar, the detail stage, the side peek and the playlist stage — only
 drives that element; none has audio of its own.
 
+The OS media controls (MPRIS on Linux, the media flyout on Windows, Now
+Playing on macOS) and the keyboard's media keys reach playback through
+`navigator.mediaSession`, mapped by `useMediaSession(item, actions)`
+(`src/hooks/useMediaSession.ts`). The bar, the playlist player and the detail
+view's video each pass what they play and what play, pause, seek and
+previous/next do; the session shows whichever started playing last, and falls
+back to the next one when it stops or unmounts. The playlist plays audio
+through the bar's element but owns the session, since only it knows the
+queue, so the bar steps aside while the player is open
+(`src/audio/barSession.ts`). Discovery's previews do not take the session.
+
 The **spectrum display** (`src/audio/AudioSpectrum.tsx`) draws a live
 frequency spectrum of that element on a canvas, in one of twelve patterns
 (`src/audio/spectrumPatterns.ts`: bars, a ring, an LED meter, mirrored bars,
