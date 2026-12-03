@@ -707,9 +707,9 @@ Tags whose `source` is not `manual` are owned by a pipeline and are read-only to
 the user: rename, merge and delete reject them, and the tag management screen
 offers no affordance for them. Today the only such source is `auto-meta`, which
 `electron/core/autoMetaTags.ts` derives during the scan from the ffprobe columns
-already stored on `files`, for audio files (`electron/core/audioMetaTags.ts`)
-from the probe output stored in `files.meta`, and for photos from the EXIF
-stored in `files.exif`:
+already stored on `files`, for videos (`electron/core/videoMetaTags.ts`) and
+audio files (`electron/core/audioMetaTags.ts`) also from the probe output
+stored in `files.meta`, and for photos from the EXIF stored in `files.exif`:
 
 | Namespace       | Applies to    | Values                                               |
 | --------------- | ------------- | ---------------------------------------------------- |
@@ -717,6 +717,10 @@ stored in `files.exif`:
 | `dur`           | video + audio | `short` (<1 min) / `medium` / `long` (>30 min)       |
 | `codec`         | video + audio | normalized `codec_name` (`h264`, `flac`, `mp3`, …)   |
 | `orient`        | video + image | `vertical` / `horizontal` / `square`                 |
+| `fps`           | video         | `files.fps` rounded (`24`, `30`, `60`, …)            |
+| `vfr`           | video         | `yes` when the frame rate looks variable             |
+| `bit`           | video         | the bit depth (`8`, `10`, `12`)                      |
+| `gamma`         | video         | `hlg` / `pq`, from `color_transfer`                  |
 | `audio_quality` | audio         | `lossless` / `lossy`, plus `hires`                   |
 | `audio_ch`      | audio         | `mono` / `stereo` / `surround`                       |
 | `audio_tempo`   | audio         | `slow` (<90 BPM) / `moderate` / `fast` (≥120 BPM)    |
@@ -729,11 +733,22 @@ stored in `files.exif`:
 
 `audio_quality:hires` is lossless audio above 48 kHz or above 16 bit (not
 counting floating-point PCM's bit depth); telephone PCM (`pcm_mulaw`,
-`pcm_alaw`) gets no quality. The namespaces only audio files get start with
+`pcm_alaw`) gets no quality. A video's `fps` rounds its average rate, so
+29.97 is `fps:30` and 23.976 is `fps:24`; the detail view shows the exact
+rate. `vfr:yes` is a heuristic: `r_frame_rate` and `avg_frame_rate` disagree
+(by more than 0.1%), which a variable rate causes and reading the packet
+timestamps would confirm, at the cost of reading the file again; interlaced
+footage can be flagged too. `bit` is `bits_per_raw_sample`, or the depth
+`pix_fmt` names (`yuv420p10le`). `gamma` covers the HDR curves only: a log
+curve is rarely written in `color_transfer`, so log footage gets no tag. The
+detail view also shows the color transfer, the primaries and the start
+timecode. The namespaces only audio files get start with
 `audio_`, so they read apart from the video ones. `dur` and `codec` are
 shared, with the same thresholds for both. A bare `tag:` value searches manual
 tags and `res`, `dur`, `codec` and `orient` only (`BARE_SEARCH_NAMESPACES` in
-`shared/tags.ts`); the `audio_` ones are searched with their namespace
+`shared/tags.ts`); `fps`, `vfr`, `bit` and `gamma` are searched with their
+namespace (`tag:fps:60`), since their values are numbers or `yes`; the
+`audio_` ones are searched with their namespace
 (`tag:audio_tempo:fast`), since their values are everyday words or whatever a
 file's tags say, which a manual tag can be named too; so are `camera` and
 `lens` (`tag:camera:Canon EOS R5`). A camera's name is its `Model`, with the
@@ -748,7 +763,7 @@ Vorbis comments, `tmpo` in MP4, and `genre`) are read from the container's and
 the audio stream's tags, whatever their case; the first value that can be read
 wins, and one that cannot gives no tag. A key is understood as a name (`Am`,
 `F#m`, `Bb`), in Camelot (`8A`) or in Open Key (`1m`), or as several of these
-that agree (`8A - Am`). The backfill reads `files.meta` for audio rows only,
+that agree (`8A - Am`). The backfill reads `files.meta` for video and audio rows only,
 and a changed file's stored output is dropped until it is probed again.
 
 Application is a diff against the current `(meta_key, source)` rows, so

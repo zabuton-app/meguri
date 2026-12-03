@@ -11,6 +11,7 @@ import {
   type AudioInfo,
 } from "@shared/audioInfo";
 import { tagValueLabel } from "@/lib/tagLabel";
+import { gammaClass, videoInfo } from "@shared/videoInfo";
 import {
   cameraName,
   lensName,
@@ -32,7 +33,9 @@ interface Props {
 
 /**
  * Metadata badges shown under the player (workspace, kind, resolution, size,
- * duration, codec, fps), for audio what its stored probe output says (#468):
+ * duration, codec, fps), for a video what its stored probe output says of
+ * the picture (#709): bit depth, color transfer and primaries, and the start
+ * timecode, for audio what it says of the sound (#468):
  * format, channels, and the BPM, key and genre written in the file, and for a
  * photo what its EXIF says (#701): camera, lens, exposure and focal length.
  * The capture date shows for any kind that has one (#725).
@@ -84,6 +87,7 @@ export function MetaChips({
           value={detail.fps ? detail.fps.toFixed(2) : "—"}
         />
       )}
+      {detail.kind === "video" && <VideoChips meta={detail.meta} t={t} />}
       {detail.kind === "audio" && <AudioChips meta={detail.meta} t={t} />}
       {detail.kind === "image" && <PhotoChips exif={detail.exif} t={t} />}
     </div>
@@ -134,6 +138,37 @@ function AudioChips({ meta, t }: { meta: unknown; t: TFunc }) {
       )}
       {info.genres.length > 0 && (
         <Chip label={t("media.metaGenre")} value={info.genres.join(", ")} />
+      )}
+    </>
+  );
+}
+
+/** ffprobe's transfer name, with the HDR curve it is: `arib-std-b67 (HLG)`. */
+function transferLabel(transfer: string): string {
+  const gamma = gammaClass(transfer);
+  return gamma ? `${transfer} (${gamma.toUpperCase()})` : transfer;
+}
+
+/** What a video's probe output says of its picture; a value it does not give is left out. */
+function VideoChips({ meta, t }: { meta: unknown; t: TFunc }) {
+  const info = videoInfo(meta);
+  if (!info) return null;
+  return (
+    <>
+      {info.bits !== null && (
+        <Chip label={t("media.metaBitDepth")} value={`${info.bits}-bit`} />
+      )}
+      {info.transfer !== null && (
+        <Chip
+          label={t("media.metaColorTransfer")}
+          value={transferLabel(info.transfer)}
+        />
+      )}
+      {info.primaries !== null && (
+        <Chip label={t("media.metaColorPrimaries")} value={info.primaries} />
+      )}
+      {info.timecode !== null && (
+        <Chip label={t("media.metaTimecode")} value={info.timecode} />
       )}
     </>
   );
