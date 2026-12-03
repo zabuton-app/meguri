@@ -75,6 +75,7 @@ import { CommandRegistry } from "./core/commands/registry.js";
 import { COMMANDS_FILE } from "./core/commands/userCommands.js";
 import { FFMPEG, FFPROBE } from "./core/ffmpeg-paths.js";
 import { coreById, ensureFileInsideRoot } from "./ipc/helpers.js";
+import { listeningAddresses } from "./ipc/remoteAccess.js";
 import { mediaFileOf } from "./core/tags.js";
 import { isAppUrl, setRendererIndex } from "./core/appUrl.js";
 import { restrictPermissions } from "./core/permissions.js";
@@ -1025,6 +1026,7 @@ export function startApp(options: AppOptions): void {
       },
       pairing,
       peerPairing,
+      helloAddresses: () => listeningAddresses({ remote: remote! }),
       addDevice,
       touchDevice,
       tailscaleCert: new TailscaleCert({

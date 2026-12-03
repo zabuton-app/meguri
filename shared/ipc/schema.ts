@@ -608,6 +608,43 @@ export const WorkspacesListSchema = z.object({
 });
 export type WorkspacesList = z.infer<typeof WorkspacesListSchema>;
 
+/** One cue of an embedded subtitle track (shared/embeddedSubtitles.ts). */
+export const SubtitleCueSchema = z.object({
+  start: z.number(),
+  end: z.number(),
+  text: z.string(),
+});
+
+/** What file_photo_details returns (shared/photoInfo.ts). */
+export const PhotoDetailsResultSchema = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("ok"),
+    details: z.object({
+      takenAt: z.number().optional(),
+      takenOffset: z.string().optional(),
+      make: z.string().optional(),
+      model: z.string().optional(),
+      lens: z.string().optional(),
+      fNumber: z.number().optional(),
+      exposureTime: z.number().optional(),
+      iso: z.number().optional(),
+      exposureBias: z.number().optional(),
+      focalLength: z.number().optional(),
+      focalLength35mm: z.number().optional(),
+      meteringMode: z.number().optional(),
+      flashFired: z.boolean().optional(),
+      whiteBalance: z.number().optional(),
+      exposureProgram: z.number().optional(),
+      width: z.number().optional(),
+      height: z.number().optional(),
+      software: z.string().optional(),
+      artist: z.string().optional(),
+      copyright: z.string().optional(),
+    }),
+  }),
+  z.object({ status: z.literal("unreadable") }),
+]);
+
 export const WorkspaceStatsSchema = z.object({
   /** Visible file count (matches the list view). Sums across roots when the "All" view is active. */
   fileCount: z.number(),

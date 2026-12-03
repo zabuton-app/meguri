@@ -12,10 +12,20 @@ import * as q from "../core/queries.js";
 import type { QueryWorkerClient } from "../core/queryWorkerClient.js";
 import type { Workspaces } from "../core/workspaces.js";
 import { queryTargets } from "../ipc/helpers.js";
+import { subtitleCues } from "../ipc/subtitles.js";
+import { photoDetailsOf } from "../core/photoDetails.js";
 import { ChannelInputs } from "../../shared/ipc/channels.js";
 import { ALL_ID } from "../../shared/workspaceIds.js";
 import {
   FileDetailSchema,
+  FileRowSchema,
+  PhotoDetailsResultSchema,
+  SubtitleCueSchema,
+  TagListSchema,
+  WorkspaceStatsSchema,
+  type FileRow,
+  type TagList,
+  type WorkspaceStats,
   RemoteThemesSchema,
   type RemoteThemes,
   SearchResultSchema,
@@ -49,6 +59,29 @@ interface RemoteChannel {
     deps: RemoteDeps,
     shared: readonly string[],
   ): unknown;
+}
+
+/** Every shared workspace, for ALL_ID. Only shared IDs are ever opened; one
+ *  that fails to open is skipped, as on the desktop's All view. */
+function sharedTargets(deps: RemoteDeps, shared: readonly string[]) {
+  return queryTargets(
+    shared.flatMap((sid) => {
+      const c = deps.ws.byId(sid);
+      return c ? [{ id: sid, core: c }] : [];
+    }),
+  );
+}
+
+/** The one bound workspace's target, or every shared one for ALL_ID. */
+function scopeTargets(
+  core: Core | null,
+  id: string,
+  deps: RemoteDeps,
+  shared: readonly string[],
+) {
+  return id === ALL_ID
+    ? sharedTargets(deps, shared)
+    : queryTargets(core ? [{ id, core }] : []);
 }
 
 export const REMOTE_CHANNELS = {
@@ -97,14 +130,7 @@ export const REMOTE_CHANNELS = {
       id === ALL_ID
         ? deps.queryClient.run<SearchResult>({
             kind: "search",
-            // Only shared IDs are ever opened; one that fails to open is
-            // skipped, as on the desktop's All view.
-            targets: queryTargets(
-              shared.flatMap((sid) => {
-                const c = deps.ws.byId(sid);
-                return c ? [{ id: sid, core: c }] : [];
-              }),
-            ),
+            targets: sharedTargets(deps, shared),
             // A folder path belongs to one workspace; across several it would
             // match unrelated folders that happen to share the name.
             query: { ...input.query, folder: undefined },
@@ -114,6 +140,67 @@ export const REMOTE_CHANNELS = {
             targets: queryTargets(core ? [{ id, core }] : []),
             query: input.query,
           }),
+  },
+  files_random: {
+    input: ChannelInputs.files_random,
+    output: z.array(FileRowSchema),
+    all: true,
+    run: (
+      core: Core | null,
+      id,
+      input: z.infer<typeof ChannelInputs.files_random>,
+      deps,
+      shared,
+    ) =>
+      deps.queryClient.run<FileRow[]>({
+        kind: "random",
+        targets: scopeTargets(core, id, deps, shared),
+        // As files_search: a folder path belongs to one workspace.
+        query:
+          id === ALL_ID
+            ? { ...input.query, folder: undefined }
+            : (input.query ?? {}),
+      }),
+  },
+  tags_list_all: {
+    input: ChannelInputs.tags_list_all,
+    output: TagListSchema,
+    all: true,
+    // allWorkspaces is ignored: the scope is the bound workspace, or the
+    // shared ones for ALL_ID.
+    run: (core: Core | null, id, _input, deps, shared) =>
+      deps.queryClient.run<TagList>({
+        kind: "tagsList",
+        targets: scopeTargets(core, id, deps, shared),
+      }),
+  },
+  workspace_stats: {
+    input: ChannelInputs.workspace_stats,
+    output: WorkspaceStatsSchema,
+    all: true,
+    run: (core: Core | null, id, _input, deps, shared) =>
+      deps.queryClient.run<WorkspaceStats>({
+        kind: "stats",
+        targets: scopeTargets(core, id, deps, shared),
+      }),
+  },
+  file_photo_details: {
+    input: ChannelInputs.file_photo_details,
+    output: PhotoDetailsResultSchema.nullable(),
+    run: (
+      core: Core,
+      _id,
+      input: z.infer<typeof ChannelInputs.file_photo_details>,
+    ) => photoDetailsOf(core, input.id),
+  },
+  file_subtitles: {
+    input: ChannelInputs.file_subtitles,
+    output: z.array(SubtitleCueSchema),
+    run: (
+      core: Core,
+      _id,
+      input: z.infer<typeof ChannelInputs.file_subtitles>,
+    ) => subtitleCues(core, input.id, input.track, input.windowStart),
   },
   file_get: {
     input: ChannelInputs.file_get,

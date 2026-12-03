@@ -121,7 +121,7 @@ type Host = {
  *  reach the same machine, and every phone has IPv4). Throws while off or
  *  with none listening. */
 /** (Only IPs: the Tailscale name is added by reachableHosts.) */
-function listeningHosts(deps: RemoteIpcDeps): Host[] {
+function listeningHosts(deps: Pick<RemoteIpcDeps, "remote" | "scan">): Host[] {
   const { enabled } = loadConfig().remoteAccess;
   const bound = new Set(
     deps.remote
@@ -149,6 +149,18 @@ function listeningHosts(deps: RemoteIpcDeps): Host[] {
     trusted: false,
     iface: a.iface,
   }));
+}
+
+/** The IP addresses a PC code carries, for `/api/hello` to repeat to a paired
+ *  PC. Empty when nothing is listening. */
+export function listeningAddresses(
+  deps: Pick<RemoteIpcDeps, "remote" | "scan">,
+): string[] {
+  try {
+    return listeningHosts(deps).map((h) => h.address);
+  } catch {
+    return [];
+  }
 }
 
 /** listeningHosts, with the Tailscale name in place of its IPs while the

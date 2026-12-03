@@ -113,12 +113,17 @@ describe("callRemote", () => {
       expect(await call(ch, { workspaceId: "a" })).toEqual({ status: 404 });
   });
 
-  it("exposes exactly the five channels", () => {
+  it("exposes exactly these channels", () => {
     expect(Object.keys(REMOTE_CHANNELS).sort()).toEqual([
       "file_get",
+      "file_photo_details",
+      "file_subtitles",
+      "files_random",
       "files_search",
       "logo_image",
+      "tags_list_all",
       "theme_get",
+      "workspace_stats",
       "workspaces_list",
     ]);
   });
@@ -398,5 +403,158 @@ describe("containsHostPath", () => {
     expect(containsHostPath("C:\\Users\\a\\x.mp4", ["C:\\Users\\a"])).toBe(
       true,
     );
+  });
+});
+
+describe("the read-only channels for a paired PC", () => {
+  const scoped = ["files_random", "tags_list_all", "workspace_stats"] as const;
+  const inputOf = (ch: (typeof scoped)[number]) =>
+    ch === "files_random" ? {} : undefined;
+  const callScoped = (
+    ch: (typeof scoped)[number],
+    workspaceId: string,
+    sharedIds: readonly string[],
+  ) => callRemote(fx.deps, ch, { workspaceId, input: inputOf(ch) }, sharedIds);
+  type Req = { targets: { id: string }[]; query?: { folder?: string } };
+  const answer = (ch: (typeof scoped)[number]) => {
+    const body =
+      ch === "files_random"
+        ? []
+        : ch === "tags_list_all"
+          ? { tags: [], truncated: false }
+          : { fileCount: 3, lastScanAt: null };
+    fx.run.mockResolvedValueOnce(body as never);
+    return body;
+  };
+
+  for (const ch of scoped) {
+    it(`${ch} answers for a shared workspace only`, async () => {
+      const body = answer(ch);
+      expect(await callScoped(ch, "a", ["a"])).toEqual({ status: 200, body });
+      const req = fx.run.mock.calls[0] as unknown as [Req];
+      expect(req[0].targets.map((t) => t.id)).toEqual(["a"]);
+      expect(await callScoped(ch, "b", ["a"])).toEqual({ status: 404 });
+      expect(await callScoped(ch, "zzz", ["a"])).toEqual({ status: 404 });
+    });
+
+    it(`${ch} over ALL_ID needs two shared workspaces and uses only them`, async () => {
+      expect(await callScoped(ch, ALL_ID, ["a"])).toEqual({ status: 404 });
+      expect(await callScoped(ch, ALL_ID, [])).toEqual({ status: 404 });
+      const body = answer(ch);
+      expect(await callScoped(ch, ALL_ID, ["a", "b"])).toEqual({
+        status: 200,
+        body,
+      });
+      const req = fx.run.mock.calls[0] as unknown as [Req];
+      expect(req[0].targets.map((t) => t.id)).toEqual(["a", "b"]);
+    });
+  }
+
+  it("files_random drops a folder scope across workspaces", async () => {
+    answer("files_random");
+    await callRemote(
+      fx.deps,
+      "files_random",
+      {
+        workspaceId: ALL_ID,
+        input: { query: { folder: { path: "x", recursive: true } } },
+      },
+      ["a", "b"],
+    );
+    const req = fx.run.mock.calls[0] as unknown as [Req];
+    expect(req[0].query?.folder).toBeUndefined();
+  });
+
+  it("tags_list_all ignores allWorkspaces", async () => {
+    answer("tags_list_all");
+    const r = await callRemote(
+      fx.deps,
+      "tags_list_all",
+      { workspaceId: "a", input: { allWorkspaces: true } },
+      ["a", "b"],
+    );
+    expect(r.status).toBe(200);
+    const req = fx.run.mock.calls[0] as unknown as [Req];
+    expect(req[0].targets.map((t) => t.id)).toEqual(["a"]);
+  });
+
+  it("file_photo_details and file_subtitles are bound to one shared workspace", async () => {
+    const id = insertFile(fx.db, fx.rootId, {
+      relPath: "p.jpg",
+      kind: "image",
+    });
+    const photo = (ws: string, sharedIds: readonly string[]) =>
+      callRemote(
+        fx.deps,
+        "file_photo_details",
+        { workspaceId: ws, input: { id, workspaceId: ws } },
+        sharedIds,
+      );
+    // The file is not on disk, which the detail view reports as unreadable.
+    expect(await photo("a", ["a"])).toEqual({
+      status: 200,
+      body: { status: "unreadable" },
+    });
+    expect(await photo("b", ["a"])).toEqual({ status: 404 });
+    expect(await photo(ALL_ID, ["a", "b"])).toEqual({ status: 404 });
+    const subtitles = (ws: string) =>
+      callRemote(
+        fx.deps,
+        "file_subtitles",
+        {
+          workspaceId: ws,
+          input: { id, workspaceId: ws, track: 0, windowStart: 0 },
+        },
+        ["a"],
+      );
+    // Not a video: the local handler's error becomes a 500, never a body.
+    expect(await subtitles("a")).toEqual({ status: 500 });
+    expect(await subtitles("b")).toEqual({ status: 404 });
+  });
+
+  it("none of them writes to the workspace DB", async () => {
+    const id = insertFile(fx.db, fx.rootId, {
+      relPath: "w.jpg",
+      kind: "image",
+    });
+    const dump = () =>
+      JSON.stringify(
+        ["files", "file_meta", "bookmarks", "play_history"].flatMap((t) => {
+          try {
+            return fx.db.prepare(`SELECT * FROM ${t}`).all();
+          } catch {
+            return [];
+          }
+        }),
+      );
+    const before = dump();
+    for (const ch of scoped) {
+      answer(ch);
+      await callScoped(ch, "a", ["a"]);
+    }
+    await callRemote(
+      fx.deps,
+      "file_photo_details",
+      { workspaceId: "a", input: { id, workspaceId: "a" } },
+      ["a"],
+    );
+    await callRemote(
+      fx.deps,
+      "file_subtitles",
+      {
+        workspaceId: "a",
+        input: { id, workspaceId: "a", track: 0, windowStart: 0 },
+      },
+      ["a"],
+    );
+    expect(dump()).toBe(before);
+  });
+
+  it("a host root in an answer fails closed", async () => {
+    fx.run.mockResolvedValueOnce({
+      tags: [{ name: `${ROOT}/x` }],
+      truncated: false,
+    } as never);
+    expect((await callScoped("tags_list_all", "a", ["a"])).status).toBe(500);
   });
 });

@@ -151,6 +151,7 @@ async function start(
     mediaToken: () => MEDIA_TOKEN,
     pairing,
     peerPairing,
+    helloAddresses: () => ["192.0.2.7"],
     addDevice: vi.fn((d: RemoteDevice) => {
       cfg = { ...cfg, devices: [...cfg.devices, d] };
     }),
@@ -291,6 +292,48 @@ describe("RemoteServer", () => {
     expect(r.headers["cache-control"]).toBe("no-store");
     expect(r.headers["x-content-type-options"]).toBe("nosniff");
     expect(r.headers["access-control-allow-origin"]).toBeUndefined();
+  });
+
+  it("hello with a valid token adds the addresses and the port", async () => {
+    const { opts } = await start();
+    const r = await request("GET", "/api/hello", bearer);
+    expect(r.status).toBe(200);
+    expect(JSON.parse(r.body)).toEqual({
+      protocol: REMOTE_PROTOCOL,
+      addresses: ["192.0.2.7"],
+      port: cfg.port,
+    });
+    // Authenticated like any call (not a pairing attempt).
+    expect(opts.touchDevice).toHaveBeenCalledWith("dev1", expect.any(Number));
+  });
+
+  it("hello with an unknown or revoked token has no addresses", async () => {
+    await start();
+    const wrong = await request("GET", "/api/hello", {
+      Authorization: "Bearer nope",
+    });
+    expect(JSON.parse(wrong.body)).toEqual({ protocol: REMOTE_PROTOCOL });
+    cfg = { ...cfg, devices: [] };
+    const revoked = await request("GET", "/api/hello", bearer);
+    expect(revoked.status).toBe(200);
+    expect(JSON.parse(revoked.body)).toEqual({ protocol: REMOTE_PROTOCOL });
+  });
+
+  it("a waveform request is relayed", async () => {
+    const stub = http.createServer((req, res) => {
+      res.writeHead(200, { "Content-Type": "image/png" });
+      res.end(`wave:${req.url}`);
+    });
+    await new Promise<void>((r) => stub.listen(0, "127.0.0.1", r));
+    cleanups.push(() => new Promise<void>((r) => stub.close(() => r())));
+    const base = `http://127.0.0.1:${(stub.address() as net.AddressInfo).port}`;
+    await start({ mediaBase: () => base });
+    const r = await request("GET", `/ws/${WS}/waveform/${fileId}`, bearer);
+    expect(r.status).toBe(200);
+    expect(r.body).toBe(`wave:/ws/${WS}/waveform/${fileId}`);
+    expect((await request("GET", `/ws/${WS}/waveform/${fileId}`)).status).toBe(
+      401,
+    );
   });
 
   it("pairing sets a cookie that authenticates calls", async () => {
