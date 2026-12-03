@@ -59,6 +59,22 @@ beforeEach(() => {
   shared = ["a"];
 });
 
+const emptyGraph = {
+  workspaces: ["a"],
+  files: {
+    ws: [0],
+    id: [1],
+    metaKey: ["m"],
+    relPath: ["x.mp4"],
+    kind: ["video"],
+    hasThumb: [true],
+    plays: [0],
+  },
+  tags: { namespace: [], name: [] },
+  edgeSets: [],
+  totalFiles: 1,
+  truncated: false,
+};
 const scanning = new Set<string>();
 let logoUrl = "data:image/png;base64,AAA";
 let shared: readonly string[] = ["a"];
@@ -125,6 +141,7 @@ describe("callRemote", () => {
       "file_subtitles",
       "files_random",
       "files_search",
+      "graph_build",
       "history_list",
       "logo_image",
       "missing_files_list",
@@ -421,6 +438,7 @@ describe("the read-only channels for a paired PC", () => {
     "tags_list_all",
     "workspace_stats",
     "timeline_counts",
+    "graph_build",
     "activity_days",
     "history_list",
     "duplicates_list",
@@ -429,6 +447,7 @@ describe("the read-only channels for a paired PC", () => {
   const inputs: Partial<Record<(typeof scoped)[number], unknown>> = {
     files_random: {},
     timeline_counts: { query: {}, axis: "btime" },
+    graph_build: { query: {} },
     activity_days: {
       query: {},
       metric: "played",
@@ -449,17 +468,19 @@ describe("the read-only channels for a paired PC", () => {
         ? []
         : ch === "tags_list_all"
           ? { tags: [], truncated: false }
-          : ch === "timeline_counts"
-            ? { days: [{ day: "2026-01-02", count: 2 }], undated: 1 }
-            : ch === "activity_days"
-              ? { days: [{ date: "2026-01-02", count: 2 }] }
-              : ch === "history_list"
-                ? { items: [], nextCursor: null }
-                : ch === "duplicates_list"
-                  ? { groups: [], fileCount: 0, truncated: false }
-                  : ch === "missing_files_list"
-                    ? { items: [], total: 0, scanning: false }
-                    : { fileCount: 3, lastScanAt: null };
+          : ch === "graph_build"
+            ? emptyGraph
+            : ch === "timeline_counts"
+              ? { days: [{ day: "2026-01-02", count: 2 }], undated: 1 }
+              : ch === "activity_days"
+                ? { days: [{ date: "2026-01-02", count: 2 }] }
+                : ch === "history_list"
+                  ? { items: [], nextCursor: null }
+                  : ch === "duplicates_list"
+                    ? { groups: [], fileCount: 0, truncated: false }
+                    : ch === "missing_files_list"
+                      ? { items: [], total: 0, scanning: false }
+                      : { fileCount: 3, lastScanAt: null };
     fx.run.mockResolvedValueOnce(
       (ch === "missing_files_list" ? { items: [], total: 0 } : body) as never,
     );
@@ -504,9 +525,10 @@ describe("the read-only channels for a paired PC", () => {
     expect(req[0].query?.folder).toBeUndefined();
   });
 
-  it("timeline_counts and activity_days drop a folder scope across workspaces", async () => {
+  it("timeline_counts, graph_build and activity_days drop a folder scope across workspaces", async () => {
     const folder = { path: "x", recursive: true };
     for (const [ch, input] of [
+      ["graph_build", { query: { folder } }],
       ["timeline_counts", { query: { folder }, axis: "btime" }],
       [
         "activity_days",
@@ -519,7 +541,9 @@ describe("the read-only channels for a paired PC", () => {
       ],
     ] as const) {
       fx.run.mockClear();
-      fx.run.mockResolvedValueOnce({ days: [], undated: 0 } as never);
+      fx.run.mockResolvedValueOnce(
+        (ch === "graph_build" ? emptyGraph : { days: [], undated: 0 }) as never,
+      );
       await callRemote(fx.deps, ch, { workspaceId: ALL_ID, input }, ["a", "b"]);
       const req = fx.run.mock.calls[0] as unknown as [Req];
       expect(req[0].query?.folder, ch).toBeUndefined();

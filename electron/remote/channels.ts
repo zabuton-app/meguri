@@ -23,6 +23,11 @@ import {
   TimelineCountsSchema,
   type TimelineCounts,
 } from "../../shared/ipc/timeline.js";
+import {
+  GRAPH_MAX_FILES,
+  GraphPayloadSchema,
+  type GraphPayload,
+} from "../../shared/ipc/graph.js";
 import { MAX_BULK_FILES } from "../../shared/tags.js";
 import { ALL_ID } from "../../shared/workspaceIds.js";
 import {
@@ -199,6 +204,26 @@ export const REMOTE_CHANNELS = {
       deps.queryClient.run<WorkspaceStats>({
         kind: "stats",
         targets: scopeTargets(core, id, deps, shared),
+      }),
+  },
+  graph_build: {
+    input: ChannelInputs.graph_build,
+    output: GraphPayloadSchema,
+    all: true,
+    run: (
+      core: Core | null,
+      id,
+      input: z.infer<typeof ChannelInputs.graph_build>,
+      deps,
+      shared,
+    ) =>
+      deps.queryClient.run<GraphPayload>({
+        kind: "graph",
+        targets: scopeTargets(core, id, deps, shared),
+        // As files_search: a folder path belongs to one workspace.
+        query:
+          id === ALL_ID ? { ...input.query, folder: undefined } : input.query,
+        maxFiles: input.maxFiles ?? GRAPH_MAX_FILES,
       }),
   },
   timeline_counts: {

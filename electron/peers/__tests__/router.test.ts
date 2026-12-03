@@ -30,7 +30,8 @@ vi.mock("../../core/appConfig.js", async (importOriginal) => ({
 
 const { handle, installPeerRouter } = await import("../../core/ipcHandler.js");
 const { setRendererIndex } = await import("../../core/appUrl.js");
-const { PEER_ROUTES, createPeerRouter } = await import("../router.js");
+const { PEER_ROUTES, createPeerRouter, mapWorkspaceIds } =
+  await import("../router.js");
 const { registerWorkspaceHandlers } = await import("../../ipc/workspaces.js");
 
 const index = path.join(os.tmpdir(), "meguri-app", "renderer", "index.html");
@@ -283,6 +284,74 @@ describe("createPeerRouter", () => {
       if (JSON.stringify(answer).includes("cd34"))
         expect(out).toContain(remoteWorkspaceId(P, "cd34"));
     }
+  });
+
+  it("forwards graph_build and maps the workspace table to remote IDs", async () => {
+    const { call, router } = setup();
+    const graph = (workspaces: string[]) => ({
+      workspaces,
+      files: {
+        ws: [0, 1],
+        id: [1, 2],
+        metaKey: ["m1", "m2"],
+        relPath: ["a.mp4", "b.mp3"],
+        kind: ["video", "audio"],
+        hasThumb: [true, false],
+        plays: [0, 3],
+      },
+      tags: { namespace: [""], name: ["x"] },
+      edgeSets: [],
+      totalFiles: 2,
+      truncated: false,
+    });
+    const input = { query: {} };
+    call.mockResolvedValueOnce(graph(["ab12", "cd34"]));
+    const out = (await value(router.route("graph_build", input))) as ReturnType<
+      typeof graph
+    >;
+    expect(call).toHaveBeenLastCalledWith("graph_build", "ab12", input);
+    expect(out.workspaces).toEqual([
+      remoteWorkspaceId(P, "ab12"),
+      remoteWorkspaceId(P, "cd34"),
+    ]);
+    expect(out.files.ws).toEqual([0, 1]);
+  });
+
+  it("fails a graph naming a workspace the host never shared", async () => {
+    const { call, router, onForeignWorkspace } = setup();
+    call.mockResolvedValueOnce({
+      workspaces: ["ff99"],
+      files: {
+        ws: [0],
+        id: [1],
+        metaKey: ["m"],
+        relPath: ["a"],
+        kind: ["video"],
+        hasThumb: [true],
+        plays: [0],
+      },
+      tags: { namespace: [], name: [] },
+      edgeSets: [],
+      totalFiles: 1,
+      truncated: false,
+    });
+    await expect(
+      value(router.route("graph_build", { query: {} })),
+    ).rejects.toThrow("study-pc");
+    expect(onForeignWorkspace).toHaveBeenCalledWith(P);
+  });
+
+  it("mapWorkspaceIds leaves objects under a workspaces key alone", () => {
+    const seen: string[] = [];
+    const map = (id: string) => (seen.push(id), `m:${id}`);
+    const list = [{ id: "ab12", name: "Movies" }];
+    expect(mapWorkspaceIds({ workspaces: list }, map)).toEqual({
+      workspaces: list,
+    });
+    expect(seen).toEqual([]);
+    expect(mapWorkspaceIds({ workspaces: ["a", "b"] }, map)).toEqual({
+      workspaces: ["m:a", "m:b"],
+    });
   });
 
   it("refuses history_clear and missing_files_purge on a remote workspace", async () => {

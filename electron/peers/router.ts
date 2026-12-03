@@ -79,24 +79,7 @@ export const PEER_ROUTES: { [C in ChannelName]: Route<C> } = {
   folder_files: {
     empty: ({ paths }) => paths.map((p) => ({ path: p, total: 0, rows: [] })),
   },
-  graph_build: {
-    empty: () => ({
-      workspaces: [],
-      files: {
-        ws: [],
-        id: [],
-        metaKey: [],
-        relPath: [],
-        kind: [],
-        hasThumb: [],
-        plays: [],
-      },
-      tags: { namespace: [], name: [] },
-      edgeSets: [],
-      totalFiles: 0,
-      truncated: false,
-    }),
-  },
+  graph_build: { forward: true, scope: "active" },
   graph_layout_get: { empty: () => null },
   graph_layout_set: "refuse",
   activity_days: { forward: true, scope: "active" },
@@ -249,17 +232,24 @@ function firstRemote(ids: string[]): Target | null {
   return null;
 }
 
-/** Every `workspaceId`, and each of a `workspaceIds` list, through `map`. */
-function mapWorkspaceIds(v: unknown, map: (id: string) => string): unknown {
+/** Every `workspaceId`, and each of a `workspaceIds` list or a graph's
+ *  `workspaces` table (an array of strings; objects under that key are not
+ *  IDs), through `map`. */
+export function mapWorkspaceIds(
+  v: unknown,
+  map: (id: string) => string,
+): unknown {
   if (Array.isArray(v)) return v.map((x) => mapWorkspaceIds(x, map));
   if (!isRecord(v)) return v;
   const out: Record<string, unknown> = {};
   for (const [k, x] of Object.entries(v)) {
     if (k === "workspaceId" && typeof x === "string") out[k] = map(x);
-    else if (k === "workspaceIds" && Array.isArray(x))
-      out[k] = (x as unknown[]).map((id) =>
-        typeof id === "string" ? map(id) : id,
-      );
+    else if (
+      (k === "workspaceIds" || k === "workspaces") &&
+      Array.isArray(x) &&
+      x.every((id) => typeof id === "string")
+    )
+      out[k] = x.map(map);
     else out[k] = mapWorkspaceIds(x, map);
   }
   return out;

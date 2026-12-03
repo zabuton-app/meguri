@@ -13,7 +13,7 @@ export const REMOTE_PROTOCOL = 2;
 
 /** Recorded hash of the remote channels' schemas. */
 export const REMOTE_SCHEMA_HASH =
-  "b4d2f897b90dc219a64bac3f73348fcf2e1a3d4c516ba95d699cb708133c1af6";
+  "e69121e72ea923f0218cc70a45d55c53ee2a8171bbd4fd4592eaf142202011b1";
 
 export function remoteSchemaHash(): string {
   const schemas: Record<string, { input: unknown; output: unknown }> = {};
