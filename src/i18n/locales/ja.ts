@@ -1305,6 +1305,28 @@ export const ja = {
   "workspace.peerShared": "{count}つを共有中",
   "workspace.peerAll": "{name}のすべて",
   "workspace.peerRemove": "このPCを削除",
+  "home.scanOnHost": "スキャンは{host}で行います",
+  "remote.readOnly": "閲覧のみ",
+  "remote.readOnlyHint": "このPCからは見るだけで、変更はできません",
+  "filter.searchRemotePlaceholder": "{host}の{workspace}を検索",
+  "peerState.offlineTitle": "{host}に接続できません",
+  "peerState.offlineBody":
+    "{host}の電源が入っていて{app}が起動しているか、両方のPCが同じネットワークかTailscaleにつながっているか確認してください。{host}のファイアウォールが接続を止めていることもあります。つながると自動で表示されます。",
+  "peerState.offlineMoved":
+    "{host}が別のネットワークに移ったりアドレスが変わったりした場合は、「もう一度ペアリング」で新しいコードを貼り付けてください。",
+  "peerState.unauthorizedTitle": "{host}へのアクセスが取り消されました",
+  "peerState.unauthorizedBody":
+    "{host}の「ペアリング済みの端末」で、このPCが解除されました。もう一度見るには、{host}で新しいコードを出してペアリングし直してください。",
+  "peerState.certChangedTitle": "{host}の識別情報が変わりました",
+  "peerState.certChangedBody":
+    "{host}が以前と違う証明書を使っています。そのPCで{app}を入れ直すとこうなります。{host}で新しいコードを出してペアリングし直してください。",
+  "peerState.hostOldTitle": "{host}の{app}を更新してください",
+  "peerState.hostOldBody":
+    "{host}の{app}は古いバージョンのため、このPCからは開けません。そのPCの{app}を最新版に更新すると開けるようになります。",
+  "peerState.clientOldTitle": "この{app}を更新してください",
+  "peerState.clientOldBody":
+    "{host}の{app}のほうが新しいため開けません。このPCの{app}を更新すると開けるようになります。",
+  "peerState.checkUpdates": "更新を確認",
   "workspace.addedToast": "ワークスペースを追加しました",
   "workspace.removedToast": "ワークスペースを削除しました",
   "workspace.removedToastDetail": "「{label}」を削除しました。",

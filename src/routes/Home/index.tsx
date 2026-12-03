@@ -50,6 +50,7 @@ import { NAV_BINDINGS, isHelpKey, matchAny } from "@/settings/keybindings";
 import { cn } from "@/lib/utils";
 import { FilterBar } from "@/components/FilterBar";
 import { SearchTrigger } from "@/components/SearchTrigger";
+import { RemoteStateGate } from "@/components/RemoteStateScreen";
 import { ScanProgress } from "@/components/ScanProgress";
 import { CommandMenu } from "@/components/CommandMenu";
 import { Pet } from "@/components/pet/Pet";
@@ -68,6 +69,8 @@ import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { EXT_CATALOG_QUERY_KEY } from "@/hooks/useExtCatalog";
 import { recordRecentSearch } from "@/hooks/useRecentSearches";
 import { useAppStatus } from "@/hooks/useAppStatus";
+import { useActiveRemote } from "@/hooks/useActiveRemote";
+import { isRemoteId } from "@/lib/remote";
 import { setScanning, useScanning } from "@/hooks/useScanning";
 import { useFilesSearch } from "@/hooks/useFilesSearch";
 import { useFolderPathActions } from "@/hooks/useFolderPathActions";
@@ -183,6 +186,14 @@ export default function Home() {
     (raw) => raw === "true",
   );
   const status = useAppStatus();
+  const remote = useActiveRemote();
+  // A paired PC's workspace names itself in the search box and the menu.
+  const searchPlaceholder = remote
+    ? t("filter.searchRemotePlaceholder", {
+        workspace: remote.workspace,
+        host: remote.host,
+      })
+    : undefined;
   const workspaces = useQuery({
     queryKey: ["workspaces_list"],
     queryFn: api.workspacesList,
@@ -205,14 +216,16 @@ export default function Home() {
     null,
   );
 
-  // The "show by folder" option works inside one real workspace: over "All"
-  // or a collection the file view is drawn flat (see isFolderView).
+  // The "show by folder" option works inside one real workspace: over "All",
+  // a collection or a paired PC's workspace the file view is drawn flat (see
+  // isFolderView).
   const workspaceId = status.data?.workspaceId ?? null;
   const folderAvailable =
     (status.data?.ready ?? false) &&
     !!workspaceId &&
     workspaceId !== ALL_ID &&
-    !workspaceId.startsWith(COLLECTION_ID_PREFIX);
+    !workspaceId.startsWith(COLLECTION_ID_PREFIX) &&
+    !isRemoteId(workspaceId);
   const folderView = isFolderView({ byFolder, folderAvailable, view });
   // The one way the option changes, from the header and the command menu.
   const toggleByFolder = useCallback(
@@ -936,7 +949,7 @@ export default function Home() {
         rootFetched={status.isFetched}
         collection={activeCollection}
         onEditCollection={() => setEditCollection(activeCollection)}
-        workspace={activeWorkspace}
+        workspace={remote ? null : activeWorkspace}
         onEditWorkspace={() => setEditWorkspace(activeWorkspace)}
         view={view}
         onSetView={setViewMode}
@@ -948,7 +961,14 @@ export default function Home() {
         onScan={() => void onScan()}
         onScanWithDeleted={() => void onScan(true)}
         onRebuild={() => void onRebuild()}
-        search={<SearchTrigger value={filterValue} onChange={onFilterChange} />}
+        search={
+          <SearchTrigger
+            value={filterValue}
+            onChange={onFilterChange}
+            placeholder={searchPlaceholder}
+          />
+        }
+        remote={remote}
         t={t}
       />
 
@@ -979,14 +999,17 @@ export default function Home() {
           shown. It counts what the list would hold (the folder shown
           included) and writes the days picked into the filter. */}
       {heatmap.open && (status.data?.ready ?? false) && (
-        <HeatmapView
-          scope={status.data?.workspaceId ?? ""}
-          query={heatmapQuery}
-          ready={!!status.data?.workspaceId}
-          metric={heatmap.metric}
-          onMetricChange={heatmap.setMetric}
-          onRangeChange={heatmap.pickRange}
-        />
+        // Under the list's state screen while a paired PC can't be reached.
+        <RemoteStateGate quiet>
+          <HeatmapView
+            scope={status.data?.workspaceId ?? ""}
+            query={heatmapQuery}
+            ready={!!status.data?.workspaceId}
+            metric={heatmap.metric}
+            onMetricChange={heatmap.setMetric}
+            onRangeChange={heatmap.pickRange}
+          />
+        </RemoteStateGate>
       )}
 
       {folderView && (
@@ -1047,125 +1070,133 @@ export default function Home() {
             className="min-h-0 min-w-60 flex-1"
             onMouseUp={onListMouseUp}
           >
-            {status.isFetched && !status.data?.ready ? (
-              <div className="flex h-full flex-col items-center justify-center gap-3 text-center text-muted">
-                <FolderPlus className="size-10 opacity-60" />
-                <p className="text-sm">{t("home.noWorkspace")}</p>
-                <Button size="sm" onClick={() => void onAddWorkspace()}>
-                  <FolderPlus />
-                  {t("home.addDirectory")}
-                </Button>
-                <p className="text-xs opacity-70">{t("home.addFromSidebar")}</p>
-              </div>
-            ) : view === "graph" ? (
-              // Keyed by scope: another workspace or collection is another
-              // graph, with its own positions and camera.
-              <Suspense fallback={null}>
-                <GraphView
-                  key={status.data?.workspaceId ?? ""}
+            {/* A paired PC that can't be used explains itself here, in place
+                of every view; the pages over the list stay closed meanwhile
+                (appRouter.tsx). */}
+            <RemoteStateGate>
+              {status.isFetched && !status.data?.ready ? (
+                <div className="flex h-full flex-col items-center justify-center gap-3 text-center text-muted">
+                  <FolderPlus className="size-10 opacity-60" />
+                  <p className="text-sm">{t("home.noWorkspace")}</p>
+                  <Button size="sm" onClick={() => void onAddWorkspace()}>
+                    <FolderPlus />
+                    {t("home.addDirectory")}
+                  </Button>
+                  <p className="text-xs opacity-70">
+                    {t("home.addFromSidebar")}
+                  </p>
+                </div>
+              ) : view === "graph" ? (
+                // Keyed by scope: another workspace or collection is another
+                // graph, with its own positions and camera.
+                <Suspense fallback={null}>
+                  <GraphView
+                    key={status.data?.workspaceId ?? ""}
+                    scope={status.data?.workspaceId ?? ""}
+                    query={queryFilter}
+                    ready={
+                      (status.data?.ready ?? false) &&
+                      !!status.data?.workspaceId
+                    }
+                    keysActive={navActive}
+                    onFilterToken={onTagClick}
+                  />
+                </Suspense>
+              ) : view === "timeline" ? (
+                <TimelineView
                   scope={status.data?.workspaceId ?? ""}
                   query={queryFilter}
+                  axis={timeline.axis}
+                  onAxisChange={timeline.setAxis}
                   ready={
                     (status.data?.ready ?? false) && !!status.data?.workspaceId
                   }
-                  keysActive={navActive}
-                  onFilterToken={onTagClick}
+                  items={items}
+                  listOffset={listOffset}
+                  loading={listLoading}
+                  mediaBase={status.data?.mediaBase ?? ""}
+                  onTagClick={onTagClick}
+                  hasNextPage={search.hasNextPage}
+                  fetchNextPage={fetchNextPage}
+                  isFetchingNextPage={search.isFetchingNextPage}
+                  hasPreviousPage={search.hasPreviousPage}
+                  fetchPreviousPage={fetchPreviousPage}
+                  isFetchingPreviousPage={search.isFetchingPreviousPage}
+                  onAnchor={timeline.onAnchor}
+                  navActive={navActive}
+                  watchLater={activeCollection?.id === WATCH_LATER_ID}
+                  peekFileKey={peekFileKey}
                 />
-              </Suspense>
-            ) : view === "timeline" ? (
-              <TimelineView
-                scope={status.data?.workspaceId ?? ""}
-                query={queryFilter}
-                axis={timeline.axis}
-                onAxisChange={timeline.setAxis}
-                ready={
-                  (status.data?.ready ?? false) && !!status.data?.workspaceId
-                }
-                items={items}
-                listOffset={listOffset}
-                loading={listLoading}
-                mediaBase={status.data?.mediaBase ?? ""}
-                onTagClick={onTagClick}
-                hasNextPage={search.hasNextPage}
-                fetchNextPage={fetchNextPage}
-                isFetchingNextPage={search.isFetchingNextPage}
-                hasPreviousPage={search.hasPreviousPage}
-                fetchPreviousPage={fetchPreviousPage}
-                isFetchingPreviousPage={search.isFetchingPreviousPage}
-                onAnchor={timeline.onAnchor}
-                navActive={navActive}
-                watchLater={activeCollection?.id === WATCH_LATER_ID}
-                peekFileKey={peekFileKey}
-              />
-            ) : view === "filmstrip" ? (
-              <FilmstripView
-                items={items}
-                mediaBase={status.data?.mediaBase ?? ""}
-                workspaceId={status.data?.workspaceId ?? ""}
-                listOffset={listOffset}
-                loading={listLoading}
-                onTagClick={onTagClick}
-                hasNextPage={search.hasNextPage}
-                fetchNextPage={fetchNextPage}
-                isFetchingNextPage={search.isFetchingNextPage}
-                hasPreviousPage={search.hasPreviousPage}
-                fetchPreviousPage={fetchPreviousPage}
-                isFetchingPreviousPage={search.isFetchingPreviousPage}
-                navActive={navActive}
-                watchLater={activeCollection?.id === WATCH_LATER_ID}
-                peekFileKey={peekFileKey}
-                resetKey={viewResetKey}
-                decodeSlots={status.data?.decodeSlots}
-              />
-            ) : view === "list" ? (
-              <MediaList
-                items={items}
-                mediaBase={status.data?.mediaBase ?? ""}
-                workspaceId={status.data?.workspaceId ?? ""}
-                listOffset={listOffset}
-                loading={listLoading}
-                onTagClick={onTagClick}
-                hasNextPage={search.hasNextPage}
-                fetchNextPage={fetchNextPage}
-                isFetchingNextPage={search.isFetchingNextPage}
-                hasPreviousPage={search.hasPreviousPage}
-                fetchPreviousPage={fetchPreviousPage}
-                isFetchingPreviousPage={search.isFetchingPreviousPage}
-                navActive={navActive}
-                watchLater={activeCollection?.id === WATCH_LATER_ID}
-                reorder={reorder}
-                folders={folderEntries}
-                onOpenFolder={folderNav.enter}
-                resetKey={viewResetKey}
-                inFolder={folderSearching}
-                peekFileKey={peekFileKey}
-              />
-            ) : (
-              // By folder, either view gets the folders ahead of the files
-              // (folders is unset otherwise).
-              <MediaGrid
-                items={items}
-                mediaBase={status.data?.mediaBase ?? ""}
-                workspaceId={status.data?.workspaceId ?? ""}
-                listOffset={listOffset}
-                loading={listLoading}
-                onTagClick={onTagClick}
-                hasNextPage={search.hasNextPage}
-                fetchNextPage={fetchNextPage}
-                isFetchingNextPage={search.isFetchingNextPage}
-                hasPreviousPage={search.hasPreviousPage}
-                fetchPreviousPage={fetchPreviousPage}
-                isFetchingPreviousPage={search.isFetchingPreviousPage}
-                navActive={navActive}
-                watchLater={activeCollection?.id === WATCH_LATER_ID}
-                reorder={reorder}
-                folders={folderEntries}
-                onOpenFolder={folderNav.enter}
-                resetKey={viewResetKey}
-                inFolder={folderSearching}
-                peekFileKey={peekFileKey}
-              />
-            )}
+              ) : view === "filmstrip" ? (
+                <FilmstripView
+                  items={items}
+                  mediaBase={status.data?.mediaBase ?? ""}
+                  workspaceId={status.data?.workspaceId ?? ""}
+                  listOffset={listOffset}
+                  loading={listLoading}
+                  onTagClick={onTagClick}
+                  hasNextPage={search.hasNextPage}
+                  fetchNextPage={fetchNextPage}
+                  isFetchingNextPage={search.isFetchingNextPage}
+                  hasPreviousPage={search.hasPreviousPage}
+                  fetchPreviousPage={fetchPreviousPage}
+                  isFetchingPreviousPage={search.isFetchingPreviousPage}
+                  navActive={navActive}
+                  watchLater={activeCollection?.id === WATCH_LATER_ID}
+                  peekFileKey={peekFileKey}
+                  resetKey={viewResetKey}
+                  decodeSlots={status.data?.decodeSlots}
+                />
+              ) : view === "list" ? (
+                <MediaList
+                  items={items}
+                  mediaBase={status.data?.mediaBase ?? ""}
+                  workspaceId={status.data?.workspaceId ?? ""}
+                  listOffset={listOffset}
+                  loading={listLoading}
+                  onTagClick={onTagClick}
+                  hasNextPage={search.hasNextPage}
+                  fetchNextPage={fetchNextPage}
+                  isFetchingNextPage={search.isFetchingNextPage}
+                  hasPreviousPage={search.hasPreviousPage}
+                  fetchPreviousPage={fetchPreviousPage}
+                  isFetchingPreviousPage={search.isFetchingPreviousPage}
+                  navActive={navActive}
+                  watchLater={activeCollection?.id === WATCH_LATER_ID}
+                  reorder={reorder}
+                  folders={folderEntries}
+                  onOpenFolder={folderNav.enter}
+                  resetKey={viewResetKey}
+                  inFolder={folderSearching}
+                  peekFileKey={peekFileKey}
+                />
+              ) : (
+                // By folder, either view gets the folders ahead of the files
+                // (folders is unset otherwise).
+                <MediaGrid
+                  items={items}
+                  mediaBase={status.data?.mediaBase ?? ""}
+                  workspaceId={status.data?.workspaceId ?? ""}
+                  listOffset={listOffset}
+                  loading={listLoading}
+                  onTagClick={onTagClick}
+                  hasNextPage={search.hasNextPage}
+                  fetchNextPage={fetchNextPage}
+                  isFetchingNextPage={search.isFetchingNextPage}
+                  hasPreviousPage={search.hasPreviousPage}
+                  fetchPreviousPage={fetchPreviousPage}
+                  isFetchingPreviousPage={search.isFetchingPreviousPage}
+                  navActive={navActive}
+                  watchLater={activeCollection?.id === WATCH_LATER_ID}
+                  reorder={reorder}
+                  folders={folderEntries}
+                  onOpenFolder={folderNav.enter}
+                  resetKey={viewResetKey}
+                  inFolder={folderSearching}
+                  peekFileKey={peekFileKey}
+                />
+              )}
+            </RemoteStateGate>
           </main>
 
           {/* The /file/:id detail overlays here — as a modal over the window or as
@@ -1215,6 +1246,7 @@ export default function Home() {
           filter={filterValue}
           onFilterChange={onFilterChange}
           fileActionsAvailable={location.pathname === "/"}
+          searchPlaceholder={searchPlaceholder}
         />
       </SelectionProvider>
 

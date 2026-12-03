@@ -156,6 +156,9 @@ interface CommandMenuProps {
    * rather than act on a file other than the one the user is looking at.
    */
   fileActionsAvailable?: boolean;
+  /** The search field's prompt when the view names its own (a paired PC's
+   *  workspace); the usual one otherwise. */
+  searchPlaceholder?: string;
 }
 
 interface CommandAction {
@@ -438,6 +441,7 @@ function CommandMenuBody({
   filter,
   onFilterChange,
   fileActionsAvailable = true,
+  searchPlaceholder,
   focused,
   pageState,
   setPageState,
@@ -629,7 +633,7 @@ function CommandMenuBody({
               ? t("command.searchInPlaceholder", { name: searchIn.name })
               : draft.chips.length > 0
                 ? undefined
-                : t("command.placeholder");
+                : (searchPlaceholder ?? t("command.placeholder"));
 
   return (
     <Command

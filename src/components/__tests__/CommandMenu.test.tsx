@@ -713,6 +713,11 @@ describe("search field", () => {
   const type = (value: string) =>
     fireEvent.change(field(), { target: { value } });
 
+  it("names a paired PC's workspace in its prompt", () => {
+    renderMenu({ searchPlaceholder: "Search Movies on study-pc" });
+    expect(field().placeholder).toBe("Search Movies on study-pc");
+  });
+
   it("starts from the search on screen, chips and words", () => {
     renderMenu({ filter: { q: "tag:beach sunset" } });
     expect(chips()).toEqual(["tag:beach"]);

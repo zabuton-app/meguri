@@ -7,12 +7,16 @@ import { I18nProvider } from "@/i18n/I18nProvider";
 import type { SearchQuery } from "@/ipc/types";
 import { highlightSearchToken, onOpenCommandMenu } from "@/lib/ui-events";
 
-function renderTrigger(q?: string) {
+function renderTrigger(q?: string, placeholder?: string) {
   const onChange = vi.fn<(next: SearchQuery) => void>();
   const value: SearchQuery = { q, sort: "name" };
   render(
     <I18nProvider>
-      <SearchTrigger value={value} onChange={onChange} />
+      <SearchTrigger
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+      />
     </I18nProvider>,
   );
   return { onChange, value };
@@ -33,6 +37,11 @@ describe("SearchTrigger", () => {
     expect(screen.getByText("Search file name or tags")).toBeTruthy();
     expect(screen.getByText("Ctrl+K")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Clear search" })).toBeNull();
+  });
+
+  it("shows the placeholder it is given (a remote workspace's)", () => {
+    renderTrigger(undefined, "Search Movies on study-pc");
+    screen.getByText("Search Movies on study-pc");
   });
 
   it("shows the conditions as chips and the words as text", () => {

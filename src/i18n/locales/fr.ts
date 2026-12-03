@@ -1492,6 +1492,29 @@ export const fr: Catalog = {
   },
   "workspace.peerAll": "Tout sur {name}",
   "workspace.peerRemove": "Retirer ce PC",
+  "home.scanOnHost": "L'analyse se fait sur {host}",
+  "remote.readOnly": "Lecture seule",
+  "remote.readOnlyHint":
+    "Ce PC peut seulement consulter : rien ne peut être modifié",
+  "filter.searchRemotePlaceholder": "Rechercher dans {workspace} sur {host}",
+  "peerState.offlineTitle": "Impossible de se connecter à {host}",
+  "peerState.offlineBody":
+    "Vérifiez que {host} est allumé avec {app} ouvert, et que les deux PC sont sur le même réseau ou sur Tailscale. Un pare-feu sur {host} peut aussi bloquer la connexion. Il s'ouvrira de lui-même dès qu'il répondra.",
+  "peerState.offlineMoved":
+    "Si {host} a changé de réseau ou d'adresse, collez un nouveau code avec Associer de nouveau.",
+  "peerState.unauthorizedTitle": "{host} a retiré l'accès de ce PC",
+  "peerState.unauthorizedBody":
+    "Ce PC a été retiré des « Appareils associés » sur {host}. Pour l'ouvrir de nouveau, affichez un nouveau code sur {host} et associez-le de nouveau.",
+  "peerState.certChangedTitle": "L'identité de {host} a changé",
+  "peerState.certChangedBody":
+    "{host} présente désormais un autre certificat. Cela arrive après avoir réinstallé {app} dessus. Affichez un nouveau code sur {host} et associez-le de nouveau.",
+  "peerState.hostOldTitle": "Mettez à jour {app} sur {host}",
+  "peerState.hostOldBody":
+    "{app} sur {host} est trop ancien pour être ouvert depuis ce PC. Mettez-le à jour vers la dernière version sur ce PC.",
+  "peerState.clientOldTitle": "Mettez à jour ce {app}",
+  "peerState.clientOldBody":
+    "{host} utilise un {app} plus récent. Mettez à jour {app} sur ce PC pour l'ouvrir.",
+  "peerState.checkUpdates": "Rechercher des mises à jour",
   "workspace.addedToast": "Espace de travail ajouté",
   "workspace.removedToast": "Espace de travail supprimé",
   "workspace.removedToastDetail": "« {label} » a été supprimé.",

@@ -1246,6 +1246,28 @@ export const zhCN: Catalog = {
   "workspace.peerShared": "共享 {count} 个",
   "workspace.peerAll": "{name} 的全部",
   "workspace.peerRemove": "移除这台电脑",
+  "home.scanOnHost": "扫描在 {host} 上进行",
+  "remote.readOnly": "只读",
+  "remote.readOnlyHint": "这台电脑只能查看，无法做任何更改",
+  "filter.searchRemotePlaceholder": "搜索 {host} 上的 {workspace}",
+  "peerState.offlineTitle": "无法连接到 {host}",
+  "peerState.offlineBody":
+    "请确认 {host} 已开机并在运行 {app}，并且两台电脑在同一网络或 Tailscale 上。{host} 的防火墙也可能阻止了连接。对方响应后会自动打开。",
+  "peerState.offlineMoved":
+    "如果 {host} 换到了其他网络或地址发生了变化，请通过“重新配对”粘贴新的代码。",
+  "peerState.unauthorizedTitle": "{host} 已撤销这台电脑的访问权限",
+  "peerState.unauthorizedBody":
+    "这台电脑已从 {host} 的“已配对的设备”中移除。要再次打开，请在 {host} 上显示新的代码并重新配对。",
+  "peerState.certChangedTitle": "{host} 的身份已更改",
+  "peerState.certChangedBody":
+    "{host} 现在使用的是不同的证书。在那台电脑上重新安装 {app} 后会出现这种情况。请在 {host} 上显示新的代码并重新配对。",
+  "peerState.hostOldTitle": "请更新 {host} 上的 {app}",
+  "peerState.hostOldBody":
+    "{host} 上的 {app} 版本过旧，无法从这台电脑打开。请在那台电脑上将其更新到最新版本。",
+  "peerState.clientOldTitle": "请更新这台电脑上的 {app}",
+  "peerState.clientOldBody":
+    "{host} 运行的是更新版本的 {app}。请更新这台电脑上的 {app} 后再打开。",
+  "peerState.checkUpdates": "检查更新",
   "workspace.addedToast": "已添加工作区",
   "workspace.removedToast": "已删除工作区",
   "workspace.removedToastDetail": "已删除“{label}”。",

@@ -1296,6 +1296,28 @@ export const ko: Catalog = {
   "workspace.peerShared": "{count}개 공유 중",
   "workspace.peerAll": "{name}의 전체",
   "workspace.peerRemove": "이 PC 제거",
+  "home.scanOnHost": "스캔은 {host}에서 합니다",
+  "remote.readOnly": "보기 전용",
+  "remote.readOnlyHint": "이 PC에서는 보기만 할 수 있고 변경할 수 없습니다",
+  "filter.searchRemotePlaceholder": "{host}의 {workspace} 검색",
+  "peerState.offlineTitle": "{host}에 연결할 수 없습니다",
+  "peerState.offlineBody":
+    "{host}의 전원이 켜져 있고 {app}이(가) 실행 중인지, 두 PC가 같은 네트워크나 Tailscale에 연결되어 있는지 확인하세요. {host}의 방화벽이 연결을 막고 있을 수도 있습니다. 연결되면 자동으로 표시됩니다.",
+  "peerState.offlineMoved":
+    '{host}이(가) 다른 네트워크로 옮겼거나 주소가 바뀌었다면 "다시 페어링"으로 새 코드를 붙여 넣으세요.',
+  "peerState.unauthorizedTitle": "{host}에서 이 PC의 접근이 취소되었습니다",
+  "peerState.unauthorizedBody":
+    '{host}의 "페어링한 기기"에서 이 PC가 해제되었습니다. 다시 보려면 {host}에서 새 코드를 표시하고 다시 페어링하세요.',
+  "peerState.certChangedTitle": "{host}의 식별 정보가 바뀌었습니다",
+  "peerState.certChangedBody":
+    "{host}이(가) 이전과 다른 인증서를 사용하고 있습니다. 그 PC에 {app}을(를) 다시 설치하면 이렇게 됩니다. {host}에서 새 코드를 표시하고 다시 페어링하세요.",
+  "peerState.hostOldTitle": "{host}의 {app}을(를) 업데이트하세요",
+  "peerState.hostOldBody":
+    "{host}의 {app}이(가) 오래된 버전이라 이 PC에서 열 수 없습니다. 그 PC에서 최신 버전으로 업데이트하면 열 수 있습니다.",
+  "peerState.clientOldTitle": "이 {app}을(를) 업데이트하세요",
+  "peerState.clientOldBody":
+    "{host}의 {app}이(가) 더 새로운 버전입니다. 이 PC의 {app}을(를) 업데이트하면 열 수 있습니다.",
+  "peerState.checkUpdates": "업데이트 확인",
   "workspace.addedToast": "워크스페이스를 추가했습니다",
   "workspace.removedToast": "워크스페이스를 삭제했습니다",
   "workspace.removedToastDetail": "「{label}」을(를) 삭제했습니다.",

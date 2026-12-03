@@ -1488,6 +1488,29 @@ export const es: Catalog = {
   },
   "workspace.peerAll": "Todo en {name}",
   "workspace.peerRemove": "Quitar este PC",
+  "home.scanOnHost": "El escaneo se hace en {host}",
+  "remote.readOnly": "Solo lectura",
+  "remote.readOnlyHint":
+    "Desde este PC solo se puede ver: no se puede cambiar nada",
+  "filter.searchRemotePlaceholder": "Buscar en {workspace} de {host}",
+  "peerState.offlineTitle": "No se puede conectar con {host}",
+  "peerState.offlineBody":
+    "Comprueba que {host} esté encendido con {app} abierto y que ambos PC estén en la misma red o en Tailscale. Un cortafuegos en {host} también puede bloquear la conexión. Se abrirá solo en cuanto responda.",
+  "peerState.offlineMoved":
+    "Si {host} cambió de red o su dirección cambió, pega un código nuevo con Vincular de nuevo.",
+  "peerState.unauthorizedTitle": "{host} retiró el acceso de este PC",
+  "peerState.unauthorizedBody":
+    "Este PC se quitó de «Dispositivos vinculados» en {host}. Para volver a abrirlo, muestra un código nuevo en {host} y vincúlalo de nuevo.",
+  "peerState.certChangedTitle": "La identidad de {host} ha cambiado",
+  "peerState.certChangedBody":
+    "{host} presenta ahora un certificado distinto. Esto ocurre tras reinstalar {app} allí. Muestra un código nuevo en {host} y vincúlalo de nuevo.",
+  "peerState.hostOldTitle": "Actualiza {app} en {host}",
+  "peerState.hostOldBody":
+    "{app} en {host} es demasiado antiguo para abrirlo desde este PC. Actualízalo allí a la última versión.",
+  "peerState.clientOldTitle": "Actualiza este {app}",
+  "peerState.clientOldBody":
+    "{host} usa un {app} más reciente. Actualiza {app} en este PC para abrirlo.",
+  "peerState.checkUpdates": "Buscar actualizaciones",
   "workspace.addedToast": "Espacio de trabajo añadido",
   "workspace.removedToast": "Espacio de trabajo eliminado",
   "workspace.removedToastDetail": "Se eliminó «{label}».",

@@ -1413,6 +1413,28 @@ export const en: Catalog = {
   },
   "workspace.peerAll": "All on {name}",
   "workspace.peerRemove": "Remove this PC",
+  "home.scanOnHost": "Scanning happens on {host}",
+  "remote.readOnly": "Read-only",
+  "remote.readOnlyHint": "This PC can only view it: nothing can be changed",
+  "filter.searchRemotePlaceholder": "Search {workspace} on {host}",
+  "peerState.offlineTitle": "Can't connect to {host}",
+  "peerState.offlineBody":
+    "Check that {host} is on with {app} running, and that both PCs are on the same network or Tailscale. A firewall on {host} may also block the connection. It opens by itself once it answers.",
+  "peerState.offlineMoved":
+    "{host}'s address may have changed (it moved to another network, say). Pasting a new code with Pair again fixes it.",
+  "peerState.unauthorizedTitle": "This PC's access was removed on {host}",
+  "peerState.unauthorizedBody":
+    'This PC was removed from "Paired devices" on {host}. To open it again, show a new code on {host} and pair again.',
+  "peerState.certChangedTitle": "{host}'s identity changed",
+  "peerState.certChangedBody":
+    "{host} now presents a different certificate. This happens after reinstalling {app} there. Show a new code on {host} and pair again.",
+  "peerState.hostOldTitle": "Update {app} on {host}",
+  "peerState.hostOldBody":
+    "{app} on {host} is too old to open from this PC. Update it to the latest version there.",
+  "peerState.clientOldTitle": "Update this {app}",
+  "peerState.clientOldBody":
+    "{host} runs a newer {app}. Update {app} on this PC to open it.",
+  "peerState.checkUpdates": "Check for updates",
   "workspace.addedToast": "Workspace added",
   "workspace.removedToast": "Workspace deleted",
   "workspace.removedToastDetail": '"{label}" was removed.',

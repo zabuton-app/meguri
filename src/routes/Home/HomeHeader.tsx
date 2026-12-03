@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router";
 import type { UserCollection, WorkspaceInfo } from "@/ipc/types";
+import type { AppStatus } from "@shared/ipc/schema";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -31,6 +32,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { RemoteChip } from "@/components/RemoteChip";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { TitleBarPortal } from "@/components/titleBarSlot";
 import { cn } from "@/lib/utils";
@@ -96,6 +98,7 @@ export function HomeHeader({
   onScanWithDeleted,
   onRebuild,
   search,
+  remote = null,
   t,
 }: {
   root: string | null | undefined;
@@ -120,6 +123,8 @@ export function HomeHeader({
   onRebuild: () => void;
   /** The list's search box, drawn in the middle of the bar. */
   search?: ReactNode;
+  /** The paired PC's workspace being viewed; null for a local one. */
+  remote?: AppStatus["remote"] | null;
   t: TFunc;
 }) {
   // In the title bar's slot, beside the logo (TitleBar.tsx): what is not a
@@ -161,7 +166,9 @@ export function HomeHeader({
         className="flex min-w-0 flex-1 items-center gap-3 pr-2"
       >
         <div className="flex min-w-0 flex-[1_1_120px] items-center">
-          {collection ? (
+          {remote ? (
+            <RemoteChip remote={remote} />
+          ) : collection ? (
             <span className="flex min-w-0 items-center gap-1.5 text-xs text-fg">
               {collection.emoji ? (
                 <span className="shrink-0 leading-none">
@@ -254,25 +261,27 @@ export function HomeHeader({
                           {view === mode && <Check />}
                         </DropdownMenuItem>
                       ))}
-                      <DropdownMenuItem
-                        role="menuitemcheckbox"
-                        aria-checked={folderView}
-                        disabled={folderDisabled}
-                        onSelect={onToggleByFolder}
-                      >
-                        <FolderTree />
-                        {/* A disabled item takes no hover, so the reason
+                      {!remote && (
+                        <DropdownMenuItem
+                          role="menuitemcheckbox"
+                          aria-checked={folderView}
+                          disabled={folderDisabled}
+                          onSelect={onToggleByFolder}
+                        >
+                          <FolderTree />
+                          {/* A disabled item takes no hover, so the reason
                             a tooltip gives on the button is written out. */}
-                        <span className="flex flex-1 flex-col">
-                          {t("view.folder")}
-                          {folderDisabled && (
-                            <span className="text-xs text-muted">
-                              {folderTitle}
-                            </span>
-                          )}
-                        </span>
-                        {folderView && <Check />}
-                      </DropdownMenuItem>
+                          <span className="flex flex-1 flex-col">
+                            {t("view.folder")}
+                            {folderDisabled && (
+                              <span className="text-xs text-muted">
+                                {folderTitle}
+                              </span>
+                            )}
+                          </span>
+                          {folderView && <Check />}
+                        </DropdownMenuItem>
+                      )}
                     </DropdownMenuGroup>
                     <DropdownMenuSeparator />
                   </>
@@ -331,82 +340,100 @@ export function HomeHeader({
               </div>
               {/* Applies to the grid and the list alike. Disabled over All or a
             collection, where there are no folders to show; the stored choice
-            is kept for the next workspace. */}
-              <button
-                type="button"
-                onClick={onToggleByFolder}
-                aria-label={t("view.folder")}
-                aria-pressed={folderView}
-                disabled={folderDisabled}
-                title={folderTitle}
-                className={cn(
-                  "flex size-7 items-center justify-center rounded-md border border-border transition disabled:cursor-not-allowed disabled:opacity-40",
-                  folderView
-                    ? "bg-primary/20 text-fg"
-                    : "text-muted hover:bg-fg/10 hover:text-fg",
-                )}
-              >
-                <FolderTree className="size-4" />
-              </button>
+            is kept for the next workspace. A paired PC's workspace has no
+            folders here at all, so there it is left out. */}
+              {!remote && (
+                <button
+                  type="button"
+                  onClick={onToggleByFolder}
+                  aria-label={t("view.folder")}
+                  aria-pressed={folderView}
+                  disabled={folderDisabled}
+                  title={folderTitle}
+                  className={cn(
+                    "flex size-7 items-center justify-center rounded-md border border-border transition disabled:cursor-not-allowed disabled:opacity-40",
+                    folderView
+                      ? "bg-primary/20 text-fg"
+                      : "text-muted hover:bg-fg/10 hover:text-fg",
+                  )}
+                >
+                  <FolderTree className="size-4" />
+                </button>
+              )}
             </>
           )}
-          <ButtonGroup className="[&>button]:border [&>button]:border-muted/35 [&>button]:bg-surface [&>button:not(:first-child)]:relative [&>button:not(:first-child)]:z-[1]">
+          {remote ? (
+            // Scanning is the host's: it scans its own folders. Still hovered
+            // while disabled, so its tooltip says so.
             <Button
               size="sm"
               variant="outline"
-              className="border border-muted/35 bg-surface"
-              onClick={onScan}
-              disabled={scanning || !ready}
+              className="border border-dashed border-muted/35 bg-surface disabled:pointer-events-auto disabled:cursor-not-allowed"
+              disabled
+              title={t("home.scanOnHost", { host: remote.host })}
             >
-              <RefreshCw className={scanning ? "animate-spin" : ""} />
+              <RefreshCw />
               {t("home.scan")}
             </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="border border-muted/35 bg-surface px-2"
-                  disabled={scanning || !ready}
-                  aria-label={t("home.scan")}
-                >
-                  <ChevronDown />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                className="min-w-56 border border-muted/35 bg-surface p-0"
+          ) : (
+            <ButtonGroup className="[&>button]:border [&>button]:border-muted/35 [&>button]:bg-surface [&>button:not(:first-child)]:relative [&>button:not(:first-child)]:z-[1]">
+              <Button
+                size="sm"
+                variant="outline"
+                className="border border-muted/35 bg-surface"
+                onClick={onScan}
+                disabled={scanning || !ready}
               >
-                <DropdownMenuGroup>
-                  <DropdownMenuItem
-                    className="rounded-none px-3 py-2 text-xs"
-                    onSelect={onScanWithDeleted}
+                <RefreshCw className={scanning ? "animate-spin" : ""} />
+                {t("home.scan")}
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="border border-muted/35 bg-surface px-2"
+                    disabled={scanning || !ready}
+                    aria-label={t("home.scan")}
                   >
-                    <RefreshCw />
-                    {t("home.scanWithDeleted")}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator className="mx-0 my-0 bg-muted/35" />
-                  <DropdownMenuItem
-                    className="rounded-none px-3 py-2 text-xs"
-                    onSelect={onRebuild}
-                  >
-                    <DatabaseBackup />
-                    {t("home.rebuildIndex")}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator className="mx-0 my-0 bg-muted/35" />
-                  <DropdownMenuItem
-                    asChild
-                    className="rounded-none px-3 py-2 text-xs"
-                  >
-                    <Link to="/missing">
-                      <FileX />
-                      {t("missing.title")}
-                    </Link>
-                  </DropdownMenuItem>
-                </DropdownMenuGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </ButtonGroup>
+                    <ChevronDown />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className="min-w-56 border border-muted/35 bg-surface p-0"
+                >
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem
+                      className="rounded-none px-3 py-2 text-xs"
+                      onSelect={onScanWithDeleted}
+                    >
+                      <RefreshCw />
+                      {t("home.scanWithDeleted")}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator className="mx-0 my-0 bg-muted/35" />
+                    <DropdownMenuItem
+                      className="rounded-none px-3 py-2 text-xs"
+                      onSelect={onRebuild}
+                    >
+                      <DatabaseBackup />
+                      {t("home.rebuildIndex")}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator className="mx-0 my-0 bg-muted/35" />
+                    <DropdownMenuItem
+                      asChild
+                      className="rounded-none px-3 py-2 text-xs"
+                    >
+                      <Link to="/missing">
+                        <FileX />
+                        {t("missing.title")}
+                      </Link>
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </ButtonGroup>
+          )}
           <ThemeToggle />
         </div>
       </header>

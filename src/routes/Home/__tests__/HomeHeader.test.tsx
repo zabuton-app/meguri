@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, screen } from "@testing-library/react";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { HomeHeader } from "@/routes/Home/HomeHeader";
+import type { AppStatus } from "@shared/ipc/schema";
 
 /** Report every observed element as `width` px wide. */
 function headerWidth(width: number): void {
@@ -24,7 +25,10 @@ afterEach(() => vi.unstubAllGlobals());
 
 const onSetView = vi.fn();
 
-function renderHeader(view: "grid" | "graph" | "filmstrip" = "grid") {
+function renderHeader(
+  view: "grid" | "graph" | "filmstrip" = "grid",
+  remote: AppStatus["remote"] | null = null,
+) {
   renderWithProviders(
     <HomeHeader
       root="/media"
@@ -43,7 +47,10 @@ function renderHeader(view: "grid" | "graph" | "filmstrip" = "grid") {
       onScan={() => {}}
       onScanWithDeleted={() => {}}
       onRebuild={() => {}}
-      t={(k) => k}
+      remote={remote}
+      t={(k, params) =>
+        params ? `${k} ${Object.values(params).join(" ")}` : k
+      }
     />,
   );
 }
@@ -119,5 +126,44 @@ describe("HomeHeader's toolbar", () => {
     });
     expect(folder.getAttribute("aria-disabled")).toBe("true");
     expect(folder.textContent).toContain("view.folderUnavailableGraph");
+  });
+});
+
+describe("HomeHeader for a remote workspace", () => {
+  const STUDY = {
+    peerId: "study",
+    host: "study-pc",
+    workspace: "Movies",
+    status: "online",
+  } as const;
+
+  it("shows the remote chip in place of the folder path", () => {
+    headerWidth(1000);
+    renderHeader("grid", STUDY);
+    screen.getByText("study-pc");
+    screen.getByText("Movies");
+    screen.getByText("Read-only");
+    expect(screen.queryByText("/media")).toBeNull();
+    expect(screen.queryByRole("button", { name: "workspace.edit" })).toBeNull();
+  });
+
+  it("disables Scan with the host in its title, and hides its menu and By folder", () => {
+    headerWidth(1000);
+    renderHeader("grid", STUDY);
+    const scans = screen.getAllByRole("button", { name: /home\.scan/ });
+    expect(scans).toHaveLength(1);
+    expect((scans[0] as HTMLButtonElement).disabled).toBe(true);
+    expect(scans[0].getAttribute("title")).toBe("home.scanOnHost study-pc");
+    expect(screen.queryByRole("button", { name: "view.folder" })).toBeNull();
+  });
+
+  it("no remote header after the switch goes off", () => {
+    headerWidth(1000);
+    renderHeader("grid", null);
+    screen.getByText("/media");
+    expect(screen.queryByText("Read-only")).toBeNull();
+    expect(screen.getAllByRole("button", { name: "home.scan" })).toHaveLength(
+      2,
+    );
   });
 });
