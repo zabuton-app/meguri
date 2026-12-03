@@ -439,6 +439,7 @@ export default function MediaDetail() {
                     duration={d.duration}
                     width={d.width}
                     height={d.height}
+                    fps={d.fps}
                     mediaBase={mediaBase}
                     wsId={wsId}
                     startAt={startAt}

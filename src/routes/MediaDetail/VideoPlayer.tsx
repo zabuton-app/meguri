@@ -93,6 +93,8 @@ import { fmtTime } from "./utils";
 import { DEFAULT_AUDIO_TRACK } from "@shared/playbackTracks";
 import { isLayerOnTop, isTyping } from "@/lib/keyTarget";
 import { isRemoteId } from "@/lib/remote";
+import { nextAbLoop, pastLoopEnd, type AbLoop } from "@/lib/abLoop";
+import { frameKeyStep, frameSeconds } from "@/lib/frameStep";
 
 // readyState at which metadata is in (HTMLMediaElement.HAVE_METADATA), as a
 // plain number: the constant lives on a global jsdom does not provide.
@@ -166,6 +168,8 @@ export const VideoPlayer = forwardRef<
     duration: number | null;
     width: number | null;
     height: number | null;
+    /** Frame rate from the library, for the frame step (1/30 s when unknown). */
+    fps?: number | null;
     mediaBase: string;
     wsId: string;
     /** Initial seek position in seconds (0 = start). Applied once on load. */
@@ -266,6 +270,7 @@ export const VideoPlayer = forwardRef<
     duration,
     width,
     height,
+    fps,
     mediaBase,
     wsId,
     startAt,
@@ -431,6 +436,8 @@ export const VideoPlayer = forwardRef<
   // reopened at another second) starts the element at normal speed again.
   const [speed, setSpeed] = useState(NORMAL_SPEED);
   const speedRef = useRef(speed);
+  // The A–B loop, in file seconds, for this file only (#698).
+  const [abLoop, setAbLoop] = useState<AbLoop | null>(null);
   useEffect(() => {
     speedRef.current = speed;
     const v = ref.current;
@@ -753,6 +760,7 @@ export const VideoPlayer = forwardRef<
     resetPlaybackState();
     playedRef.current = false;
     setSpeed(NORMAL_SPEED);
+    setAbLoop(null);
     adoptLoadedElement();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, src, subtitleKey]);
@@ -988,9 +996,11 @@ export const VideoPlayer = forwardRef<
 
   // Keep paging chords fresh for the keydown closure (registered once).
   const navKeysRef = useRef(navKeys);
+  const fpsRef = useRef(fps);
   // Sync the latest navKeys into a ref (written after commit, not during render). Syncing every commit is equivalent to before.
   useEffect(() => {
     navKeysRef.current = navKeys;
+    fpsRef.current = fps;
   });
 
   // Keyboard shortcuts. Disabled while a tag input or similar is focused, or
@@ -1047,6 +1057,22 @@ export const VideoPlayer = forwardRef<
           e.preventDefault();
           seekRef.current(0);
           break;
+        case "KeyA": {
+          // Only where the seek bar shows the range: a hidden loop in the
+          // playlist player would also keep it from ever moving on.
+          // A held key would cycle through set, set and clear.
+          if (chromeless || e.repeat || !haveMetadataRef.current) break;
+          e.preventDefault();
+          const at = posRef.current;
+          setAbLoop((loop) => nextAbLoop(loop, at));
+          break;
+        }
+      }
+      const frameStep = frameKeyStep(e);
+      if (frameStep) {
+        e.preventDefault();
+        ref.current?.pause();
+        skip(frameStep * frameSeconds(fpsRef.current));
       }
       const speedStep = speedKeyStep(e);
       if (speedStep) {
@@ -1339,6 +1365,21 @@ export const VideoPlayer = forwardRef<
             const v = ref.current;
             if (!v) return;
             setPosition(offset + v.currentTime);
+            // Back to A once playback passes B. The file's time, read off the
+            // element as in `sampleOf`: a stream re-served from `?t=` reports
+            // its own. Paused, the user may step or seek past B freely.
+            if (
+              abLoop &&
+              !v.paused &&
+              !v.seeking &&
+              pastLoopEnd(
+                abLoop,
+                streamOffsetOf(v.getAttribute("src")) + v.currentTime,
+              )
+            ) {
+              seek(abLoop.a);
+              return;
+            }
             const sample = v.paused ? null : sampleOf(v);
             if (sample) playbackPosition.tick(sample);
           }}
@@ -1466,6 +1507,25 @@ export const VideoPlayer = forwardRef<
                 style={{ width: pct }}
               />
             </div>
+            {/* The A–B loop: a mark at A, then the range from A to B. */}
+            {abLoop && total && (
+              <div
+                data-slot="ab-loop"
+                aria-hidden="true"
+                className={`pointer-events-none absolute top-1/2 -translate-y-1/2 ${
+                  abLoop.b == null
+                    ? "h-3 w-0.5 -translate-x-1/2 bg-white"
+                    : "h-2 border-x-2 border-white bg-white/35"
+                }`}
+                style={{
+                  left: `${Math.min(100, (abLoop.a / total) * 100)}%`,
+                  width:
+                    abLoop.b == null
+                      ? undefined
+                      : `${Math.min(100, ((abLoop.b - abLoop.a) / total) * 100)}%`,
+                }}
+              />
+            )}
             {/* Thumb (relative to the track, % positioning is zoom-invariant) */}
             <div
               className={`pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow transition-opacity ${

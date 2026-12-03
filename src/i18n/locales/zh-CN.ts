@@ -441,6 +441,8 @@ export const zhCN: Catalog = {
   "shortcuts.speed": "减速 / 加速",
   "shortcuts.fullscreen": "切换全屏",
   "shortcuts.seekStart": "跳到开头",
+  "shortcuts.abLoop": "A–B 循环：设置 A / 设置 B / 清除（视频）",
+  "shortcuts.frameStep": "上一帧 / 下一帧（视频，先暂停）",
   "shortcuts.spectrumPattern":
     "下一个 / 上一个频谱样式（播放列表播放器中的音频）",
   "shortcuts.sectionGeneral": "通用",

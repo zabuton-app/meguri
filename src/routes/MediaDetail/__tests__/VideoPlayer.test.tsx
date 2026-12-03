@@ -927,6 +927,150 @@ describe("VideoPlayer", () => {
     });
   });
 
+  describe("frame step", () => {
+    /** Playback standing at `sec`, as the element reports it. */
+    function at(video: HTMLVideoElement, sec: number) {
+      video.currentTime = sec;
+      fireEvent.timeUpdate(video);
+    }
+
+    it("steps one frame at the file's rate with , and ., pausing first", () => {
+      const { video } = renderPlayer({ fps: 25 });
+      loadVideo(video);
+      const pause = vi.fn();
+      Object.defineProperty(video, "pause", {
+        configurable: true,
+        value: pause,
+      });
+      at(video, 10);
+
+      fireEvent.keyDown(window, { code: "Period", key: "." });
+      expect(pause).toHaveBeenCalledTimes(1);
+      expect(video.currentTime).toBeCloseTo(10.04);
+      fireEvent.keyDown(window, { code: "Comma", key: "," });
+      fireEvent.keyDown(window, { code: "Comma", key: "," });
+      expect(video.currentTime).toBeCloseTo(9.96);
+    });
+
+    it("steps 1/30 s when the file has no frame rate", () => {
+      const { video } = renderPlayer({ fps: null });
+      loadVideo(video);
+      Object.defineProperty(video, "pause", {
+        configurable: true,
+        value: vi.fn(),
+      });
+      at(video, 10);
+
+      fireEvent.keyDown(window, { code: "Period", key: "." });
+      expect(video.currentTime).toBeCloseTo(10 + 1 / 30);
+    });
+  });
+
+  describe("A–B loop", () => {
+    function at(video: HTMLVideoElement, sec: number) {
+      video.currentTime = sec;
+      fireEvent.timeUpdate(video);
+    }
+    const pressA = () => fireEvent.keyDown(window, { code: "KeyA", key: "a" });
+    const range = () => document.querySelector('[data-slot="ab-loop"]');
+    function playing(video: HTMLVideoElement) {
+      Object.defineProperty(video, "paused", {
+        configurable: true,
+        value: false,
+      });
+    }
+
+    it("marks A, then B, loops back to A past B, and clears on the third press", () => {
+      const { video } = renderPlayer();
+      loadVideo(video);
+      at(video, 10);
+      pressA();
+      expect(range()).not.toBeNull();
+      at(video, 20);
+      pressA();
+      expect((range() as HTMLElement).style.left).toBe(`${(10 / 120) * 100}%`);
+      expect((range() as HTMLElement).style.width).toBe(`${(10 / 120) * 100}%`);
+
+      playing(video);
+      at(video, 15);
+      expect(video.currentTime).toBe(15);
+      at(video, 20.1);
+      expect(video.currentTime).toBe(10);
+
+      pressA();
+      expect(range()).toBeNull();
+      at(video, 25);
+      expect(video.currentTime).toBe(25);
+    });
+
+    it("lets a paused player step or seek past B", () => {
+      const { video } = renderPlayer();
+      loadVideo(video);
+      at(video, 10);
+      pressA();
+      at(video, 20);
+      pressA();
+
+      at(video, 30);
+      expect(video.currentTime).toBe(30);
+    });
+
+    it("uses the file's time on a stream re-served from ?t", () => {
+      const { video } = renderPlayer({ remuxed: true, startAt: 60 });
+      Object.defineProperty(video, "load", {
+        configurable: true,
+        value: vi.fn(),
+      });
+      Object.defineProperty(video, "play", {
+        configurable: true,
+        value: vi.fn().mockResolvedValue(undefined),
+      });
+      Object.defineProperty(video, "readyState", {
+        configurable: true,
+        value: 1,
+      });
+      fireEvent.loadedMetadata(video);
+      // The stream starts at 60: its 5 s is the file's 65 s.
+      at(video, 5);
+      pressA();
+      at(video, 10);
+      pressA();
+      expect((range() as HTMLElement).style.left).toBe(`${(65 / 120) * 100}%`);
+
+      playing(video);
+      at(video, 9);
+      expect(video.getAttribute("src")).toContain("?t=60");
+      at(video, 11);
+      expect(video.getAttribute("src")).toContain("?t=65");
+    });
+
+    it("is not offered in the chromeless player", () => {
+      const { video } = renderPlayer({ chromeless: true });
+      loadVideo(video);
+      expect(pressA()).toBe(true);
+    });
+
+    it("is forgotten when another file opens", () => {
+      const { video, view, ref, props } = renderPlayer();
+      loadVideo(video);
+      at(video, 10);
+      pressA();
+      expect(range()).not.toBeNull();
+      view.rerender(
+        <Providers>
+          <VideoPlayer
+            ref={ref}
+            {...props}
+            id={2}
+            src="http://127.0.0.1:17345/ws/ws1/media/2"
+          />
+        </Providers>,
+      );
+      loadVideo(document.querySelector("video")!);
+      expect(range()).toBeNull();
+    });
+  });
+
   it("leaves the keyboard alone when its shortcuts are off", () => {
     const { video } = renderPlayer({ shortcuts: false, navKeys: undefined });
     loadVideo(video);

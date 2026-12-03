@@ -180,6 +180,8 @@ export function ShortcutsOverlay({
         { label: t("shortcuts.speed"), keys: [[["<"], [">"]]] },
         { label: t("shortcuts.fullscreen"), keys: [[["F"]]] },
         { label: t("shortcuts.seekStart"), keys: [[["Home"]], [["0"]]] },
+        { label: t("shortcuts.abLoop"), keys: [[["A"]]] },
+        { label: t("shortcuts.frameStep"), keys: [[[","], ["."]]] },
         {
           label: t("shortcuts.spectrumPattern"),
           keys: [[["V"]], [["Shift", "V"]]],

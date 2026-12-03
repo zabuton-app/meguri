@@ -508,6 +508,9 @@ export const es: Catalog = {
   "shortcuts.speed": "Más lento / más rápido",
   "shortcuts.fullscreen": "Alternar pantalla completa",
   "shortcuts.seekStart": "Ir al inicio",
+  "shortcuts.abLoop": "Bucle A–B: fijar A / fijar B / quitar (vídeo)",
+  "shortcuts.frameStep":
+    "Fotograma anterior / siguiente (vídeo, pausa primero)",
   "shortcuts.spectrumPattern":
     "Patrón del espectro siguiente / anterior (audio en el reproductor de lista)",
   "shortcuts.sectionGeneral": "General",
