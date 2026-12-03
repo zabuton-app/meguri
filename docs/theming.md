@@ -115,7 +115,10 @@ it is `--c-surface` with 12% of `--c-fg`. See
 [Parts of the UI](#parts-of-the-ui) for what it covers.
 
 A paired phone uses the resolved `--c-*` colors of the desktop: the built-in
-theme, a CSS theme and `custom.css` together. Part styles in `custom.css`
+theme, a CSS theme and `custom.css` together. The phone shows the light or
+dark variant its own setting asks for, whichever the desktop shows, so a
+theme meant for phones too should style both `data-appearance` variants. A
+built-in theme with one appearance only is shown in that one. Part styles in `custom.css`
 (the `data-slot` rules) are not applied to the phone yet; that is issue
 [#781](https://github.com/zabuton-app/meguri/issues/781).
 Every token must resolve to a color (hex, `rgb()`, `hsl()`, `lab()`,

@@ -35,9 +35,10 @@ export const en: Catalog = {
   "settings.title": "Settings",
   "settings.appearance": "Appearance",
   "settings.appearanceDesc":
-    "Switch between light and dark (theme palette is preserved).",
+    "Light, dark, or follow the computer's setting (theme palette is preserved).",
   "settings.light": "Light",
   "settings.dark": "Dark",
+  "settings.system": "System",
   "settings.theme": "Theme",
   "settings.randomThemeOnStartup": "Random theme on startup",
   "settings.randomThemeOnStartupDesc":
@@ -1843,6 +1844,10 @@ export const en: Catalog = {
   },
   "phone.viewList": "List",
   "phone.viewGrid": "Grid",
+  "phone.textSize": "Text size",
+  "phone.textSmaller": "Smaller",
+  "phone.textLarger": "Larger",
+  "phone.textReset": "Reset",
   "phone.view": "View",
   "phone.colName": "Name",
   "phone.colFolder": "Folder",

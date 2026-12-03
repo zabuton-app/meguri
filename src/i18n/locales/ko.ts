@@ -34,9 +34,11 @@ export const ko: Catalog = {
   // settings
   "settings.title": "설정",
   "settings.appearance": "외관",
-  "settings.appearanceDesc": "라이트 / 다크를 전환합니다 (테마 색상은 유지).",
+  "settings.appearanceDesc":
+    "라이트 / 다크 또는 컴퓨터 설정을 따릅니다 (테마 색상은 유지).",
   "settings.light": "라이트",
   "settings.dark": "다크",
+  "settings.system": "시스템",
   "settings.theme": "테마",
   "settings.randomThemeOnStartup": "시작할 때 무작위 테마 선택",
   "settings.randomThemeOnStartupDesc":
@@ -1685,6 +1687,10 @@ export const ko: Catalog = {
   "phone.ratingAtLeast": "★{count} 이상",
   "phone.viewList": "목록",
   "phone.viewGrid": "그리드",
+  "phone.textSize": "글자 크기",
+  "phone.textSmaller": "작게",
+  "phone.textLarger": "크게",
+  "phone.textReset": "원래대로",
   "phone.view": "보기",
   "phone.colName": "이름",
   "phone.colFolder": "폴더",

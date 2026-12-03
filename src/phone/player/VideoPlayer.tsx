@@ -75,7 +75,7 @@ export function VideoPlayer({
           className={
             fs.active
               ? "min-h-0 w-full flex-1 touch-manipulation bg-black object-contain"
-              : "block max-h-[60svh] w-full touch-manipulation bg-black object-contain"
+              : "block max-h-[calc(60svh/var(--phone-scale,1))] w-full touch-manipulation bg-black object-contain"
           }
         />
         {taps.hint && (

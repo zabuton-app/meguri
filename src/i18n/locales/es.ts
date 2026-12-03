@@ -35,9 +35,10 @@ export const es: Catalog = {
   "settings.title": "Ajustes",
   "settings.appearance": "Apariencia",
   "settings.appearanceDesc":
-    "Cambia entre claro y oscuro (se conserva la paleta del tema).",
+    "Claro, oscuro o según la configuración del equipo (se conserva la paleta del tema).",
   "settings.light": "Claro",
   "settings.dark": "Oscuro",
+  "settings.system": "Sistema",
   "settings.theme": "Tema",
   "settings.randomThemeOnStartup": "Tema aleatorio al iniciar",
   "settings.randomThemeOnStartupDesc":
@@ -1934,6 +1935,10 @@ export const es: Catalog = {
   },
   "phone.viewList": "Lista",
   "phone.viewGrid": "Cuadrícula",
+  "phone.textSize": "Tamaño del texto",
+  "phone.textSmaller": "Más pequeño",
+  "phone.textLarger": "Más grande",
+  "phone.textReset": "Restablecer",
   "phone.view": "Vista",
   "phone.colName": "Nombre",
   "phone.colFolder": "Carpeta",

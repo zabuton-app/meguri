@@ -1,8 +1,8 @@
 // Settings screen, split into tabs by category. Like MediaDetail, it floats
 // (as a modal) over the list.
-import { useCallback, useMemo, useState } from "react";
-import { useNavigate } from "react-router";
-import { Coffee, Moon, Sun, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
+import { Coffee, Monitor, Moon, Sun, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/ipc/client";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -147,8 +147,19 @@ type TabId =
   | "app"
   | `extra-${string}`;
 
+const OWN_TABS: readonly TabId[] = [
+  "general",
+  "library",
+  "scan",
+  "playback",
+  "audio",
+  "commands",
+  "remote",
+  "app",
+];
+
 export default function Settings() {
-  const { mode, setMode } = useTheme();
+  const { preference, setPreference } = useTheme();
   const { lang, setLang, t } = useI18n();
   const extraSections = useExtraSettingsSections();
   const tabs = useMemo<readonly SettingsTab<TabId>[]>(
@@ -211,8 +222,22 @@ export default function Settings() {
   const navigate = useNavigate();
   const { replay: replayTour } = useTour();
   // Not persisted: opening settings should always land on the first tab rather
-  // than wherever the previous visit happened to stop.
-  const [tab, setTab] = useState<TabId>("general");
+  // than wherever the previous visit happened to stop, unless the link names
+  // one (the tray's "Remote access is on" opens ?tab=remote).
+  const [searchParams, setSearchParams] = useSearchParams();
+  const askedTab = OWN_TABS.find((id) => id === searchParams.get("tab"));
+  const [tab, setTab] = useState<TabId>(askedTab ?? "general");
+  // Settings already open: a new link (the tray again) still moves to its tab.
+  const [lastAsked, setLastAsked] = useState(askedTab);
+  if (askedTab !== lastAsked) {
+    setLastAsked(askedTab);
+    if (askedTab) setTab(askedTab);
+  }
+  // Drop the parameter once read, so the same link moves to the tab again
+  // after the user has left it.
+  useEffect(() => {
+    if (searchParams.has("tab")) setSearchParams({}, { replace: true });
+  }, [searchParams, setSearchParams]);
   // Closing the modal = drop the child route and return to the list (the list stays mounted).
   const onClose = useCallback(() => navigate("/"), [navigate]);
 
@@ -319,32 +344,29 @@ export default function Settings() {
                   </span>
                 </div>
                 <div className="flex overflow-hidden rounded-control border border-border">
-                  <button
-                    type="button"
-                    onClick={() => setMode("light")}
-                    className={
-                      "flex items-center gap-1.5 px-3 py-1.5 text-sm transition " +
-                      (mode === "light"
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-bg text-muted hover:text-fg")
-                    }
-                  >
-                    <Sun className="size-4" />
-                    {t("settings.light")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMode("dark")}
-                    className={
-                      "flex items-center gap-1.5 px-3 py-1.5 text-sm transition " +
-                      (mode === "dark"
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-bg text-muted hover:text-fg")
-                    }
-                  >
-                    <Moon className="size-4" />
-                    {t("settings.dark")}
-                  </button>
+                  {(
+                    [
+                      ["light", Sun, "settings.light"],
+                      ["dark", Moon, "settings.dark"],
+                      ["system", Monitor, "settings.system"],
+                    ] as const
+                  ).map(([value, Icon, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={preference === value}
+                      onClick={() => setPreference(value)}
+                      className={
+                        "flex items-center gap-1.5 px-3 py-1.5 text-sm transition " +
+                        (preference === value
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-bg text-muted hover:text-fg")
+                      }
+                    >
+                      <Icon className="size-4" />
+                      {t(label)}
+                    </button>
+                  ))}
                 </div>
               </section>
 

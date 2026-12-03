@@ -379,11 +379,18 @@ describe("remote access IPC handlers", () => {
       REMOTE_THEME_TOKENS.map((t) => [t, "rgb(1, 2, 3)"]),
     );
 
-    await report({ appearance: "dark", vars });
+    const both = {
+      light: { appearance: "light", vars },
+      dark: { appearance: "dark", vars },
+    };
+    await report(both);
     const stored = store.get();
-    expect(stored).toEqual({ appearance: "dark", vars });
+    expect(stored).toEqual(both);
     await expect(
-      report({ appearance: "dark", vars: { ...vars, bg: "url(x)" } }),
+      report({
+        ...both,
+        dark: { appearance: "dark", vars: { ...vars, bg: "url(x)" } },
+      }),
     ).rejects.toThrow(/Invalid IPC payload/);
     expect(store.get()).toBe(stored);
   });

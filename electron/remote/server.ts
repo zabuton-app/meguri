@@ -64,6 +64,11 @@ export interface RemoteServerOptions {
    * manifest is 404.
    */
   logoId?: () => LogoId;
+  /**
+   * Whether the host is listening: enabled with at least one address bound.
+   * Called after an apply or a stop, only when it changed (the tray's badge).
+   */
+  onListeningChange?: (on: boolean) => void;
   /** Serves Tailscale's certificate on Tailscale listeners when opted in. */
   tailscaleCert?: TailscaleCert;
   now?: () => number;
@@ -85,6 +90,7 @@ export class RemoteServer {
   private readonly deviceSockets = new Map<string, Set<net.Socket>>();
   private certPromise: Promise<HostCert> | null = null;
   private staticPromise: Promise<StaticFiles> | null = null;
+  private listeningReported: boolean | null = null;
   private port: number | null = null;
   private certFingerprint: string | null = null;
   private timer: NodeJS.Timeout | null = null;
@@ -104,11 +110,27 @@ export class RemoteServer {
   }
 
   apply(): Promise<void> {
-    return this.enqueue(() => this.doApply());
+    return this.enqueue(async () => {
+      try {
+        await this.doApply();
+      } finally {
+        this.reportListening();
+      }
+    });
   }
 
   stop(): Promise<void> {
-    return this.enqueue(() => this.doStop());
+    return this.enqueue(async () => {
+      await this.doStop();
+      this.reportListening();
+    });
+  }
+
+  private reportListening(): void {
+    const on = [...this.listeners.values()].some((l) => l.server !== null);
+    if (on === this.listeningReported) return;
+    this.listeningReported = on;
+    this.o.onListeningChange?.(on);
   }
 
   dropDevice(id: string): void {

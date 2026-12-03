@@ -65,6 +65,7 @@ describe("ThemeSection", () => {
       name: "Random theme on startup",
     });
     expect(toggle.getAttribute("aria-checked")).toBe("false");
+    const before = localStorage.getItem("meguri.theme");
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-checked")).toBe("true");
     expect(
@@ -74,7 +75,7 @@ describe("ThemeSection", () => {
         }
       ).randomThemeOnStartup,
     ).toBe(true);
-    expect(localStorage.getItem("meguri.theme")).toBe("gruvbox-dark");
+    expect(localStorage.getItem("meguri.theme")).toBe(before);
     expect(cssThemeSelect).not.toHaveBeenCalled();
   });
 

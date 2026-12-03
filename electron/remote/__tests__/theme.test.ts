@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { RemoteThemeSchema } from "../../../shared/ipc/schema.js";
+import {
+  RemoteThemeSchema,
+  RemoteThemesSchema,
+} from "../../../shared/ipc/schema.js";
 import {
   REMOTE_THEME_TOKENS,
   isThemeColor,
@@ -92,11 +95,32 @@ describe("RemoteThemeSchema", () => {
   });
 });
 
+const themes = {
+  light: { ...theme, appearance: "light" as const },
+  dark: theme,
+};
+
+describe("RemoteThemesSchema", () => {
+  it("accepts both appearances", () => {
+    expect(RemoteThemesSchema.safeParse(themes).success).toBe(true);
+  });
+
+  it("rejects a set filed under the other appearance", () => {
+    expect(
+      RemoteThemesSchema.safeParse({ light: theme, dark: theme }).success,
+    ).toBe(false);
+  });
+
+  it("rejects a single set, the shape before both were sent", () => {
+    expect(RemoteThemesSchema.safeParse(theme).success).toBe(false);
+  });
+});
+
 describe("createRemoteThemeStore", () => {
   it("returns the last report", () => {
     const s = createRemoteThemeStore();
     expect(s.get()).toBeNull();
-    s.set(theme);
-    expect(s.get()).toEqual(theme);
+    s.set(themes);
+    expect(s.get()).toEqual(themes);
   });
 });

@@ -296,6 +296,50 @@ describe("phone App", () => {
     expect(await screen.findByText(/This phone is not paired/)).toBeTruthy();
   });
 
+  it("media the host refuses leads to the not-paired screen once it says so", async () => {
+    let paired = true;
+    const calls: string[] = [];
+    stubApi((channel) => {
+      calls.push(channel);
+      if (!paired) throw new NotPairedError("Not paired");
+      if (channel === "files_search") return { items: [], nextCursor: null };
+      return list(ws("a", "Videos"));
+    });
+    render(<App />);
+    expect(await screen.findByText("Videos")).toBeTruthy();
+    // Revoked on the desktop: the next thumbnail the browser loads gets 401,
+    // which only an error event on the element shows.
+    paired = false;
+    const img = document.createElement("img");
+    img.src = "/ws/a/thumb/1";
+    document.body.appendChild(img);
+    img.dispatchEvent(new Event("error"));
+    expect(await screen.findByText(/This phone is not paired/)).toBeTruthy();
+    img.remove();
+  });
+
+  it("a broken image from elsewhere asks the host nothing", async () => {
+    const calls: string[] = [];
+    stubApi((channel) => {
+      calls.push(channel);
+      if (channel === "files_search") return { items: [], nextCursor: null };
+      return list(ws("a", "Videos"));
+    });
+    render(<App />);
+    expect(await screen.findByText("Videos")).toBeTruthy();
+    // Only the re-check counts: the start-up's other requests (the theme, the
+    // first page) may still be arriving on a slow machine.
+    const lists = () => calls.filter((c) => c === "workspaces_list").length;
+    const before = lists();
+    const img = document.createElement("img");
+    img.src = "/assets/logo.png";
+    document.body.appendChild(img);
+    img.dispatchEvent(new Event("error"));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(lists()).toBe(before);
+    img.remove();
+  });
+
   it("a remembered workspace the host stopped sharing returns to the picker", async () => {
     selectedWorkspace.set("gone");
     stubApi(() => ({ workspaces: [ws("a", "Videos"), ws("b", "Photos")] }));
@@ -409,9 +453,12 @@ describe("phone App", () => {
   });
 
   it("keeps the host's background on <html> after ThemeProvider paints", async () => {
+    const vars = Object.fromEntries(
+      REMOTE_THEME_TOKENS.map((k) => [k, "#123456"]),
+    );
     const t = {
-      appearance: "dark",
-      vars: Object.fromEntries(REMOTE_THEME_TOKENS.map((k) => [k, "#123456"])),
+      light: { appearance: "light", vars },
+      dark: { appearance: "dark", vars },
     };
     localStorage.setItem("meguri-phone-theme", JSON.stringify(t));
     document.documentElement.style.backgroundColor = "";

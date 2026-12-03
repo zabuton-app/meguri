@@ -16,8 +16,8 @@ import { ChannelInputs } from "../../shared/ipc/channels.js";
 import { ALL_ID } from "../../shared/workspaceIds.js";
 import {
   FileDetailSchema,
-  RemoteThemeSchema,
-  type RemoteTheme,
+  RemoteThemesSchema,
+  type RemoteThemes,
   SearchResultSchema,
   WorkspaceInfoSchema,
   type SearchResult,
@@ -27,7 +27,7 @@ export interface RemoteDeps {
   ws: Pick<Workspaces, "byId" | "list">;
   queryClient: Pick<QueryWorkerClient, "run">;
   /** The last theme the desktop reported, or null before any report. */
-  theme: () => RemoteTheme | null;
+  theme: () => RemoteThemes | null;
   /** The app logo picked on the desktop, as a PNG data URL. */
   logo: () => string;
 }
@@ -71,7 +71,7 @@ export const REMOTE_CHANNELS = {
   },
   theme_get: {
     input: z.void(),
-    output: RemoteThemeSchema.nullable(),
+    output: RemoteThemesSchema.nullable(),
     // Colors only; a phone needs them before it has opened a workspace.
     global: true,
     run: (_core, _id, _input, deps) => deps.theme(),

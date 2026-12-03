@@ -768,7 +768,14 @@ such as gruvbox, solarized, and nord. It has four layers:
   assumes) and switches `<html data-theme>`. A switch cross-fades the window
   with `document.startViewTransition`, applying the new theme synchronously
   inside the callback (`flushSync` plus `applyTheme`) so the transition
-  snapshots it, and skips the fade under reduced motion.
+  snapshots it, and skips the fade under reduced motion. It also holds the
+  appearance preference (`meguri.appearance`: `system`, `light` or `dark`; a new
+  install starts on `system`, an existing one keeps its theme's appearance).
+  Under `system` the first render already uses the family's variant for
+  `prefers-color-scheme`, and a change of that setting switches it. `setMode`
+  (the header toggle, the command menu) leaves `system`. `applyTheme` mirrors the
+  family's pair to `meguri.theme.pair`, from which `public/theme-boot.js` paints
+  the system's variant under `system`.
 - `startupTheme.ts` — with "Random theme on startup" on, picks and applies the
   theme before the first render. `public/theme-boot.js` reads the same
   preference from `meguri.prefs` and paints a neutral gray instead of the

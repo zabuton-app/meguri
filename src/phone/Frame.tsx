@@ -12,7 +12,7 @@ export function PhoneFrame({
 }) {
   return (
     <div
-      className={`flex h-dvh gap-2 overflow-hidden bg-chrome p-2 text-fg ${row ? "flex-row" : "flex-col"}`}
+      className={`flex h-[calc(100dvh/var(--phone-scale,1))] gap-2 overflow-hidden bg-chrome p-2 text-fg ${row ? "flex-row" : "flex-col"}`}
     >
       {children}
     </div>
