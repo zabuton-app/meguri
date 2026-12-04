@@ -20,21 +20,38 @@ export function collectionTarget(id: string): string {
  * Cap on a workspace or collection id crossing IPC.
  *
  * Real ids are short and generated: a workspace id is a 16-character path hash
- * (Workspaces.idFor), and a collection id is that prefix plus a short suffix.
+ * (Workspaces.idFor), and a collection id is a random UUID or `watch-later`.
+ * The cap leaves room for a remote collection ID (`remote:` + UUID +
+ * `:collection:` + UUID, 91 characters).
  * The cap is not there to validate the format — main resolves an id against the
  * ids it actually holds — but so an id-shaped string cannot be used to hand the
  * main process an arbitrary amount of data.
  */
-export const MAX_WORKSPACE_ID = 64;
+export const MAX_WORKSPACE_ID = 128;
 
 /** Prefix of the ID of a workspace shared by another Meguri (a peer). */
 export const REMOTE_PREFIX = "remote:";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const LOWER_UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const HEX_RE = /^[0-9a-f]+$/;
 
-/** ID of a peer's workspace (`hostId` is the peer's own ID, or `ALL_ID`). */
+/** Whether `id` can be a collection's ID: the fixed Watch Later constant or a
+ *  lowercase UUID (user collections are made with `randomUUID`). */
+export function isCollectionId(id: string): boolean {
+  return id === WATCH_LATER_ID || LOWER_UUID_RE.test(id);
+}
+
+/** The collection ID of a `collection:<id>` target; null for anything else. */
+export function collectionIdOf(target: string): string | null {
+  return target.startsWith(COLLECTION_ID_PREFIX)
+    ? target.slice(COLLECTION_ID_PREFIX.length)
+    : null;
+}
+
+/** ID of a peer's workspace (`hostId` is the peer's own ID, `ALL_ID`, or a collection target). */
 export function remoteWorkspaceId(peerId: string, hostId: string): string {
   return `${REMOTE_PREFIX}${peerId}:${hostId}`;
 }
@@ -50,6 +67,9 @@ export function parseRemoteWorkspaceId(
   const peerId = rest.slice(0, sep);
   const hostId = rest.slice(sep + 1);
   if (!UUID_RE.test(peerId)) return null;
-  if (hostId !== ALL_ID && !HEX_RE.test(hostId)) return null;
+  const collectionId = collectionIdOf(hostId);
+  if (collectionId !== null) {
+    if (!isCollectionId(collectionId)) return null;
+  } else if (hostId !== ALL_ID && !HEX_RE.test(hostId)) return null;
   return { peerId, hostId };
 }

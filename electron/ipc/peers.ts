@@ -11,7 +11,12 @@ import type { PeerMonitor } from "../peers/monitor.js";
 import { addPeer, inspectPeerCode } from "../peers/pairPeer.js";
 import type { TokenCipher } from "../peers/tokenCipher.js";
 import type { PeersState } from "../../shared/ipc/schema.js";
-import { ALL_ID, remoteWorkspaceId } from "../../shared/workspaceIds.js";
+import {
+  ALL_ID,
+  collectionIdOf,
+  collectionTarget,
+  remoteWorkspaceId,
+} from "../../shared/workspaceIds.js";
 import type { IpcContext } from "./context.js";
 
 const MAX_PEER_NAME = 64;
@@ -23,6 +28,9 @@ export function sharesWorkspace(
 ): boolean {
   const peer = peers.find((p) => p.id === remote.peerId);
   if (!peer) return false;
+  const collectionId = collectionIdOf(remote.hostId);
+  if (collectionId !== null)
+    return peer.collections.some((c) => c.id === collectionId);
   return remote.hostId === ALL_ID
     ? peer.workspaces.length >= 2
     : peer.workspaces.some((w) => w.id === remote.hostId);
@@ -62,6 +70,13 @@ export function peersState(deps: PeersIpcDeps): PeersState {
         id: remoteWorkspaceId(p.id, w.id),
         name: w.name,
         ...(w.emoji ? { emoji: w.emoji } : {}),
+      })),
+      collections: p.collections.map((c) => ({
+        id: remoteWorkspaceId(p.id, collectionTarget(c.id)),
+        name: c.name,
+        ...(c.emoji ? { emoji: c.emoji } : {}),
+        locked: c.locked,
+        count: c.count,
       })),
     })),
   };

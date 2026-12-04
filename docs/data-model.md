@@ -354,7 +354,7 @@ alone. A library put back from
 a copy taken before the import imports it again.
 
 The paired PCs (`peers`: the switch and each PC's name, addresses, port,
-certificate fingerprint, workspace list and sealed token; see
+certificate fingerprint, workspace list, collections (ID, name, emoji, locked, count; no items) and sealed token; see
 [Other PCs](architecture.md#other-pcs-peers)) and the phone host's settings
 (`remoteAccess`) are rows of `app_settings` like the rest.
 

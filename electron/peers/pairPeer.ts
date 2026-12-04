@@ -10,6 +10,7 @@ import {
   isPeerPort,
   loadConfig,
   peerAddresses,
+  peerCollection,
   peerWorkspace,
   type PeerRecord,
 } from "../core/appConfig.js";
@@ -28,6 +29,18 @@ const WorkspacesList = z.object({
       emoji: z.string().optional(),
     }),
   ),
+  collections: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        emoji: z.string().optional(),
+        locked: z.boolean(),
+        items: z.array(z.unknown()),
+      }),
+    )
+    // A host from before collections sends none.
+    .default([]),
 });
 
 /** What a host says about itself: the fields of a PeerRecord it decides. */
@@ -37,6 +50,7 @@ export async function readHost(client: PeerClient): Promise<{
   /** Empty when the host named none usable. */
   addresses: string[];
   workspaces: PeerRecord["workspaces"];
+  collections: PeerRecord["collections"];
 }> {
   const hello = await client.hello();
   const list = WorkspacesList.safeParse(
@@ -50,6 +64,10 @@ export async function readHost(client: PeerClient): Promise<{
     // The all-workspaces view ("__all__") is no workspace and fails the ID check.
     workspaces: list.data.workspaces.flatMap(
       (w) => peerWorkspace(w.id, w.label, w.emoji) ?? [],
+    ),
+    collections: list.data.collections.flatMap(
+      (c) =>
+        peerCollection(c.id, c.name, c.emoji, c.locked, c.items.length) ?? [],
     ),
   };
 }
@@ -129,6 +147,7 @@ async function pair(
     token: o.cipher.seal(paired.token),
     // Kept on a re-pairing until the host says otherwise.
     workspaces: existing?.workspaces ?? [],
+    collections: existing?.collections ?? [],
     lastConnectedAt: Math.floor(o.now / 1000),
     collapsed: existing?.collapsed ?? false,
   });
@@ -147,6 +166,7 @@ async function pair(
       port: host.port ?? code.port,
       lastGoodAddress: host.address,
       workspaces: host.workspaces,
+      collections: host.collections,
     });
   } catch (e) {
     // The check that follows a pairing tries again.

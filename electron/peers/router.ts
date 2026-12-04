@@ -15,6 +15,7 @@ import type {
 } from "../../shared/ipc/channels.js";
 import {
   ALL_ID,
+  collectionIdOf,
   parseRemoteWorkspaceId,
   remoteWorkspaceId,
 } from "../../shared/workspaceIds.js";
@@ -285,10 +286,17 @@ export function createPeerRouter(o: {
   const appStatus = (t: Target): ChannelOutput<"app_status"> | null => {
     const peer = peerOf(t.peerId);
     if (!peer) return null;
+    const collectionId = collectionIdOf(t.hostId);
+    const collection =
+      collectionId === null
+        ? undefined
+        : peer.collections.find((c) => c.id === collectionId);
     const workspace =
       t.hostId === ALL_ID
         ? "All"
-        : (peer.workspaces.find((w) => w.id === t.hostId)?.name ?? t.hostId);
+        : collectionId !== null
+          ? (collection?.name ?? t.hostId)
+          : (peer.workspaces.find((w) => w.id === t.hostId)?.name ?? t.hostId);
     return {
       root: workspace,
       ready: true,
@@ -304,9 +312,11 @@ export function createPeerRouter(o: {
         workspace,
         status: o.monitor.status(t.peerId),
         shared:
-          t.hostId === ALL_ID
-            ? peer.workspaces.length >= 2
-            : peer.workspaces.some((w) => w.id === t.hostId),
+          collectionId !== null
+            ? collection !== undefined
+            : t.hostId === ALL_ID
+              ? peer.workspaces.length >= 2
+              : peer.workspaces.some((w) => w.id === t.hostId),
       },
     };
   };

@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { REMOTE_THEME_TOKENS } from "../../../shared/remoteTheme.js";
 import { ALL_ID } from "../../../shared/workspaceIds.js";
 import type {
@@ -8,7 +11,11 @@ import type {
   SearchResult,
 } from "../../../shared/ipc/schema.js";
 import { searchWorkspaces } from "../../core/crossWorkspace.js";
+import { MANUAL_SORT } from "../../../shared/sortDir.js";
 import type { Core } from "../../core/index.js";
+import { openDb, type DB } from "../../core/db.js";
+import { upsertScanRoot } from "../../core/queries.js";
+import { QueryExecutor, type QueryRequest } from "../../core/queryExec.js";
 import { insertFile, newDb } from "../../core/__tests__/helpers.js";
 import {
   type CallResult,
@@ -47,6 +54,18 @@ function setup() {
     theme: () => themeReport,
     logo: () => logoUrl,
     isScanning: (id) => scanning.has(id),
+    collections: () => [
+      {
+        id: "c1",
+        name: "Mix",
+        items: [
+          { workspaceId: "a", fileId: 1, addedAt: 5 },
+          { workspaceId: "b", fileId: 2, addedAt: 6 },
+        ],
+        createdAt: 1,
+        updatedAt: 2,
+      },
+    ],
   };
   return { db, rootId, run, deps };
 }
@@ -189,7 +208,21 @@ describe("callRemote", () => {
     const r = await call("workspaces_list", { workspaceId: "a" });
     expect(r).toEqual({
       status: 200,
-      body: { workspaces: [{ id: "a", label: "A" }] },
+      body: {
+        workspaces: [{ id: "a", label: "A" }],
+        collections: [
+          {
+            id: "c1",
+            name: "Mix",
+            active: false,
+            locked: false,
+            items: [{ workspaceId: "a", fileId: 1, addedAt: 5 }],
+            createdAt: 1,
+            // The host's updatedAt is not sent: it moves for unshared items too.
+            updatedAt: 1,
+          },
+        ],
+      },
     });
   });
 
@@ -263,7 +296,7 @@ describe("callRemote", () => {
   it("workspaces_list needs no workspaceId and opens nothing", async () => {
     const byId = vi.spyOn(fx.deps.ws, "byId");
     const r = await call("workspaces_list", {});
-    expect(r).toEqual({
+    expect(r).toMatchObject({
       status: 200,
       body: { workspaces: [{ id: "a", label: "A" }] },
     });
@@ -278,9 +311,14 @@ describe("callRemote", () => {
       await call("file_get", { workspaceId: "a", input: { id: 1 } }),
     ).toEqual({ status: 404 });
     const r = await call("workspaces_list", {});
-    expect(r).toEqual({
+    expect(r).toMatchObject({
       status: 200,
-      body: { workspaces: [{ id: "b", label: "B" }] },
+      body: {
+        workspaces: [{ id: "b", label: "B" }],
+        collections: [
+          { id: "c1", items: [{ workspaceId: "b", fileId: 2, addedAt: 6 }] },
+        ],
+      },
     });
   });
 });
@@ -323,6 +361,7 @@ describe("callRemote with ALL_ID", () => {
       theme: () => null,
       logo: () => "data:image/png;base64,AAA",
       isScanning: () => false,
+      collections: () => [],
     };
     return { deps, run };
   }
@@ -398,6 +437,231 @@ describe("callRemote with ALL_ID", () => {
       ["a", "b"],
     );
     expect(r).toEqual({ status: 404 });
+  });
+});
+
+describe("callRemote with a collection", () => {
+  type Req = {
+    targets: { id: string }[];
+    query: SearchQuery;
+    refs?: { workspaceId: string; fileId: number }[];
+  };
+  const item = (workspaceId: string, fileId: number) => ({
+    workspaceId,
+    fileId,
+    addedAt: 1,
+  });
+  let items: ReturnType<typeof item>[];
+  let c: ReturnType<typeof setupCollections>;
+
+  // Workspaces a, b, c hold files 1..4.mp4 in file-backed DBs (a read-only
+  // connection needs an on-disk file). The query client is the real
+  // QueryExecutor, so refs and manual-order routing run as on the host.
+  let dir = "";
+  let exec: QueryExecutor;
+  const dbs: DB[] = [];
+  function setupCollections() {
+    dir = mkdtempSync(path.join(tmpdir(), "meguri-remote-coll-"));
+    const cores: Record<string, Core> = {};
+    const ids: Record<string, number[]> = {};
+    for (const id of ["a", "b", "c"]) {
+      const dbPath = path.join(dir, `${id}.sqlite`);
+      const libraryPath = path.join(dir, `${id}-lib.sqlite`);
+      const db = openDb(dbPath, libraryPath);
+      dbs.push(db);
+      const rootId = upsertScanRoot(db, `/ws/${id}`, `hash-${id}`);
+      ids[id] = [1, 2, 3, 4].map((i) =>
+        insertFile(db, rootId, { relPath: `${id}${i}.mp4`, root: `/ws/${id}` }),
+      );
+      cores[id] = { db, root: `/ws/${id}`, dbPath, libraryPath } as Core;
+    }
+    exec = new QueryExecutor();
+    const run = vi.fn(async (req: QueryRequest) => exec.run(req));
+    const deps: RemoteDeps = {
+      ws: {
+        byId: (id) => cores[id] ?? null,
+        list: () =>
+          ["a", "b", "c"].map((id) => ({
+            id,
+            path: `/ws/${id}`,
+            label: id.toUpperCase(),
+            active: false,
+          })),
+      },
+      queryClient: { run } as unknown as RemoteDeps["queryClient"],
+      theme: () => null,
+      logo: () => "data:image/png;base64,AAA",
+      isScanning: () => false,
+      collections: () => [
+        { id: "c1", name: "Mix", items, createdAt: 1, updatedAt: 2 },
+      ],
+    };
+    return { deps, run, ids };
+  }
+
+  afterEach(() => {
+    exec.closeAll();
+    for (const db of dbs.splice(0)) db.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  beforeEach(() => {
+    c = setupCollections();
+    items = [
+      item("c", c.ids.c[0]),
+      item("b", c.ids.b[3]),
+      item("a", c.ids.a[1]),
+      item("b", c.ids.b[0]),
+      item("a", c.ids.a[3]),
+      item("a", c.ids.a[0]),
+    ];
+  });
+
+  const call = (
+    channel: string,
+    workspaceId: string,
+    shared: readonly string[],
+    input?: unknown,
+  ) => callRemote(c.deps, channel, { workspaceId, input }, shared);
+  const search = (shared: readonly string[], query: SearchQuery = {}) =>
+    call("files_search", "collection:c1", shared, { query });
+  const reqOf = () => c.run.mock.calls.at(-1)?.[0] as Req;
+  const bodyOf = (r: CallResult) => (r as { body: SearchResult }).body;
+
+  it("searches the shared targets with the shared items only, no folder", async () => {
+    const r = await search(["a", "b"], {
+      folder: { path: "sub", recursive: true },
+    });
+    expect(r.status).toBe(200);
+    expect(reqOf().targets.map((t) => t.id)).toEqual(["a", "b"]);
+    expect(reqOf().refs).toEqual([
+      { workspaceId: "b", fileId: c.ids.b[3] },
+      { workspaceId: "a", fileId: c.ids.a[1] },
+      { workspaceId: "b", fileId: c.ids.b[0] },
+      { workspaceId: "a", fileId: c.ids.a[3] },
+      { workspaceId: "a", fileId: c.ids.a[0] },
+    ]);
+    expect(reqOf().query.folder).toBeUndefined();
+  });
+
+  it("works with a single shared workspace, unlike ALL_ID", async () => {
+    const r = await search(["a"], { sort: MANUAL_SORT });
+    expect(r.status).toBe(200);
+    expect(reqOf().targets.map((t) => t.id)).toEqual(["a"]);
+    expect(reqOf().refs).toHaveLength(3);
+    expect(bodyOf(r).items.map((f) => f.relPath)).toEqual([
+      "a2.mp4",
+      "a4.mp4",
+      "a1.mp4",
+    ]);
+  });
+
+  it("is 404 for an unknown collection and for one with nothing shared", async () => {
+    expect(await call("files_search", "collection:nope", ["a"], {})).toEqual({
+      status: 404,
+    });
+    expect(await search([])).toEqual({ status: 404 });
+    items = [item("c", c.ids.c[0])];
+    expect(await search(["a", "b"])).toEqual({ status: 404 });
+    expect(c.run).not.toHaveBeenCalled();
+  });
+
+  it("is 404 on a channel that is not marked all", async () => {
+    const r = await call("file_get", "collection:c1", ["a"], {
+      id: 1,
+      workspaceId: "collection:c1",
+    });
+    expect(r).toEqual({ status: 404 });
+  });
+
+  it("follows an unshare on the next call", async () => {
+    await search(["a", "b"]);
+    expect(reqOf().refs?.some((x) => x.workspaceId === "b")).toBe(true);
+    await search(["a"]);
+    expect(reqOf().refs?.some((x) => x.workspaceId === "b")).toBe(false);
+    expect(reqOf().targets.map((t) => t.id)).toEqual(["a"]);
+  });
+
+  it("answers 404 for the stale ID of a collection that is now fully unshared", async () => {
+    items = [item("b", c.ids.b[0])];
+    expect((await search(["b"])).status).toBe(200);
+    expect(await search(["a"])).toEqual({ status: 404 });
+  });
+
+  it("a host path in a collection search result still fails closed", async () => {
+    c.run.mockResolvedValueOnce({
+      items: [{ relPath: "/ws/a/secret.mp4" }],
+      nextCursor: null,
+    } as never);
+    expect(await search(["a"])).toEqual({ status: 500 });
+  });
+
+  it("workspaces_list fails closed when a collection name holds a host root", async () => {
+    c.deps.collections = () => [
+      { id: "c1", name: "/ws/a/x", items, createdAt: 1, updatedAt: 2 },
+    ];
+    expect(await call("workspaces_list", "a", ["a"])).toEqual({ status: 500 });
+  });
+
+  it("tags_list_all runs over the shared targets without refs", async () => {
+    c.run.mockResolvedValueOnce({ tags: [], truncated: false });
+    const r = await call("tags_list_all", "collection:c1", ["a", "b"], {
+      allWorkspaces: false,
+    });
+    expect(r.status).toBe(200);
+    expect(reqOf().targets.map((t) => t.id)).toEqual(["a", "b"]);
+    expect(reqOf().refs).toBeUndefined();
+  });
+
+  it("passes refs to every channel that takes them and drops folder", async () => {
+    const folder = { path: "sub", recursive: true };
+    const cases: [string, unknown, unknown][] = [
+      ["files_random", { query: { folder } }, []],
+      [
+        "timeline_counts",
+        { query: { folder }, axis: "btime" },
+        { days: [], undated: 0 },
+      ],
+      [
+        "activity_days",
+        {
+          query: { folder },
+          metric: "played",
+          from: "2026-01-01",
+          to: "2026-01-31",
+        },
+        { days: [] },
+      ],
+      ["graph_build", { query: { folder } }, emptyGraph],
+    ];
+    for (const [ch, input, answer] of cases) {
+      c.run.mockResolvedValueOnce(answer as never);
+      const r = await call(ch, "collection:c1", ["a"], input);
+      expect(r.status, ch).toBe(200);
+      expect(
+        reqOf().targets.map((t) => t.id),
+        ch,
+      ).toEqual(["a"]);
+      expect(reqOf().refs, ch).toHaveLength(3);
+      expect(reqOf().query.folder, ch).toBeUndefined();
+    }
+  });
+
+  it("pages a manual-order search over the filtered refs, every item once", async () => {
+    const seen: string[] = [];
+    let cursor: SearchResult["nextCursor"] = null;
+    for (let guard = 0; guard < 10; guard++) {
+      const r = await search(["a", "b"], {
+        sort: MANUAL_SORT,
+        limit: 2,
+        cursor: cursor ?? undefined,
+      });
+      const body = bodyOf(r);
+      seen.push(...body.items.map((f) => f.relPath));
+      cursor = body.nextCursor;
+      if (cursor == null) break;
+    }
+    expect(seen).toEqual(["b4.mp4", "a2.mp4", "b1.mp4", "a4.mp4", "a1.mp4"]);
   });
 });
 

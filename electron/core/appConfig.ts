@@ -27,6 +27,7 @@ import {
   type AutoTagConfig,
 } from "../../shared/autoTag.js";
 import { MAX_TAG_NAME } from "../../shared/tags.js";
+import { isCollectionId } from "../../shared/workspaceIds.js";
 import { isNormalizedFolderPath } from "../../shared/folderPath.js";
 import {
   emptyScanExclusions,
@@ -132,6 +133,14 @@ export interface PeerRecord {
   token: { scheme: "safe" | "plain"; value: string };
   /** The host's workspaces; id is the host's own ID. */
   workspaces: { id: string; name: string; emoji?: string }[];
+  /** The host's collections; id is the host's own ID. Items are not kept. */
+  collections: {
+    id: string;
+    name: string;
+    emoji?: string;
+    locked: boolean;
+    count: number;
+  }[];
   /** Unix seconds. */
   lastConnectedAt: number | null;
   collapsed: boolean;
@@ -579,6 +588,31 @@ export function peerWorkspace(
     : { id, name: cut };
 }
 
+/** A host's collection as stored, or null for an ID no collection has. Name
+ *  and emoji are capped like a workspace's. */
+export function peerCollection(
+  id: unknown,
+  name: unknown,
+  emoji: unknown,
+  locked: unknown,
+  count: unknown,
+): PeerRecord["collections"][number] | null {
+  if (!isStr(id) || !isCollectionId(id) || !isStr(name)) return null;
+  const cut = Array.from(name).slice(0, MAX_PEER_WORKSPACE_NAME).join("");
+  return {
+    id,
+    name: cut,
+    ...(isStr(emoji) && emoji.length > 0 && emoji.length <= MAX_PEER_EMOJI
+      ? { emoji }
+      : {}),
+    locked: locked === true,
+    count:
+      typeof count === "number" && Number.isInteger(count) && count >= 0
+        ? count
+        : 0,
+  };
+}
+
 function parsePeer(value: unknown): PeerRecord | null {
   if (typeof value !== "object" || value === null) return null;
   const p = value as Record<string, unknown>;
@@ -614,6 +648,13 @@ function parsePeer(value: unknown): PeerRecord | null {
           const o = w as Record<string, unknown> | null;
           if (!o || typeof o !== "object") return [];
           return peerWorkspace(o.id, o.name, o.emoji) ?? [];
+        })
+      : [],
+    collections: Array.isArray(p.collections)
+      ? p.collections.flatMap((c: unknown) => {
+          const o = c as Record<string, unknown> | null;
+          if (!o || typeof o !== "object") return [];
+          return peerCollection(o.id, o.name, o.emoji, o.locked, o.count) ?? [];
         })
       : [],
     lastConnectedAt:

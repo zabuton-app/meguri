@@ -3,9 +3,9 @@ import {
   QueryCache,
   QueryClient,
   QueryClientProvider,
-  useQuery,
 } from "@tanstack/react-query";
-import { api } from "@/ipc/client";
+// Before ./bridge, which replaces window.api: the tests stub it first.
+import "@/ipc/client";
 import type { FileRow } from "@/ipc/types";
 import { I18nProvider, useI18n } from "@/i18n/I18nProvider";
 import { ThemeProvider } from "@/themes/ThemeProvider";
@@ -26,7 +26,12 @@ import { PANEL_SURFACE, ScreenPanel } from "./Frame";
 import { applyRemoteThemes, loadCachedTheme, useHostTheme } from "./theme";
 import { useWide } from "./useWide";
 import { WorkspaceRail } from "./WorkspaceRail";
-import { Loading, LoadFailed, WorkspacePicker } from "./WorkspacePicker";
+import {
+  Loading,
+  LoadFailed,
+  WorkspacePicker,
+  useEntries,
+} from "./WorkspacePicker";
 
 // An old link has only ?f=, which meant a file of the selected workspace.
 function openFromUrl(): OpenFile | null {
@@ -77,11 +82,7 @@ function Library({
     openRow.id === openId.id
       ? openRow
       : undefined;
-  const q = useQuery({
-    queryKey: ["workspaces_list"],
-    queryFn: api.workspacesList,
-    select: (d) => d.workspaces,
-  });
+  const q = useEntries();
   const current = q.data?.find((w) => w.id === workspace);
   // The open file's own workspace: under All, or for a link or a history
   // entry from another workspace, it is not the selected one.

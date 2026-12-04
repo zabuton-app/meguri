@@ -25,6 +25,8 @@ L'association mémorise les adresses que l'autre PC avait à ce moment-là. Un P
 
 Chaque PC associé a un groupe dans la barre latérale, après vos propres espaces de travail : une pastille avec les initiales du PC et un point d'état, et une vignette par espace de travail partagé. Quand il en partage deux ou plus, le groupe a aussi une vignette **Tout sur** suivie du nom du PC, qui les recherche tous à la fois. Cliquez sur la pastille pour replier ou déplier le groupe.
 
+Après les espaces de travail viennent une vignette **À regarder plus tard** et une vignette par collection du PC qui contient des fichiers d'un espace de travail partagé. Elles n'affichent que ces fichiers ; **Ordre manuel** suit l'ordre défini sur ce PC. Comme les espaces de travail, elles sont en lecture seule.
+
 ![L'espace de travail Videos d'un autre PC ouvert dans Meguri : son groupe dans le rail et son nom dans l'en-tête, en lecture seule](../../docs/assets/other-pcs-browse.png)
 
 | Point                          | État                                               | Que faire                                                                                                                                                                                                                                                       |

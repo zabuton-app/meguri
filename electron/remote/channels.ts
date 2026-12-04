@@ -1,7 +1,8 @@
 // The only channels a paired phone can reach, and the scrubbing around them.
 // Each entry is read-only and bound to one shared workspace, or, for a channel
 // marked `all`, to ALL_ID: every shared workspace at once, offered only while
-// two or more are shared. Anything not in REMOTE_CHANNELS is unreachable.
+// two or more are shared, or to `collection:<id>`: a host collection's files
+// inside the shared workspaces. Anything not in REMOTE_CHANNELS is unreachable.
 // Outputs are re-parsed through a schema that drops host-only keys (absPath),
 // then scanned for any leaked host path.
 import type { ZodType } from "zod";
@@ -11,6 +12,8 @@ import log from "../core/logger.js";
 import * as q from "../core/queries.js";
 import type { QueryWorkerClient } from "../core/queryWorkerClient.js";
 import type { Workspaces } from "../core/workspaces.js";
+import type { FileRef, UserCollectionConfig } from "../core/collectionStore.js";
+import { collectionRefs, sharedCollections } from "./shared.js";
 import { queryTargets } from "../ipc/helpers.js";
 import { subtitleCues } from "../ipc/subtitles.js";
 import { photoDetailsOf } from "../core/photoDetails.js";
@@ -29,7 +32,7 @@ import {
   type GraphPayload,
 } from "../../shared/ipc/graph.js";
 import { MAX_BULK_FILES } from "../../shared/tags.js";
-import { ALL_ID } from "../../shared/workspaceIds.js";
+import { ALL_ID, collectionIdOf } from "../../shared/workspaceIds.js";
 import {
   FileDetailSchema,
   FileRowSchema,
@@ -43,6 +46,7 @@ import {
   RemoteThemesSchema,
   type RemoteThemes,
   SearchResultSchema,
+  UserCollectionSchema,
   WorkspaceInfoSchema,
   type SearchResult,
   DuplicatesResultSchema,
@@ -62,6 +66,8 @@ export interface RemoteDeps {
   logo: () => string;
   /** Whether a scan of the workspace is running or queued. */
   isScanning: (workspaceId: string) => boolean;
+  /** The host's collections with all their items; filtered per call. */
+  collections: () => UserCollectionConfig[];
 }
 
 export type CallResult =
@@ -72,7 +78,8 @@ interface RemoteChannel {
   output: ZodType;
   /** Not bound to a workspace: no workspaceId is needed and none is opened. */
   global?: true;
-  /** Also accepts ALL_ID, run with no core over every shared workspace. */
+  /** Also accepts ALL_ID and `collection:<id>`, run with no core over every
+   *  shared workspace. */
   all?: true;
   run(
     core: Core | null,
@@ -80,7 +87,19 @@ interface RemoteChannel {
     input: never,
     deps: RemoteDeps,
     shared: readonly string[],
+    /** The shared files of the collection; undefined for a workspace or ALL_ID. */
+    refs: FileRef[] | undefined,
   ): unknown;
+}
+
+/** Whether the scope spans every shared workspace instead of one. */
+const spansShared = (id: string) =>
+  id === ALL_ID || collectionIdOf(id) !== null;
+
+/** A folder path belongs to one workspace; across several (ALL_ID, a
+ *  collection) it would match unrelated folders that happen to share the name. */
+function scopedQuery<T extends { folder?: unknown }>(id: string, query: T): T {
+  return spansShared(id) ? { ...query, folder: undefined } : query;
 }
 
 /** Every shared workspace, for ALL_ID. Only shared IDs are ever opened; one
@@ -94,14 +113,15 @@ function sharedTargets(deps: RemoteDeps, shared: readonly string[]) {
   );
 }
 
-/** The one bound workspace's target, or every shared one for ALL_ID. */
+/** The one bound workspace's target, or every shared one for ALL_ID or a
+ *  collection. */
 function scopeTargets(
   core: Core | null,
   id: string,
   deps: RemoteDeps,
   shared: readonly string[],
 ) {
-  return id === ALL_ID
+  return spansShared(id)
     ? sharedTargets(deps, shared)
     : queryTargets(core ? [{ id, core }] : []);
 }
@@ -113,6 +133,7 @@ export const REMOTE_CHANNELS = {
       workspaces: z.array(
         WorkspaceInfoSchema.omit({ path: true, active: true }),
       ),
+      collections: z.array(UserCollectionSchema),
     }),
     // A phone cannot know a workspace ID before it has listed them.
     global: true,
@@ -122,6 +143,7 @@ export const REMOTE_CHANNELS = {
         .filter((w) =>
           w.id === ALL_ID ? shared.length >= 2 : shared.includes(w.id),
         ),
+      collections: sharedCollections(deps.collections(), shared),
     }),
   },
   theme_get: {
@@ -148,20 +170,14 @@ export const REMOTE_CHANNELS = {
       input: z.infer<typeof ChannelInputs.files_search>,
       deps,
       shared,
+      refs,
     ) =>
-      id === ALL_ID
-        ? deps.queryClient.run<SearchResult>({
-            kind: "search",
-            targets: sharedTargets(deps, shared),
-            // A folder path belongs to one workspace; across several it would
-            // match unrelated folders that happen to share the name.
-            query: { ...input.query, folder: undefined },
-          })
-        : deps.queryClient.run<SearchResult>({
-            kind: "search",
-            targets: queryTargets(core ? [{ id, core }] : []),
-            query: input.query,
-          }),
+      deps.queryClient.run<SearchResult>({
+        kind: "search",
+        targets: scopeTargets(core, id, deps, shared),
+        query: scopedQuery(id, input.query),
+        refs,
+      }),
   },
   files_random: {
     input: ChannelInputs.files_random,
@@ -173,15 +189,13 @@ export const REMOTE_CHANNELS = {
       input: z.infer<typeof ChannelInputs.files_random>,
       deps,
       shared,
+      refs,
     ) =>
       deps.queryClient.run<FileRow[]>({
         kind: "random",
         targets: scopeTargets(core, id, deps, shared),
-        // As files_search: a folder path belongs to one workspace.
-        query:
-          id === ALL_ID
-            ? { ...input.query, folder: undefined }
-            : (input.query ?? {}),
+        query: scopedQuery(id, input.query ?? {}),
+        refs,
       }),
   },
   tags_list_all: {
@@ -189,7 +203,7 @@ export const REMOTE_CHANNELS = {
     output: TagListSchema,
     all: true,
     // allWorkspaces is ignored: the scope is the bound workspace, or the
-    // shared ones for ALL_ID.
+    // shared ones for ALL_ID and a collection (as the desktop's scopedCores).
     run: (core: Core | null, id, _input, deps, shared) =>
       deps.queryClient.run<TagList>({
         kind: "tagsList",
@@ -216,13 +230,13 @@ export const REMOTE_CHANNELS = {
       input: z.infer<typeof ChannelInputs.graph_build>,
       deps,
       shared,
+      refs,
     ) =>
       deps.queryClient.run<GraphPayload>({
         kind: "graph",
         targets: scopeTargets(core, id, deps, shared),
-        // As files_search: a folder path belongs to one workspace.
-        query:
-          id === ALL_ID ? { ...input.query, folder: undefined } : input.query,
+        query: scopedQuery(id, input.query),
+        refs,
         maxFiles: input.maxFiles ?? GRAPH_MAX_FILES,
       }),
   },
@@ -236,13 +250,13 @@ export const REMOTE_CHANNELS = {
       input: z.infer<typeof ChannelInputs.timeline_counts>,
       deps,
       shared,
+      refs,
     ) =>
       deps.queryClient.run<TimelineCounts>({
         kind: "timeline",
         targets: scopeTargets(core, id, deps, shared),
-        // As files_search: a folder path belongs to one workspace.
-        query:
-          id === ALL_ID ? { ...input.query, folder: undefined } : input.query,
+        query: scopedQuery(id, input.query),
+        refs,
         axis: input.axis,
       }),
   },
@@ -256,12 +270,13 @@ export const REMOTE_CHANNELS = {
       input: z.infer<typeof ChannelInputs.activity_days>,
       deps,
       shared,
+      refs,
     ) =>
       deps.queryClient.run<ActivityDays>({
         kind: "activity",
         targets: scopeTargets(core, id, deps, shared),
-        query:
-          id === ALL_ID ? { ...input.query, folder: undefined } : input.query,
+        query: scopedQuery(id, input.query),
+        refs,
         metric: input.metric,
         from: input.from,
         to: input.to,
@@ -414,11 +429,20 @@ export async function callRemote(
   const entry: RemoteChannel = REMOTE_CHANNELS[channel];
   let workspaceId = "";
   let core: Core | null = null;
+  let refs: FileRef[] | undefined;
   if (!entry.global) {
     if (typeof body.workspaceId !== "string") return { status: 400 };
     workspaceId = body.workspaceId;
+    const collectionId = collectionIdOf(workspaceId);
     if (workspaceId === ALL_ID) {
       if (!entry.all || shared.length < 2) return { status: 404 };
+    } else if (collectionId !== null) {
+      // Resolved on every call, never cached: an unshare must show at once.
+      const found = entry.all
+        ? collectionRefs(deps.collections(), collectionId, shared)
+        : null;
+      if (!found) return { status: 404 };
+      refs = found;
     } else {
       core = shared.includes(workspaceId) ? deps.ws.byId(workspaceId) : null;
       if (!core) return { status: 404 };
@@ -442,6 +466,7 @@ export async function callRemote(
       input as never,
       deps,
       shared,
+      refs,
     );
     const out = entry.output.parse(raw);
     if (containsHostPath(out, hostRoots(deps.ws))) {

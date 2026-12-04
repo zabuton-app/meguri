@@ -143,6 +143,7 @@ async function start(
     theme: () => null,
     logo: () => "data:image/png;base64,AAA",
     isScanning: () => false,
+    collections: () => [],
   };
   const opts: RemoteServerOptions = {
     cert: vi.fn(async () => hostCert),
@@ -378,6 +379,7 @@ describe("RemoteServer", () => {
     expect(call.status).toBe(200);
     expect(JSON.parse(call.body)).toEqual({
       workspaces: [{ id: WS, label: "Videos" }],
+      collections: [],
     });
     expect(opts.touchDevice).toHaveBeenCalledWith(
       stored.id,

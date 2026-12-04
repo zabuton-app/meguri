@@ -96,6 +96,7 @@ async function start(over: Partial<RemoteServerOptions> = {}) {
     theme: () => null,
     logo: () => "data:image/png;base64,AAA",
     isScanning: () => false,
+    collections: () => [],
   };
   const opts: RemoteServerOptions = {
     cert: async () => hostCert,
@@ -340,7 +341,10 @@ describe("PeerClient", () => {
       null,
       undefined,
     );
-    expect(out).toEqual({ workspaces: [{ id: WS, label: "Videos" }] });
+    expect(out).toEqual({
+      workspaces: [{ id: WS, label: "Videos" }],
+      collections: [],
+    });
   });
 
   it.runIf(OTHER_LOOPBACKS)(
@@ -697,6 +701,7 @@ describe("peerClients", () => {
     lastGoodAddress: null,
     token: { scheme: "safe", value: "t" },
     workspaces: [],
+    collections: [],
     lastConnectedAt: null,
     collapsed: false,
     ...over,

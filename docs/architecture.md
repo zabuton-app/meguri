@@ -803,7 +803,15 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   ([shared.ts](../electron/remote/shared.ts)), which also covers "share all".
   With two or more shared workspaces `workspaces_list` leads with an `ALL_ID`
   entry, and `files_search` with that `workspaceId` merges the shared ones, each
-  row carrying its own `workspaceId`.
+  row carrying its own `workspaceId`. The `all` channels also accept
+  `collection:<id>`, resolved on each call to the collection's items in shared
+  workspaces (404 when it is not listed).
+  `workspaces_list` also returns the host's collections (`collections`),
+  built by `sharedCollections` ([shared.ts](../electron/remote/shared.ts)) from
+  `RemoteDeps.collections` on each call: a collection is listed when it has a
+  file in a shared workspace, Watch Later even when empty, and none when
+  nothing is shared. Each listed one carries only its items in shared
+  workspaces, in the host's order, with `active: false`; nothing is cached.
   `logo_image` returns the app logo picked in Settings as a PNG data URL, read
   on each call from the config and the bundled logo images (nothing is stored
   for it).
@@ -889,11 +897,12 @@ and no request goes out.
 - **IDs.** A peer's workspace is addressed as `remote:<peerId>:<hostId>`
   (`remoteWorkspaceId` and `parseRemoteWorkspaceId` in
   [workspaceIds.ts](../shared/workspaceIds.ts)). `peerId` is a UUID made when
-  the PC is paired; `hostId` is the workspace's own ID on the host, or `__all__`
+  the PC is paired; `hostId` is the workspace's own ID on the host, `__all__`
   (`ALL_ID`) for the host's "All" view, which exists while it shares two or
-  more. The renderer only ever holds these IDs, never an address or a token,
-  and `parseRemoteWorkspaceId` rejects anything else, so an ID cannot smuggle
-  in a path. The active workspace can be a remote one: it is stored as is in
+  more, or `collection:<id>` for one of the host's collections (a lowercase
+  UUID or `watch-later`, checked by `isCollectionId`). The renderer only ever
+  holds these IDs, never an address or a token, and `parseRemoteWorkspaceId`
+  rejects anything else, so an ID cannot smuggle in a path. The active workspace can be a remote one: it is stored as is in
   the workspace config (`Workspaces.activeRemote()`), and `leaveRemote()`
   moves back to the first local workspace when the peer is removed, the switch
   turns off, or the stored peer no longer shares it.
@@ -928,8 +937,9 @@ and no request goes out.
   checks each peer (`hello` plus `workspaces_list`) when it starts, when the
   switch turns on, after pairing and when the user asks, and retries peers that
   are offline (or not yet settled) every 30 seconds. A successful check
-  refreshes the stored addresses, port, last good address and workspace list,
-  and `lastConnectedAt`. The status of a peer is `checking`, `online`,
+  refreshes the stored addresses, port, last good address, workspace list and
+  the host's collections, and `lastConnectedAt`. Of a collection the record
+  keeps `{ id, name, emoji, locked, count }`, never its items. The status of a peer is `checking`, `online`,
   `offline`, `unauthorized` (the host revoked this PC, or the stored token
   cannot be opened), `cert_changed`, `host_old` or `client_old`. The last
   three and `unauthorized` wait for the user; they are not retried. The router
@@ -985,7 +995,7 @@ and no request goes out.
   ([appConfig.ts](../electron/core/appConfig.ts)) in the `peers` setting of the
   library database (see [App settings](data-model.md#app-settings)): its
   name, addresses, port, certificate fingerprint, last good address, the
-  host's workspace list (ID, name, emoji), `lastConnectedAt`, the rail group's
+  host's workspace list (ID, name, emoji) and collections (ID, name, emoji, locked, count), `lastConnectedAt`, the rail group's
   `collapsed` flag, and the token. The token is sealed by
   [tokenCipher.ts](../electron/peers/tokenCipher.ts): with Electron's
   `safeStorage` (`scheme: "safe"`, base64) when it is real encryption, and

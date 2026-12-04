@@ -1,12 +1,11 @@
-import { Star } from "lucide-react";
 import { useState } from "react";
 import { ALL_ID } from "@shared/workspaceIds";
 import { useI18n } from "@/i18n/I18nProvider";
-import type { WorkspaceInfo } from "@/ipc/types";
 import { appGlyph, appName } from "@/lib/appName";
 import { cn } from "@/lib/utils";
 import { THIN_SCROLL } from "./Frame";
 import { useHostLogo } from "./logo";
+import { entryIcon, type Entry } from "./WorkspacePicker";
 
 // The desktop's workspace rail, on the chrome beside the library panel.
 export function WorkspaceRail({
@@ -14,7 +13,7 @@ export function WorkspaceRail({
   current,
   onSelect,
 }: {
-  workspaces: WorkspaceInfo[];
+  workspaces: Entry[];
   current: string;
   onSelect: (id: string) => void;
 }) {
@@ -53,18 +52,20 @@ export function WorkspaceRail({
               type="button"
               onClick={() => onSelect(w.id)}
               aria-label={isAll ? t("workspace.all") : w.label}
+              title={
+                w.count === undefined ? undefined : `${w.label} (${w.count})`
+              }
               aria-current={selected ? "true" : undefined}
               className={cn(
                 "flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] text-lg",
                 selected ? "bg-primary text-primary-foreground" : "bg-surface",
               )}
             >
-              {isAll ? (
-                <Star className={cn("size-5", selected && "fill-current")} />
-              ) : (
+              {w.emoji ??
+                entryIcon(w.id, cn("size-5", selected && "fill-current")) ??
                 // By code point, so a surrogate pair is not cut in half.
-                (w.emoji ?? Array.from(w.label)[0] ?? "")
-              )}
+                Array.from(w.label)[0] ??
+                ""}
             </button>
           );
         })}

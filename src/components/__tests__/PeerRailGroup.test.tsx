@@ -48,6 +48,7 @@ function peer(id: string, status: PeerStatus, extra?: Partial<PeerView>) {
     lastConnectedAt: null,
     collapsed: false,
     allId: null,
+    collections: [],
     workspaces: [],
     ...extra,
   } satisfies PeerView;
@@ -220,6 +221,79 @@ describe("PeerRailGroups", () => {
     // The open one is not opened again.
     fireEvent.click(movies);
     expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  describe("the host's collections", () => {
+    const PEER_ID = "123e4567-e89b-12d3-a456-426614174000";
+    const TRIPS = `remote:${PEER_ID}:collection:${PEER_ID}`;
+    const LATER = `remote:${PEER_ID}:collection:watch-later`;
+    const withCollections = (status: PeerStatus) =>
+      peer("study-pc", status, {
+        allId: "remote:study:__all__",
+        workspaces: [{ id: "remote:study:movies", name: "Movies" }],
+        // Listed out of order on purpose: Watch Later still comes first.
+        collections: [
+          { id: TRIPS, name: "Trips", emoji: "🧳", locked: false, count: 2 },
+          { id: LATER, name: "Watch Later", locked: true, count: 0 },
+        ],
+      });
+    const group = (container: HTMLElement) =>
+      container.querySelector('[data-peer-group="study-pc"]') as HTMLElement;
+
+    it("follow the workspaces and All, Watch Later first and translated", async () => {
+      mocks.peersGet.mockResolvedValue(state([withCollections("online")]));
+      const { container } = renderWithProviders(
+        <PeerRailGroups onOpen={vi.fn()} />,
+      );
+      await screen.findByRole("button", { name: "Trips" });
+      const names = within(group(container))
+        .getAllByRole("button")
+        .map((b) => b.getAttribute("aria-label"));
+      expect(names).toEqual([
+        "study-pc",
+        "All on study-pc",
+        "Movies",
+        "Watch Later",
+        "Trips",
+      ]);
+      expect(screen.getByRole("button", { name: "Trips" }).textContent).toBe(
+        "🧳",
+      );
+      expect(
+        screen
+          .getByRole("button", { name: "Watch Later" })
+          .querySelector("svg.lucide-clock"),
+      ).toBeTruthy();
+    });
+
+    it("open by their remote ID", async () => {
+      const onOpen = vi.fn();
+      mocks.peersGet.mockResolvedValue(state([withCollections("online")]));
+      renderWithProviders(<PeerRailGroups onOpen={onOpen} />);
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Watch Later" }),
+      );
+      expect(onOpen).toHaveBeenCalledWith(LATER);
+    });
+
+    it("offer nothing to edit", async () => {
+      mocks.peersGet.mockResolvedValue(state([withCollections("online")]));
+      renderWithProviders(<PeerRailGroups onOpen={vi.fn()} />);
+      for (const name of ["Trips", "Watch Later"]) {
+        fireEvent.contextMenu(await screen.findByRole("button", { name }));
+        expect(screen.queryByRole("menu")).toBeNull();
+      }
+    });
+
+    it("are dimmed with the group when the host is offline", async () => {
+      mocks.peersGet.mockResolvedValue(state([withCollections("offline")]));
+      renderWithProviders(<PeerRailGroups onOpen={vi.fn()} />);
+      for (const name of ["Trips", "Watch Later"]) {
+        expect(
+          (await screen.findByRole("button", { name })).className,
+        ).toContain("opacity-60");
+      }
+    });
   });
 
   it("initials for unusual names", async () => {

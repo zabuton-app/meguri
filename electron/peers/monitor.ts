@@ -136,6 +136,7 @@ export class PeerMonitor {
             port: host.port ?? peer.port,
             lastGoodAddress: host.address,
             workspaces: host.workspaces,
+            collections: host.collections,
           },
         };
       }

@@ -1,11 +1,19 @@
 // The paired PCs in the rail, after the local workspaces: one group per PC,
 // a rounded fill a step lighter than the rail holding a pill (caret,
-// initials, status dot) and, unless collapsed, the PC's All and its shared
-// workspaces as tiles slightly smaller than local ones. Nothing here edits
-// the PC's workspaces; the pill's menu only removes the PC from this one.
+// initials, status dot) and, unless collapsed, the PC's All, its shared
+// workspaces and its collections (Watch Later first, as in the local rail) as
+// tiles slightly smaller than local ones. Nothing here edits the PC's
+// workspaces or collections; the pill's menu only removes the PC from this one.
 import type { ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, Layers, Trash2 } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  Folder,
+  Layers,
+  Trash2,
+} from "lucide-react";
 import { useConfirm } from "@/components/ConfirmDialog";
 import {
   ContextMenu,
@@ -19,9 +27,15 @@ import { useAppStatus } from "@/hooks/useAppStatus";
 import { usePeers } from "@/hooks/usePeers";
 import { useI18n, type TFunc } from "@/i18n/I18nProvider";
 import { api } from "@/ipc/client";
-import { PEER_TONE_DOT, peerInitials, peerStatusTone } from "@/lib/remote";
+import {
+  PEER_TONE_DOT,
+  peerInitials,
+  peerStatusTone,
+  remoteCollectionId,
+} from "@/lib/remote";
 import { cn } from "@/lib/utils";
 import type { PeersState, PeerStatus, PeerView } from "@shared/ipc/schema";
+import { WATCH_LATER_ID } from "@shared/workspaceIds";
 
 const QUERY_KEY = ["peers"];
 
@@ -121,8 +135,19 @@ export function PeerRailGroup({
     { count: peer.workspaces.length },
   )}`;
   const Caret = peer.collapsed ? ChevronRight : ChevronDown;
+  const isWatchLater = (id: string) =>
+    remoteCollectionId(id) === WATCH_LATER_ID;
+  const collections = [
+    ...peer.collections.filter((c) => isWatchLater(c.id)),
+    ...peer.collections.filter((c) => !isWatchLater(c.id)),
+  ];
 
-  const tile = (id: string, label: string, content: ReactNode) => {
+  const tile = (
+    id: string,
+    label: string,
+    content: ReactNode,
+    tooltip = label,
+  ) => {
     const selected = id === activeId;
     return (
       <button
@@ -131,7 +156,7 @@ export function PeerRailGroup({
         onClick={() => {
           if (!selected) onOpen(id);
         }}
-        title={label}
+        title={tooltip}
         aria-label={label}
         aria-current={selected || undefined}
         className={cn(
@@ -203,6 +228,27 @@ export function PeerRailGroup({
               ),
             ),
           )}
+          {collections.map((c) => {
+            const watchLater = isWatchLater(c.id);
+            // Watch Later's name is stored in English: shown in the UI's language.
+            const label = watchLater ? t("watchLater.name") : c.name;
+            const Icon = watchLater ? Clock : Folder;
+            return tile(
+              c.id,
+              label,
+              c.emoji ? (
+                <span className="text-lg leading-none">{c.emoji}</span>
+              ) : (
+                <Icon
+                  className={cn(
+                    "size-4.5",
+                    c.id === activeId && "fill-current",
+                  )}
+                />
+              ),
+              `${label} (${c.count})`,
+            );
+          })}
         </>
       )}
     </div>

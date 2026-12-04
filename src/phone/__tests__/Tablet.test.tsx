@@ -5,6 +5,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import { I18nProvider } from "@/i18n/I18nProvider";
@@ -342,5 +343,45 @@ describe("ResultTable", () => {
     expect(
       within(rows[2]).getAllByRole("cell")[2].getAttribute("aria-label"),
     ).toBeNull();
+  });
+});
+
+describe("tablet collections", () => {
+  it("the rail lists collections and switches to one", async () => {
+    state.handler = (channel) => {
+      if (channel === "workspaces_list")
+        return {
+          workspaces: [ws("a", "Videos")],
+          collections: [
+            {
+              id: "watch-later",
+              name: "x",
+              active: false,
+              items: [],
+              createdAt: 0,
+              updatedAt: 0,
+              locked: true,
+            },
+          ],
+        };
+      if (channel === "files_search") return { items: [], nextCursor: null };
+      return null;
+    };
+    render(<App />);
+    const rail = await screen.findByRole("navigation");
+    const tile = await within(rail).findByRole("button", {
+      name: "Watch Later",
+    });
+    expect(tile.querySelector("svg.lucide-clock")).toBeTruthy();
+    fireEvent.click(tile);
+    expect(selectedWorkspace.get()).toBe("collection:watch-later");
+    await waitFor(() =>
+      expect(
+        // The library remounts for the new scope, rail included.
+        within(screen.getByRole("navigation"))
+          .getByRole("button", { name: "Watch Later" })
+          .getAttribute("aria-current"),
+      ).toBe("true"),
+    );
   });
 });

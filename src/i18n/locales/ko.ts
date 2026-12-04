@@ -1628,6 +1628,8 @@ export const ko: Catalog = {
     "여기에서 선택한 워크스페이스만 페어링한 기기에 표시됩니다.",
   "settings.remoteShareAll": "모든 워크스페이스 공유",
   "settings.remoteShareAllDesc": "나중에 추가하는 워크스페이스도 포함됩니다.",
+  "settings.remoteCollectionsNote":
+    "컬렉션과 나중에 보기에는 공유한 워크스페이스의 파일만 표시됩니다.",
   "settings.remoteTailscaleCert": "Tailscale HTTPS 인증서 사용",
   "settings.remoteTailscaleCertDesc":
     "이 컴퓨터의 Tailscale 이름으로 {app}을(를) 여는 휴대폰에는 인증서 경고가 표시되지 않습니다. 켜면 이 컴퓨터와 tailnet의 이름이 공개 인증서 로그에 게시됩니다. Tailscale 관리 콘솔에서 HTTPS 인증서를 활성화해야 합니다.",

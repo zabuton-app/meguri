@@ -16,6 +16,7 @@ function record(over: Partial<PeerRecord> = {}): PeerRecord {
       { id: "gone", name: "Gone" },
       { id: "a1", name: "Old" },
     ],
+    collections: [],
     lastConnectedAt: null,
     collapsed: false,
     ...over,
@@ -57,6 +58,17 @@ function setup(initial: Behavior = "ok", enabled = true) {
           workspaces: [
             { id: "__all__", label: "All" },
             { id: "a1", label: "Movies", emoji: "x" },
+          ],
+          collections: [
+            {
+              id: "watch-later",
+              name: "Watch Later",
+              active: false,
+              items: [{ workspaceId: "a1", fileId: 1, addedAt: 0 }],
+              createdAt: 0,
+              updatedAt: 0,
+              locked: true,
+            },
           ],
         }),
       }) as unknown as PeerClient,
@@ -105,6 +117,9 @@ describe("PeerMonitor", () => {
       lastGoodAddress: "10.0.0.9",
       lastConnectedAt: 5000,
       workspaces: [{ id: "a1", name: "Movies", emoji: "x" }],
+      collections: [
+        { id: "watch-later", name: "Watch Later", locked: true, count: 1 },
+      ],
     });
     expect(t.onChange).toHaveBeenCalledTimes(1);
   });
