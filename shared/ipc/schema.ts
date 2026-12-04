@@ -584,6 +584,13 @@ export const PeerViewSchema = z.object({
 });
 export type PeerView = z.infer<typeof PeerViewSchema>;
 
+/** A peer as a phone sees it: the desktop's own display state is left out. */
+export const SharedPeerSchema = PeerViewSchema.omit({
+  lastConnectedAt: true,
+  collapsed: true,
+});
+export type SharedPeer = z.infer<typeof SharedPeerSchema>;
+
 export const PeersStateSchema = z.object({
   /** The "Connect to other PCs" switch. */
   enabled: z.boolean(),
