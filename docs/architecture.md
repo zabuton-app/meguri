@@ -208,6 +208,9 @@ The event channels are listed in `EVENT_CHANNELS` in `shared/ipc/channelNames.ts
    checked against the channel definition automatically.
 5. Add `api.<method>` to `src/ipc/client.ts`. Its input and output types are
    inferred from the channel name.
+6. Classify the channel in `PEER_ROUTES` (`electron/peers/router.ts`): what it
+   does while another PC's workspace is open. Typecheck fails until it is
+   there; see [Adding a channel](peers.md#adding-a-channel).
 
 The preload whitelist is built from `shared/ipc/channelNames.ts` at bundle time,
 so it stays in sync without a separate manual list.
@@ -776,9 +779,9 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   `https://<name>:<port>/` (the IPv4 and IPv6 entries collapse into one)
   in `electron/ipc/remoteAccess.ts`. Otherwise they use the Tailscale IP as
   before, and the pinned self-signed fingerprint is unchanged.
-- **Request flow.** Each request goes through the same steps in order: while
-  the feature is off every request is `503`; the peer address must be in an
-  allowed range (`403`). `GET /api/hello` and `POST /api/pair` need no token.
+- **Request flow.** Each request goes through the same steps in order: the
+  peer address must be in an allowed range (`403`); while the feature is off
+  every other request is `503`. `GET /api/hello` and `POST /api/pair` need no token.
   Every other route needs a valid device token (`401`). `POST /api/call/<channel>`
   also needs the `X-Meguri: 1` header (`403`) and a JSON body. A channel not in
   `REMOTE_CHANNELS`, or a workspace that is not shared, is `404`. Settings are
@@ -789,7 +792,9 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
 - **Pairing and tokens.** `POST /api/pair` redeems the one-time secret from
   the QR code ([pairing.ts](../electron/remote/pairing.ts): one live secret,
   five minutes, ten wrong guesses) and answers with a device token in an
-  `HttpOnly` cookie. Only the token's hash is stored
+  `HttpOnly` cookie. Another Meguri redeems a secret of its own
+  (`peerPairing`, a second `PairingCodes`), and which one matched sets the
+  device's `kind` (`phone` or `pc`). Only the token's hash is stored
   ([tokens.ts](../electron/remote/tokens.ts)). The renderer never sees it
   (`remote_access_get` leaves it out).
 - **Channels.** `POST /api/call/<channel>` takes
@@ -827,7 +832,7 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   entry's output schema, which drops fields by omission, and then scanned for
   any workspace root path. A response that still holds one fails closed with
   `500` and is not sent. A channel not in the table is `404`.
-- **Media.** `GET /ws/<workspaceId>/<thumb|media|frame|download>/<fileId>` (the same path the
+- **Media.** `GET /ws/<workspaceId>/<thumb|media|frame|waveform|download>/<fileId>` (the same path the
   local media server uses, so the desktop URL helpers work with the host's
   origin) is relayed to the local media server ([relay.ts](../electron/remote/relay.ts)),
   which stays on loopback. The relay adds the media token itself, forwards the
@@ -836,31 +841,15 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   It ends the upstream request when the phone goes away. The route serves only
   the workspaces in the shared set from `sharedIds`
   ([shared.ts](../electron/remote/shared.ts)) and answers `404` for any other
-  ID, including `ALL_ID`.
-- **Other PCs for a phone.** A phone also sees the peers of this host
-  ([Other PCs](#other-pcs-peers)), read-only and relayed through the host. Only
-  a caller whose device `kind` is `phone` does: a `pc` caller gets an empty
-  `peers` list and cannot reach a peer's workspace (no second hop). What a
-  phone may see is its own share set in
-  [peerShare.ts](../electron/remote/peerShare.ts), separate from `sharedIds`
-  (which counts the host's workspaces only, so the host's All is unchanged):
-  `sharedPeers` is empty while `peers.enabled` is off, lists every PC with
-  "share all", and otherwise only the checked workspaces, offering a PC's All
-  and collections only when all of its workspaces are checked. The selection
-  is stored in `sharedWorkspaceIds` as the peers' wire IDs
-  (`remote:<peerId>:<hostId>`), and removing a PC drops its IDs.
-  `workspaces_list` returns this set as `peers`. A call naming a peer's
-  workspace is relayed with `forwardTo(channel, remoteId, input)` of the peer
-  router ([router.ts](../electron/peers/router.ts)), which takes the target
-  explicitly (the router otherwise reads the active remote workspace) and
-  rejects a channel that is not `forward`. The checks run in order: the share
-  set, the input schema, the peer router (the route is `forward`, the peer's
-  answer parses, its workspace IDs belong to that peer), the channel's own
-  output schema, then the host-path scan. A router rejection is `503`. Media
-  at `/ws/remote:<peerId>:<hostId>/...` passes the same device-kind and share
-  checks, then goes to the host's local media server, whose peer relay
-  ([relayPeerMedia](../electron/peers/media.ts)) fetches it from the peer; the
-  phone never learns the peer's address or token.
+  ID, including `ALL_ID`; a peer's workspace for a phone is the exception
+  below.
+- **Other PCs for a phone.** A phone also sees, read-only, the PCs this host is
+  connected to ([Other PCs](#other-pcs-peers)), through the host. Only a device
+  of kind `phone` is relayed; a `pc` caller gets an empty `peers` list and `404`
+  for a peer's workspace. What a phone may see is its own share set
+  ([peerShare.ts](../electron/remote/peerShare.ts)), separate from `sharedIds`.
+  The checks, their order and the status codes are in
+  [The phone relay](peers.md#the-phone-relay).
 - **Web app manifest.** `GET /manifest.webmanifest` answers
   ([manifest.ts](../electron/remote/manifest.ts)) with the manifest for the
   logo picked on the desktop, so Android Chrome can install the phone app. It
@@ -910,146 +899,17 @@ remote channels.
 
 ## Other PCs (peers)
 
-Meguri can open the shared workspaces of another PC's Meguri, the same host
-that serves phones (see [Remote access](#remote-access)). The other PC is a
-**peer**. The feature is **off by default**, read-only, and lives in
-`electron/peers/`; the switch is `peers.enabled` in the app config
-(`app_settings` key `peers`, with `items`), written only through
-[config.ts](../electron/peers/config.ts). While it is off no peer is contacted
-and no request goes out.
+Meguri can open, read-only, the shared workspaces of another PC's Meguri: the
+same host that serves phones (see [Remote access](#remote-access)) answers a
+paired PC as a device of kind `pc`. The feature is off by default
+(`peers.enabled`) and lives in `electron/peers/`. A peer's workspace is
+`remote:<peerId>:<hostId>` ([workspaceIds.ts](../shared/workspaceIds.ts)); the
+renderer calls the same IPC channels for it as for a local one, and the peer
+router decides per channel (`PEER_ROUTES`) whether a call is forwarded to the
+host, answered with "nothing", refused, or run locally. Media goes through the
+local media server, which relays it to the host. A host also relays its peers
+to its phones, one hop at most.
 
-- **IDs.** A peer's workspace is addressed as `remote:<peerId>:<hostId>`
-  (`remoteWorkspaceId` and `parseRemoteWorkspaceId` in
-  [workspaceIds.ts](../shared/workspaceIds.ts)). `peerId` is a UUID made when
-  the PC is paired; `hostId` is the workspace's own ID on the host, `__all__`
-  (`ALL_ID`) for the host's "All" view, which exists while it shares two or
-  more, or `collection:<id>` for one of the host's collections (a lowercase
-  UUID or `watch-later`, checked by `isCollectionId`). The renderer only ever
-  holds these IDs, never an address or a token, and `parseRemoteWorkspaceId`
-  rejects anything else, so an ID cannot smuggle in a path. The active workspace can be a remote one: it is stored as is in
-  the workspace config (`Workspaces.activeRemote()`), and `leaveRemote()`
-  moves back to the first local workspace when the peer is removed, the switch
-  turns off, or the stored peer no longer shares it.
-- **Pairing code.** The host's Settings → Remote access has **Pair another
-  Meguri** (`remote_peer_code_start`). It makes a one-time secret from the
-  same `PairingCodes` as the phone's QR code (five minutes, one use) and
-  returns a text, `meguri-pair:` plus base64url JSON
-  ([peerCode.ts](../shared/peerCode.ts)): the host's name, its listening IP
-  addresses (never the Tailscale name, which would present Tailscale's
-  certificate, not the pinned one), the port, the secret, the certificate
-  fingerprint and the expiry. The user carries the text to the other PC by
-  any means, and pastes it under **Settings → Remote access → Add a PC**
-  (`peer_code_inspect` shows what it holds, `peer_add` pairs). A code
-  for a host that is already paired offers to replace that PC's pairing.
-- **Pairing.** `addPeer` ([pairPeer.ts](../electron/peers/pairPeer.ts)) calls
-  `POST /api/pair` with the secret and this PC's name, as a phone does; the
-  host records a device of kind `pc`. It stores the peer before anything else
-  can fail (the code is spent once the host answered), then reads the host's
-  `hello` and `workspaces_list` (`readHost`) to fill in the address list, the
-  port and the workspaces; a failure there is logged and the next check
-  retries.
-- **Client.** [PeerClient](../electron/peers/client.ts) speaks to the host's
-  HTTPS server. The host's certificate is self-signed and names no address, so
-  it is trusted by the fingerprint stored at pairing: it is compared on
-  `secureConnect`, before any byte of a request is sent, and a mismatch is
-  `cert_changed`. It tries the last address that answered first, then the
-  others, and moves on only while no address has passed the pin. `hello`
-  compares `REMOTE_PROTOCOL` (`host_old` or `client_old` when it differs). One
-  client per peer is kept ([peerClients](../electron/peers/client.ts)) and
-  rebuilt when its addresses, port, fingerprint or sealed token change.
-- **Monitor and states.** [PeerMonitor](../electron/peers/monitor.ts)
-  checks each peer (`hello` plus `workspaces_list`) when it starts, when the
-  switch turns on, after pairing and when the user asks, and retries peers that
-  are offline (or not yet settled) every 30 seconds. A successful check
-  refreshes the stored addresses, port, last good address, workspace list and
-  the host's collections, and `lastConnectedAt`. Of a collection the record
-  keeps `{ id, name, emoji, locked, count }`, never its items. The status of a peer is `checking`, `online`,
-  `offline`, `unauthorized` (the host revoked this PC, or the stored token
-  cannot be opened), `cert_changed`, `host_old` or `client_old`. The last
-  three and `unauthorized` wait for the user; they are not retried. The router
-  and the media relay report their failures to the monitor
-  (`report`), which turns only those that say something about the peer as a
-  whole into a status: `not_found`, `bad_response` and `timeout` fail the one
-  call and leave the status alone. A check superseded by a newer one (`fresh`,
-  after a re-pairing) drops its result.
-- **Router.** The renderer calls the same IPC channels for a remote workspace
-  as for a local one. `handle()` asks the router
-  ([router.ts](../electron/peers/router.ts)) first and runs the local handler
-  only when it answers `null`, so a local call never waits on a peer. Every
-  channel has an entry in `PEER_ROUTES`, typed over `ChannelName`, so a new
-  channel fails typecheck until it is classified:
-  - `forward`: sent to the host as `POST /api/call/<channel>`.
-    `scope: "active"` targets the active remote workspace, `"input"` the
-    workspace the input names. Only channels in `REMOTE_CHANNELS` can be
-    forwarded (`workspace_stats`, `files_search`, `files_random`, `tags_list_all`,
-    `graph_build`, `timeline_counts`, `activity_days`, `history_list`,
-    `duplicates_list`, `missing_files_list`, `file_get`, `file_photo_details`,
-    `file_subtitles`). The input's `workspaceId` is rewritten to the host's ID,
-    the answer is parsed through the channel's output schema (a bad one is
-    `bad_response`), and every workspace ID in it is mapped back to the remote
-    form; an ID the stored list lacks fails the call and asks the monitor to
-    refresh the list (`onForeignWorkspace`).
-  - `empty`: what the view already shows for "nothing", without a call
-    (`folders_list`, `tags_list`, `file_record_play`, ...). No play history
-    is kept for a remote file on either side.
-  - `local`: always the local handler (settings, window, global channels).
-  - `refuse`: a call that targets a remote workspace throws "Not available on
-    a remote workspace" (every writer); a call that names none runs locally.
-    `app_status` is answered by the router while a remote workspace is active,
-    with a `remote` field (peer, host name, workspace, status) the renderer uses
-    to draw the state screens.
-- **Media relay.** The renderer's media URLs for a remote workspace point at
-  the local media server, which hands `/ws/remote:<peerId>:<hostId>/<kind>/<fileId>`
-  to [relayPeerMedia](../electron/peers/media.ts). The upstream path is built
-  from checked parts (kind from a fixed list, a hex host ID, a numeric file
-  ID), so nothing but the query string and the `Range` and revalidation
-  headers reaches the host. The relay adds the token itself, never follows a
-  redirect, passes on only the headers a player needs, and ends the upstream
-  request when the player goes away. The peer's address and token never reach
-  the renderer.
-- **Download.** `peer_file_download`
-  ([download.ts](../electron/peers/download.ts)) saves one file of a peer
-  through the host's `download` route. The main process owns the save dialog
-  and the stream: it writes to a `.part` file beside the target and renames it
-  when done, removing it on failure.
-- **The switch.** `peers_set_enabled` starts or stops the monitor. Turning it
-  off also leaves a remote workspace, and `monitor.client()` returns `null`, so
-  the router, the relay and downloads fail without a connection.
-- **What is stored, and where.** Each peer is a `PeerRecord`
-  ([appConfig.ts](../electron/core/appConfig.ts)) in the `peers` setting of the
-  library database (see [App settings](data-model.md#app-settings)): its
-  name, addresses, port, certificate fingerprint, last good address, the
-  host's workspace list (ID, name, emoji) and collections (ID, name, emoji, locked, count), `lastConnectedAt`, the rail group's
-  `collapsed` flag, and the token. The token is sealed by
-  [tokenCipher.ts](../electron/peers/tokenCipher.ts): with Electron's
-  `safeStorage` (`scheme: "safe"`, base64) when it is real encryption, and
-  as plain text (`scheme: "plain"`) when the OS offers none: `safeStorage`
-  unavailable, or on Linux the `basic_text` backend, whose fixed key protects
-  nothing. A token sealed as plain stays so. Settings shows a notice then
-  (`PeersState.encrypted`). What leaves main for the renderer is `PeersState`,
-  which has no token, address or fingerprint. The host stores only the
-  token's hash, as for a phone.
-- **Renderer.** The rail shows one group per PC after the local workspaces
-  ([PeerRailGroup.tsx](../src/components/PeerRailGroup.tsx)): initials and a
-  status dot, collapsible, with the PC's All and its workspaces; its menu
-  removes the PC from this one only. While a remote workspace is open, the
-  header shows a chip with the PC and workspace instead of a folder path
-  ([RemoteChip.tsx](../src/components/RemoteChip.tsx)), and a PC that is not
-  `online` shows a state screen in place of the library
-  ([RemoteStateScreen.tsx](../src/components/RemoteStateScreen.tsx)) with the
-  next step, then refetches once it answers. So does an `online` PC that no
-  longer shares the open workspace (`app_status.remote.shared`, from the
-  PC's last answer; a call that finds nothing makes the monitor check again),
-  offering the workspaces it still shares. Editing controls are not drawn
-  at all for a remote file (`useReadOnly`); the file's detail view offers
-  **Download** instead ([DownloadButton.tsx](../src/components/DownloadButton.tsx)).
-  The Settings tab **Remote access** holds both directions: the host's side
-  (with **Pair another Meguri**) first, then **Connect to other PCs** with the
-  list of PCs (rename, check, remove) and **Add a PC**, so the code one PC
-  shows is pasted on the other PC's same tab. The `peers:changed` event refreshes them.
-
-What a peer must never do: reach anything the host did not already share with
-a phone. It uses the same `REMOTE_CHANNELS`, so the rules in [Allowing a
-channel remotely](#allowing-a-channel-remotely) cover it. A new local channel
-needs a `PEER_ROUTES` entry; a channel allowed remotely and read by a view
-should be `forward`.
+[Other PCs (peers)](peers.md) is the full reference: pairing and the pinned
+certificate, the client and its statuses, workspace IDs, routing, media, the
+phone relay, Settings, and what a new channel needs.

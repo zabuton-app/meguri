@@ -11,6 +11,9 @@ For what the app is, how to install it, and how to use it, see the top-level
 
 - [Architecture](architecture.md) — process boundaries, the IPC type system,
   the tray-resident lifecycle, the workspace model, and collections.
+- [Other PCs](peers.md) — connecting to another PC's Meguri: pairing and the
+  pinned certificate, the peer router, the media relay, and the host's relay
+  of its PCs to phones.
 - [Data Model](data-model.md) — the SQLite schema, the `meta_key` design that
   makes user metadata durable, the versionless migration scheme, full-text
   search, and the query layer.

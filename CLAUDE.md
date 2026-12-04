@@ -11,6 +11,7 @@ Meguri is a desktop app that lists, searches and plays local videos, images and 
 The "Architecture" section of [README.md](README.md) is the overview. The developer reference is in [docs/](docs/README.md):
 
 - [docs/architecture.md](docs/architecture.md) — processes, IPC, workspaces, tray, collections, config
+- [docs/peers.md](docs/peers.md) — other PCs: pairing, the peer router, the media relay, the phone relay
 - [docs/data-model.md](docs/data-model.md) — schema, migrations, metadata keys, tags, auto tagging
 - [docs/media-pipeline.md](docs/media-pipeline.md) — scanning, thumbnails, the media server
 - [docs/renderer.md](docs/renderer.md) and [docs/theming.md](docs/theming.md) — the React app, themes, custom CSS
