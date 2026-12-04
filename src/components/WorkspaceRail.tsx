@@ -55,6 +55,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { WATCH_LATER_ID } from "@shared/workspaceIds";
 import { cn } from "@/lib/utils";
+import { initials } from "@/lib/initials";
 import { invalidateWorkspaceScoped } from "@/lib/workspaceScope";
 import { openCommandMenu, openShortcuts } from "@/lib/ui-events";
 import { useI18n, type TFunc } from "@/i18n/I18nProvider";
@@ -80,15 +81,6 @@ const DROP_OVER =
   "ring-2 ring-primary ring-offset-2 ring-offset-chrome motion-safe:scale-110 motion-reduce:transition-none";
 
 const TILE_ADD = `${TILE} border border-dashed border-border text-muted hover:border-primary hover:text-primary`;
-
-/** Builds avatar initials from a label (2 chars for alphanumerics, 1 char for Japanese, etc.). */
-function initials(label: string): string {
-  const s = label.trim();
-  if (!s) return "?";
-  const ascii = s.replace(/[^A-Za-z0-9]/g, "");
-  if (ascii.length >= 2) return ascii.slice(0, 2).toUpperCase();
-  return s.slice(0, 2);
-}
 
 export function WorkspaceRail() {
   const qc = useQueryClient();
