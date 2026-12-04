@@ -65,6 +65,7 @@
     "@dnd-kit/modifiers": "^9.0.0",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
+    "@electron/fuses": "^1.8.0",
     "@emoji-mart/data": "^1.2.1",
     "@emoji-mart/react": "^1.1.1",
     "@eslint/js": "^10.0.1",
@@ -143,7 +144,7 @@
       "output": "release"
     },
     "artifactName": "${productName}-${version}-${platform}-${arch}.${ext}",
-    "afterPack": "scripts/mac-adhoc-sign.mjs",
+    "afterPack": "scripts/after-pack.mjs",
     "protocols": [
       {
         "name": "Meguri",

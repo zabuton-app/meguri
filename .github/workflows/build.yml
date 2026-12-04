@@ -69,7 +69,7 @@ jobs:
           # skipped. Left as-is, electron-builder's repackaging invalidates the
           # Electron binaries' signatures and Gatekeeper rejects the app as
           # "damaged" with no way to open it, so the afterPack hook
-          # (scripts/mac-adhoc-sign.mjs) ad-hoc signs the bundle to restore a
+          # (scripts/after-pack.mjs) ad-hoc signs the bundle to restore a
           # valid signature.
           CSC_IDENTITY_AUTO_DISCOVERY: false
 
