@@ -1783,6 +1783,8 @@ export const en: Catalog = {
   "settings.remoteShareAllDesc": "Includes workspaces you add later.",
   "settings.remoteCollectionsNote":
     "Collections and Watch Later show only their files from shared workspaces.",
+  "settings.remotePcsNote":
+    "Phones also see the workspaces of the PCs this PC is connected to, as covered here.",
   "settings.remoteTailscaleCert": "Use Tailscale's HTTPS certificate",
   "settings.remoteTailscaleCertDesc":
     "A phone that opens {app} by this computer's Tailscale name shows no certificate warning. Turning this on publishes the names of this computer and your tailnet in public certificate logs. HTTPS certificates must be enabled in the Tailscale admin console.",

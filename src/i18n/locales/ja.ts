@@ -1636,6 +1636,8 @@ export const ja = {
   "settings.remoteShareAllDesc": "あとから追加したワークスペースも含みます。",
   "settings.remoteCollectionsNote":
     "コレクションと「後で見る」には、共有しているワークスペースのファイルだけが表示されます。",
+  "settings.remotePcsNote":
+    "スマホには、このPCがつながっている他のPCのワークスペースも、ここでの選択の範囲で表示されます。",
   "settings.remoteTailscaleCert": "TailscaleのHTTPS証明書を使う",
   "settings.remoteTailscaleCertDesc":
     "このPCのTailscaleの名前で{app}を開いたスマホには、証明書の警告が出なくなります。オンにすると、このPCとtailnetの名前が公開の証明書ログに載ります。Tailscaleの管理コンソールでHTTPS証明書を有効にしておく必要があります。",

@@ -287,6 +287,27 @@ describe("peers IPC", () => {
     expect(await invoke("app_status")).toEqual({ root: "local" });
   });
 
+  it("removing a peer drops its IDs from the phone share set", async () => {
+    const { invoke, app } = await setup({
+      enabled: true,
+      items: [peer(), peer({ id: Q })],
+    });
+    const mine = [remoteWorkspaceId(P, "ab12"), remoteWorkspaceId(P, "cd34")];
+    const other = remoteWorkspaceId(Q, "ab12");
+    app.updateConfig((c) => ({
+      ...c,
+      remoteAccess: {
+        ...c.remoteAccess,
+        sharedWorkspaceIds: [LOCAL, ...mine, other],
+      },
+    }));
+    await invoke("peer_remove", { id: P });
+    expect(app.loadConfig().remoteAccess.sharedWorkspaceIds).toEqual([
+      LOCAL,
+      other,
+    ]);
+  });
+
   it("removing another peer keeps the active workspace", async () => {
     const active = remoteWorkspaceId(P, "ab12");
     const { invoke, emit, ws } = await setup({

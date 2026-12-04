@@ -1870,6 +1870,8 @@ export const es: Catalog = {
     "Incluye los espacios que añadas más adelante.",
   "settings.remoteCollectionsNote":
     "Las colecciones y Ver más tarde solo muestran sus archivos de los espacios de trabajo compartidos.",
+  "settings.remotePcsNote":
+    "Los teléfonos también ven los espacios de trabajo de los PC a los que este PC está conectado, según lo marcado aquí.",
   "settings.remoteTailscaleCert": "Usar el certificado HTTPS de Tailscale",
   "settings.remoteTailscaleCertDesc":
     "Un teléfono que abre {app} con el nombre de Tailscale de este equipo no muestra ninguna advertencia de certificado. Al activarlo, los nombres de este equipo y de tu tailnet se publican en registros públicos de certificados. Los certificados HTTPS deben estar activados en la consola de administración de Tailscale.",

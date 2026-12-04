@@ -7,6 +7,7 @@ import { handle } from "../core/ipcHandler.js";
 import type { Workspaces } from "../core/workspaces.js";
 import { downloadPeerFile } from "../peers/download.js";
 import { patchPeer, removePeer, setPeersEnabled } from "../peers/config.js";
+import { unsharePeer } from "../remote/config.js";
 import type { PeerMonitor } from "../peers/monitor.js";
 import { addPeer, inspectPeerCode } from "../peers/pairPeer.js";
 import type { TokenCipher } from "../peers/tokenCipher.js";
@@ -151,6 +152,7 @@ export function registerPeerHandlers(ctx: IpcContext): void {
   handle("peer_remove", ({ id }) => {
     // First, so nothing calls the peer while it is being removed.
     leave(deps, id);
+    unsharePeer(id);
     removePeer(id);
     deps.forget(id);
     return changed(deps);
