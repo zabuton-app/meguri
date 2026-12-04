@@ -90,6 +90,9 @@ export function ResultGrid({
               height: item.size - gap,
               columnGap: gap,
               gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+              // Pinned to the row's height: an auto track grows to a portrait
+              // thumbnail's own height and pushes the names out (#867).
+              gridTemplateRows: "minmax(0, 1fr)",
             }}
           >
             {files
