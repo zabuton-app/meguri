@@ -1564,6 +1564,8 @@ export const zhCN: Catalog = {
   "settings.remoteShareAllDesc": "包括之后添加的工作区。",
   "settings.remoteCollectionsNote":
     "收藏集和稍后观看只显示来自已共享工作区的文件。",
+  "settings.remotePcsNote":
+    "手机还能看到此电脑所连接的其他电脑的工作区，范围以此处的选择为准。",
   "settings.remoteTailscaleCert": "使用 Tailscale 的 HTTPS 证书",
   "settings.remoteTailscaleCertDesc":
     "通过这台电脑的 Tailscale 名称打开 {app} 的手机不会显示证书警告。开启后，这台电脑和你的 tailnet 的名称会公开在证书日志中。需要在 Tailscale 管理控制台中启用 HTTPS 证书。",
@@ -1700,6 +1702,8 @@ export const zhCN: Catalog = {
     "尚未共享任何内容。请在电脑上的 {app} 设置中选择要共享的工作区。",
   "phone.loadFailed":
     "无法连接到电脑上的 {app}。请确认已开启远程访问，然后重试。",
+  "phone.peerLoadFailed": "无法从 {name} 加载（{status}）。",
+  "phone.peerLoadFailedNoStatus": "无法从 {name} 加载。",
   "phone.retry": "重试",
   "phone.chooseWorkspace": "选择工作区",
   "phone.switchWorkspace": "切换工作区",

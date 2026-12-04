@@ -144,6 +144,7 @@ async function start(
     logo: () => "data:image/png;base64,AAA",
     isScanning: () => false,
     collections: () => [],
+    peers: { shared: () => [], forward: vi.fn() },
   };
   const opts: RemoteServerOptions = {
     cert: vi.fn(async () => hostCert),
@@ -380,6 +381,7 @@ describe("RemoteServer", () => {
     expect(JSON.parse(call.body)).toEqual({
       workspaces: [{ id: WS, label: "Videos" }],
       collections: [],
+      peers: [],
     });
     expect(opts.touchDevice).toHaveBeenCalledWith(
       stored.id,
@@ -406,6 +408,49 @@ describe("RemoteServer", () => {
       ["Desk", "pc"],
       ["Phone", "phone"],
     ]);
+  });
+
+  it("answers calls from a PC token and a phone token alike, and 401 for none", async () => {
+    const { opts } = await start();
+    const pc = {
+      id: "3f2b8c1e-9a4d-4e6f-8b1a-2c3d4e5f6a7b",
+      name: "study-pc",
+      status: "online" as const,
+      allId: null,
+      workspaces: [],
+      collections: [],
+    };
+    opts.deps.peers.shared = () => [pc];
+    cfg.devices = [
+      device(),
+      { ...device(), id: "dev2", tokenHash: hashToken("pc-token"), kind: "pc" },
+    ];
+    const headers = (token: string) => ({
+      Authorization: `Bearer ${token}`,
+      "X-Meguri": "1",
+      "Content-Type": "application/json",
+    });
+    // Only a phone sees the PCs this host is connected to.
+    for (const [token, peers] of [
+      [TOKEN, [pc]],
+      ["pc-token", []],
+    ] as const) {
+      const r = await request(
+        "POST",
+        "/api/call/workspaces_list",
+        headers(token),
+        listBody,
+      );
+      expect(r.status).toBe(200);
+      expect((JSON.parse(r.body) as { peers: unknown }).peers).toEqual(peers);
+    }
+    const unknown = await request(
+      "POST",
+      "/api/call/workspaces_list",
+      headers("nope"),
+      listBody,
+    );
+    expect(unknown.status).toBe(401);
   });
 
   it("a PC code and a phone code are live at once", async () => {
@@ -643,6 +688,80 @@ describe("RemoteServer", () => {
     expect(
       (await request("GET", `/ws/${WS}/download/${fileId}`, bearer)).status,
     ).toBe(404);
+  });
+
+  describe("media of other PCs", () => {
+    const PEER = "3f2b8c1e-9a4d-4e6f-8b1a-2c3d4e5f6a7b";
+    const REMOTE = `remote:${PEER}:${WS}`;
+    const peerView = {
+      id: PEER,
+      name: "study-pc",
+      status: "online" as const,
+      allId: null,
+      workspaces: [{ id: REMOTE, name: "Videos", rootPath: "/v" }],
+      collections: [],
+    };
+    const PC_TOKEN = "pc-token";
+    const pcBearer = { Authorization: `Bearer ${PC_TOKEN}` };
+
+    /** A local media server that echoes the path it was asked for. */
+    async function echoBase(): Promise<string> {
+      const server = http.createServer((req, res) => {
+        res.end(`got:${req.url}`);
+      });
+      await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+      cleanups.push(() => new Promise((r) => server.close(() => r())));
+      return `http://127.0.0.1:${(server.address() as net.AddressInfo).port}`;
+    }
+
+    async function setUp(shared: unknown[]) {
+      const base = await echoBase();
+      const { opts } = await start({ mediaBase: () => base });
+      opts.deps.peers.shared = () => shared as never;
+      cfg.devices = [
+        device(),
+        {
+          ...device(),
+          id: "dev2",
+          tokenHash: hashToken(PC_TOKEN),
+          kind: "pc",
+        },
+      ];
+    }
+
+    const encoded = encodeURIComponent(REMOTE);
+
+    it("is relayed to the encoded local URL, however the phone wrote the ID", async () => {
+      await setUp([peerView]);
+      for (const id of [REMOTE, encoded]) {
+        const r = await request("GET", `/ws/${id}/thumb/${fileId}?v=1`, bearer);
+        expect(r.status).toBe(200);
+        expect(r.body).toBe(`got:/ws/${encoded}/thumb/${fileId}?v=1`);
+      }
+    });
+
+    it("is 404 when the workspace is not in the share set", async () => {
+      await setUp([]);
+      expect(
+        (await request("GET", `/ws/${encoded}/thumb/${fileId}`, bearer)).status,
+      ).toBe(404);
+    });
+
+    it("is 404 for a paired PC even when the phone would see it", async () => {
+      await setUp([peerView]);
+      expect(
+        (await request("GET", `/ws/${encoded}/thumb/${fileId}`, pcBearer))
+          .status,
+      ).toBe(404);
+    });
+
+    it("is 404 for a traversal-looking or undecodable ID", async () => {
+      await setUp([peerView]);
+      for (const id of ["..", "%2e%2e", "%2F", `${encoded}%2F..`, "%E0%A4%A"])
+        expect(
+          (await request("GET", `/ws/${id}/thumb/${fileId}`, bearer)).status,
+        ).toBe(404);
+    });
   });
 
   it("media of a workspace that is not shared is 404", async () => {

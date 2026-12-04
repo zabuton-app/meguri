@@ -9,6 +9,8 @@ Meguri puede abrir los espacios de trabajo compartidos de otro PC que ejecute Me
 
 ![Ajustes → Acceso remoto en el PC que tiene la biblioteca, con un código de vinculación en Vincular otro Meguri](../../docs/assets/other-pcs-pair.png)
 
+Los teléfonos vinculados con este PC pueden ver las bibliotecas de los PC a los que este está conectado, así que un PC que comparte espacios de trabajo con este también es visible para esos teléfonos, dentro de lo que este PC les comparte (consulta [Acceso remoto desde el teléfono](./remote)). Tenlo en cuenta al compartir.
+
 ## En el PC desde el que exploras
 
 1.  Abre **Ajustes → Acceso remoto** y activa **Conectar con otros PC**.

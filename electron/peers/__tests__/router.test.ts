@@ -40,6 +40,7 @@ const fromApp = { senderFrame: { url: pathToFileURL(index).href } };
 const invoke = (channel: string, raw?: unknown) =>
   ipcHandlers.get(channel)!(fromApp, raw);
 
+const REFUSED = "Not available on a remote workspace";
 const P = "3f2b8c1e-9a4d-4e6f-8b1a-2c3d4e5f6a7b";
 const COL = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
 const ACTIVE = remoteWorkspaceId(P, "ab12");
@@ -529,6 +530,56 @@ describe("createPeerRouter", () => {
     await expect(value(router.route("files_random", {}))).rejects.toThrow(
       "study-pc",
     );
+    expect(call).not.toHaveBeenCalled();
+  });
+});
+
+describe("forwardTo", () => {
+  it("forwards to the named peer, whichever workspace is active", async () => {
+    const { state, call, router } = setup();
+    state.active = null;
+    call.mockResolvedValueOnce(null);
+    const out = await router.forwardTo(
+      "file_get",
+      remoteWorkspaceId(P, "cd34"),
+      { id: 7, workspaceId: remoteWorkspaceId(P, "cd34") },
+    );
+    expect(out).toBeNull();
+    expect(call).toHaveBeenCalledWith("file_get", "cd34", {
+      id: 7,
+      workspaceId: "cd34",
+    });
+
+    const found = await router.forwardTo(
+      "files_search",
+      remoteWorkspaceId(P, "cd34"),
+      { query: {} },
+    );
+    expect(call).toHaveBeenLastCalledWith("files_search", "cd34", {
+      query: {},
+    });
+    expect(found).toEqual({ items: [row(ACTIVE)], nextCursor: null });
+  });
+
+  it("refuses a channel that is not forwarded, and an unknown peer", async () => {
+    const { call, router } = setup();
+    const id = remoteWorkspaceId(P, "ab12");
+    for (const ch of [
+      "file_set_rating",
+      "workspaces_list",
+      "tags_list",
+    ] as const)
+      await expect(router.forwardTo(ch, id, {})).rejects.toThrow(REFUSED);
+    await expect(
+      router.forwardTo(
+        "files_search",
+        remoteWorkspaceId("0f0f0f0f-0000-4000-8000-000000000000", "ab12"),
+        { query: {} },
+      ),
+    ).rejects.toThrow(REFUSED);
+    await expect(
+      router.forwardTo("files_search", "ab12", { query: {} }),
+    ).rejects.toThrow(REFUSED);
     expect(call).not.toHaveBeenCalled();
   });
 });

@@ -74,6 +74,26 @@ export function peerStatusTone(status: PeerStatus): PeerTone {
   }
 }
 
+/** A PC's status in words, for the rail's tooltip and the phone's picker and messages. */
+export function statusText(t: TFunc, status: PeerStatus): string {
+  switch (status) {
+    case "online":
+      return t("workspace.peerOnline");
+    case "offline":
+      return t("workspace.peerOffline");
+    case "checking":
+      return t("settings.peerChecking");
+    case "unauthorized":
+      return t("settings.peerUnauthorized");
+    case "cert_changed":
+      return t("settings.peerCertChanged");
+    case "host_old":
+      return t("settings.peerHostOld");
+    case "client_old":
+      return t("settings.peerClientOld");
+  }
+}
+
 /** Text colour per tone, for status lines. */
 export const PEER_TONE_TEXT: Record<PeerTone, string> = {
   ok: "text-success",

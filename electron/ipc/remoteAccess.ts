@@ -8,6 +8,7 @@ import type {
   RemoteThemes,
 } from "../../shared/ipc/schema.js";
 import { encodePeerCode, PEER_NAME_MAX } from "../../shared/peerCode.js";
+import { parseRemoteWorkspaceId } from "../../shared/workspaceIds.js";
 import { loadConfig } from "../core/appConfig.js";
 import { handle } from "../core/ipcHandler.js";
 import type { Workspaces } from "../core/workspaces.js";
@@ -88,9 +89,20 @@ export async function remoteAccessSet(
   const next = { ...patch };
   if (next.sharedWorkspaceIds) {
     const existing = new Set(deps.ws.list().map((w) => w.id));
-    next.sharedWorkspaceIds = next.sharedWorkspaceIds.filter((id) =>
-      existing.has(id),
+    // A PC's workspace stays checked only while that PC, and the workspace in
+    // its stored record, exist; its row then reappears as the PC answers.
+    const peers = new Map(
+      loadConfig().peers.items.map((p) => [
+        p.id,
+        new Set(p.workspaces.map((w) => w.id)),
+      ]),
     );
+    next.sharedWorkspaceIds = next.sharedWorkspaceIds.filter((id) => {
+      const remote = parseRemoteWorkspaceId(id);
+      return remote
+        ? (peers.get(remote.peerId)?.has(remote.hostId) ?? false)
+        : existing.has(id);
+    });
   }
   setRemoteAccess(next);
   await deps.remote.apply();

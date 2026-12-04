@@ -3,12 +3,18 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { REMOTE_THEME_TOKENS } from "../../../shared/remoteTheme.js";
-import { ALL_ID } from "../../../shared/workspaceIds.js";
+import {
+  ALL_ID,
+  collectionTarget,
+  remoteWorkspaceId,
+} from "../../../shared/workspaceIds.js";
+import { sharedPeers } from "../peerShare.js";
 import type {
   RemoteTheme,
   RemoteThemes,
   SearchQuery,
   SearchResult,
+  SharedPeer,
 } from "../../../shared/ipc/schema.js";
 import { searchWorkspaces } from "../../core/crossWorkspace.js";
 import { MANUAL_SORT } from "../../../shared/sortDir.js";
@@ -24,6 +30,7 @@ import {
   REMOTE_CHANNELS,
   type RemoteDeps,
 } from "../channels.js";
+import type { PeerView } from "../../../shared/ipc/schema.js";
 
 vi.mock("../../core/logger.js", () => ({
   scopedLog: () => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn() }),
@@ -54,6 +61,7 @@ function setup() {
     theme: () => themeReport,
     logo: () => logoUrl,
     isScanning: (id) => scanning.has(id),
+    peers: { shared: () => peerList, forward: peerForward },
     collections: () => [
       {
         id: "c1",
@@ -76,6 +84,8 @@ beforeEach(() => {
   logoUrl = "data:image/png;base64,AAA";
   fx = setup();
   shared = ["a"];
+  peerList = [];
+  peerForward.mockReset();
 });
 
 const emptyGraph = {
@@ -97,8 +107,10 @@ const emptyGraph = {
 const scanning = new Set<string>();
 let logoUrl = "data:image/png;base64,AAA";
 let shared: readonly string[] = ["a"];
+let peerList: SharedPeer[] = [];
+const peerForward = vi.fn<RemoteDeps["peers"]["forward"]>();
 const call = (channel: string, body: unknown) =>
-  callRemote(fx.deps, channel, body, shared);
+  callRemote(fx.deps, channel, body, shared, "phone");
 
 describe("callRemote", () => {
   it("theme_get needs no workspaceId and returns the host's theme", async () => {
@@ -222,6 +234,7 @@ describe("callRemote", () => {
             updatedAt: 1,
           },
         ],
+        peers: [],
       },
     });
   });
@@ -323,6 +336,211 @@ describe("callRemote", () => {
   });
 });
 
+describe("callRemote for other PCs", () => {
+  const P = "3f2b8c1e-9a4d-4e6f-8b1a-2c3d4e5f6a7b";
+  const COL = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
+  const W1 = remoteWorkspaceId(P, "ab12");
+  const W2 = remoteWorkspaceId(P, "cd34");
+  const PC_ALL = remoteWorkspaceId(P, ALL_ID);
+  const PC_COL = remoteWorkspaceId(P, collectionTarget(COL));
+  const view: PeerView = {
+    id: P,
+    name: "study-pc",
+    status: "online",
+    lastConnectedAt: 1,
+    collapsed: false,
+    allId: PC_ALL,
+    workspaces: [
+      { id: W1, name: "Movies" },
+      { id: W2, name: "Music" },
+    ],
+    collections: [{ id: PC_COL, name: "Fav", locked: false, count: 1 }],
+  };
+  const share = (ids: string[], shareAll = false) => {
+    peerList = sharedPeers({ shareAll, sharedWorkspaceIds: ids }, [view], true);
+  };
+  const callAs = (
+    caller: "phone" | "pc",
+    channel: string,
+    workspaceId: string,
+    input: unknown,
+  ) => callRemote(fx.deps, channel, { workspaceId, input }, shared, caller);
+  const peersOf = (r: CallResult) =>
+    (r as { body: { peers: unknown[] } }).body.peers;
+
+  it("a PC caller sees no peers and reaches none", async () => {
+    share([], true);
+    const r = await callRemote(fx.deps, "workspaces_list", {}, shared, "pc");
+    expect(r.status).toBe(200);
+    expect(peersOf(r)).toEqual([]);
+    expect(
+      await callAs("pc", "file_get", W1, { id: 1, workspaceId: W1 }),
+    ).toEqual({ status: 404 });
+    expect(await callAs("pc", "files_search", W1, { query: {} })).toEqual({
+      status: 404,
+    });
+    expect(peerForward).not.toHaveBeenCalled();
+  });
+
+  it("a phone lists the shared peers without desktop-only fields", async () => {
+    share([], true);
+    const r = await call("workspaces_list", {});
+    expect(peersOf(r)).toEqual([
+      {
+        id: P,
+        name: "study-pc",
+        status: "online",
+        allId: PC_ALL,
+        workspaces: view.workspaces,
+        collections: view.collections,
+      },
+    ]);
+  });
+
+  it("a partial selection offers that workspace only", async () => {
+    share([W1]);
+    const r = await call("workspaces_list", {});
+    expect(peersOf(r)).toEqual([
+      expect.objectContaining({
+        allId: null,
+        workspaces: [{ id: W1, name: "Movies" }],
+        collections: [],
+      }),
+    ]);
+    for (const id of [PC_ALL, PC_COL, W2])
+      expect(await callAs("phone", "files_search", id, { query: {} })).toEqual({
+        status: 404,
+      });
+    expect(peerForward).not.toHaveBeenCalled();
+    peerForward.mockResolvedValueOnce({ items: [], nextCursor: null });
+    expect(await callAs("phone", "files_search", W1, { query: {} })).toEqual({
+      status: 200,
+      body: { items: [], nextCursor: null },
+    });
+  });
+
+  it("under share all, a PC's All and collection reach the relay", async () => {
+    share([], true);
+    for (const id of [PC_ALL, PC_COL]) {
+      peerForward.mockResolvedValueOnce({ items: [], nextCursor: null });
+      expect(await callAs("phone", "files_search", id, { query: {} })).toEqual({
+        status: 200,
+        body: { items: [], nextCursor: null },
+      });
+      expect(peerForward).toHaveBeenLastCalledWith("files_search", id, {
+        query: {},
+      });
+    }
+  });
+
+  it("relays a call on a shared peer workspace and returns its answer", async () => {
+    share([], true);
+    const answer = {
+      tags: [
+        {
+          namespace: "",
+          name: "x",
+          qualified: "x",
+          fileCount: 1,
+          bySource: [],
+          pipelineOwned: false,
+          workspaceIds: [W2],
+        },
+      ],
+      truncated: false,
+    };
+    peerForward.mockResolvedValueOnce(answer);
+    const r = await callAs("phone", "tags_list_all", W2, undefined);
+    expect(peerForward).toHaveBeenCalledWith("tags_list_all", W2, undefined);
+    expect(r).toEqual({ status: 200, body: answer });
+
+    peerForward.mockResolvedValueOnce(null);
+    const input = { id: 7, workspaceId: PC_COL };
+    expect(await callAs("phone", "file_get", W1, input)).toEqual({
+      status: 404,
+    });
+    peerForward.mockResolvedValueOnce(null);
+    expect(
+      await callAs("phone", "file_get", W1, { id: 7, workspaceId: W1 }),
+    ).toEqual({ status: 200, body: null });
+    expect(peerForward).toHaveBeenLastCalledWith("file_get", W1, {
+      id: 7,
+      workspaceId: W1,
+    });
+  });
+
+  it("checks the input before relaying", async () => {
+    share([], true);
+    expect(
+      await callAs("phone", "file_get", W1, { id: "x", workspaceId: W1 }),
+    ).toEqual({ status: 400 });
+    // A PC's All and collections are not one workspace, as on the host.
+    expect(
+      await callAs("phone", "file_get", PC_ALL, { id: 1, workspaceId: PC_ALL }),
+    ).toEqual({ status: 404 });
+    expect(peerForward).not.toHaveBeenCalled();
+  });
+
+  it("a refused or failed relay is 503, a bad or leaking answer 500", async () => {
+    share([], true);
+    // The router rejects an answer naming a workspace the record lacks.
+    peerForward.mockRejectedValueOnce(new Error("study-pc sent an answer"));
+    expect(await callAs("phone", "files_search", W1, { query: {} })).toEqual({
+      status: 503,
+    });
+    peerForward.mockResolvedValueOnce({ nonsense: true });
+    expect(await callAs("phone", "files_search", W1, { query: {} })).toEqual({
+      status: 500,
+    });
+    const tags = (name: string) => ({
+      tags: [
+        {
+          namespace: "",
+          name,
+          qualified: "x",
+          fileCount: 1,
+          bySource: [],
+          pipelineOwned: false,
+          workspaceIds: [W1],
+        },
+      ],
+      truncated: false,
+    });
+    peerForward.mockResolvedValueOnce(tags(`${ROOT}/x`));
+    expect(await callAs("phone", "tags_list_all", W1, undefined)).toEqual({
+      status: 500,
+    });
+    // The same answer without the host root passes.
+    peerForward.mockResolvedValueOnce(tags("x"));
+    expect((await callAs("phone", "tags_list_all", W1, undefined)).status).toBe(
+      200,
+    );
+  });
+
+  it("follows the share set on every call", async () => {
+    share([], true);
+    peerForward.mockResolvedValue({ items: [], nextCursor: null });
+    expect(
+      (await callAs("phone", "files_search", W1, { query: {} })).status,
+    ).toBe(200);
+    peerList = [];
+    expect(await callAs("phone", "files_search", W1, { query: {} })).toEqual({
+      status: 404,
+    });
+  });
+
+  it("host All still needs two host workspaces with peers shared", async () => {
+    share([], true);
+    const r = await call("workspaces_list", {});
+    const ids = (r as { body: { workspaces: { id: string }[] } }).body
+      .workspaces;
+    expect(ids.map((w) => w.id)).toEqual(["a"]);
+    expect(
+      await callAs("phone", "files_search", ALL_ID, { query: {} }),
+    ).toEqual({ status: 404 });
+  });
+});
+
 describe("callRemote with ALL_ID", () => {
   type SearchReq = { targets: { id: string }[]; query: SearchQuery };
   let all: ReturnType<typeof setupAll>;
@@ -362,6 +580,7 @@ describe("callRemote with ALL_ID", () => {
       logo: () => "data:image/png;base64,AAA",
       isScanning: () => false,
       collections: () => [],
+      peers: { shared: () => [], forward: vi.fn() },
     };
     return { deps, run };
   }
@@ -376,13 +595,20 @@ describe("callRemote with ALL_ID", () => {
       "files_search",
       { workspaceId: ALL_ID, input: { query } },
       shared,
+      "phone",
     );
   const rowsOf = (r: CallResult) =>
     (r as { body: SearchResult }).body.items.map((f) => f.workspaceId).sort();
 
   it("lists All first when two or more are shared", async () => {
     const ids = async (shared: readonly string[]) => {
-      const r = await callRemote(all.deps, "workspaces_list", {}, shared);
+      const r = await callRemote(
+        all.deps,
+        "workspaces_list",
+        {},
+        shared,
+        "phone",
+      );
       return (r as { body: { workspaces: { id: string }[] } }).body.workspaces;
     };
     expect(await ids(["a", "b"])).toEqual([
@@ -435,6 +661,7 @@ describe("callRemote with ALL_ID", () => {
       "file_get",
       { workspaceId: ALL_ID, input: { id: 1, workspaceId: ALL_ID } },
       ["a", "b"],
+      "phone",
     );
     expect(r).toEqual({ status: 404 });
   });
@@ -495,6 +722,7 @@ describe("callRemote with a collection", () => {
       collections: () => [
         { id: "c1", name: "Mix", items, createdAt: 1, updatedAt: 2 },
       ],
+      peers: { shared: () => [], forward: vi.fn() },
     };
     return { deps, run, ids };
   }
@@ -522,7 +750,7 @@ describe("callRemote with a collection", () => {
     workspaceId: string,
     shared: readonly string[],
     input?: unknown,
-  ) => callRemote(c.deps, channel, { workspaceId, input }, shared);
+  ) => callRemote(c.deps, channel, { workspaceId, input }, shared, "phone");
   const search = (shared: readonly string[], query: SearchQuery = {}) =>
     call("files_search", "collection:c1", shared, { query });
   const reqOf = () => c.run.mock.calls.at(-1)?.[0] as Req;
@@ -724,7 +952,14 @@ describe("the read-only channels for a paired PC", () => {
     ch: (typeof scoped)[number],
     workspaceId: string,
     sharedIds: readonly string[],
-  ) => callRemote(fx.deps, ch, { workspaceId, input: inputOf(ch) }, sharedIds);
+  ) =>
+    callRemote(
+      fx.deps,
+      ch,
+      { workspaceId, input: inputOf(ch) },
+      sharedIds,
+      "phone",
+    );
   type Req = { targets: { id: string }[]; query?: { folder?: string } };
   const answer = (ch: (typeof scoped)[number]) => {
     const body =
@@ -784,6 +1019,7 @@ describe("the read-only channels for a paired PC", () => {
         input: { query: { folder: { path: "x", recursive: true } } },
       },
       ["a", "b"],
+      "phone",
     );
     const req = fx.run.mock.calls[0] as unknown as [Req];
     expect(req[0].query?.folder).toBeUndefined();
@@ -808,7 +1044,13 @@ describe("the read-only channels for a paired PC", () => {
       fx.run.mockResolvedValueOnce(
         (ch === "graph_build" ? emptyGraph : { days: [], undated: 0 }) as never,
       );
-      await callRemote(fx.deps, ch, { workspaceId: ALL_ID, input }, ["a", "b"]);
+      await callRemote(
+        fx.deps,
+        ch,
+        { workspaceId: ALL_ID, input },
+        ["a", "b"],
+        "phone",
+      );
       const req = fx.run.mock.calls[0] as unknown as [Req];
       expect(req[0].query?.folder, ch).toBeUndefined();
     }
@@ -822,6 +1064,7 @@ describe("the read-only channels for a paired PC", () => {
       "missing_files_list",
       { workspaceId: ALL_ID },
       ["a", "b"],
+      "phone",
     );
     expect(r).toEqual({
       status: 200,
@@ -839,6 +1082,7 @@ describe("the read-only channels for a paired PC", () => {
       "history_list",
       { workspaceId: "a", input: { query } },
       ["a"],
+      "phone",
     );
     const req = fx.run.mock.calls[0] as unknown as [{ query: unknown }];
     expect(req[0].query).toEqual(query);
@@ -851,6 +1095,7 @@ describe("the read-only channels for a paired PC", () => {
       "tags_list_all",
       { workspaceId: "a", input: { allWorkspaces: true } },
       ["a", "b"],
+      "phone",
     );
     expect(r.status).toBe(200);
     const req = fx.run.mock.calls[0] as unknown as [Req];
@@ -868,6 +1113,7 @@ describe("the read-only channels for a paired PC", () => {
         "file_photo_details",
         { workspaceId: ws, input: { id, workspaceId: ws } },
         sharedIds,
+        "phone",
       );
     // The file is not on disk, which the detail view reports as unreadable.
     expect(await photo("a", ["a"])).toEqual({
@@ -885,6 +1131,7 @@ describe("the read-only channels for a paired PC", () => {
           input: { id, workspaceId: ws, track: 0, windowStart: 0 },
         },
         ["a"],
+        "phone",
       );
     // Not a video: the local handler's error becomes a 500, never a body.
     expect(await subtitles("a")).toEqual({ status: 500 });
@@ -916,6 +1163,7 @@ describe("the read-only channels for a paired PC", () => {
       "file_photo_details",
       { workspaceId: "a", input: { id, workspaceId: "a" } },
       ["a"],
+      "phone",
     );
     await callRemote(
       fx.deps,
@@ -925,6 +1173,7 @@ describe("the read-only channels for a paired PC", () => {
         input: { id, workspaceId: "a", track: 0, windowStart: 0 },
       },
       ["a"],
+      "phone",
     );
     expect(dump()).toBe(before);
   });

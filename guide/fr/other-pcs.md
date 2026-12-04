@@ -9,6 +9,8 @@ Meguri peut ouvrir les espaces de travail partagés d'un autre PC qui exécute M
 
 ![Paramètres → Accès à distance sur le PC qui contient la bibliothèque, avec un code d'association sous Associer un autre Meguri](../../docs/assets/other-pcs-pair.png)
 
+Les téléphones associés à ce PC peuvent voir les bibliothèques des PC auxquels ce PC est connecté : un PC qui partage des espaces de travail avec celui-ci est donc aussi visible de ces téléphones, dans la limite de ce que ce PC partage avec eux (voir [Accès à distance depuis votre téléphone](./remote)). Gardez-le en tête quand vous partagez.
+
 ## Sur le PC depuis lequel vous parcourez
 
 1.  Ouvrez **Paramètres → Accès à distance** et activez **Se connecter à d'autres PC**.

@@ -338,7 +338,6 @@ describe("LibraryPage resultsRef", () => {
             workspaceId="a"
             label="Videos"
             onOpen={() => {}}
-            rail={null}
             resultsRef={ref}
           />
         </I18nProvider>

@@ -1878,6 +1878,8 @@ export const fr: Catalog = {
     "Inclut les espaces que vous ajouterez plus tard.",
   "settings.remoteCollectionsNote":
     "Les collections et À regarder plus tard n'affichent que leurs fichiers des espaces de travail partagés.",
+  "settings.remotePcsNote":
+    "Les téléphones voient aussi les espaces de travail des PC auxquels ce PC est connecté, dans la limite de ce qui est coché ici.",
   "settings.remoteTailscaleCert": "Utiliser le certificat HTTPS de Tailscale",
   "settings.remoteTailscaleCertDesc":
     "Un téléphone qui ouvre {app} par le nom Tailscale de cet ordinateur n'affiche aucun avertissement de certificat. L'activer publie les noms de cet ordinateur et de votre tailnet dans les journaux publics de certificats. Les certificats HTTPS doivent être activés dans la console d'administration de Tailscale.",
@@ -2041,6 +2043,8 @@ export const fr: Catalog = {
     "Rien n'est partagé pour l'instant. Choisissez les espaces de travail à partager dans les réglages de {app} sur votre PC.",
   "phone.loadFailed":
     "Impossible de joindre {app} sur votre PC. Vérifiez que l'accès à distance est activé, puis réessayez.",
+  "phone.peerLoadFailed": "Impossible de charger depuis {name} ({status}).",
+  "phone.peerLoadFailedNoStatus": "Impossible de charger depuis {name}.",
   "phone.retry": "Réessayer",
   "phone.chooseWorkspace": "Choisir un espace de travail",
   "phone.switchWorkspace": "Changer d'espace de travail",

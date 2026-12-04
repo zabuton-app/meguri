@@ -837,6 +837,30 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   the workspaces in the shared set from `sharedIds`
   ([shared.ts](../electron/remote/shared.ts)) and answers `404` for any other
   ID, including `ALL_ID`.
+- **Other PCs for a phone.** A phone also sees the peers of this host
+  ([Other PCs](#other-pcs-peers)), read-only and relayed through the host. Only
+  a caller whose device `kind` is `phone` does: a `pc` caller gets an empty
+  `peers` list and cannot reach a peer's workspace (no second hop). What a
+  phone may see is its own share set in
+  [peerShare.ts](../electron/remote/peerShare.ts), separate from `sharedIds`
+  (which counts the host's workspaces only, so the host's All is unchanged):
+  `sharedPeers` is empty while `peers.enabled` is off, lists every PC with
+  "share all", and otherwise only the checked workspaces, offering a PC's All
+  and collections only when all of its workspaces are checked. The selection
+  is stored in `sharedWorkspaceIds` as the peers' wire IDs
+  (`remote:<peerId>:<hostId>`), and removing a PC drops its IDs.
+  `workspaces_list` returns this set as `peers`. A call naming a peer's
+  workspace is relayed with `forwardTo(channel, remoteId, input)` of the peer
+  router ([router.ts](../electron/peers/router.ts)), which takes the target
+  explicitly (the router otherwise reads the active remote workspace) and
+  rejects a channel that is not `forward`. The checks run in order: the share
+  set, the input schema, the peer router (the route is `forward`, the peer's
+  answer parses, its workspace IDs belong to that peer), the channel's own
+  output schema, then the host-path scan. A router rejection is `503`. Media
+  at `/ws/remote:<peerId>:<hostId>/...` passes the same device-kind and share
+  checks, then goes to the host's local media server, whose peer relay
+  ([relayPeerMedia](../electron/peers/media.ts)) fetches it from the peer; the
+  phone never learns the peer's address or token.
 - **Web app manifest.** `GET /manifest.webmanifest` answers
   ([manifest.ts](../electron/remote/manifest.ts)) with the manifest for the
   logo picked on the desktop, so Android Chrome can install the phone app. It

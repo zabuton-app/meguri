@@ -106,6 +106,7 @@ async function startHost(
     logo: () => "data:image/png;base64,AAA",
     isScanning: () => false,
     collections: () => [],
+    peers: { shared: () => [], forward: vi.fn() },
   };
   remote = new RemoteServer({
     cert: async () => hostCert,

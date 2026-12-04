@@ -1630,6 +1630,8 @@ export const ko: Catalog = {
   "settings.remoteShareAllDesc": "나중에 추가하는 워크스페이스도 포함됩니다.",
   "settings.remoteCollectionsNote":
     "컬렉션과 나중에 보기에는 공유한 워크스페이스의 파일만 표시됩니다.",
+  "settings.remotePcsNote":
+    "휴대폰에서는 이 PC가 연결된 다른 PC의 워크스페이스도 여기서 선택한 범위 안에서 볼 수 있습니다.",
   "settings.remoteTailscaleCert": "Tailscale HTTPS 인증서 사용",
   "settings.remoteTailscaleCertDesc":
     "이 컴퓨터의 Tailscale 이름으로 {app}을(를) 여는 휴대폰에는 인증서 경고가 표시되지 않습니다. 켜면 이 컴퓨터와 tailnet의 이름이 공개 인증서 로그에 게시됩니다. Tailscale 관리 콘솔에서 HTTPS 인증서를 활성화해야 합니다.",
@@ -1778,6 +1780,8 @@ export const ko: Catalog = {
     "아직 공유된 항목이 없습니다. PC의 {app} 설정에서 공유할 워크스페이스를 선택하세요.",
   "phone.loadFailed":
     "PC의 {app}에 연결할 수 없습니다. 원격 접속이 켜져 있는지 확인하고 다시 시도하세요.",
+  "phone.peerLoadFailed": "{name}에서 불러오지 못했습니다({status}).",
+  "phone.peerLoadFailedNoStatus": "{name}에서 불러오지 못했습니다.",
   "phone.retry": "다시 시도",
   "phone.chooseWorkspace": "워크스페이스 선택",
   "phone.switchWorkspace": "워크스페이스 전환",
