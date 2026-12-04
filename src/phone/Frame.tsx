@@ -12,7 +12,9 @@ export function PhoneFrame({
 }) {
   return (
     <div
-      className={`flex h-[calc(100dvh/var(--phone-scale,1))] gap-2 overflow-hidden bg-chrome p-2 text-fg ${row ? "flex-row" : "flex-col"}`}
+      // In a row the rail sits on the left edge, as the desktop's does, so
+      // its selected tile's bar touches the edge of the screen.
+      className={`flex h-[calc(100dvh/var(--phone-scale,1))] gap-2 overflow-hidden bg-chrome p-2 text-fg ${row ? "flex-row pl-0" : "flex-col"}`}
     >
       {children}
     </div>

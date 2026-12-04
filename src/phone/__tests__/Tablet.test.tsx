@@ -146,9 +146,10 @@ describe("tablet layout", () => {
   it("the rail orders All, collections, a divider, then workspaces", async () => {
     serveLists(
       [ws("__all__", "All"), ws("a", "Videos"), ws("b", "Photos")],
+      // Watch Later last, so the rail's own order is what puts it first.
       [
-        collection("watch-later", "x"),
         collection("11111111-1111-4111-8111-111111111111", "Trips"),
+        collection("watch-later", "x"),
       ],
     );
     render(<App />);

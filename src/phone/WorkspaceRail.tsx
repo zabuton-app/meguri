@@ -82,7 +82,11 @@ export function WorkspaceRail({
           className="size-[50px] shrink-0"
         />
       ) : (
-        <span className="text-[30px] leading-none font-bold" aria-hidden>
+        // As tall as the logo, so the tiles do not move when it fails.
+        <span
+          className="flex size-[50px] shrink-0 items-center justify-center text-[30px] leading-none font-bold"
+          aria-hidden
+        >
           {appGlyph()}
         </span>
       )}
