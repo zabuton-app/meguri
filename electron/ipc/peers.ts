@@ -11,7 +11,7 @@ import { unsharePeer } from "../remote/config.js";
 import type { PeerMonitor } from "../peers/monitor.js";
 import { addPeer, inspectPeerCode } from "../peers/pairPeer.js";
 import type { TokenCipher } from "../peers/tokenCipher.js";
-import type { PeersState } from "../../shared/ipc/schema.js";
+import type { PeersState, PeerView } from "../../shared/ipc/schema.js";
 import {
   ALL_ID,
   collectionIdOf,
@@ -52,6 +52,33 @@ export interface PeersIpcDeps {
   cipher: TokenCipher;
 }
 
+/** The stored PCs as the renderer and the phone see them. */
+export function peerViews(
+  items: readonly PeerRecord[],
+  status: (id: string) => PeerView["status"],
+): PeerView[] {
+  return items.map((p) => ({
+    id: p.id,
+    name: p.name,
+    status: status(p.id),
+    lastConnectedAt: p.lastConnectedAt,
+    collapsed: p.collapsed,
+    allId: p.workspaces.length >= 2 ? remoteWorkspaceId(p.id, ALL_ID) : null,
+    workspaces: p.workspaces.map((w) => ({
+      id: remoteWorkspaceId(p.id, w.id),
+      name: w.name,
+      ...(w.emoji ? { emoji: w.emoji } : {}),
+    })),
+    collections: p.collections.map((c) => ({
+      id: remoteWorkspaceId(p.id, collectionTarget(c.id)),
+      name: c.name,
+      ...(c.emoji ? { emoji: c.emoji } : {}),
+      locked: c.locked,
+      count: c.count,
+    })),
+  }));
+}
+
 export function peersState(deps: PeersIpcDeps): PeersState {
   const items = deps.list();
   return {
@@ -60,26 +87,7 @@ export function peersState(deps: PeersIpcDeps): PeersState {
     encrypted:
       deps.cipher.encrypted() && items.every((p) => p.token.scheme !== "plain"),
     thisName: os.hostname(),
-    peers: items.map((p) => ({
-      id: p.id,
-      name: p.name,
-      status: deps.monitor.status(p.id),
-      lastConnectedAt: p.lastConnectedAt,
-      collapsed: p.collapsed,
-      allId: p.workspaces.length >= 2 ? remoteWorkspaceId(p.id, ALL_ID) : null,
-      workspaces: p.workspaces.map((w) => ({
-        id: remoteWorkspaceId(p.id, w.id),
-        name: w.name,
-        ...(w.emoji ? { emoji: w.emoji } : {}),
-      })),
-      collections: p.collections.map((c) => ({
-        id: remoteWorkspaceId(p.id, collectionTarget(c.id)),
-        name: c.name,
-        ...(c.emoji ? { emoji: c.emoji } : {}),
-        locked: c.locked,
-        count: c.count,
-      })),
-    })),
+    peers: peerViews(items, (id) => deps.monitor.status(id)),
   };
 }
 

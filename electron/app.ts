@@ -81,7 +81,7 @@ import { COMMANDS_FILE } from "./core/commands/userCommands.js";
 import { FFMPEG, FFPROBE } from "./core/ffmpeg-paths.js";
 import { coreById, ensureFileInsideRoot } from "./ipc/helpers.js";
 import { listeningAddresses } from "./ipc/remoteAccess.js";
-import { peersState, sharesWorkspace } from "./ipc/peers.js";
+import { peerViews, sharesWorkspace } from "./ipc/peers.js";
 import { sharedPeers } from "./remote/peerShare.js";
 import { peerClients } from "./peers/client.js";
 import { patchPeer } from "./peers/config.js";
@@ -1092,15 +1092,7 @@ export function startApp(options: AppOptions): void {
             const config = loadConfig();
             return sharedPeers(
               config.remoteAccess,
-              peersState({
-                ws,
-                emit,
-                list: () => config.peers.items,
-                enabled: () => config.peers.enabled,
-                forget: clients.forget,
-                monitor,
-                cipher: tokenCipher,
-              }).peers,
+              peerViews(config.peers.items, (id) => monitor.status(id)),
               config.peers.enabled,
             );
           },
