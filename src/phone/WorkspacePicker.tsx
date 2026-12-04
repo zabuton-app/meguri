@@ -66,25 +66,33 @@ const LIST_QUERY = {
   queryFn: api.workspacesList,
 };
 
-/** The host's workspaces, then its collections (Watch Later first). */
+/** The host's All, its collections (Watch Later first), then its
+ *  workspaces, in the rail's order (#875). */
 export function useEntries() {
   const { t } = useI18n();
   return useQuery({
     ...LIST_QUERY,
     select: useCallback(
-      (d: List): Entry[] => [
-        ...d.workspaces.map((w) => ({
+      (d: List): Entry[] => {
+        const workspaces = d.workspaces.map((w) => ({
           id: w.id,
           label: w.label,
           emoji: w.emoji,
-        })),
-        ...d.collections.map((c) => ({
-          id: collectionTarget(c.id),
-          label: c.id === WATCH_LATER_ID ? t("watchLater.name") : c.name,
-          emoji: c.emoji,
-          count: c.items.length,
-        })),
-      ],
+        }));
+        return [
+          ...workspaces.filter((w) => w.id === ALL_ID),
+          ...[
+            ...d.collections.filter((c) => c.id === WATCH_LATER_ID),
+            ...d.collections.filter((c) => c.id !== WATCH_LATER_ID),
+          ].map((c) => ({
+            id: collectionTarget(c.id),
+            label: c.id === WATCH_LATER_ID ? t("watchLater.name") : c.name,
+            emoji: c.emoji,
+            count: c.items.length,
+          })),
+          ...workspaces.filter((w) => w.id !== ALL_ID),
+        ];
+      },
       [t],
     ),
   });
@@ -92,7 +100,7 @@ export function useEntries() {
 
 export interface PeerEntries {
   peer: SharedPeer;
-  /** Its All, workspaces, then collections (Watch Later first), as in its
+  /** Its All, collections (Watch Later first), then workspaces, as in its
    *  rail group. */
   entries: Entry[];
 }
@@ -103,12 +111,6 @@ function peerEntries(peer: SharedPeer, t: TFunc): Entry[] {
     remoteCollectionId(id) === WATCH_LATER_ID;
   return [
     ...(peer.allId ? [{ id: peer.allId, label: t("workspace.all"), pc }] : []),
-    ...peer.workspaces.map((w) => ({
-      id: w.id,
-      label: w.name,
-      emoji: w.emoji,
-      pc,
-    })),
     ...[
       ...peer.collections.filter((c) => isWatchLater(c.id)),
       ...peer.collections.filter((c) => !isWatchLater(c.id)),
@@ -118,6 +120,12 @@ function peerEntries(peer: SharedPeer, t: TFunc): Entry[] {
       label: isWatchLater(c.id) ? t("watchLater.name") : c.name,
       emoji: c.emoji,
       count: c.count,
+      pc,
+    })),
+    ...peer.workspaces.map((w) => ({
+      id: w.id,
+      label: w.name,
+      emoji: w.emoji,
       pc,
     })),
   ];
@@ -174,9 +182,13 @@ export function WorkspacePicker({
   // Collections are listed too (Watch Later always is when anything is
   // shared), so this only fires for a single entry, not just a single
   // workspace. Always one of the host's own: another PC may be offline.
+  // The tablet opens a workspace (All first), not a collection, which the
+  // rail's order would otherwise put first.
+  const firstWorkspace =
+    q.data?.find((e) => collectionIdOf(e.id) === null) ?? q.data?.[0];
   const auto =
     (q.data?.length === 1 && peerCount === 0) || (pickFirst && q.data?.length)
-      ? q.data[0].id
+      ? (firstWorkspace?.id ?? null)
       : null;
   useEffect(() => {
     if (auto) onSelect(auto);

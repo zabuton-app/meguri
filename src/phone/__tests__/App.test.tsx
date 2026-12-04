@@ -788,14 +788,14 @@ describe("phone App", () => {
         return extra?.(channel, args);
       });
 
-    it("the picker lists them after the workspaces, with counts", async () => {
+    it("the picker lists them before the workspaces, as the rail, with counts", async () => {
       withCollections();
       render(<App />);
       const buttons = await screen.findAllByRole("button");
       expect(buttons.map((b) => b.textContent)).toEqual([
-        "Videos",
         "Watch Later2",
         "Trip1",
+        "Videos",
       ]);
       // One workspace plus collections is a choice: nothing is auto-picked.
       expect(selectedWorkspace.get()).toBeNull();
@@ -863,7 +863,7 @@ describe("phone App", () => {
         return undefined;
       });
 
-    it("the picker shows a heading per PC, then its All, workspaces and collections", async () => {
+    it("the picker shows a heading per PC, then its All, collections and workspaces", async () => {
       withPeer();
       render(<App />);
       const heading = await screen.findByRole("heading", { name: /Desk PC/ });
@@ -872,8 +872,8 @@ describe("phone App", () => {
       expect(buttons.map((b) => b.textContent)).toEqual([
         "Videos",
         "All",
-        "Movies",
         "Watch Later3",
+        "Movies",
       ]);
       // A PC's All has the Layers icon, as the desktop group and the rail.
       const all = buttons.find((b) => b.textContent === "All")!;

@@ -106,6 +106,31 @@ describe("tablet layout", () => {
     expect(screen.getByRole("navigation")).toBe(rail);
   });
 
+  it("selects a workspace, not Watch Later, when none is selected", async () => {
+    state.handler = (channel) => {
+      if (channel === "workspaces_list")
+        return {
+          workspaces: [ws("a", "Videos")],
+          collections: [
+            {
+              id: "watch-later",
+              name: "x",
+              active: false,
+              items: [],
+              createdAt: 0,
+              updatedAt: 0,
+              locked: true,
+            },
+          ],
+        };
+      if (channel === "files_search") return { items: [], nextCursor: null };
+      return null;
+    };
+    render(<App />);
+    await screen.findByRole("navigation");
+    await waitFor(() => expect(selectedWorkspace.get()).toBe("a"));
+  });
+
   it("selects the first shared workspace when none is selected", async () => {
     serve([ws("a", "Videos"), ws("b", "Photos")]);
     render(<App />);
@@ -544,9 +569,9 @@ describe("other PCs in the tablet rail", () => {
     expect(labels).toEqual([
       "Desk PC",
       "All on Desk PC",
-      "Movies",
       "Watch Later",
       "Trip",
+      "Movies",
     ]);
     // The host's entry is still the one picked on its own.
     expect(selectedWorkspace.get()).toBe("a");
