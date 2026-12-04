@@ -10,18 +10,46 @@ import { NoResults, type OpenFile, type ResultsProps } from "./ResultList";
 import { Thumb } from "./Thumb";
 import { RESULTS_PANEL, useResultsVirtualizer } from "./useResultsVirtualizer";
 
-const ROW_H = 56;
-const rowHeight = () => ROW_H;
+export const TABLE_ROW_H = 56;
+const rowHeight = () => TABLE_ROW_H;
 
 // Each row is its own grid, so the auto columns get fixed widths to line up.
-const COLUMNS =
+export const COLUMNS =
   "grid grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_auto_auto_auto] items-center gap-3 px-3";
-const RATING_W = "w-[84px]";
-const DURATION_W = "w-16 text-right";
-const SIZE_W = "w-20 text-right";
+export const RATING_W = "w-[84px]";
+export const DURATION_W = "w-16 text-right";
+export const SIZE_W = "w-20 text-right";
 // The same gutter on the header and the rows keeps the columns aligned with
 // or without a scrollbar.
-const GUTTER = "[scrollbar-gutter:stable]";
+export const GUTTER = "[scrollbar-gutter:stable]";
+
+/** The column headings, shared with the loading skeleton. */
+export function TableHeader() {
+  const { t } = useI18n();
+  return (
+    <div
+      role="row"
+      className={cn(
+        COLUMNS,
+        GUTTER,
+        THIN_SCROLL,
+        "h-10 shrink-0 overflow-y-hidden border-b border-border text-xs text-muted",
+      )}
+    >
+      <span role="columnheader">{t("phone.colName")}</span>
+      <span role="columnheader">{t("phone.colFolder")}</span>
+      <span role="columnheader" className={RATING_W}>
+        {t("phone.colRating")}
+      </span>
+      <span role="columnheader" className={DURATION_W}>
+        {t("phone.colDuration")}
+      </span>
+      <span role="columnheader" className={SIZE_W}>
+        {t("phone.colSize")}
+      </span>
+    </div>
+  );
+}
 
 // The tablet's list: the desktop's columns, without sorting.
 export function ResultTable({
@@ -40,27 +68,7 @@ export function ResultTable({
 
   return (
     <div role="table" className="flex min-h-0 flex-1 flex-col">
-      <div
-        role="row"
-        className={cn(
-          COLUMNS,
-          GUTTER,
-          THIN_SCROLL,
-          "h-10 shrink-0 overflow-y-hidden border-b border-border text-xs text-muted",
-        )}
-      >
-        <span role="columnheader">{t("phone.colName")}</span>
-        <span role="columnheader">{t("phone.colFolder")}</span>
-        <span role="columnheader" className={RATING_W}>
-          {t("phone.colRating")}
-        </span>
-        <span role="columnheader" className={DURATION_W}>
-          {t("phone.colDuration")}
-        </span>
-        <span role="columnheader" className={SIZE_W}>
-          {t("phone.colSize")}
-        </span>
-      </div>
+      <TableHeader />
       <div
         role="rowgroup"
         ref={scrollRef}
@@ -112,7 +120,7 @@ function TableRow({
         COLUMNS,
         "absolute left-0 w-full cursor-pointer text-sm hover:bg-surface",
       )}
-      style={{ top, height: ROW_H }}
+      style={{ top, height: TABLE_ROW_H }}
     >
       <span role="cell" className="min-w-0">
         <button

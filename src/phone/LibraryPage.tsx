@@ -19,12 +19,13 @@ import { NO_FILTERS, toSearchQuery, type LibraryFilters } from "./filters";
 import { Panel } from "./Frame";
 import type { ResultsHandle } from "./neighbors";
 import { ResultGrid } from "./ResultGrid";
+import { ResultsSkeleton } from "./ResultsSkeleton";
 import { ResultList, type OpenFile } from "./ResultList";
 import { ResultTable } from "./ResultTable";
 import { RESULTS_PANEL } from "./useResultsVirtualizer";
 import { useViewMode } from "./viewMode";
 import { useWide } from "./useWide";
-import { Loading, LoadFailed } from "./WorkspacePicker";
+import { LoadFailed } from "./WorkspacePicker";
 
 interface Props {
   workspaceId: string;
@@ -186,12 +187,11 @@ export function LibraryPage({
   };
   // Only the first page failing replaces the list; a later page's failure
   // keeps what was loaded (nextFailedBar below).
-  const status =
-    search.isError && !nextFailed ? (
-      <LoadFailed onRetry={() => void search.refetch()} message={failedText} />
-    ) : search.isPending ? (
-      <Loading />
-    ) : null;
+  const status = search.isError && !nextFailed && (
+    <LoadFailed onRetry={() => void search.refetch()} message={failedText} />
+  );
+  // The shape of the results, not a line of text, while the first page loads.
+  const pending = !status && search.isPending;
 
   const nextFailedBar = nextFailed && (
     <div
@@ -224,6 +224,8 @@ export function LibraryPage({
         </div>
         {status ? (
           <div className={`${RESULTS_PANEL} p-3`}>{status}</div>
+        ) : pending ? (
+          <ResultsSkeleton view={view} wide />
         ) : view === "grid" ? (
           <ResultGrid {...resultsProps} columns="auto" />
         ) : (
@@ -267,6 +269,8 @@ export function LibraryPage({
         <Panel as="main" className={RESULTS_PANEL}>
           {status}
         </Panel>
+      ) : pending ? (
+        <ResultsSkeleton view={view} wide={false} />
       ) : (
         <Results {...resultsProps} />
       )}
