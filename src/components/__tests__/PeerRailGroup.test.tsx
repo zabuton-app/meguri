@@ -240,7 +240,7 @@ describe("PeerRailGroups", () => {
     const group = (container: HTMLElement) =>
       container.querySelector('[data-peer-group="study-pc"]') as HTMLElement;
 
-    it("follow the workspaces and All, Watch Later first and translated", async () => {
+    it("come after All and before the workspaces, Watch Later first and translated", async () => {
       mocks.peersGet.mockResolvedValue(state([withCollections("online")]));
       const { container } = renderWithProviders(
         <PeerRailGroups onOpen={vi.fn()} />,
@@ -252,10 +252,23 @@ describe("PeerRailGroups", () => {
       expect(names).toEqual([
         "study-pc",
         "All on study-pc",
-        "Movies",
         "Watch Later",
         "Trips",
+        "Movies",
       ]);
+      // The rail's divider between the collections and the workspaces.
+      const divider = group(container).querySelector("[data-rail-divider]");
+      expect(divider).toBeTruthy();
+      const trips = screen.getByRole("button", { name: "Trips" });
+      const movies = screen.getByRole("button", { name: "Movies" });
+      expect(
+        trips.compareDocumentPosition(divider!) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        divider!.compareDocumentPosition(movies) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
       expect(screen.getByRole("button", { name: "Trips" }).textContent).toBe(
         "🧳",
       );
@@ -264,6 +277,25 @@ describe("PeerRailGroups", () => {
           .getByRole("button", { name: "Watch Later" })
           .querySelector("svg.lucide-clock"),
       ).toBeTruthy();
+    });
+
+    it("no divider when the PC has only collections", async () => {
+      mocks.peersGet.mockResolvedValue(
+        state([
+          peer("study-pc", "online", {
+            allId: null,
+            workspaces: [],
+            collections: [
+              { id: LATER, name: "Watch Later", locked: true, count: 0 },
+            ],
+          }),
+        ]),
+      );
+      const { container } = renderWithProviders(
+        <PeerRailGroups onOpen={vi.fn()} />,
+      );
+      await screen.findByRole("button", { name: "Watch Later" });
+      expect(group(container).querySelector("[data-rail-divider]")).toBeNull();
     });
 
     it("open by their remote ID", async () => {

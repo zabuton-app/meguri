@@ -120,17 +120,6 @@ export function PeerRailGroupView({
               t("workspace.peerAll", { name: peer.name }),
               <Layers className="size-4.5" />,
             )}
-          {peer.workspaces.map((w) =>
-            tile(
-              w.id,
-              w.name,
-              w.emoji ? (
-                <span className="text-lg leading-none">{w.emoji}</span>
-              ) : (
-                peerInitials(w.name)
-              ),
-            ),
-          )}
           {collections.map((c) => {
             const watchLater = isWatchLater(c.id);
             // Watch Later's name is stored in English: shown in the UI's language.
@@ -152,6 +141,22 @@ export function PeerRailGroupView({
               `${label} (${c.count})`,
             );
           })}
+          {/* As this PC's own entries in the rail: the divider only when it
+              separates the collections from the workspaces (#875). */}
+          {collections.length > 0 && peer.workspaces.length > 0 && (
+            <div data-rail-divider className="my-1 h-px w-8 bg-border" />
+          )}
+          {peer.workspaces.map((w) =>
+            tile(
+              w.id,
+              w.name,
+              w.emoji ? (
+                <span className="text-lg leading-none">{w.emoji}</span>
+              ) : (
+                peerInitials(w.name)
+              ),
+            ),
+          )}
         </>
       )}
     </div>
