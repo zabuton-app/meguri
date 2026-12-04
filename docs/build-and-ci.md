@@ -109,10 +109,13 @@ export default defineConfig(
 - Import the shared file by a relative path. electron-vite bundles relative
   imports of the config file but leaves package imports to Node, which cannot
   load a `.ts` file from `node_modules`.
-- The project installs this repository's `dependencies` and the build tools
-  the shared file imports (`electron-vite`, `@vitejs/plugin-react`,
-  `@tailwindcss/vite`). The main and preload builds keep those `dependencies`
-  external by name, whether or not the project's package.json lists them.
+- The project installs this repository's `dependencies`, the packages the
+  renderer imports (in `devDependencies`, since Vite bundles them; see
+  [Packaging](#packaging)) and the build tools the shared file imports
+  (`electron-vite`, `@vitejs/plugin-react`, `@tailwindcss/vite`). The main
+  and preload builds keep those `dependencies` external by name, whether or
+  not the project's package.json lists them. Listing the renderer packages in
+  the project's own `devDependencies` keeps them out of its `app.asar` too.
 - For @zabuton-app/ffmpeg-binaries the project also needs `allow-remote=root`
   in its `.npmrc` and the tarball URL in its own `allowScripts` (see
   [npm scripts](#npm-scripts)).
@@ -147,6 +150,15 @@ the jsdom worker does not start under Electron's experimental loader.
 that uses ffmpeg paths must apply the
 `app.asar` → `app.asar.unpacked` substitution (see
 [ffmpeg/ffprobe path resolution](media-pipeline.md#ffmpegffprobe-path-resolution)).
+
+electron-builder copies every package in `dependencies` (and what they
+depend on) into `app.asar`, so `dependencies` lists only what the main
+process, the workers and the preload load at runtime. Packages that only the
+renderer or the phone app imports go in `devDependencies`: Vite bundles them
+into `out/`, and a copy in `app.asar` would never be loaded. The main and
+preload builds keep `dependencies` external by name
+(`electron.vite.shared.ts`), so a package the main process imports has to be
+in `dependencies`, or it is bundled into `out/main` instead.
 
 Distribution targets are Linux (AppImage / deb), Windows (nsis / portable /
 appx), and macOS (dmg / zip).
