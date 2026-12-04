@@ -61,4 +61,10 @@ describe("peerTargetShared", () => {
   it("rejects an unlisted ID", () => {
     expect(peerTargetShared(out, "remote:a:w9")).toBe(false);
   });
+  it("rejects All and a collection dropped by a partial selection", () => {
+    const partial = sharedPeers(cfg(["remote:a:w1"]), [a], true);
+    expect(peerTargetShared(partial, "remote:a:w1")).toBe(true);
+    expect(peerTargetShared(partial, "remote:a:all")).toBe(false);
+    expect(peerTargetShared(partial, "remote:a:c1")).toBe(false);
+  });
 });

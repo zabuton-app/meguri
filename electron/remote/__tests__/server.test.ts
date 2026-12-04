@@ -144,6 +144,7 @@ async function start(
     logo: () => "data:image/png;base64,AAA",
     isScanning: () => false,
     collections: () => [],
+    peers: { shared: () => [], forward: vi.fn() },
   };
   const opts: RemoteServerOptions = {
     cert: vi.fn(async () => hostCert),
@@ -380,6 +381,7 @@ describe("RemoteServer", () => {
     expect(JSON.parse(call.body)).toEqual({
       workspaces: [{ id: WS, label: "Videos" }],
       collections: [],
+      peers: [],
     });
     expect(opts.touchDevice).toHaveBeenCalledWith(
       stored.id,
@@ -409,7 +411,16 @@ describe("RemoteServer", () => {
   });
 
   it("answers calls from a PC token and a phone token alike, and 401 for none", async () => {
-    await start();
+    const { opts } = await start();
+    const pc = {
+      id: "3f2b8c1e-9a4d-4e6f-8b1a-2c3d4e5f6a7b",
+      name: "study-pc",
+      status: "online" as const,
+      allId: null,
+      workspaces: [],
+      collections: [],
+    };
+    opts.deps.peers.shared = () => [pc];
     cfg.devices = [
       device(),
       { ...device(), id: "dev2", tokenHash: hashToken("pc-token"), kind: "pc" },
@@ -419,7 +430,11 @@ describe("RemoteServer", () => {
       "X-Meguri": "1",
       "Content-Type": "application/json",
     });
-    for (const token of [TOKEN, "pc-token"]) {
+    // Only a phone sees the PCs this host is connected to.
+    for (const [token, peers] of [
+      [TOKEN, [pc]],
+      ["pc-token", []],
+    ] as const) {
       const r = await request(
         "POST",
         "/api/call/workspaces_list",
@@ -427,6 +442,7 @@ describe("RemoteServer", () => {
         listBody,
       );
       expect(r.status).toBe(200);
+      expect((JSON.parse(r.body) as { peers: unknown }).peers).toEqual(peers);
     }
     const unknown = await request(
       "POST",

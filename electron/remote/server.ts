@@ -333,7 +333,8 @@ export class RemoteServer {
     if (req.method === "POST" && pathname === "/api/pair")
       return this.pair(req, res);
     if (req.method === "POST" && call) {
-      if (this.authenticate(req, config) === null) return send(res, 401);
+      const device = this.authenticate(req, config);
+      if (device === null) return send(res, 401);
       if (req.headers["x-meguri"] !== "1") return send(res, 403);
       const body = await readJson(req);
       if (typeof body === "number") return send(res, body);
@@ -345,6 +346,7 @@ export class RemoteServer {
         call[1],
         body.value,
         sharedIds(fresh, this.o.deps.ws.list()),
+        device.kind,
       );
       return result.status === 200
         ? sendJson(res, 200, result.body)

@@ -719,6 +719,8 @@ export const WorkspacesListSchema = z.object({
   workspaces: z.array(WorkspaceInfoSchema),
   collections: z.array(UserCollectionSchema),
   activeId: z.string().nullable(),
+  /** The PCs the host is connected to, as a phone sees them; absent on the desktop. */
+  peers: z.array(SharedPeerSchema).optional(),
 });
 export type WorkspacesList = z.infer<typeof WorkspacesListSchema>;
 

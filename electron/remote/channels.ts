@@ -5,6 +5,9 @@
 // inside the shared workspaces. Anything not in REMOTE_CHANNELS is unreachable.
 // Outputs are re-parsed through a schema that drops host-only keys (absPath),
 // then scanned for any leaked host path.
+// A phone (never a paired PC) may also name a `remote:` workspace of a PC this
+// host is connected to, within the host's share setting; such a call is relayed
+// through the peer router and its answer scrubbed as a local one.
 import type { ZodType } from "zod";
 import { z } from "zod";
 import { Core } from "../core/index.js";
@@ -32,7 +35,13 @@ import {
   type GraphPayload,
 } from "../../shared/ipc/graph.js";
 import { MAX_BULK_FILES } from "../../shared/tags.js";
-import { ALL_ID, collectionIdOf } from "../../shared/workspaceIds.js";
+import {
+  ALL_ID,
+  collectionIdOf,
+  parseRemoteWorkspaceId,
+} from "../../shared/workspaceIds.js";
+import type { ChannelName } from "../../shared/ipc/channels.js";
+import { peerTargetShared } from "./peerShare.js";
 import {
   FileDetailSchema,
   FileRowSchema,
@@ -52,6 +61,8 @@ import {
   DuplicatesResultSchema,
   HistoryPageSchema,
   MissingFilesResultSchema,
+  SharedPeerSchema,
+  type SharedPeer,
   type DuplicatesResult,
   type HistoryPage,
   type MissingFilesResult,
@@ -68,10 +79,24 @@ export interface RemoteDeps {
   isScanning: (workspaceId: string) => boolean;
   /** The host's collections with all their items; filtered per call. */
   collections: () => UserCollectionConfig[];
+  /** The PCs this host is connected to, as a phone may see and reach them. */
+  peers: {
+    /** Within the share setting, and empty while peers are off; read per call. */
+    shared(): SharedPeer[];
+    /** Relays a call to the PC `remoteId` names; rejects when it cannot. */
+    forward(
+      channel: ChannelName,
+      remoteId: string,
+      input: unknown,
+    ): Promise<unknown>;
+  };
 }
 
+/** What kind of paired device makes the call. */
+export type Caller = "phone" | "pc";
+
 export type CallResult =
-  { status: 200; body: unknown } | { status: 400 | 404 | 500 };
+  { status: 200; body: unknown } | { status: 400 | 404 | 500 | 503 };
 
 interface RemoteChannel {
   input: ZodType;
@@ -89,6 +114,8 @@ interface RemoteChannel {
     shared: readonly string[],
     /** The shared files of the collection; undefined for a workspace or ALL_ID. */
     refs: FileRef[] | undefined,
+    /** The peers the caller may see: none for a paired PC. */
+    peers: () => SharedPeer[],
   ): unknown;
 }
 
@@ -134,16 +161,18 @@ export const REMOTE_CHANNELS = {
         WorkspaceInfoSchema.omit({ path: true, active: true }),
       ),
       collections: z.array(UserCollectionSchema),
+      peers: z.array(SharedPeerSchema),
     }),
     // A phone cannot know a workspace ID before it has listed them.
     global: true,
-    run: (_core, _id, _input, deps, shared) => ({
+    run: (_core, _id, _input, deps, shared, _refs, peers) => ({
       workspaces: deps.ws
         .list()
         .filter((w) =>
           w.id === ALL_ID ? shared.length >= 2 : shared.includes(w.id),
         ),
       collections: sharedCollections(deps.collections(), shared),
+      peers: peers(),
     }),
   },
   theme_get: {
@@ -423,18 +452,30 @@ export async function callRemote(
   channel: string,
   body: unknown,
   shared: readonly string[],
+  caller: Caller,
 ): Promise<CallResult> {
   if (!isRecord(body)) return { status: 400 };
   if (!isChannel(channel)) return { status: 404 };
   const entry: RemoteChannel = REMOTE_CHANNELS[channel];
+  // Read on every call, never cached: an unshare must show at once.
+  const peers = () => (caller === "phone" ? deps.peers.shared() : []);
   let workspaceId = "";
   let core: Core | null = null;
   let refs: FileRef[] | undefined;
+  let relay = false;
   if (!entry.global) {
     if (typeof body.workspaceId !== "string") return { status: 400 };
     workspaceId = body.workspaceId;
     const collectionId = collectionIdOf(workspaceId);
-    if (workspaceId === ALL_ID) {
+    const remote = parseRemoteWorkspaceId(workspaceId);
+    if (remote) {
+      // A PC's All and collections, as the host's own, only on `all` channels.
+      const spans =
+        remote.hostId === ALL_ID || collectionIdOf(remote.hostId) !== null;
+      if ((spans && !entry.all) || !peerTargetShared(peers(), workspaceId))
+        return { status: 404 };
+      relay = true;
+    } else if (workspaceId === ALL_ID) {
       if (!entry.all || shared.length < 2) return { status: 404 };
     } else if (collectionId !== null) {
       // Resolved on every call, never cached: an unshare must show at once.
@@ -459,15 +500,33 @@ export async function callRemote(
   )
     return { status: 404 };
 
+  let raw: unknown;
+  if (relay) {
+    try {
+      // Only the global channels are not app channels, and they never relay.
+      raw = await deps.peers.forward(
+        channel as ChannelName,
+        workspaceId,
+        input,
+      );
+    } catch (e) {
+      // The PC is offline, refused, or answered what the router rejects; the
+      // phone refetches the list to show the PC's status.
+      log.warn(`remote: ${channel} relay failed`, e);
+      return { status: 503 };
+    }
+  }
   try {
-    const raw = await entry.run(
-      core,
-      workspaceId,
-      input as never,
-      deps,
-      shared,
-      refs,
-    );
+    if (!relay)
+      raw = await entry.run(
+        core,
+        workspaceId,
+        input as never,
+        deps,
+        shared,
+        refs,
+        peers,
+      );
     const out = entry.output.parse(raw);
     if (containsHostPath(out, hostRoots(deps.ws))) {
       log.error(`remote: host path in response to ${channel}`);

@@ -81,7 +81,8 @@ import { COMMANDS_FILE } from "./core/commands/userCommands.js";
 import { FFMPEG, FFPROBE } from "./core/ffmpeg-paths.js";
 import { coreById, ensureFileInsideRoot } from "./ipc/helpers.js";
 import { listeningAddresses } from "./ipc/remoteAccess.js";
-import { sharesWorkspace } from "./ipc/peers.js";
+import { peersState, sharesWorkspace } from "./ipc/peers.js";
+import { sharedPeers } from "./remote/peerShare.js";
 import { peerClients } from "./peers/client.js";
 import { patchPeer } from "./peers/config.js";
 import { relayPeerMedia } from "./peers/media.js";
@@ -1031,17 +1032,16 @@ export function startApp(options: AppOptions): void {
     ) {
       ws.leaveRemote();
     }
-    installPeerRouter(
-      createPeerRouter({
-        ws,
-        monitor,
-        peers: storedPeers,
-        mediaBase: mediaOrigin,
-        isDevMode,
-        // Errors are settled by the monitor; nobody awaits this.
-        onForeignWorkspace: (peerId) => void monitor.check(peerId),
-      }),
-    );
+    const peerRouter = createPeerRouter({
+      ws,
+      monitor,
+      peers: storedPeers,
+      mediaBase: mediaOrigin,
+      isDevMode,
+      // Errors are settled by the monitor; nobody awaits this.
+      onForeignWorkspace: (peerId) => void monitor.check(peerId),
+    });
+    installPeerRouter(peerRouter);
 
     // The media server resolves the DB by workspace ID to serve (independent of the active one).
     ({ port: mediaPort, server: mediaServer } = await startServer(
@@ -1083,6 +1083,26 @@ export function startApp(options: AppOptions): void {
           `data:image/png;base64,${options.logos.app[loadConfig().logo]}`,
         isScanning: (id) => scans.isScanning(id),
         collections: () => ws.collections(),
+        peers: {
+          // Read on every call: a removed PC, an unshare or the switch turned
+          // off shows on the phone's next call.
+          shared: () =>
+            sharedPeers(
+              loadConfig().remoteAccess,
+              peersState({
+                ws,
+                emit,
+                list: storedPeers,
+                enabled: peersEnabled,
+                forget: clients.forget,
+                monitor,
+                cipher: tokenCipher,
+              }).peers,
+              peersEnabled(),
+            ),
+          forward: (channel, remoteId, input) =>
+            peerRouter.forwardTo(channel, remoteId, input),
+        },
       },
       mediaBase: mediaOrigin,
       mediaToken: () => mediaToken,

@@ -97,6 +97,7 @@ async function start(over: Partial<RemoteServerOptions> = {}) {
     logo: () => "data:image/png;base64,AAA",
     isScanning: () => false,
     collections: () => [],
+    peers: { shared: () => [], forward: vi.fn() },
   };
   const opts: RemoteServerOptions = {
     cert: async () => hostCert,
@@ -344,6 +345,8 @@ describe("PeerClient", () => {
     expect(out).toEqual({
       workspaces: [{ id: WS, label: "Videos" }],
       collections: [],
+      // A paired PC never sees the host's own peers.
+      peers: [],
     });
   });
 
