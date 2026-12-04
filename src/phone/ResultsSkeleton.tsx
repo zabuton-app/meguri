@@ -42,7 +42,10 @@ export function ResultsSkeleton({
   wide: boolean;
 }) {
   const { t } = useI18n();
-  const busy = { "aria-busy": true, "aria-label": t("phone.loading") };
+  // A live region reads its text, not a name, so the label is hidden text
+  // and every placeholder (and the table's headings) is aria-hidden.
+  const busy = { role: "status", "aria-busy": true } as const;
+  const label = <span className="sr-only">{t("phone.loading")}</span>;
 
   if (view === "grid") {
     const grid = (
@@ -81,11 +84,15 @@ export function ResultsSkeleton({
     return wide ? (
       // ResultGrid's own padding on the tablet (px-3 pt-3).
       <div {...busy} className={cn(CLIPPED, "px-3 pt-3")}>
+        {label}
         {grid}
       </div>
     ) : (
       <Panel as="main" className={CLIPPED}>
-        <div {...busy}>{grid}</div>
+        <div {...busy}>
+          {label}
+          {grid}
+        </div>
       </Panel>
     );
   }
@@ -93,7 +100,10 @@ export function ResultsSkeleton({
   if (wide)
     return (
       <div {...busy} className="flex min-h-0 flex-1 flex-col">
-        <TableHeader />
+        {label}
+        <div aria-hidden>
+          <TableHeader />
+        </div>
         <div aria-hidden className={cn(CLIPPED, GUTTER)}>
           {Array.from({ length: ROWS }, (_, i) => (
             <div
@@ -119,6 +129,7 @@ export function ResultsSkeleton({
   return (
     <Panel as="main" className={CLIPPED}>
       <div {...busy}>
+        {label}
         <div aria-hidden>
           {Array.from({ length: ROWS }, (_, i) => (
             <div

@@ -129,13 +129,14 @@ describe("LibraryPage", () => {
     state.handler = (c) =>
       c.channel === "files_search" ? new Promise(() => {}) : base(c);
     const { container } = render(<App />);
-    const busy = await screen.findByLabelText("Loading…");
-    expect(busy.getAttribute("aria-busy")).toBe("true");
+    const status = await screen.findByRole("status");
+    expect(status.getAttribute("aria-busy")).toBe("true");
     // The phone's default view is the list, then the grid's shape for the grid.
     expect(container.querySelector("[data-skeleton-row]")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Grid" }));
     expect(container.querySelector("[data-skeleton-grid]")).toBeTruthy();
-    expect(screen.queryByText("Loading…")).toBeNull();
+    // The old line of text is gone; the label lives in the status only.
+    expect(screen.getByText("Loading…").closest("[role=status]")).toBeTruthy();
   });
 
   it("a failed first page shows the failure, not the skeleton", async () => {
@@ -149,7 +150,7 @@ describe("LibraryPage", () => {
     expect(
       await screen.findByRole("button", { name: "Retry" }, { timeout: 5000 }),
     ).toBeTruthy();
-    expect(screen.queryByLabelText("Loading…")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
   });
 
   it("shows an empty state", async () => {

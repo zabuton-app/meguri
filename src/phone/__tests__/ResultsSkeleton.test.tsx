@@ -13,10 +13,26 @@ const show = (view: "grid" | "list", wide: boolean) =>
   );
 
 describe("ResultsSkeleton", () => {
-  it("is announced as loading", () => {
-    show("grid", false);
-    const busy = screen.getByLabelText("Loading…");
-    expect(busy.getAttribute("aria-busy")).toBe("true");
+  it("is announced as loading, and nothing else is read", () => {
+    for (const [view, wide] of [
+      ["grid", false],
+      ["grid", true],
+      ["list", false],
+      ["list", true],
+    ] as const) {
+      const { unmount } = show(view, wide);
+      const status = screen.getByRole("status");
+      expect(status.getAttribute("aria-busy")).toBe("true");
+      // Only the label is outside an aria-hidden subtree.
+      const read = [...status.querySelectorAll("*")].filter(
+        (el) =>
+          el.children.length === 0 &&
+          !el.closest("[aria-hidden=true]") &&
+          el.textContent,
+      );
+      expect(read.map((el) => el.textContent)).toEqual(["Loading…"]);
+      unmount();
+    }
   });
 
   it("the phone's grid has three columns of square tiles", () => {
@@ -48,7 +64,7 @@ describe("ResultsSkeleton", () => {
 
   it("the tablet's table has the header and rows as tall as the table's", () => {
     const { container } = show("list", true);
-    expect(screen.getByText("Name")).toBeTruthy();
+    expect(screen.getByText("Name").closest("[aria-hidden=true]")).toBeTruthy();
     const rows = container.querySelectorAll<HTMLElement>("[data-skeleton-row]");
     expect(rows.length).toBeGreaterThan(0);
     expect(rows[0].style.height).toBe("56px");
