@@ -152,10 +152,6 @@
         ]
       }
     ],
-    "files": [
-      "out/**/*",
-      "package.json"
-    ],
     "extraResources": [
       "THIRD_PARTY_NOTICES.txt"
     ],
@@ -169,6 +165,7 @@
         "deb"
       ],
       "files": [
+        "out/**/*",
         "!**/node_modules/better-sqlite3/prebuilds/!(linux-${arch}).node"
       ],
       "category": "AudioVideo"
@@ -180,6 +177,7 @@
         "appx"
       ],
       "files": [
+        "out/**/*",
         "!**/node_modules/better-sqlite3/prebuilds/!(win32-${arch}).node"
       ]
     },
@@ -207,6 +205,7 @@
         "zip"
       ],
       "files": [
+        "out/**/*",
         "!**/node_modules/better-sqlite3/prebuilds/!(darwin-${arch}).node"
       ],
       "category": "public.app-category.video",

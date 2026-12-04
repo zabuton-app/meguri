@@ -160,6 +160,14 @@ preload builds keep `dependencies` external by name
 (`electron.vite.shared.ts`), so a package the main process imports has to be
 in `dependencies`, or it is bundled into `out/main` instead.
 
+`app.asar` gets `out/`, `package.json` and the production `node_modules`.
+`out/**/*` is listed in each platform's `files` (`linux`, `win`, `mac`), next
+to the exclusion of other platforms' better-sqlite3 prebuilds, not in a
+top-level `files`. electron-builder keeps a top-level `files` apart from the
+platform's, and adds its default `**/*` to a platform list that holds only
+exclusions, which packaged the whole repository. A new platform section needs
+`out/**/*` in its `files` for the same reason.
+
 Distribution targets are Linux (AppImage / deb), Windows (nsis / portable /
 appx), and macOS (dmg / zip).
 
