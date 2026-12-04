@@ -123,6 +123,35 @@ describe("LibraryPage", () => {
     ).toBe("true");
   });
 
+  it("shows a skeleton of the results while the first page loads", async () => {
+    stub({});
+    const base = state.handler;
+    state.handler = (c) =>
+      c.channel === "files_search" ? new Promise(() => {}) : base(c);
+    const { container } = render(<App />);
+    const busy = await screen.findByLabelText("Loading…");
+    expect(busy.getAttribute("aria-busy")).toBe("true");
+    // The phone's default view is the list, then the grid's shape for the grid.
+    expect(container.querySelector("[data-skeleton-row]")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Grid" }));
+    expect(container.querySelector("[data-skeleton-grid]")).toBeTruthy();
+    expect(screen.queryByText("Loading…")).toBeNull();
+  });
+
+  it("a failed first page shows the failure, not the skeleton", async () => {
+    stub({});
+    const base = state.handler;
+    state.handler = (c) =>
+      c.channel === "files_search"
+        ? Promise.reject(new Error("down"))
+        : base(c);
+    render(<App />);
+    expect(
+      await screen.findByRole("button", { name: "Retry" }, { timeout: 5000 }),
+    ).toBeTruthy();
+    expect(screen.queryByLabelText("Loading…")).toBeNull();
+  });
+
   it("shows an empty state", async () => {
     stub({});
     render(<App />);

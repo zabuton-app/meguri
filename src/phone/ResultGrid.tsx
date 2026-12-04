@@ -15,13 +15,13 @@ import {
 import { Thumb } from "./Thumb";
 import { RESULTS_PANEL, useResultsVirtualizer } from "./useResultsVirtualizer";
 
-const PHONE_COLS = 3;
-const PHONE_GAP = 3;
+export const PHONE_COLS = 3;
+export const PHONE_GAP = 3;
 // The tablet's grid: as many tiles as fit, each named underneath.
-const AUTO_MIN_TILE = 160;
-const AUTO_GAP = 10;
+export const AUTO_MIN_TILE = 160;
+export const AUTO_GAP = 10;
 const AUTO_PAD = 12;
-const NAME_H = 24;
+export const NAME_H = 24;
 
 interface Layout {
   cols: number;
