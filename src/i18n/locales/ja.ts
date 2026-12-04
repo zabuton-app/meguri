@@ -1485,7 +1485,7 @@ export const ja = {
   "pet.hint": "ダブルクリックでディスカバリー、右クリックでメニュー",
   "pet.playList": "このリストを再生",
   "pet.resume": "再生を再開",
-  "pet.playWatchLater": "「あとで見る」を再生",
+  "pet.playWatchLater": "「後で見る」を再生",
   "pet.bring": "何か持ってきて",
   "pet.putAway": "しまう",
   "pet.bringWatchLater": "さっき食べたやつ、まだ見てないよ",
@@ -1494,7 +1494,7 @@ export const ja = {
   "pet.bringUnplayed": "これ、まだ見てないかも",
   "pet.bringNothing": "いまは持ってこられるものがないよ",
   "pet.bringFailed": "ファイルを持ってこられませんでした",
-  "pet.playWatchLaterFailed": "「あとで見る」を再生できませんでした",
+  "pet.playWatchLaterFailed": "「後で見る」を再生できませんでした",
   "pet.putAwayToast": "ペットをしまいました。設定の「一般」からまた出せます",
   "settings.pet": "ペット",
   "settings.petHint": "ウィンドウの下を歩く座布団のマスコットを表示します",
@@ -1527,7 +1527,7 @@ export const ja = {
     "何を見るか迷ったら、ここからランダムにおすすめを出すよ。上のボタンは一覧をまとめて再生するよ",
   "tour.petTitle": "ペット",
   "tour.petBody":
-    "ぼくを右クリックするとメニューが出るよ。ファイルをぼくにドロップすると「あとで見る」に入れておくね",
+    "ぼくを右クリックするとメニューが出るよ。ファイルをぼくにドロップすると「後で見る」に入れておくね",
   "tour.commandTitle": "コマンドメニュー",
   "tour.commandBody":
     "Ctrl+Kで、どの操作も名前で呼び出せるよ。?キーでショートカットの一覧も見られるよ",
@@ -1634,6 +1634,8 @@ export const ja = {
     "チェックしたワークスペースだけが端末から見えます。",
   "settings.remoteShareAll": "すべてのワークスペースを共有",
   "settings.remoteShareAllDesc": "あとから追加したワークスペースも含みます。",
+  "settings.remoteCollectionsNote":
+    "コレクションと「後で見る」には、共有しているワークスペースのファイルだけが表示されます。",
   "settings.remoteTailscaleCert": "TailscaleのHTTPS証明書を使う",
   "settings.remoteTailscaleCertDesc":
     "このPCのTailscaleの名前で{app}を開いたスマホには、証明書の警告が出なくなります。オンにすると、このPCとtailnetの名前が公開の証明書ログに載ります。Tailscaleの管理コンソールでHTTPS証明書を有効にしておく必要があります。",

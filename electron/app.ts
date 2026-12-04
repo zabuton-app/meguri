@@ -1082,6 +1082,7 @@ export function startApp(options: AppOptions): void {
         logo: () =>
           `data:image/png;base64,${options.logos.app[loadConfig().logo]}`,
         isScanning: (id) => scans.isScanning(id),
+        collections: () => ws.collections(),
       },
       mediaBase: mediaOrigin,
       mediaToken: () => mediaToken,

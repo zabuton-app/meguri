@@ -1,5 +1,7 @@
-import { ALL_ID } from "../../shared/workspaceIds.js";
+import type { UserCollection } from "../../shared/ipc/schema.js";
+import { ALL_ID, WATCH_LATER_ID } from "../../shared/workspaceIds.js";
 import type { RemoteAccessConfig } from "../core/appConfig.js";
+import type { FileRef, UserCollectionConfig } from "../core/collectionStore.js";
 
 /** The workspace IDs a paired phone may reach: every registered workspace
  *  (never ALL_ID) when shareAll, else the checked ones that still exist. */
@@ -11,4 +13,45 @@ export function sharedIds(
   if (config.shareAll) return ids;
   const checked = new Set(config.sharedWorkspaceIds);
   return ids.filter((id) => checked.has(id));
+}
+
+/** A collection's items inside the shared workspaces; null when the
+ *  collection is not listed to a phone: it has none (Watch Later is listed
+ *  even empty, but not when nothing is shared). Computed per call. */
+function listedItems(
+  collection: UserCollectionConfig,
+  shared: readonly string[],
+): UserCollectionConfig["items"] | null {
+  if (shared.length === 0) return null;
+  const set = new Set(shared);
+  const items = collection.items.filter((i) => set.has(i.workspaceId));
+  return items.length > 0 || collection.id === WATCH_LATER_ID ? items : null;
+}
+
+/** The host's collections as a phone sees them: only files in shared
+ *  workspaces, host order kept, never the active one. */
+export function sharedCollections(
+  collections: readonly UserCollectionConfig[],
+  shared: readonly string[],
+): UserCollection[] {
+  return collections.flatMap((c) => {
+    const items = listedItems(c, shared);
+    return items
+      ? [{ ...c, items, active: false, locked: c.locked === true }]
+      : [];
+  });
+}
+
+/** The shared files of a listed collection in its order; null when the
+ *  collection is not listed. */
+export function collectionRefs(
+  collections: readonly UserCollectionConfig[],
+  collectionId: string,
+  shared: readonly string[],
+): FileRef[] | null {
+  const c = collections.find((x) => x.id === collectionId);
+  const items = c ? listedItems(c, shared) : null;
+  return items
+    ? items.map(({ workspaceId, fileId }) => ({ workspaceId, fileId }))
+    : null;
 }

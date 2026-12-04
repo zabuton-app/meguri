@@ -804,6 +804,12 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   With two or more shared workspaces `workspaces_list` leads with an `ALL_ID`
   entry, and `files_search` with that `workspaceId` merges the shared ones, each
   row carrying its own `workspaceId`.
+  `workspaces_list` also returns the host's collections (`collections`),
+  built by `sharedCollections` ([shared.ts](../electron/remote/shared.ts)) from
+  `RemoteDeps.collections` on each call: a collection is listed when it has a
+  file in a shared workspace, Watch Later even when empty, and none when
+  nothing is shared. Each listed one carries only its items in shared
+  workspaces, in the host's order, with `active: false`; nothing is cached.
   `logo_image` returns the app logo picked in Settings as a PNG data URL, read
   on each call from the config and the bundled logo images (nothing is stored
   for it).

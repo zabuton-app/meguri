@@ -1562,6 +1562,8 @@ export const zhCN: Catalog = {
   "settings.remoteSharedDesc": "只有在此勾选的工作区才对配对的设备可见。",
   "settings.remoteShareAll": "共享所有工作区",
   "settings.remoteShareAllDesc": "包括之后添加的工作区。",
+  "settings.remoteCollectionsNote":
+    "收藏集和稍后观看只显示来自已共享工作区的文件。",
   "settings.remoteTailscaleCert": "使用 Tailscale 的 HTTPS 证书",
   "settings.remoteTailscaleCertDesc":
     "通过这台电脑的 Tailscale 名称打开 {app} 的手机不会显示证书警告。开启后，这台电脑和你的 tailnet 的名称会公开在证书日志中。需要在 Tailscale 管理控制台中启用 HTTPS 证书。",

@@ -105,6 +105,7 @@ async function startHost(
     theme: () => null,
     logo: () => "data:image/png;base64,AAA",
     isScanning: () => false,
+    collections: () => [],
   };
   remote = new RemoteServer({
     cert: async () => hostCert,

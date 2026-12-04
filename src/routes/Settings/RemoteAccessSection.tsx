@@ -232,6 +232,9 @@ export function RemoteAccessSection() {
             {t("settings.remoteShareAllDesc")}
           </span>
         )}
+        <span className="text-xs text-muted">
+          {t("settings.remoteCollectionsNote")}
+        </span>
       </section>
 
       <section className="flex flex-col gap-2 border-b border-border py-3">

@@ -11,6 +11,8 @@ import log from "../core/logger.js";
 import * as q from "../core/queries.js";
 import type { QueryWorkerClient } from "../core/queryWorkerClient.js";
 import type { Workspaces } from "../core/workspaces.js";
+import type { UserCollectionConfig } from "../core/collectionStore.js";
+import { sharedCollections } from "./shared.js";
 import { queryTargets } from "../ipc/helpers.js";
 import { subtitleCues } from "../ipc/subtitles.js";
 import { photoDetailsOf } from "../core/photoDetails.js";
@@ -43,6 +45,7 @@ import {
   RemoteThemesSchema,
   type RemoteThemes,
   SearchResultSchema,
+  UserCollectionSchema,
   WorkspaceInfoSchema,
   type SearchResult,
   DuplicatesResultSchema,
@@ -62,6 +65,8 @@ export interface RemoteDeps {
   logo: () => string;
   /** Whether a scan of the workspace is running or queued. */
   isScanning: (workspaceId: string) => boolean;
+  /** The host's collections with all their items; filtered per call. */
+  collections: () => UserCollectionConfig[];
 }
 
 export type CallResult =
@@ -113,6 +118,7 @@ export const REMOTE_CHANNELS = {
       workspaces: z.array(
         WorkspaceInfoSchema.omit({ path: true, active: true }),
       ),
+      collections: z.array(UserCollectionSchema),
     }),
     // A phone cannot know a workspace ID before it has listed them.
     global: true,
@@ -122,6 +128,7 @@ export const REMOTE_CHANNELS = {
         .filter((w) =>
           w.id === ALL_ID ? shared.length >= 2 : shared.includes(w.id),
         ),
+      collections: sharedCollections(deps.collections(), shared),
     }),
   },
   theme_get: {

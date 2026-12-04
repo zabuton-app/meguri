@@ -47,6 +47,18 @@ function setup() {
     theme: () => themeReport,
     logo: () => logoUrl,
     isScanning: (id) => scanning.has(id),
+    collections: () => [
+      {
+        id: "c1",
+        name: "Mix",
+        items: [
+          { workspaceId: "a", fileId: 1, addedAt: 5 },
+          { workspaceId: "b", fileId: 2, addedAt: 6 },
+        ],
+        createdAt: 1,
+        updatedAt: 2,
+      },
+    ],
   };
   return { db, rootId, run, deps };
 }
@@ -189,7 +201,20 @@ describe("callRemote", () => {
     const r = await call("workspaces_list", { workspaceId: "a" });
     expect(r).toEqual({
       status: 200,
-      body: { workspaces: [{ id: "a", label: "A" }] },
+      body: {
+        workspaces: [{ id: "a", label: "A" }],
+        collections: [
+          {
+            id: "c1",
+            name: "Mix",
+            active: false,
+            locked: false,
+            items: [{ workspaceId: "a", fileId: 1, addedAt: 5 }],
+            createdAt: 1,
+            updatedAt: 2,
+          },
+        ],
+      },
     });
   });
 
@@ -263,7 +288,7 @@ describe("callRemote", () => {
   it("workspaces_list needs no workspaceId and opens nothing", async () => {
     const byId = vi.spyOn(fx.deps.ws, "byId");
     const r = await call("workspaces_list", {});
-    expect(r).toEqual({
+    expect(r).toMatchObject({
       status: 200,
       body: { workspaces: [{ id: "a", label: "A" }] },
     });
@@ -278,7 +303,7 @@ describe("callRemote", () => {
       await call("file_get", { workspaceId: "a", input: { id: 1 } }),
     ).toEqual({ status: 404 });
     const r = await call("workspaces_list", {});
-    expect(r).toEqual({
+    expect(r).toMatchObject({
       status: 200,
       body: { workspaces: [{ id: "b", label: "B" }] },
     });
@@ -323,6 +348,7 @@ describe("callRemote with ALL_ID", () => {
       theme: () => null,
       logo: () => "data:image/png;base64,AAA",
       isScanning: () => false,
+      collections: () => [],
     };
     return { deps, run };
   }

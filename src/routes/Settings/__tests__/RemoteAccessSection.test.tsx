@@ -248,6 +248,16 @@ describe("RemoteAccessSection", () => {
     expect(screen.getByText(/Includes workspaces you add later/)).toBeTruthy();
   });
 
+  it("notes that collections show only shared files", async () => {
+    remoteAccessGet.mockResolvedValue(ON);
+    renderWithProviders(<RemoteAccessSection />);
+    expect(
+      await screen.findByText(
+        /Collections and Watch Later show only their files from shared workspaces/,
+      ),
+    ).toBeTruthy();
+  });
+
   it("the checkboxes show the saved list when share all is off", async () => {
     remoteAccessGet.mockResolvedValue({ ...ON, sharedWorkspaceIds: ["ws-b"] });
     renderWithProviders(<RemoteAccessSection />);
