@@ -94,21 +94,35 @@ export function LibraryPage({
     !nextFailed;
   const fetchNext = search.fetchNextPage;
 
-  // The host relays another PC's calls, so a failure is usually that PC: say
-  // which, and ask the host again so the status shown is its current one.
-  const failed = search.isError;
+  // The host relays another PC's calls, so a failure is usually that PC: ask
+  // the host again so the status shown is current, and name the PC only if
+  // the host answered. Otherwise it is the host (remote access off, out of
+  // reach) and the generic text says so. Keyed by the failure, so a retry
+  // that fails again asks again.
+  const errorAt = search.isError ? search.errorUpdatedAt : 0;
   const remote = peer !== undefined;
   const queryClient = useQueryClient();
+  const [hostAnsweredAt, setHostAnsweredAt] = useState(0);
   useEffect(() => {
-    if (failed && remote)
-      void queryClient.invalidateQueries({ queryKey: ["workspaces_list"] });
-  }, [failed, remote, queryClient]);
-  const failedText = peer
-    ? t("phone.peerLoadFailed", {
-        name: peer.name,
-        status: statusText(t, peer.status),
-      })
-    : undefined;
+    if (!errorAt || !remote) return;
+    let live = true;
+    void queryClient
+      .refetchQueries({ queryKey: ["workspaces_list"] })
+      .then(() => {
+        const list = queryClient.getQueryState(["workspaces_list"]);
+        if (live && list?.status === "success") setHostAnsweredAt(errorAt);
+      });
+    return () => {
+      live = false;
+    };
+  }, [errorAt, remote, queryClient]);
+  const failedText =
+    peer && errorAt && hostAnsweredAt === errorAt
+      ? t("phone.peerLoadFailed", {
+          name: peer.name,
+          status: statusText(t, peer.status),
+        })
+      : undefined;
   const onEndReached = useCallback(() => {
     if (canPage) void fetchNext();
   }, [canPage, fetchNext]);

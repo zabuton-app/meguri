@@ -935,5 +935,27 @@ describe("phone App", () => {
       await waitFor(() => expect(alert.textContent).toContain("Offline"));
       expect(alert.textContent).toContain("Desk PC");
     });
+
+    it("a failed call names no PC when the host does not answer either", async () => {
+      selectedWorkspace.set("remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:ab01");
+      let hostUp = true;
+      stubApi((channel) => {
+        if (channel === "workspaces_list") {
+          if (!hostUp) throw new Error("HTTP 503");
+          return { ...list(ws("a", "Videos")), peers: [peer()] };
+        }
+        if (channel === "files_search") {
+          // Remote access was switched off: the host answers nothing.
+          hostUp = false;
+          throw new Error("HTTP 503");
+        }
+        return undefined;
+      });
+      render(<App />);
+      const alert = await screen.findByRole("alert", {}, { timeout: 3000 });
+      await new Promise((r) => setTimeout(r, 1500));
+      expect(alert.textContent).toContain("Check that remote access is on");
+      expect(alert.textContent).not.toContain("Desk PC");
+    });
   });
 });
