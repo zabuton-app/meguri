@@ -140,4 +140,4 @@ The PC that holds the library must let Meguri accept connections. Windows asks o
 
 ### Versions
 
-The two PCs must run versions of Meguri that understand each other. **Add a PC** refuses a code from another version, and a paired PC whose version no longer matches gets the accent-colour dot and says which PC to update (see [Statuses](#other-pcs-statuses)). Update Meguri on the PC the message names, or on both.
+The two PCs must run versions of Meguri that understand each other. Pairing works across versions, but when the versions do not match, the PC gets the accent-colour dot and says which PC to update (see [Statuses](#other-pcs-statuses)). Update Meguri on the PC the message names, or on both.

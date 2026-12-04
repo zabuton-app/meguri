@@ -140,4 +140,4 @@ Le PC qui contient la bibliothèque doit laisser Meguri accepter les connexions.
 
 ### Versions
 
-Les deux PC doivent exécuter des versions de Meguri qui se comprennent. **Ajouter un PC** refuse un code d'une autre version, et un PC associé dont la version ne correspond plus reçoit le point couleur d'accent et indique quel PC mettre à jour (voir [États](#other-pcs-statuses)). Mettez à jour Meguri sur le PC que le message nomme, ou sur les deux.
+Les deux PC doivent exécuter des versions de Meguri qui se comprennent. L'association fonctionne entre versions différentes, mais quand les versions ne correspondent pas, le PC reçoit le point couleur d'accent et indique quel PC mettre à jour (voir [États](#other-pcs-statuses)). Mettez à jour Meguri sur le PC que le message nomme, ou sur les deux.

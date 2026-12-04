@@ -140,4 +140,4 @@ El PC que tiene la biblioteca debe dejar que Meguri acepte conexiones. Windows p
 
 ### Versiones
 
-Los dos PC deben ejecutar versiones de Meguri que se entiendan. **Añadir un PC** rechaza un código de otra versión, y un PC vinculado cuya versión ya no encaja recibe el punto del color de acento e indica qué PC actualizar (consulta [Estados](#other-pcs-statuses)). Actualiza Meguri en el PC que nombra el mensaje, o en los dos.
+Los dos PC deben ejecutar versiones de Meguri que se entiendan. La vinculación funciona entre versiones distintas, pero si las versiones no encajan, el PC recibe el punto del color de acento e indica qué PC actualizar (consulta [Estados](#other-pcs-statuses)). Actualiza Meguri en el PC que nombra el mensaje, o en los dos.
