@@ -9,6 +9,8 @@ Meguri can open the shared workspaces of another PC that runs Meguri, so you can
 
 ![Settings → Remote access on the PC that holds the library, with a pairing code under Pair another Meguri](../docs/assets/other-pcs-pair.png)
 
+Phones paired with this PC can see the libraries of the PCs this PC is connected to, so a PC that shares workspaces with this one is visible to those phones too, within what this PC shares with them (see [Remote access from your phone](./remote)). Keep that in mind when you share.
+
 ## On the PC you browse from
 
 1.  Open **Settings → Remote access** and turn on **Connect to other PCs**.
