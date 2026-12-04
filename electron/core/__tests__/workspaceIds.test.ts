@@ -5,6 +5,8 @@ import {
   MAX_WORKSPACE_ID,
   collectionIdOf,
   collectionTarget,
+  isCollectionId,
+  WATCH_LATER_ID,
   parseRemoteWorkspaceId,
   remoteWorkspaceId,
 } from "../../../shared/workspaceIds.js";
@@ -66,5 +68,15 @@ describe("remote collection IDs", () => {
   it("collectionIdOf", () => {
     expect(collectionIdOf("collection:abc")).toBe("abc");
     expect(collectionIdOf("abc")).toBeNull();
+  });
+});
+
+describe("isCollectionId", () => {
+  it("accepts Watch Later and a lowercase UUID only", () => {
+    expect(isCollectionId(WATCH_LATER_ID)).toBe(true);
+    expect(isCollectionId(PEER)).toBe(true);
+    expect(isCollectionId(PEER.toUpperCase())).toBe(false);
+    expect(isCollectionId("ab12")).toBe(false);
+    expect(isCollectionId("")).toBe(false);
   });
 });

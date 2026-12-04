@@ -20,7 +20,7 @@ export function collectionTarget(id: string): string {
  * Cap on a workspace or collection id crossing IPC.
  *
  * Real ids are short and generated: a workspace id is a 16-character path hash
- * (Workspaces.idFor), and a collection id is that prefix plus a short suffix.
+ * (Workspaces.idFor), and a collection id is a random UUID or `watch-later`.
  * The cap leaves room for a remote collection ID (`remote:` + UUID +
  * `:collection:` + UUID, 91 characters).
  * The cap is not there to validate the format — main resolves an id against the
@@ -37,6 +37,12 @@ const UUID_RE =
 const LOWER_UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const HEX_RE = /^[0-9a-f]+$/;
+
+/** Whether `id` can be a collection's ID: the fixed Watch Later constant or a
+ *  lowercase UUID (user collections are made with `randomUUID`). */
+export function isCollectionId(id: string): boolean {
+  return id === WATCH_LATER_ID || LOWER_UUID_RE.test(id);
+}
 
 /** The collection ID of a `collection:<id>` target; null for anything else. */
 export function collectionIdOf(target: string): string | null {
@@ -63,9 +69,7 @@ export function parseRemoteWorkspaceId(
   if (!UUID_RE.test(peerId)) return null;
   const collectionId = collectionIdOf(hostId);
   if (collectionId !== null) {
-    // Collection IDs are lowercase UUIDs or the fixed Watch Later constant.
-    if (collectionId !== WATCH_LATER_ID && !LOWER_UUID_RE.test(collectionId))
-      return null;
+    if (!isCollectionId(collectionId)) return null;
   } else if (hostId !== ALL_ID && !HEX_RE.test(hostId)) return null;
   return { peerId, hostId };
 }

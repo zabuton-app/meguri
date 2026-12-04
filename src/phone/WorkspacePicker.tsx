@@ -88,7 +88,8 @@ export function WorkspacePicker({
 }) {
   const { t } = useI18n();
   const q = useEntries();
-  // One shared workspace (and no collection) is not a choice, so skip the picker.
+  // Collections are listed too (Watch Later always is when anything is
+  // shared), so this only fires for a single entry, not just a single workspace.
   const auto =
     q.data?.length === 1 || (pickFirst && q.data?.length) ? q.data[0].id : null;
   useEffect(() => {

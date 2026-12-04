@@ -37,7 +37,17 @@ export function sharedCollections(
   return collections.flatMap((c) => {
     const items = listedItems(c, shared);
     return items
-      ? [{ ...c, items, active: false, locked: c.locked === true }]
+      ? [
+          {
+            ...c,
+            items,
+            active: false,
+            locked: c.locked === true,
+            // updatedAt also moves for items in unshared workspaces, which
+            // would tell a phone that something unshared changed.
+            updatedAt: c.createdAt,
+          },
+        ]
       : [];
   });
 }

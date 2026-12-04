@@ -218,7 +218,8 @@ describe("callRemote", () => {
             locked: false,
             items: [{ workspaceId: "a", fileId: 1, addedAt: 5 }],
             createdAt: 1,
-            updatedAt: 2,
+            // The host's updatedAt is not sent: it moves for unshared items too.
+            updatedAt: 1,
           },
         ],
       },
@@ -585,6 +586,21 @@ describe("callRemote with a collection", () => {
     items = [item("b", c.ids.b[0])];
     expect((await search(["b"])).status).toBe(200);
     expect(await search(["a"])).toEqual({ status: 404 });
+  });
+
+  it("a host path in a collection search result still fails closed", async () => {
+    c.run.mockResolvedValueOnce({
+      items: [{ relPath: "/ws/a/secret.mp4" }],
+      nextCursor: null,
+    } as never);
+    expect(await search(["a"])).toEqual({ status: 500 });
+  });
+
+  it("workspaces_list fails closed when a collection name holds a host root", async () => {
+    c.deps.collections = () => [
+      { id: "c1", name: "/ws/a/x", items, createdAt: 1, updatedAt: 2 },
+    ];
+    expect(await call("workspaces_list", "a", ["a"])).toEqual({ status: 500 });
   });
 
   it("tags_list_all runs over the shared targets without refs", async () => {

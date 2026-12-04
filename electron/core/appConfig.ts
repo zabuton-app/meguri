@@ -27,6 +27,7 @@ import {
   type AutoTagConfig,
 } from "../../shared/autoTag.js";
 import { MAX_TAG_NAME } from "../../shared/tags.js";
+import { isCollectionId } from "../../shared/workspaceIds.js";
 import { isNormalizedFolderPath } from "../../shared/folderPath.js";
 import {
   emptyScanExclusions,
@@ -587,9 +588,6 @@ export function peerWorkspace(
     : { id, name: cut };
 }
 
-const PEER_COLLECTION_ID =
-  /^(watch-later|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
-
 /** A host's collection as stored, or null for an ID no collection has. Name
  *  and emoji are capped like a workspace's. */
 export function peerCollection(
@@ -599,7 +597,7 @@ export function peerCollection(
   locked: unknown,
   count: unknown,
 ): PeerRecord["collections"][number] | null {
-  if (!isStr(id) || !PEER_COLLECTION_ID.test(id) || !isStr(name)) return null;
+  if (!isStr(id) || !isCollectionId(id) || !isStr(name)) return null;
   const cut = Array.from(name).slice(0, MAX_PEER_WORKSPACE_NAME).join("");
   return {
     id,
