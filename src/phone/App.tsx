@@ -48,11 +48,14 @@ function openFromUrl(): OpenFile | null {
 // The open file's layers. The same elements at either width, with only their
 // classes changing, so rotating the tablet does not remount the player.
 // The phone page is a browser tab with no title bar to leave room for.
+// scroll-pt-14 keeps what focus scrolls into view below FileView's sticky
+// top bar (44px) instead of under it.
 /* eslint-disable no-restricted-syntax -- see above */
-const FILE_SCREEN = "fixed inset-0 z-10 overflow-y-auto bg-chrome text-fg";
+const FILE_SCREEN =
+  "fixed inset-0 z-10 overflow-y-auto scroll-pt-14 bg-chrome text-fg";
 const FILE_BACKDROP = "fixed inset-0 z-10 bg-black/50";
 /* eslint-enable no-restricted-syntax */
-const FILE_PANEL = `${PANEL_SURFACE} fixed inset-6 overflow-y-auto text-fg`;
+const FILE_PANEL = `${PANEL_SURFACE} fixed inset-6 overflow-y-auto scroll-pt-14 text-fg`;
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&

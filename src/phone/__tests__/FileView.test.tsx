@@ -234,6 +234,8 @@ describe("FileView", () => {
         el = el.parentElement!;
       }
       expect(el.className).toMatch(/\bbg-(chrome|bg)\b/);
+      // Focus scrolled into view lands below the bar, not under it.
+      expect(el.className).toMatch(/\bscroll-pt-14\b/);
     },
   );
 
