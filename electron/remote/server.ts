@@ -21,10 +21,12 @@ import {
   type ListenAddress,
 } from "./ranges.js";
 import { relayMedia } from "./relay.js";
+import { peerTargetShared } from "./peerShare.js";
 import { sharedIds } from "./shared.js";
 import type { StaticFiles } from "./static.js";
 import { phoneManifest } from "./manifest.js";
 import type { LogoId } from "../../shared/ipc/schema.js";
+import { REMOTE_PREFIX } from "../../shared/workspaceIds.js";
 import type { TailscaleCert } from "./tailscaleCert.js";
 import { findDevice, hashToken, newToken } from "./tokens.js";
 
@@ -39,8 +41,11 @@ const MAX_NAME_LENGTH = 64;
 // before the old one expires.
 const TAILSCALE_REFRESH_MS = 24 * 3600_000;
 const CALL_ROUTE = /^\/api\/call\/([a-z_]+)$/;
+// The ID is one segment, decoded in the branch: a host's is hex, another PC's
+// is `remote:<peer>:<id>`, which a client may or may not percent-encode.
 const MEDIA_ROUTE =
-  /^\/ws\/([0-9a-f]+)\/(thumb|media|frame|waveform|download)\/(\d+)$/;
+  /^\/ws\/([^/]+)\/(thumb|media|frame|waveform|download)\/(\d+)$/;
+const HOST_ID = /^[0-9a-f]+$/;
 
 // The phone page loads nothing from outside the host and cannot be framed.
 const PAGE_CSP =
@@ -353,16 +358,33 @@ export class RemoteServer {
         : send(res, result.status);
     }
     if (req.method === "GET" && media) {
-      if (this.authenticate(req, config) === null) return send(res, 401);
-      const [, wsId, kind, fileId] = media;
-      if (!sharedIds(config, this.o.deps.ws.list()).includes(wsId))
+      const device = this.authenticate(req, config);
+      if (device === null) return send(res, 401);
+      const [, rawId, kind, fileId] = media;
+      let wsId: string;
+      try {
+        wsId = decodeURIComponent(rawId);
+      } catch {
+        return send(res, 404);
+      }
+      // Other PCs' media is the phone's alone, and only within its share set.
+      if (wsId.startsWith(REMOTE_PREFIX)) {
+        if (
+          device.kind !== "phone" ||
+          !peerTargetShared(this.o.deps.peers.shared(), wsId)
+        )
+          return send(res, 404);
+      } else if (
+        !HOST_ID.test(wsId) ||
+        !sharedIds(config, this.o.deps.ws.list()).includes(wsId)
+      )
         return send(res, 404);
       const base = this.o.mediaBase();
       if (!base) return send(res, 503);
       return relayMedia(
         req,
         res,
-        `${base}/ws/${wsId}/${kind}/${fileId}${search}`,
+        `${base}/ws/${encodeURIComponent(wsId)}/${kind}/${fileId}${search}`,
         this.o.mediaToken(),
       );
     }
