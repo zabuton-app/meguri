@@ -7,7 +7,12 @@ import {
   collectionTarget,
 } from "@shared/workspaceIds";
 import { PeerRailGroupView } from "@/components/PeerRailGroupView";
-import { TILE, TILE_IDLE, TILE_SELECTED } from "@/components/railTiles";
+import {
+  RAIL_SCROLLBAR,
+  TILE,
+  TILE_IDLE,
+  TILE_SELECTED,
+} from "@/components/railTiles";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useI18n } from "@/i18n/I18nProvider";
 import { appGlyph, appName } from "@/lib/appName";
@@ -100,6 +105,7 @@ export function WorkspaceRail({
         type="scroll"
         className="min-h-0 w-full flex-1"
         viewportClassName="px-1 pt-1"
+        scrollbarClassName={RAIL_SCROLLBAR}
       >
         <div className="flex w-full flex-col items-center gap-2 pb-1">
           {all.map(tile)}

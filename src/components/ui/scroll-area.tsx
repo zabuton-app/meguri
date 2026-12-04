@@ -7,12 +7,15 @@ function ScrollArea({
   className,
   children,
   viewportClassName,
+  scrollbarClassName,
   viewportRef,
   fillViewport = false,
   type,
   ...props
 }: React.ComponentProps<typeof ScrollAreaPrimitive.Root> & {
   viewportClassName?: string;
+  /** Classes for the vertical scrollbar, e.g. a narrower width. */
+  scrollbarClassName?: string;
   /**
    * Make the content at least as tall as the viewport, so a child given
    * `flex-1` fills it while the content is short (a pane border that runs to
@@ -46,7 +49,7 @@ function ScrollArea({
       >
         {children}
       </ScrollAreaPrimitive.Viewport>
-      <ScrollBar />
+      <ScrollBar className={scrollbarClassName} />
       <ScrollBar orientation="horizontal" />
       <ScrollAreaPrimitive.Corner />
     </ScrollAreaPrimitive.Root>
