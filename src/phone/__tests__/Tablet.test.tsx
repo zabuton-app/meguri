@@ -91,6 +91,21 @@ describe("tablet layout", () => {
     expect(screen.queryByText("Choose a workspace")).toBeNull();
   });
 
+  it("keeps the rail, and its scroll position, across a switch", async () => {
+    serve([ws("a", "Videos"), ws("b", "Photos")]);
+    render(<App />);
+    const rail = await screen.findByRole("navigation");
+    fireEvent.click(within(rail).getByRole("button", { name: "Photos" }));
+    await waitFor(() =>
+      expect(
+        within(rail)
+          .getByRole("button", { name: "Photos" })
+          .getAttribute("aria-current"),
+      ).toBe("true"),
+    );
+    expect(screen.getByRole("navigation")).toBe(rail);
+  });
+
   it("selects the first shared workspace when none is selected", async () => {
     serve([ws("a", "Videos"), ws("b", "Photos")]);
     render(<App />);
@@ -452,7 +467,7 @@ describe("tablet collections", () => {
     expect(selectedWorkspace.get()).toBe("collection:watch-later");
     await waitFor(() =>
       expect(
-        // The library remounts for the new scope, rail included.
+        // The rail stays; its tile follows the new scope.
         within(screen.getByRole("navigation"))
           .getByRole("button", { name: "Watch Later" })
           .getAttribute("aria-current"),

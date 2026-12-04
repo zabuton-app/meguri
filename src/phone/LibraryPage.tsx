@@ -4,7 +4,6 @@ import {
   useLayoutEffect,
   useState,
   type MutableRefObject,
-  type ReactNode,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { collectionIdOf } from "@shared/workspaceIds";
@@ -17,7 +16,7 @@ import { ChevronDown, Search } from "lucide-react";
 import { FilterBar, ViewToggle } from "./FilterBar";
 import { ScaleMenu } from "./ScaleMenu";
 import { NO_FILTERS, toSearchQuery, type LibraryFilters } from "./filters";
-import { Panel, PhoneFrame } from "./Frame";
+import { Panel } from "./Frame";
 import type { ResultsHandle } from "./neighbors";
 import { ResultGrid } from "./ResultGrid";
 import { ResultList, type OpenFile } from "./ResultList";
@@ -35,8 +34,6 @@ interface Props {
   onOpen: (file: OpenFile) => void;
   /** Given only when more than one workspace is shared. */
   onSwitchWorkspace?: () => void;
-  /** Beside the library on a tablet, which switches workspaces instead. */
-  rail: ReactNode;
   /** Receives the loaded rows, for stepping from one open file to the next. */
   resultsRef?: MutableRefObject<ResultsHandle | null>;
 }
@@ -49,7 +46,6 @@ export function LibraryPage({
   peer,
   onOpen,
   onSwitchWorkspace,
-  rail,
   resultsRef,
 }: Props) {
   const { t } = useI18n();
@@ -213,35 +209,33 @@ export function LibraryPage({
     </div>
   );
 
+  // The caller's PhoneFrame holds this, and on a tablet the rail beside it.
   if (wide)
     return (
-      <PhoneFrame row>
-        {rail}
-        <Panel as="main" className="flex min-w-0 flex-1 flex-col">
-          <div className="flex shrink-0 flex-col gap-3 border-b border-border p-3">
-            <header className="flex items-center gap-3">
-              <h1 className="truncate text-lg font-semibold">{label}</h1>
-              {searchField("ml-auto w-full max-w-[520px]")}
-              <ScaleMenu />
-              <ViewToggle value={view} onChange={setView} />
-            </header>
-            <FilterBar value={filters} onChange={setFilters} />
-          </div>
-          {status ? (
-            <div className={`${RESULTS_PANEL} p-3`}>{status}</div>
-          ) : view === "grid" ? (
-            <ResultGrid {...resultsProps} columns="auto" />
-          ) : (
-            <ResultTable {...resultsProps} />
-          )}
-          {nextFailedBar && <div className="p-3 pt-0">{nextFailedBar}</div>}
-        </Panel>
-      </PhoneFrame>
+      <Panel as="main" className="flex min-w-0 flex-1 flex-col">
+        <div className="flex shrink-0 flex-col gap-3 border-b border-border p-3">
+          <header className="flex items-center gap-3">
+            <h1 className="truncate text-lg font-semibold">{label}</h1>
+            {searchField("ml-auto w-full max-w-[520px]")}
+            <ScaleMenu />
+            <ViewToggle value={view} onChange={setView} />
+          </header>
+          <FilterBar value={filters} onChange={setFilters} />
+        </div>
+        {status ? (
+          <div className={`${RESULTS_PANEL} p-3`}>{status}</div>
+        ) : view === "grid" ? (
+          <ResultGrid {...resultsProps} columns="auto" />
+        ) : (
+          <ResultTable {...resultsProps} />
+        )}
+        {nextFailedBar && <div className="p-3 pt-0">{nextFailedBar}</div>}
+      </Panel>
     );
 
   const Results = view === "grid" ? ResultGrid : ResultList;
   return (
-    <PhoneFrame>
+    <>
       <Panel className="flex shrink-0 flex-col gap-3 p-3" as="div">
         <header className="flex items-center justify-between gap-2">
           {onSwitchWorkspace ? (
@@ -277,6 +271,6 @@ export function LibraryPage({
         <Results {...resultsProps} />
       )}
       {nextFailedBar}
-    </PhoneFrame>
+    </>
   );
 }
