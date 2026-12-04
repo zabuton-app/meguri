@@ -419,6 +419,20 @@ describe("callRemote for other PCs", () => {
     });
   });
 
+  it("under share all, a PC's All and collection reach the relay", async () => {
+    share([], true);
+    for (const id of [PC_ALL, PC_COL]) {
+      peerForward.mockResolvedValueOnce({ items: [], nextCursor: null });
+      expect(await callAs("phone", "files_search", id, { query: {} })).toEqual({
+        status: 200,
+        body: { items: [], nextCursor: null },
+      });
+      expect(peerForward).toHaveBeenLastCalledWith("files_search", id, {
+        query: {},
+      });
+    }
+  });
+
   it("relays a call on a shared peer workspace and returns its answer", async () => {
     share([], true);
     const answer = {
