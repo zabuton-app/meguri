@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { REMOTE_THEME_TOKENS } from "../../../shared/remoteTheme.js";
 import { ALL_ID } from "../../../shared/workspaceIds.js";
 import type {
@@ -7,12 +10,12 @@ import type {
   SearchQuery,
   SearchResult,
 } from "../../../shared/ipc/schema.js";
-import {
-  searchCollectionManual,
-  searchWorkspaces,
-} from "../../core/crossWorkspace.js";
+import { searchWorkspaces } from "../../core/crossWorkspace.js";
 import { MANUAL_SORT } from "../../../shared/sortDir.js";
 import type { Core } from "../../core/index.js";
+import { openDb, type DB } from "../../core/db.js";
+import { upsertScanRoot } from "../../core/queries.js";
+import { QueryExecutor, type QueryRequest } from "../../core/queryExec.js";
 import { insertFile, newDb } from "../../core/__tests__/helpers.js";
 import {
   type CallResult,
@@ -450,26 +453,29 @@ describe("callRemote with a collection", () => {
   let items: ReturnType<typeof item>[];
   let c: ReturnType<typeof setupCollections>;
 
-  // Workspaces a, b, c hold files 001..004.mp4; the collection lists them in
-  // a deliberately non-DB order. The query client runs the real manual-order
-  // search so the rows show what a phone would receive.
+  // Workspaces a, b, c hold files 1..4.mp4 in file-backed DBs (a read-only
+  // connection needs an on-disk file). The query client is the real
+  // QueryExecutor, so refs and manual-order routing run as on the host.
+  let dir = "";
+  let exec: QueryExecutor;
+  const dbs: DB[] = [];
   function setupCollections() {
+    dir = mkdtempSync(path.join(tmpdir(), "meguri-remote-coll-"));
     const cores: Record<string, Core> = {};
     const ids: Record<string, number[]> = {};
     for (const id of ["a", "b", "c"]) {
-      const { db, rootId } = newDb();
+      const dbPath = path.join(dir, `${id}.sqlite`);
+      const libraryPath = path.join(dir, `${id}-lib.sqlite`);
+      const db = openDb(dbPath, libraryPath);
+      dbs.push(db);
+      const rootId = upsertScanRoot(db, `/ws/${id}`, `hash-${id}`);
       ids[id] = [1, 2, 3, 4].map((i) =>
-        insertFile(db, rootId, { relPath: `${id}${i}.mp4` }),
+        insertFile(db, rootId, { relPath: `${id}${i}.mp4`, root: `/ws/${id}` }),
       );
-      cores[id] = { db, root: `/ws/${id}` } as Core;
+      cores[id] = { db, root: `/ws/${id}`, dbPath, libraryPath } as Core;
     }
-    const run = vi.fn(async (req: Req) =>
-      searchCollectionManual(
-        req.targets.map((t) => ({ id: t.id, core: cores[t.id] })),
-        req.refs ?? [],
-        req.query,
-      ),
-    );
+    exec = new QueryExecutor();
+    const run = vi.fn(async (req: QueryRequest) => exec.run(req));
     const deps: RemoteDeps = {
       ws: {
         byId: (id) => cores[id] ?? null,
@@ -491,6 +497,12 @@ describe("callRemote with a collection", () => {
     };
     return { deps, run, ids };
   }
+
+  afterEach(() => {
+    exec.closeAll();
+    for (const db of dbs.splice(0)) db.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
 
   beforeEach(() => {
     c = setupCollections();
@@ -532,8 +544,10 @@ describe("callRemote with a collection", () => {
   });
 
   it("works with a single shared workspace, unlike ALL_ID", async () => {
-    const r = await search(["a"]);
+    const r = await search(["a"], { sort: MANUAL_SORT });
     expect(r.status).toBe(200);
+    expect(reqOf().targets.map((t) => t.id)).toEqual(["a"]);
+    expect(reqOf().refs).toHaveLength(3);
     expect(bodyOf(r).items.map((f) => f.relPath)).toEqual([
       "a2.mp4",
       "a4.mp4",
@@ -574,7 +588,7 @@ describe("callRemote with a collection", () => {
   });
 
   it("tags_list_all runs over the shared targets without refs", async () => {
-    c.run.mockResolvedValueOnce({ tags: [], truncated: false } as never);
+    c.run.mockResolvedValueOnce({ tags: [], truncated: false });
     const r = await call("tags_list_all", "collection:c1", ["a", "b"], {
       allWorkspaces: false,
     });
