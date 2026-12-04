@@ -97,8 +97,11 @@ export function FileView({
   else if (row) media = <RowThumb row={row} />;
 
   return (
-    <div className="flex flex-col gap-2 p-2 text-fg">
-      <div className="flex min-h-11 items-center gap-1 text-fg">
+    // The dialog (tablet) or the screen (phone) scrolls this view. Its
+    // background is passed down so the bar, held at the top while the rest
+    // scrolls under it, covers what passes beneath (#872).
+    <div className="flex flex-col gap-2 bg-inherit p-2 text-fg">
+      <div className="sticky top-0 z-10 flex min-h-11 items-center gap-1 bg-inherit text-fg">
         <button
           type="button"
           onClick={onBack}
