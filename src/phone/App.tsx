@@ -276,7 +276,8 @@ function Library({
           <div
             ref={wide ? scrollerRef : undefined}
             data-panel={wide || undefined}
-            className={wide ? FILE_PANEL : undefined}
+            // On the phone, passes the screen's background to the file's top bar.
+            className={wide ? FILE_PANEL : "bg-inherit"}
           >
             <FileView
               // A fresh player for each file a step opens.

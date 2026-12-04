@@ -209,6 +209,34 @@ describe("FileView", () => {
     expect(bar.textContent).toBe("V");
   });
 
+  it.each([
+    ["phone", false],
+    ["tablet", true],
+  ])(
+    "the top bar stays at the top of the scrolling view, over its own background (%s)",
+    async (_, wide) => {
+      vi.stubGlobal("matchMedia", () => ({
+        matches: wide,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }));
+      render(<App />);
+      await screen.findByText("clip.mp4");
+      const bar = screen.getByRole("button", { name: "Back" }).parentElement!;
+      expect(bar.className).toMatch(/\bsticky\b/);
+      expect(bar.className).toMatch(/\btop-0\b/);
+      // The view's background, whichever layout holds it, covers what scrolls under.
+      expect(bar.className).toMatch(/\bbg-inherit\b/);
+      // Every box up to the scroll element passes its background on.
+      let el = bar.parentElement!;
+      while (!/\boverflow-y-auto\b/.test(el.className)) {
+        expect(el.className).toMatch(/\bbg-inherit\b/);
+        el = el.parentElement!;
+      }
+      expect(el.className).toMatch(/\bbg-(chrome|bg)\b/);
+    },
+  );
+
   it("a file that no longer exists shows a message and a way back", async () => {
     state.file = null;
     render(<App />);
