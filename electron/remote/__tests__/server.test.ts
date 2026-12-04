@@ -408,6 +408,35 @@ describe("RemoteServer", () => {
     ]);
   });
 
+  it("answers calls from a PC token and a phone token alike, and 401 for none", async () => {
+    await start();
+    cfg.devices = [
+      device(),
+      { ...device(), id: "dev2", tokenHash: hashToken("pc-token"), kind: "pc" },
+    ];
+    const headers = (token: string) => ({
+      Authorization: `Bearer ${token}`,
+      "X-Meguri": "1",
+      "Content-Type": "application/json",
+    });
+    for (const token of [TOKEN, "pc-token"]) {
+      const r = await request(
+        "POST",
+        "/api/call/workspaces_list",
+        headers(token),
+        listBody,
+      );
+      expect(r.status).toBe(200);
+    }
+    const unknown = await request(
+      "POST",
+      "/api/call/workspaces_list",
+      headers("nope"),
+      listBody,
+    );
+    expect(unknown.status).toBe(401);
+  });
+
   it("a PC code and a phone code are live at once", async () => {
     await start();
     cfg.devices = [];

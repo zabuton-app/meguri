@@ -322,7 +322,7 @@ export class RemoteServer {
 
     if (req.method === "GET" && pathname === "/api/hello") {
       // Not a pairing attempt: a token that is not valid answers as none does.
-      if (!this.authenticate(req, config))
+      if (this.authenticate(req, config) === null)
         return sendJson(res, 200, { protocol: REMOTE_PROTOCOL });
       return sendJson(res, 200, {
         protocol: REMOTE_PROTOCOL,
@@ -333,7 +333,7 @@ export class RemoteServer {
     if (req.method === "POST" && pathname === "/api/pair")
       return this.pair(req, res);
     if (req.method === "POST" && call) {
-      if (!this.authenticate(req, config)) return send(res, 401);
+      if (this.authenticate(req, config) === null) return send(res, 401);
       if (req.headers["x-meguri"] !== "1") return send(res, 403);
       const body = await readJson(req);
       if (typeof body === "number") return send(res, body);
@@ -351,7 +351,7 @@ export class RemoteServer {
         : send(res, result.status);
     }
     if (req.method === "GET" && media) {
-      if (!this.authenticate(req, config)) return send(res, 401);
+      if (this.authenticate(req, config) === null) return send(res, 401);
       const [, wsId, kind, fileId] = media;
       if (!sharedIds(config, this.o.deps.ws.list()).includes(wsId))
         return send(res, 404);
@@ -440,14 +440,17 @@ export class RemoteServer {
     sendJson(res, 200, { ok: true });
   }
 
-  /** Records the socket under the device, so revoking it can cut open streams. */
+  /**
+   * The stored device behind the request's token, or null. Records the socket
+   * under the device, so revoking it can cut open streams.
+   */
   private authenticate(
     req: http.IncomingMessage,
     config: RemoteAccessConfig,
-  ): boolean {
+  ): RemoteDevice | null {
     const token = tokenOf(req);
     const device = token ? findDevice(config.devices, token) : null;
-    if (!device) return false;
+    if (!device) return null;
     let sockets = this.deviceSockets.get(device.id);
     if (!sockets) {
       sockets = new Set();
@@ -465,7 +468,7 @@ export class RemoteServer {
       now - device.lastSeenAt >= TOUCH_INTERVAL_SECONDS
     )
       this.o.touchDevice(device.id, now);
-    return true;
+    return device;
   }
 }
 
