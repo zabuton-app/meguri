@@ -1,10 +1,12 @@
 import { useState } from "react";
+import type { SharedPeer } from "@shared/ipc/schema";
 import {
   ALL_ID,
   WATCH_LATER_ID,
   collectionIdOf,
   collectionTarget,
 } from "@shared/workspaceIds";
+import { PeerRailGroupView } from "@/components/PeerRailGroupView";
 import { TILE, TILE_IDLE, TILE_SELECTED } from "@/components/railTiles";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -19,15 +21,19 @@ import { entryIcon, type Entry } from "./WorkspacePicker";
 // Read-only, so none of its editing controls or its bottom tiles.
 export function WorkspaceRail({
   workspaces,
+  peers = [],
   current,
   onSelect,
 }: {
   workspaces: Entry[];
+  /** The other PCs the host is connected to, a group each after its own. */
+  peers?: SharedPeer[];
   current: string;
   onSelect: (id: string) => void;
 }) {
   const { t } = useI18n();
   const logo = useHostLogo();
+  const [collapsed, toggle] = useCollapsedPeers();
   // The src that failed to load, so a new one gets its own try.
   const [failed, setFailed] = useState<string | null>(null);
 
@@ -103,8 +109,46 @@ export function WorkspaceRail({
             <div data-rail-divider className="my-1 h-px w-8 bg-border" />
           )}
           {folders.map(tile)}
+          {peers.map((peer) => (
+            <PeerRailGroupView
+              key={peer.id}
+              peer={{ ...peer, collapsed: collapsed.includes(peer.id) }}
+              activeId={current}
+              onOpen={onSelect}
+              onToggle={() => toggle(peer.id)}
+            />
+          ))}
         </div>
       </ScrollArea>
     </nav>
   );
+}
+
+const COLLAPSED_KEY = "meguri.phone.peerCollapsed";
+
+// Kept on the phone rather than written to the host: the desktop's own
+// collapsed state is its user's, and a phone has no say in it.
+function useCollapsedPeers(): [string[], (id: string) => void] {
+  const [ids, setIds] = useState<string[]>(() => {
+    try {
+      const stored: unknown = JSON.parse(
+        localStorage.getItem(COLLAPSED_KEY) ?? "[]",
+      );
+      return Array.isArray(stored)
+        ? stored.filter((x): x is string => typeof x === "string")
+        : [];
+    } catch {
+      return [];
+    }
+  });
+  const toggle = (id: string) => {
+    const next = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
+    setIds(next);
+    try {
+      localStorage.setItem(COLLAPSED_KEY, JSON.stringify(next));
+    } catch {
+      // Private mode: the choice just is not remembered.
+    }
+  };
+  return [ids, toggle];
 }

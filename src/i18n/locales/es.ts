@@ -2034,6 +2034,7 @@ export const es: Catalog = {
     "Todavía no se comparte nada. Elige los espacios de trabajo que quieres compartir en los ajustes de {app} en tu PC.",
   "phone.loadFailed":
     "No se pudo conectar con {app} en tu PC. Comprueba que el acceso remoto está activado e inténtalo de nuevo.",
+  "phone.peerLoadFailed": "No se pudo cargar desde {name} ({status}).",
   "phone.retry": "Reintentar",
   "phone.chooseWorkspace": "Elige un espacio de trabajo",
   "phone.switchWorkspace": "Cambiar de espacio de trabajo",

@@ -823,4 +823,117 @@ describe("phone App", () => {
       expect(await screen.findByText("Videos")).toBeTruthy();
     });
   });
+
+  describe("other PCs", () => {
+    const peer = (status = "online") => ({
+      id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      name: "Desk PC",
+      status,
+      allId: "remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:__all__",
+      workspaces: [
+        {
+          id: "remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:ab01",
+          name: "Movies",
+        },
+      ],
+      collections: [
+        {
+          id: "remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:collection:watch-later",
+          name: "Watch Later",
+          locked: true,
+          count: 3,
+        },
+      ],
+    });
+    const withPeer = (
+      files: (args: unknown) => unknown = () => ({
+        items: [row(1, "remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:ab01")],
+        nextCursor: null,
+      }),
+      status = () => "online",
+    ) =>
+      stubApi((channel, args) => {
+        if (channel === "workspaces_list")
+          return { ...list(ws("a", "Videos")), peers: [peer(status())] };
+        if (channel === "files_search") return files(args);
+        if (channel === "file_get") {
+          const a = args as { id: number; workspaceId: string };
+          return detail(a.id, a.workspaceId);
+        }
+        return undefined;
+      });
+
+    it("the picker shows a heading per PC, then its All, workspaces and collections", async () => {
+      withPeer();
+      render(<App />);
+      const heading = await screen.findByRole("heading", { name: /Desk PC/ });
+      expect(heading.textContent).toContain("Online");
+      const buttons = screen.getAllByRole("button");
+      expect(buttons.map((b) => b.textContent)).toEqual([
+        "Videos",
+        "All",
+        "Movies",
+        "Watch Later3",
+      ]);
+      // The host's single workspace is no longer the only choice.
+      expect(selectedWorkspace.get()).toBeNull();
+    });
+
+    it("opening a PC's entry selects its remote ID and names the PC", async () => {
+      withPeer();
+      render(<App />);
+      fireEvent.click(await screen.findByRole("button", { name: "Movies" }));
+      expect(selectedWorkspace.get()).toBe(
+        "remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:ab01",
+      );
+      expect(
+        await screen.findByRole("button", { name: "Switch workspace" }),
+      ).toBeTruthy();
+      expect(screen.getByText("Desk PC › Movies")).toBeTruthy();
+      // Its rows carry their remote workspace, so a file opens there.
+      fireEvent.click(await screen.findByRole("button", { name: /file1/ }));
+      await waitFor(() =>
+        expect(fileGets()).toEqual([
+          {
+            id: 1,
+            workspaceId: "remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:ab01",
+          },
+        ]),
+      );
+      // The file's own top bar names the PC too.
+      expect(
+        await screen.findByText("Desk PC › Movies", {
+          selector: "[data-library] ~ * *",
+        }),
+      ).toBeTruthy();
+    });
+
+    it("a PC's collection searches in the stored order", async () => {
+      selectedWorkspace.set(
+        "remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:collection:watch-later",
+      );
+      withPeer();
+      render(<App />);
+      expect(await screen.findByText("Desk PC › Watch Later")).toBeTruthy();
+      const search = state.calls.filter((c) => c.channel === "files_search");
+      expect(search[0].args).toMatchObject({ query: { sort: "manual" } });
+    });
+
+    it("a failed call names the PC and its current status", async () => {
+      selectedWorkspace.set("remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:ab01");
+      let status = "online";
+      withPeer(
+        () => {
+          status = "offline";
+          throw new Error("HTTP 503");
+        },
+        () => status,
+      );
+      render(<App />);
+      const alert = await screen.findByRole("alert", {}, { timeout: 3000 });
+      // The list is asked again, so the status is the PC's current one.
+      await waitFor(() => expect(alert.textContent).toContain("Offline"));
+      expect(alert.textContent).toContain("Desk PC");
+    });
+  });
 });

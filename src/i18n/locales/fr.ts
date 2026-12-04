@@ -2043,6 +2043,7 @@ export const fr: Catalog = {
     "Rien n'est partagé pour l'instant. Choisissez les espaces de travail à partager dans les réglages de {app} sur votre PC.",
   "phone.loadFailed":
     "Impossible de joindre {app} sur votre PC. Vérifiez que l'accès à distance est activé, puis réessayez.",
+  "phone.peerLoadFailed": "Impossible de charger depuis {name} ({status}).",
   "phone.retry": "Réessayer",
   "phone.chooseWorkspace": "Choisir un espace de travail",
   "phone.switchWorkspace": "Changer d'espace de travail",

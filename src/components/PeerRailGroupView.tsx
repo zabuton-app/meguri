@@ -7,40 +7,22 @@
 import type { ReactNode } from "react";
 import { ChevronDown, ChevronRight, Clock, Folder, Layers } from "lucide-react";
 import { TILE, TILE_IDLE, TILE_SELECTED } from "@/components/railTiles";
-import { useI18n, type TFunc } from "@/i18n/I18nProvider";
+import { useI18n } from "@/i18n/I18nProvider";
 import {
   PEER_TONE_DOT,
   peerInitials,
   peerStatusTone,
   remoteCollectionId,
+  statusText,
 } from "@/lib/remote";
 import { cn } from "@/lib/utils";
-import type { PeerStatus, SharedPeer } from "@shared/ipc/schema";
+import type { SharedPeer } from "@shared/ipc/schema";
 import { WATCH_LATER_ID } from "@shared/workspaceIds";
 
 /** 40 px instead of the local 44, so the group's fill fits the rail. The
  *  selection bar moves out by the fill's inset to stay at the rail's edge. */
 const PEER_TILE = cn(TILE, "size-10 text-xs font-semibold");
 const PEER_TILE_SELECTED = cn(TILE_SELECTED, "before:-left-3");
-
-function statusText(t: TFunc, status: PeerStatus): string {
-  switch (status) {
-    case "online":
-      return t("workspace.peerOnline");
-    case "offline":
-      return t("workspace.peerOffline");
-    case "checking":
-      return t("settings.peerChecking");
-    case "unauthorized":
-      return t("settings.peerUnauthorized");
-    case "cert_changed":
-      return t("settings.peerCertChanged");
-    case "host_old":
-      return t("settings.peerHostOld");
-    case "client_old":
-      return t("settings.peerClientOld");
-  }
-}
 
 export function PeerRailGroupView({
   peer,

@@ -1943,6 +1943,7 @@ export const en: Catalog = {
     "Nothing is shared yet. Choose workspaces to share in {app}'s settings on your PC.",
   "phone.loadFailed":
     "Couldn't reach {app} on your PC. Check that remote access is on and try again.",
+  "phone.peerLoadFailed": "Couldn't load from {name} ({status}).",
   "phone.retry": "Retry",
   "phone.chooseWorkspace": "Choose a workspace",
   "phone.switchWorkspace": "Switch workspace",

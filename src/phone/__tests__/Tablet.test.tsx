@@ -460,3 +460,133 @@ describe("tablet collections", () => {
     );
   });
 });
+
+describe("other PCs in the tablet rail", () => {
+  const peer = (over: Record<string, unknown> = {}) => ({
+    id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    name: "Desk PC",
+    status: "online",
+    allId: "remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:__all__",
+    workspaces: [
+      {
+        id: "remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:ab01",
+        name: "Movies",
+      },
+    ],
+    collections: [
+      {
+        id: "remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:collection:cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        name: "Trip",
+        locked: false,
+        count: 1,
+      },
+      {
+        id: "remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:collection:watch-later",
+        name: "Watch Later",
+        locked: true,
+        count: 3,
+      },
+    ],
+    ...over,
+  });
+  function servePeers(peers: unknown[]) {
+    state.handler = (channel) => {
+      if (channel === "workspaces_list")
+        return {
+          workspaces: [ws("a", "Videos")],
+          collections: [],
+          activeId: null,
+          peers,
+        };
+      if (channel === "files_search") return { items: [], nextCursor: null };
+      return null;
+    };
+  }
+
+  it("shows a group per PC after the host's entries, in the desktop's order", async () => {
+    servePeers([
+      peer(),
+      peer({
+        id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        name: "Laptop",
+        allId: null,
+      }),
+    ]);
+    render(<App />);
+    const rail = await screen.findByRole("navigation");
+    await waitFor(() =>
+      expect(rail.querySelectorAll("[data-peer-group]")).toHaveLength(2),
+    );
+    const groups = rail.querySelectorAll("[data-peer-group]");
+    const host = within(rail).getByRole("button", { name: "Videos" });
+    expect(
+      host.compareDocumentPosition(groups[0]) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const labels = within(groups[0] as HTMLElement)
+      .getAllByRole("button")
+      .map((b) => b.getAttribute("aria-label"));
+    expect(labels).toEqual([
+      "Desk PC",
+      "All on Desk PC",
+      "Movies",
+      "Watch Later",
+      "Trip",
+    ]);
+    // The host's entry is still the one picked on its own.
+    expect(selectedWorkspace.get()).toBe("a");
+  });
+
+  it("opening a PC's tile selects its remote ID", async () => {
+    servePeers([peer()]);
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Movies" }));
+    await waitFor(() =>
+      expect(selectedWorkspace.get()).toBe(
+        "remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:ab01",
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+        "Desk PC › Movies",
+      ),
+    );
+    expect(
+      screen
+        .getByRole("button", { name: "Movies" })
+        .getAttribute("aria-current"),
+    ).toBe("true");
+  });
+
+  it("collapsing a PC hides its tiles, and stays collapsed after a remount", async () => {
+    servePeers([peer()]);
+    render(<App />);
+    const pill = await screen.findByRole("button", { name: "Desk PC" });
+    expect(pill.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(pill);
+    expect(screen.queryByRole("button", { name: "Movies" })).toBeNull();
+    cleanup();
+    render(<App />);
+    const again = await screen.findByRole("button", { name: "Desk PC" });
+    expect(again.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("button", { name: "Movies" })).toBeNull();
+    fireEvent.click(again);
+    expect(await screen.findByRole("button", { name: "Movies" })).toBeTruthy();
+  });
+
+  it("does not pick a PC's entry when the host shares nothing", async () => {
+    state.handler = (channel) => {
+      if (channel === "workspaces_list")
+        return {
+          workspaces: [],
+          collections: [],
+          activeId: null,
+          peers: [peer()],
+        };
+      return null;
+    };
+    render(<App />);
+    expect(await screen.findByRole("button", { name: /Movies/ })).toBeTruthy();
+    expect(selectedWorkspace.get()).toBeNull();
+  });
+});

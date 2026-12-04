@@ -6,10 +6,13 @@ import {
   type MutableRefObject,
   type ReactNode,
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { collectionIdOf } from "@shared/workspaceIds";
+import type { SharedPeer } from "@shared/ipc/schema";
 import { MANUAL_SORT } from "@shared/sortDir";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useFilesSearch } from "@/hooks/useFilesSearch";
+import { remoteCollectionId, statusText } from "@/lib/remote";
 import { ChevronDown, Search } from "lucide-react";
 import { FilterBar, ViewToggle } from "./FilterBar";
 import { ScaleMenu } from "./ScaleMenu";
@@ -27,6 +30,8 @@ import { Loading, LoadFailed } from "./WorkspacePicker";
 interface Props {
   workspaceId: string;
   label: string;
+  /** The other PC the workspace is on; absent for the host's own. */
+  peer?: SharedPeer;
   onOpen: (file: OpenFile) => void;
   /** Given only when more than one workspace is shared. */
   onSwitchWorkspace?: () => void;
@@ -41,6 +46,7 @@ const SEARCH_DEBOUNCE_MS = 250;
 export function LibraryPage({
   workspaceId,
   label,
+  peer,
   onOpen,
   onSwitchWorkspace,
   rail,
@@ -60,7 +66,11 @@ export function LibraryPage({
   const [view, setView] = useViewMode();
   const filter = toSearchQuery(q, filters);
   // The phone has no sort control, so a collection shows in its stored order.
-  if (collectionIdOf(workspaceId) !== null) filter.sort = MANUAL_SORT;
+  if (
+    collectionIdOf(workspaceId) !== null ||
+    remoteCollectionId(workspaceId) !== null
+  )
+    filter.sort = MANUAL_SORT;
   const search = useFilesSearch(
     workspaceId,
     filter,
@@ -83,6 +93,22 @@ export function LibraryPage({
     !search.isPlaceholderData &&
     !nextFailed;
   const fetchNext = search.fetchNextPage;
+
+  // The host relays another PC's calls, so a failure is usually that PC: say
+  // which, and ask the host again so the status shown is its current one.
+  const failed = search.isError;
+  const remote = peer !== undefined;
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (failed && remote)
+      void queryClient.invalidateQueries({ queryKey: ["workspaces_list"] });
+  }, [failed, remote, queryClient]);
+  const failedText = peer
+    ? t("phone.peerLoadFailed", {
+        name: peer.name,
+        status: statusText(t, peer.status),
+      })
+    : undefined;
   const onEndReached = useCallback(() => {
     if (canPage) void fetchNext();
   }, [canPage, fetchNext]);
@@ -148,7 +174,7 @@ export function LibraryPage({
   // keeps what was loaded (nextFailedBar below).
   const status =
     search.isError && !nextFailed ? (
-      <LoadFailed onRetry={() => void search.refetch()} />
+      <LoadFailed onRetry={() => void search.refetch()} message={failedText} />
     ) : search.isPending ? (
       <Loading />
     ) : null;
@@ -158,7 +184,7 @@ export function LibraryPage({
       role="alert"
       className="flex shrink-0 items-center justify-between gap-3 rounded-xl bg-surface px-3 py-2 text-sm"
     >
-      <span>{t("phone.loadFailed")}</span>
+      <span>{failedText ?? t("phone.loadFailed")}</span>
       <button
         type="button"
         onClick={() => void fetchNext()}

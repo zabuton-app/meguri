@@ -1702,6 +1702,7 @@ export const zhCN: Catalog = {
     "尚未共享任何内容。请在电脑上的 {app} 设置中选择要共享的工作区。",
   "phone.loadFailed":
     "无法连接到电脑上的 {app}。请确认已开启远程访问，然后重试。",
+  "phone.peerLoadFailed": "无法从 {name} 加载（{status}）。",
   "phone.retry": "重试",
   "phone.chooseWorkspace": "选择工作区",
   "phone.switchWorkspace": "切换工作区",

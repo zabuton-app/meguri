@@ -1786,6 +1786,7 @@ export const ja = {
     "共有されているものはまだありません。PCの{app}の設定で、共有するワークスペースを選んでください。",
   "phone.loadFailed":
     "PCの{app}に接続できませんでした。リモートアクセスがオンになっているか確認して、もう一度お試しください。",
+  "phone.peerLoadFailed": "{name}から読み込めませんでした（{status}）。",
   "phone.retry": "再試行",
   "phone.chooseWorkspace": "ワークスペースを選択",
   "phone.switchWorkspace": "ワークスペースを切り替え",
