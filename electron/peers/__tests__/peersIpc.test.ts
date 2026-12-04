@@ -33,6 +33,7 @@ vi.mock("electron", () => ({
 
 const P = "3f2b8c1e-9a4d-4e6f-8b1a-2c3d4e5f6a7b";
 const Q = "00000000-0000-4000-8000-000000000000";
+const COL = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
 const LOCAL = "0123456789abcdef";
 
 function peer(over: Partial<PeerRecord> = {}): PeerRecord {
@@ -47,6 +48,9 @@ function peer(over: Partial<PeerRecord> = {}): PeerRecord {
     workspaces: [
       { id: "ab12", name: "Movies", emoji: "x" },
       { id: "cd34", name: "Music" },
+    ],
+    collections: [
+      { id: COL, name: "Favorites", emoji: "x", locked: false, count: 3 },
     ],
     lastConnectedAt: 1_700_000_000,
     collapsed: false,
@@ -197,6 +201,15 @@ describe("peers IPC", () => {
             { id: remoteWorkspaceId(P, "ab12"), name: "Movies", emoji: "x" },
             { id: remoteWorkspaceId(P, "cd34"), name: "Music" },
           ],
+          collections: [
+            {
+              id: remoteWorkspaceId(P, `collection:${COL}`),
+              name: "Favorites",
+              emoji: "x",
+              locked: false,
+              count: 3,
+            },
+          ],
         },
         {
           id: Q,
@@ -206,6 +219,15 @@ describe("peers IPC", () => {
           collapsed: false,
           allId: null,
           workspaces: [{ id: remoteWorkspaceId(Q, "ee55"), name: "Photos" }],
+          collections: [
+            {
+              id: remoteWorkspaceId(Q, `collection:${COL}`),
+              name: "Favorites",
+              emoji: "x",
+              locked: false,
+              count: 3,
+            },
+          ],
         },
       ],
     });

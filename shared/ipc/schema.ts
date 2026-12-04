@@ -571,6 +571,16 @@ export const PeerViewSchema = z.object({
       emoji: z.string().optional(),
     }),
   ),
+  /** The PC's collections; `id` is the remote ID. `count` is as of the last check. */
+  collections: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      emoji: z.string().optional(),
+      locked: z.boolean(),
+      count: z.number(),
+    }),
+  ),
 });
 export type PeerView = z.infer<typeof PeerViewSchema>;
 

@@ -701,6 +701,7 @@ describe("peerClients", () => {
     lastGoodAddress: null,
     token: { scheme: "safe", value: "t" },
     workspaces: [],
+    collections: [],
     lastConnectedAt: null,
     collapsed: false,
     ...over,

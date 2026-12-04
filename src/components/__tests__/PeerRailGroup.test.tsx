@@ -48,6 +48,7 @@ function peer(id: string, status: PeerStatus, extra?: Partial<PeerView>) {
     lastConnectedAt: null,
     collapsed: false,
     allId: null,
+    collections: [],
     workspaces: [],
     ...extra,
   } satisfies PeerView;
