@@ -1787,6 +1787,7 @@ export const ja = {
   "phone.loadFailed":
     "PCの{app}に接続できませんでした。リモートアクセスがオンになっているか確認して、もう一度お試しください。",
   "phone.peerLoadFailed": "{name}から読み込めませんでした（{status}）。",
+  "phone.peerLoadFailedNoStatus": "{name}から読み込めませんでした。",
   "phone.retry": "再試行",
   "phone.chooseWorkspace": "ワークスペースを選択",
   "phone.switchWorkspace": "ワークスペースを切り替え",

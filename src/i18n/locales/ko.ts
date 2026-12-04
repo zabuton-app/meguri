@@ -1781,6 +1781,7 @@ export const ko: Catalog = {
   "phone.loadFailed":
     "PC의 {app}에 연결할 수 없습니다. 원격 접속이 켜져 있는지 확인하고 다시 시도하세요.",
   "phone.peerLoadFailed": "{name}에서 불러오지 못했습니다({status}).",
+  "phone.peerLoadFailedNoStatus": "{name}에서 불러오지 못했습니다.",
   "phone.retry": "다시 시도",
   "phone.chooseWorkspace": "워크스페이스 선택",
   "phone.switchWorkspace": "워크스페이스 전환",

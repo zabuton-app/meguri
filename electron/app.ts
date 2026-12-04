@@ -1086,20 +1086,24 @@ export function startApp(options: AppOptions): void {
         peers: {
           // Read on every call: a removed PC, an unshare or the switch turned
           // off shows on the phone's next call.
-          shared: () =>
-            sharedPeers(
-              loadConfig().remoteAccess,
+          shared: () => {
+            // One read of the settings for the whole call: this runs for every
+            // remote thumbnail.
+            const config = loadConfig();
+            return sharedPeers(
+              config.remoteAccess,
               peersState({
                 ws,
                 emit,
-                list: storedPeers,
-                enabled: peersEnabled,
+                list: () => config.peers.items,
+                enabled: () => config.peers.enabled,
                 forget: clients.forget,
                 monitor,
                 cipher: tokenCipher,
               }).peers,
-              peersEnabled(),
-            ),
+              config.peers.enabled,
+            );
+          },
           forward: (channel, remoteId, input) =>
             peerRouter.forwardTo(channel, remoteId, input),
         },

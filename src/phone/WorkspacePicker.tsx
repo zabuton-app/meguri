@@ -1,6 +1,6 @@
 import { useCallback, useEffect, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Clock, Folder, Star } from "lucide-react";
+import { Clock, Folder, Layers, Star } from "lucide-react";
 import {
   ALL_ID,
   WATCH_LATER_ID,
@@ -141,9 +141,16 @@ export function usePeerEntries() {
 
 /** The icon of an entry that has no emoji of its own. */
 export function entryIcon(id: string, className: string): ReactNode {
-  // Another PC's entries look like the host's.
-  id = parseRemoteWorkspaceId(id)?.hostId ?? id;
-  if (id === ALL_ID) return <Star className={className} aria-hidden />;
+  // Another PC's entries look like the host's, except its All: the desktop
+  // group and the tablet rail show that as Layers.
+  const remote = parseRemoteWorkspaceId(id);
+  id = remote?.hostId ?? id;
+  if (id === ALL_ID)
+    return remote ? (
+      <Layers className={className} aria-hidden />
+    ) : (
+      <Star className={className} aria-hidden />
+    );
   if (id === collectionTarget(WATCH_LATER_ID))
     return <Clock className={className} aria-hidden />;
   if (collectionIdOf(id) !== null)
@@ -204,7 +211,7 @@ export function WorkspacePicker({
     >
       {(parseRemoteWorkspaceId(w.id)?.hostId ?? w.id) === ALL_ID ? (
         <span className="flex items-center gap-2">
-          <Star className="size-4" aria-hidden />
+          {entryIcon(w.id, "size-4")}
           {t("workspace.all")}
         </span>
       ) : w.count !== undefined ? (

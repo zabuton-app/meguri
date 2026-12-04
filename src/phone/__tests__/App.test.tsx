@@ -875,6 +875,10 @@ describe("phone App", () => {
         "Movies",
         "Watch Later3",
       ]);
+      // A PC's All has the Layers icon, as the desktop group and the rail.
+      const all = buttons.find((b) => b.textContent === "All")!;
+      expect(all.querySelector("svg.lucide-layers")).toBeTruthy();
+      expect(all.querySelector("svg.lucide-star")).toBeNull();
       // The host's single workspace is no longer the only choice.
       expect(selectedWorkspace.get()).toBeNull();
     });
@@ -934,6 +938,18 @@ describe("phone App", () => {
       // The list is asked again, so the status is the PC's current one.
       await waitFor(() => expect(alert.textContent).toContain("Offline"));
       expect(alert.textContent).toContain("Desk PC");
+    });
+
+    it("a failed call leaves the status out while the PC still reads online", async () => {
+      selectedWorkspace.set("remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:ab01");
+      withPeer(() => {
+        throw new Error("HTTP 503");
+      });
+      render(<App />);
+      const alert = await screen.findByRole("alert", {}, { timeout: 3000 });
+      await new Promise((r) => setTimeout(r, 1500));
+      expect(alert.textContent).toContain("Couldn't load from Desk PC.");
+      expect(alert.textContent).not.toContain("Online");
     });
 
     it("a failed call names no PC when the host does not answer either", async () => {

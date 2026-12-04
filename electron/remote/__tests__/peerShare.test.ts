@@ -28,6 +28,11 @@ describe("sharedPeers", () => {
     expect(out[0].collections).toHaveLength(1);
   });
 
+  it("skips a PC without workspaces on shareAll", () => {
+    const out = sharedPeers(cfg([], true), [a, peer("e", [])], true);
+    expect(out.map((p) => p.id)).toEqual(["a"]);
+  });
+
   it("returns nothing when disabled", () => {
     expect(sharedPeers(cfg([], true), [a], false)).toEqual([]);
   });

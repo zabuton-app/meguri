@@ -2044,6 +2044,7 @@ export const fr: Catalog = {
   "phone.loadFailed":
     "Impossible de joindre {app} sur votre PC. Vérifiez que l'accès à distance est activé, puis réessayez.",
   "phone.peerLoadFailed": "Impossible de charger depuis {name} ({status}).",
+  "phone.peerLoadFailedNoStatus": "Impossible de charger depuis {name}.",
   "phone.retry": "Réessayer",
   "phone.chooseWorkspace": "Choisir un espace de travail",
   "phone.switchWorkspace": "Changer d'espace de travail",

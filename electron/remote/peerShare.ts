@@ -24,6 +24,7 @@ export function sharedPeers(
       workspaces: full.workspaces,
       collections: full.collections,
     };
+    if (peer.workspaces.length === 0) continue;
     if (config.shareAll) {
       result.push(peer);
       continue;

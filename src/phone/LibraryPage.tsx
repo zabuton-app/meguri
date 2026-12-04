@@ -118,10 +118,14 @@ export function LibraryPage({
   }, [errorAt, remote, queryClient]);
   const failedText =
     peer && errorAt && hostAnsweredAt === errorAt
-      ? t("phone.peerLoadFailed", {
-          name: peer.name,
-          status: statusText(t, peer.status),
-        })
+      ? // The status is only worth naming once the host knows the PC is down;
+        // until then it still reads online.
+        peer.status === "online" || peer.status === "checking"
+        ? t("phone.peerLoadFailedNoStatus", { name: peer.name })
+        : t("phone.peerLoadFailed", {
+            name: peer.name,
+            status: statusText(t, peer.status),
+          })
       : undefined;
   const onEndReached = useCallback(() => {
     if (canPage) void fetchNext();

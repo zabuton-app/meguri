@@ -2035,6 +2035,7 @@ export const es: Catalog = {
   "phone.loadFailed":
     "No se pudo conectar con {app} en tu PC. Comprueba que el acceso remoto está activado e inténtalo de nuevo.",
   "phone.peerLoadFailed": "No se pudo cargar desde {name} ({status}).",
+  "phone.peerLoadFailedNoStatus": "No se pudo cargar desde {name}.",
   "phone.retry": "Reintentar",
   "phone.chooseWorkspace": "Elige un espacio de trabajo",
   "phone.switchWorkspace": "Cambiar de espacio de trabajo",

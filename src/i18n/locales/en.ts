@@ -1784,7 +1784,7 @@ export const en: Catalog = {
   "settings.remoteCollectionsNote":
     "Collections and Watch Later show only their files from shared workspaces.",
   "settings.remotePcsNote":
-    "Phones also see the workspaces of the PCs this PC is connected to, as covered here.",
+    "Phones also see the workspaces of the PCs this PC is connected to that this setting covers.",
   "settings.remoteTailscaleCert": "Use Tailscale's HTTPS certificate",
   "settings.remoteTailscaleCertDesc":
     "A phone that opens {app} by this computer's Tailscale name shows no certificate warning. Turning this on publishes the names of this computer and your tailnet in public certificate logs. HTTPS certificates must be enabled in the Tailscale admin console.",
@@ -1944,6 +1944,7 @@ export const en: Catalog = {
   "phone.loadFailed":
     "Couldn't reach {app} on your PC. Check that remote access is on and try again.",
   "phone.peerLoadFailed": "Couldn't load from {name} ({status}).",
+  "phone.peerLoadFailedNoStatus": "Couldn't load from {name}.",
   "phone.retry": "Retry",
   "phone.chooseWorkspace": "Choose a workspace",
   "phone.switchWorkspace": "Switch workspace",
