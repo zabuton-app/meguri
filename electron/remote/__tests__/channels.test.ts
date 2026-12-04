@@ -305,7 +305,12 @@ describe("callRemote", () => {
     const r = await call("workspaces_list", {});
     expect(r).toMatchObject({
       status: 200,
-      body: { workspaces: [{ id: "b", label: "B" }] },
+      body: {
+        workspaces: [{ id: "b", label: "B" }],
+        collections: [
+          { id: "c1", items: [{ workspaceId: "b", fileId: 2, addedAt: 6 }] },
+        ],
+      },
     });
   });
 });
