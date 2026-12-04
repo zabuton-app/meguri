@@ -27,7 +27,7 @@ Al vincular, se recuerdan las direcciones que tenía el otro PC en ese momento. 
 
 Cada PC vinculado tiene un grupo en la barra lateral, después de tus propios espacios de trabajo: una pastilla con las iniciales del PC y un punto de estado, y un mosaico por cada espacio de trabajo que comparte. Si comparte dos o más, el grupo también tiene un mosaico **Todo en** con el nombre del PC, que los busca todos a la vez. Haz clic en la pastilla para plegar o desplegar el grupo.
 
-Después de los espacios de trabajo vienen un mosaico **Ver más tarde** y uno por cada colección del PC que tenga archivos de un espacio de trabajo compartido. Solo muestran esos archivos; **Orden manual** sigue el orden fijado en ese PC. Como los espacios de trabajo, son de solo lectura.
+Antes de los espacios de trabajo, después del mosaico **Todo en**, vienen un mosaico **Ver más tarde** y uno por cada colección del PC que tenga archivos de un espacio de trabajo compartido, con un separador debajo, en el mismo orden que tus propias entradas. Solo muestran esos archivos; **Orden manual** sigue el orden fijado en ese PC. Como los espacios de trabajo, son de solo lectura.
 
 ![El espacio de trabajo Videos de otro PC abierto en Meguri: su grupo en la barra lateral y su nombre en la cabecera, marcado como de solo lectura](../../docs/assets/other-pcs-browse.png)
 

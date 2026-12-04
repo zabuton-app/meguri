@@ -27,7 +27,7 @@ A pairing remembers the addresses the other PC had when you paired. A PC that re
 
 Each paired PC gets a group in the rail, after your own workspaces: a pill with the PC's initials and a status dot, and a tile for each workspace it shares. When it shares two or more workspaces, the group also has an **All on** tile, labelled with the PC's name, that searches them together. Click the pill to collapse or expand the group.
 
-After the workspaces come a **Watch Later** tile and a tile for each of the PC's collections that holds files from a shared workspace. They show only those files; **Manual order** follows the order set on that PC. Like the workspaces, they are read-only.
+Before the workspaces, after the **All on** tile, come a **Watch Later** tile and a tile for each of the PC's collections that holds files from a shared workspace, with a divider below them, in the same order as your own entries. They show only those files; **Manual order** follows the order set on that PC. Like the workspaces, they are read-only.
 
 ![Another PC's Videos workspace open in Meguri: its group in the rail and its name in the header, marked read-only](../docs/assets/other-pcs-browse.png)
 
