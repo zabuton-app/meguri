@@ -342,7 +342,7 @@ describe("phone App", () => {
 
   it("a remembered workspace the host stopped sharing returns to the picker", async () => {
     selectedWorkspace.set("gone");
-    stubApi(() => ({ workspaces: [ws("a", "Videos"), ws("b", "Photos")] }));
+    stubApi(() => list(ws("a", "Videos"), ws("b", "Photos")));
     render(<App />);
     expect(await screen.findByRole("button", { name: "Photos" })).toBeTruthy();
     expect(selectedWorkspace.get()).toBeNull();
@@ -350,7 +350,7 @@ describe("phone App", () => {
 
   it("a remembered workspace that was the only one left is replaced", async () => {
     selectedWorkspace.set("gone");
-    stubApi(() => ({ workspaces: [ws("a", "Videos")] }));
+    stubApi(() => list(ws("a", "Videos")));
     render(<App />);
     expect(await screen.findByText("Videos")).toBeTruthy();
     expect(selectedWorkspace.get()).toBe("a");
@@ -757,6 +757,70 @@ describe("phone App", () => {
       expect(await openName("file9a.jpg")).toBeTruthy();
       expect(fileGets()).toEqual([{ id: 9, workspaceId: "a" }]);
       expect(location.search).toBe("?w=a&f=9");
+    });
+  });
+  describe("collections", () => {
+    const coll = (id: string, name: string, n: number) => ({
+      id,
+      name,
+      active: false,
+      items: Array.from({ length: n }, (_, i) => ({
+        workspaceId: "a",
+        relPath: `f${i}.jpg`,
+      })),
+      createdAt: 0,
+      updatedAt: 0,
+      locked: id === "watch-later",
+    });
+    const withCollections = (extra?: (c: string, a: unknown) => unknown) =>
+      stubApi((channel, args) => {
+        if (channel === "workspaces_list")
+          return {
+            workspaces: [ws("a", "Videos")],
+            collections: [coll("watch-later", "x", 2), coll("c1", "Trip", 1)],
+          };
+        if (channel === "files_search")
+          return { items: [row(1, "a")], nextCursor: null };
+        if (channel === "file_get") {
+          const a = args as { id: number; workspaceId: string };
+          return detail(a.id, a.workspaceId);
+        }
+        return extra?.(channel, args);
+      });
+
+    it("the picker lists them after the workspaces, with counts", async () => {
+      withCollections();
+      render(<App />);
+      const buttons = await screen.findAllByRole("button");
+      expect(buttons.map((b) => b.textContent)).toEqual([
+        "Videos",
+        "Watch Later2",
+        "Trip1",
+      ]);
+      // One workspace plus collections is a choice: nothing is auto-picked.
+      expect(selectedWorkspace.get()).toBeNull();
+    });
+
+    it("opening one searches its scope in the stored order", async () => {
+      withCollections();
+      render(<App />);
+      fireEvent.click(await screen.findByRole("button", { name: /Trip/ }));
+      await screen.findByText(/file1a\.jpg/);
+      expect(selectedWorkspace.get()).toBe("collection:c1");
+      const search = state.calls.filter((c) => c.channel === "files_search");
+      // The bridge adds the selected scope (above) as the request's workspaceId.
+      expect(search[0].args).toMatchObject({ query: { sort: "manual" } });
+    });
+
+    it("a file opened from one uses its own workspace", async () => {
+      selectedWorkspace.set("collection:watch-later");
+      withCollections();
+      render(<App />);
+      fireEvent.click(await screen.findByRole("button", { name: /file1a/ }));
+      await waitFor(() =>
+        expect(fileGets()).toEqual([{ id: 1, workspaceId: "a" }]),
+      );
+      expect(await screen.findByText("Videos")).toBeTruthy();
     });
   });
 });

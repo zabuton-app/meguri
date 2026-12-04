@@ -1,7 +1,12 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Star } from "lucide-react";
-import { ALL_ID } from "@shared/workspaceIds";
+import { Clock, Folder, Star } from "lucide-react";
+import {
+  ALL_ID,
+  WATCH_LATER_ID,
+  collectionIdOf,
+  collectionTarget,
+} from "@shared/workspaceIds";
 import { api } from "@/ipc/client";
 import { useI18n } from "@/i18n/I18nProvider";
 import { Panel, PhoneFrame, SCREEN_SCROLL, ScreenPanel } from "./Frame";
@@ -27,6 +32,51 @@ export function Loading() {
   return <p className="text-muted">{t("phone.loading")}</p>;
 }
 
+/** What the phone can open: a shared workspace, All, or a collection. */
+export interface Entry {
+  /** What the phone keeps as its selection: a workspace ID, or `collection:<id>`. */
+  id: string;
+  label: string;
+  emoji?: string;
+  /** Collections only. */
+  count?: number;
+}
+
+/** The host's workspaces, then its collections (Watch Later first). */
+export function useEntries() {
+  const { t } = useI18n();
+  return useQuery({
+    queryKey: ["workspaces_list"],
+    queryFn: api.workspacesList,
+    select: useCallback(
+      (d: Awaited<ReturnType<typeof api.workspacesList>>): Entry[] => [
+        ...d.workspaces.map((w) => ({
+          id: w.id,
+          label: w.label,
+          emoji: w.emoji,
+        })),
+        ...d.collections.map((c) => ({
+          id: collectionTarget(c.id),
+          label: c.id === WATCH_LATER_ID ? t("watchLater.name") : c.name,
+          emoji: c.emoji,
+          count: c.items.length,
+        })),
+      ],
+      [t],
+    ),
+  });
+}
+
+/** The icon of an entry that has no emoji of its own. */
+export function entryIcon(id: string, className: string): ReactNode {
+  if (id === ALL_ID) return <Star className={className} aria-hidden />;
+  if (id === collectionTarget(WATCH_LATER_ID))
+    return <Clock className={className} aria-hidden />;
+  if (collectionIdOf(id) !== null)
+    return <Folder className={className} aria-hidden />;
+  return null;
+}
+
 export function WorkspacePicker({
   onSelect,
   pickFirst = false,
@@ -37,12 +87,8 @@ export function WorkspacePicker({
   pickFirst?: boolean;
 }) {
   const { t } = useI18n();
-  const q = useQuery({
-    queryKey: ["workspaces_list"],
-    queryFn: api.workspacesList,
-    select: (d) => d.workspaces,
-  });
-  // One shared workspace is not a choice, so skip the picker.
+  const q = useEntries();
+  // One shared workspace (and no collection) is not a choice, so skip the picker.
   const auto =
     q.data?.length === 1 || (pickFirst && q.data?.length) ? q.data[0].id : null;
   useEffect(() => {
@@ -84,6 +130,12 @@ export function WorkspacePicker({
               <span className="flex items-center gap-2">
                 <Star className="size-4" aria-hidden />
                 {t("workspace.all")}
+              </span>
+            ) : w.count !== undefined ? (
+              <span className="flex items-center gap-2">
+                {w.emoji ? w.emoji : entryIcon(w.id, "size-4")}
+                <span className="min-w-0 flex-1 truncate">{w.label}</span>
+                <span className="text-muted">{w.count}</span>
               </span>
             ) : (
               <>

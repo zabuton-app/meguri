@@ -6,6 +6,8 @@ import {
   type MutableRefObject,
   type ReactNode,
 } from "react";
+import { collectionIdOf } from "@shared/workspaceIds";
+import { MANUAL_SORT } from "@shared/sortDir";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useFilesSearch } from "@/hooks/useFilesSearch";
 import { ChevronDown, Search } from "lucide-react";
@@ -57,6 +59,8 @@ export function LibraryPage({
   const [filters, setFilters] = useState<LibraryFilters>(NO_FILTERS);
   const [view, setView] = useViewMode();
   const filter = toSearchQuery(q, filters);
+  // The phone has no sort control, so a collection shows in its stored order.
+  if (collectionIdOf(workspaceId) !== null) filter.sort = MANUAL_SORT;
   const search = useFilesSearch(
     workspaceId,
     filter,
