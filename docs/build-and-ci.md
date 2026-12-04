@@ -170,11 +170,24 @@ skipped (`CSC_IDENTITY_AUTO_DISCOVERY: false` in CI). Skipping alone is not
 enough: electron-builder's repackaging invalidates the Electron binaries'
 original signatures, and an app with an _invalid_ signature is rejected by
 Gatekeeper on Apple silicon as "damaged" with no way to open it. The
-`afterPack` hook (`scripts/mac-adhoc-sign.mjs`) therefore ad-hoc signs the
-bundle, which restores a valid signature; users then only need the one-time
+`afterPack` hook (`scripts/after-pack.mjs`, which calls
+`scripts/mac-adhoc-sign.mjs`) therefore ad-hoc signs the bundle, which restores a valid signature; users then only need the one-time
 "Open Anyway" approval for an un-notarized app. If real certificates are
 configured later (`CSC_LINK` / `CSC_NAME`), the hook steps aside
 automatically.
+
+### Electron fuses
+
+The same `afterPack` hook turns off the fuses that let the shipped binary run
+arbitrary Node code: `RunAsNode` (`ELECTRON_RUN_AS_NODE`),
+`EnableNodeOptionsEnvironmentVariable` (`NODE_OPTIONS`) and
+`EnableNodeCliInspectArguments` (`--inspect`). They are flipped in the hook,
+not with electron-builder's `electronFuses` option, because that option flips
+them after `afterPack` and would invalidate the macOS ad-hoc signature. The
+fuses only change packaged builds: `npm run dev`, the core tests and the
+scripts that set `ELECTRON_RUN_AS_NODE` run the unpackaged Electron. To see a
+build's fuses, run `npx @electron/fuses read --app <path to the executable or
+.app>`.
 
 ## CI
 
