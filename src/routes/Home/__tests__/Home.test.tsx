@@ -2241,3 +2241,121 @@ describe("Home heatmap", () => {
     expect(localStorage.getItem(HEATMAP_OPEN_KEY)).toBe("false");
   });
 });
+
+describe("Home on a host's collection", () => {
+  const PEER = "123e4567-e89b-12d3-a456-426614174000";
+  const LATER = `remote:${PEER}:collection:watch-later`;
+  const remoteStatus = (workspaceId: string, workspace: string) => ({
+    ...defaultAppStatus,
+    workspaceId,
+    remote: {
+      peerId: PEER,
+      host: "study-pc",
+      workspace,
+      status: "online" as const,
+      shared: true,
+    },
+  });
+  // Rows of a host's collection carry the host workspace's remote ID.
+  const remoteRow = { ...sampleFileRow, workspaceId: `remote:${PEER}:abc123` };
+  // Picked once the view is open, as a user would: a saved search in manual
+  // order is the one way to set the sort without the select's popup.
+  const pickManual = async () => {
+    await screen.findByText("sample.mp4");
+    fireEvent.pointerDown(
+      screen.getByRole("button", { name: "Smart collections" }),
+      { button: 0, ctrlKey: false },
+    );
+    fireEvent.click(await screen.findByRole("menuitem", { name: /^By hand/ }));
+    await waitFor(() => expect(lastSearch()).toMatchObject({ sort: "manual" }));
+    // Let the effect that clears a manual sort outside a collection run.
+    await act(async () => {});
+  };
+  const lastSearch = () => {
+    const calls = mocks.filesSearch.mock.calls;
+    return calls[calls.length - 1][0] as Record<string, unknown>;
+  };
+
+  afterEach(() => localStorage.removeItem(VIEW_KEY));
+
+  beforeEach(() => {
+    localStorage.setItem(VIEW_KEY, "grid");
+    smart.collections = [
+      {
+        id: "1",
+        name: "By hand",
+        query: { sort: "manual" },
+        createdAt: 1,
+        updatedAt: 1,
+      },
+    ];
+    mocks.appStatus.mockResolvedValue(remoteStatus(LATER, "Watch Later"));
+    mocks.workspacesList.mockResolvedValue(defaultWorkspacesList);
+    mocks.filesSearch.mockReset();
+    mocks.filesSearch.mockResolvedValue({
+      items: [remoteRow],
+      nextCursor: null,
+    });
+    mocks.scanUnreadableWorkspaces.mockResolvedValue([]);
+    mocks.workspaceStats.mockResolvedValue({ fileCount: 1, lastScanAt: null });
+  });
+
+  it("offers manual order and keeps it selected", async () => {
+    renderWithProviders(<AppRoutes />);
+    await pickManual();
+    expect(lastSearch()).toMatchObject({ sort: "manual" });
+    fireEvent.click(screen.getByRole("button", { name: /More conditions/ }));
+    expect((await screen.findByRole("combobox")).textContent).toContain(
+      "Manual order",
+    );
+  });
+
+  it("drops manual order on a host's workspace, as on a local one", async () => {
+    mocks.appStatus.mockResolvedValue(
+      remoteStatus(`remote:${PEER}:abc123`, "Movies"),
+    );
+    renderWithProviders(<AppRoutes />);
+    await screen.findByText("sample.mp4");
+    fireEvent.pointerDown(
+      screen.getByRole("button", { name: "Smart collections" }),
+      { button: 0, ctrlKey: false },
+    );
+    fireEvent.click(await screen.findByRole("menuitem", { name: /^By hand/ }));
+    await waitFor(() => expect(lastSearch().sort).toBeUndefined());
+    expect(
+      mocks.filesSearch.mock.calls.some(
+        ([q]) => (q as { sort?: string }).sort === "manual",
+      ),
+    ).toBe(true);
+  });
+
+  it("names Watch Later in the UI's language in the search box", async () => {
+    // A name the host would never store, so only the translation can show.
+    mocks.appStatus.mockResolvedValue(remoteStatus(LATER, "stored name"));
+    renderWithProviders(<AppRoutes />);
+    expect(
+      await screen.findByText("Search Watch Later on study-pc"),
+    ).toBeTruthy();
+  });
+
+  it("shows Watch Later's empty state when the host's is empty", async () => {
+    mocks.filesSearch.mockResolvedValue({ items: [], nextCursor: null });
+    renderWithProviders(<AppRoutes />);
+    expect(await screen.findByText("Watch Later is empty.")).toBeTruthy();
+  });
+
+  it("offers no drag to reorder and no collection edits", async () => {
+    renderWithProviders(<AppRoutes />);
+    await pickManual();
+    expect(lastSearch()).toMatchObject({ sort: "manual" });
+    const name = screen.getByText("sample.mp4");
+    expect(
+      document.querySelector('[aria-roledescription="sortable"]'),
+    ).toBeNull();
+    fireEvent.contextMenu(name);
+    expect(
+      await screen.findByRole("menuitem", { name: "Download" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: /Collections/ })).toBeNull();
+  });
+});
