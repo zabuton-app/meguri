@@ -122,6 +122,80 @@ describe("tablet layout", () => {
     const rail = await screen.findByRole("navigation");
     await within(rail).findByRole("button", { name: "Videos" });
     expect(within(rail).getAllByRole("button")).toHaveLength(1);
+    // Nothing above the workspaces to separate them from.
+    expect(rail.querySelectorAll("[data-rail-divider]")).toHaveLength(0);
+  });
+
+  const collection = (id: string, name: string) => ({
+    id,
+    name,
+    active: false,
+    items: [],
+    createdAt: 0,
+    updatedAt: 0,
+    locked: id === "watch-later",
+  });
+  function serveLists(workspaces: unknown[], collections: unknown[]) {
+    state.handler = (channel) => {
+      if (channel === "workspaces_list") return { workspaces, collections };
+      if (channel === "files_search") return { items: [], nextCursor: null };
+      return null;
+    };
+  }
+
+  it("the rail orders All, collections, a divider, then workspaces", async () => {
+    serveLists(
+      [ws("__all__", "All"), ws("a", "Videos"), ws("b", "Photos")],
+      [
+        collection("watch-later", "x"),
+        collection("11111111-1111-4111-8111-111111111111", "Trips"),
+      ],
+    );
+    render(<App />);
+    const rail = await screen.findByRole("navigation");
+    await within(rail).findByRole("button", { name: "Trips" });
+    const tiles = within(rail).getAllByRole("button");
+    expect(tiles.map((b) => b.getAttribute("aria-label"))).toEqual([
+      "All",
+      "Watch Later",
+      "Trips",
+      "Videos",
+      "Photos",
+    ]);
+    const dividers = rail.querySelectorAll("[data-rail-divider]");
+    expect(dividers).toHaveLength(1);
+    const before = Node.DOCUMENT_POSITION_PRECEDING;
+    const after = Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(dividers[0].compareDocumentPosition(tiles[2]) & before).toBeTruthy();
+    expect(dividers[0].compareDocumentPosition(tiles[3]) & after).toBeTruthy();
+  });
+
+  it("the rail has no divider without workspaces", async () => {
+    serveLists([], [collection("watch-later", "x")]);
+    render(<App />);
+    const rail = await screen.findByRole("navigation");
+    await within(rail).findByRole("button", { name: "Watch Later" });
+    expect(rail.querySelectorAll("[data-rail-divider]")).toHaveLength(0);
+  });
+
+  it("the rail's tiles look like the desktop's", async () => {
+    serve([ws("a", "Videos"), ws("b", "Photos")]);
+    render(<App />);
+    const selected = await screen.findByRole("button", { name: "Videos" });
+    await waitFor(() =>
+      expect(selected.getAttribute("aria-current")).toBe("true"),
+    );
+    expect(selected.className).toContain("bg-primary/15");
+    expect(selected.className).not.toContain("text-primary-foreground");
+    const idle = screen.getByRole("button", { name: "Photos" });
+    expect(idle.className).toContain("text-muted");
+  });
+
+  it("a workspace tile without an emoji shows the desktop's initials", async () => {
+    serve([ws("a", "Videos"), ws("b", "Photos")]);
+    render(<App />);
+    const tile = await screen.findByRole("button", { name: "Photos" });
+    expect(tile.textContent).toBe("PH");
   });
 
   it("closes the file overlay with Escape or a tap on the backdrop", async () => {

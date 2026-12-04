@@ -1,13 +1,22 @@
 import { useState } from "react";
-import { ALL_ID } from "@shared/workspaceIds";
+import {
+  ALL_ID,
+  WATCH_LATER_ID,
+  collectionIdOf,
+  collectionTarget,
+} from "@shared/workspaceIds";
+import { TILE, TILE_IDLE, TILE_SELECTED } from "@/components/railTiles";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { useI18n } from "@/i18n/I18nProvider";
 import { appGlyph, appName } from "@/lib/appName";
+import { initials } from "@/lib/initials";
 import { cn } from "@/lib/utils";
-import { THIN_SCROLL } from "./Frame";
 import { useHostLogo } from "./logo";
 import { entryIcon, type Entry } from "./WorkspacePicker";
 
-// The desktop's workspace rail, on the chrome beside the library panel.
+// The desktop's workspace rail (src/components/WorkspaceRail.tsx), on the
+// chrome beside the library panel: its tiles, order, divider and scrolling.
+// Read-only, so none of its editing controls or its bottom tiles.
 export function WorkspaceRail({
   workspaces,
   current,
@@ -21,8 +30,49 @@ export function WorkspaceRail({
   const logo = useHostLogo();
   // The src that failed to load, so a new one gets its own try.
   const [failed, setFailed] = useState<string | null>(null);
+
+  const watchLaterId = collectionTarget(WATCH_LATER_ID);
+  const all = workspaces.filter((w) => w.id === ALL_ID);
+  const watchLater = workspaces.filter((w) => w.id === watchLaterId);
+  const collections = workspaces.filter(
+    (w) => w.id !== watchLaterId && collectionIdOf(w.id) !== null,
+  );
+  const folders = workspaces.filter(
+    (w) => w.id !== ALL_ID && collectionIdOf(w.id) === null,
+  );
+  // The desktop always has tiles above its divider; here it only separates
+  // the workspaces from something.
+  const divider = folders.length > 0 && folders.length < workspaces.length;
+
+  const tile = (w: Entry) => {
+    const selected = w.id === current;
+    const label = w.id === ALL_ID ? t("workspace.all") : w.label;
+    return (
+      <button
+        key={w.id}
+        type="button"
+        onClick={() => onSelect(w.id)}
+        aria-label={label}
+        title={w.count === undefined ? label : `${label} (${w.count})`}
+        aria-current={selected ? "true" : undefined}
+        className={cn(
+          TILE,
+          "text-sm font-semibold",
+          selected ? TILE_SELECTED : TILE_IDLE,
+        )}
+      >
+        {w.emoji ? (
+          <span className="text-xl leading-none">{w.emoji}</span>
+        ) : (
+          (entryIcon(w.id, cn("size-5", selected && "fill-current")) ??
+          initials(w.label))
+        )}
+      </button>
+    );
+  };
+
   return (
-    <nav className="flex w-[76px] shrink-0 flex-col items-center gap-3 py-2">
+    <nav className="flex h-full w-16 shrink-0 flex-col items-center gap-2 pb-3 pt-1">
       {logo && logo !== failed ? (
         <img
           src={logo}
@@ -36,40 +86,21 @@ export function WorkspaceRail({
           {appGlyph()}
         </span>
       )}
-      <div className="h-px w-10 shrink-0 bg-border" aria-hidden />
-      <div
-        className={cn(
-          "flex min-h-0 flex-col items-center gap-2 overflow-y-auto",
-          THIN_SCROLL,
-        )}
+      <ScrollArea
+        type="scroll"
+        className="min-h-0 w-full flex-1"
+        viewportClassName="px-1 pt-1"
       >
-        {workspaces.map((w) => {
-          const selected = w.id === current;
-          const isAll = w.id === ALL_ID;
-          return (
-            <button
-              key={w.id}
-              type="button"
-              onClick={() => onSelect(w.id)}
-              aria-label={isAll ? t("workspace.all") : w.label}
-              title={
-                w.count === undefined ? undefined : `${w.label} (${w.count})`
-              }
-              aria-current={selected ? "true" : undefined}
-              className={cn(
-                "flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] text-lg",
-                selected ? "bg-primary text-primary-foreground" : "bg-surface",
-              )}
-            >
-              {w.emoji ??
-                entryIcon(w.id, cn("size-5", selected && "fill-current")) ??
-                // By code point, so a surrogate pair is not cut in half.
-                Array.from(w.label)[0] ??
-                ""}
-            </button>
-          );
-        })}
-      </div>
+        <div className="flex w-full flex-col items-center gap-2 pb-1">
+          {all.map(tile)}
+          {watchLater.map(tile)}
+          {collections.map(tile)}
+          {divider && (
+            <div data-rail-divider className="my-1 h-px w-8 bg-border" />
+          )}
+          {folders.map(tile)}
+        </div>
+      </ScrollArea>
     </nav>
   );
 }
