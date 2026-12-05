@@ -79,6 +79,8 @@ export const DiscoverReasonSchema = z.object({
   kind: z.enum(DISCOVER_REASON_KINDS),
   /** Whole months since the file was last opened, for "notOpened". */
   months: z.number().int().optional(),
+  /** Whole days since the file was last opened, for "opened". */
+  days: z.number().int().optional(),
 });
 export type DiscoverReason = z.infer<typeof DiscoverReasonSchema>;
 

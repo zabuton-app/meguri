@@ -901,6 +901,7 @@ export const ko: Catalog = {
   "discover.order.label": "순서",
   "discover.order.forgotten": "잊은 것 먼저",
   "discover.order.random": "무작위",
+  "discover.order.recent": "최근 연 항목",
   "discover.play": "재생",
   "discover.open": "열기",
   "discover.progress": "{current} / {total}",
@@ -910,6 +911,9 @@ export const ko: Catalog = {
     "추천할 미디어를 불러오지 못했습니다. 다시 시도해 주세요.",
   "discover.emptyHint":
     "「스캔」으로 동영상, 이미지, 오디오를 가져오면 여기에서 무작위로 추천됩니다.",
+  "discover.emptyRecent": "최근 {count}일 동안 연 파일이 없습니다.",
+  "discover.emptyRecentHint":
+    "파일을 열거나 재생하면 여기에 표시됩니다. 다른 파일을 보려면 정렬 방식을 바꾸세요.",
   "discover.sceneHint": "장면을 클릭하면 해당 위치로 이동합니다",
   "discover.moreScenes": "+{count}",
   // Why the card was picked (#770).
@@ -918,6 +922,9 @@ export const ko: Catalog = {
   "discover.reason.staleFavorite": "한동안 열지 않은 즐겨찾기",
   "discover.reason.favorite": "즐겨찾기 항목",
 
+  "discover.reason.openedToday": "오늘 열었음",
+  "discover.reason.openedYesterday": "어제 열었음",
+  "discover.reason.openedDaysAgo": "{count}일 전에 열었음",
   // 재생 기록
   "history.title": "재생 기록",
   "history.empty": "재생 기록이 아직 없습니다.",

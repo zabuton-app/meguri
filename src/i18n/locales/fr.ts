@@ -1021,6 +1021,7 @@ export const fr: Catalog = {
   "discover.order.label": "Ordre",
   "discover.order.forgotten": "Oubliés d'abord",
   "discover.order.random": "Aléatoire",
+  "discover.order.recent": "Ouverts récemment",
   "discover.play": "Lecture",
   "discover.open": "Ouvrir",
   "discover.progress": "{current} / {total}",
@@ -1030,6 +1031,12 @@ export const fr: Catalog = {
     "Impossible de charger les médias à recommander. Veuillez réessayer.",
   "discover.emptyHint":
     "Lancez « Analyser » pour importer des vidéos, des images et des fichiers audio ; ils seront recommandés ici au hasard.",
+  "discover.emptyRecent": {
+    one: "Rien d'ouvert depuis {count} jour.",
+    other: "Rien d'ouvert ces {count} derniers jours.",
+  },
+  "discover.emptyRecentHint":
+    "Ouvrez ou lisez un fichier pour qu'il apparaisse ici, ou changez l'ordre pour voir d'autres fichiers.",
   "discover.sceneHint": "Cliquez sur une scène pour y accéder",
   "discover.moreScenes": "+{count}",
   // Why the card was picked (#770).
@@ -1042,6 +1049,12 @@ export const fr: Catalog = {
     "Un favori que vous n’avez pas ouvert depuis un moment",
   "discover.reason.favorite": "Un de vos favoris",
 
+  "discover.reason.openedToday": "Ouvert aujourd'hui",
+  "discover.reason.openedYesterday": "Ouvert hier",
+  "discover.reason.openedDaysAgo": {
+    one: "Ouvert il y a {count} jour",
+    other: "Ouvert il y a {count} jours",
+  },
   // Historique de lecture
   "history.title": "Historique de lecture",
   "history.empty": "Aucun historique de lecture pour l'instant.",

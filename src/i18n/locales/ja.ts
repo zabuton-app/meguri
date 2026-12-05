@@ -907,6 +907,7 @@ export const ja = {
   "discover.order.label": "並べ方",
   "discover.order.forgotten": "忘れていたもの優先",
   "discover.order.random": "ランダム",
+  "discover.order.recent": "最近開いたもの",
   "discover.play": "再生",
   "discover.open": "開く",
   "discover.progress": "{current} / {total}",
@@ -916,6 +917,9 @@ export const ja = {
     "おすすめのメディアを読み込めませんでした。もう一度お試しください。",
   "discover.emptyHint":
     "「スキャン」で動画や画像、音声を取り込むと、ここでランダムにおすすめされます。",
+  "discover.emptyRecent": "最近{count}日間に開いたファイルはありません。",
+  "discover.emptyRecentHint":
+    "ファイルを開いたり再生したりするとここに出ます。ほかのファイルを見るには並べ方を切り替えてください。",
   "discover.sceneHint": "シーンをクリックするとその位置に移動します",
   "discover.moreScenes": "+{count}",
   // Why the card was picked (#770).
@@ -924,6 +928,9 @@ export const ja = {
   "discover.reason.staleFavorite": "しばらく開いていないお気に入り",
   "discover.reason.favorite": "お気に入り",
 
+  "discover.reason.openedToday": "今日開いた",
+  "discover.reason.openedYesterday": "昨日開いた",
+  "discover.reason.openedDaysAgo": "{count}日前に開いた",
   // 再生履歴
   "history.title": "再生履歴",
   "history.empty": "再生履歴はまだありません。",

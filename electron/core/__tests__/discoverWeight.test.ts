@@ -3,7 +3,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { DB } from "../db.js";
 import { nowUnix } from "../db.js";
-import { discoverWeight, type DiscoverMeta } from "../discoverWeight.js";
+import {
+  discoverWeight,
+  recentWeight,
+  type DiscoverMeta,
+} from "../discoverWeight.js";
+import { metaKeyOf } from "../tags.js";
 import { randomFiles, recordAccess, setFavorite } from "../queries.js";
 import { insertFile, newDb, seeded } from "./helpers.js";
 
@@ -84,6 +89,27 @@ describe("discoverWeight", () => {
   });
 });
 
+describe("recentWeight", () => {
+  it("gives every recent file the same odds and says how many days ago it was opened", () => {
+    expect(recentWeight(meta({ lastAccessedAt: NOW - 60 }), NOW)).toEqual({
+      weight: 1,
+      reason: { kind: "opened", days: 0 },
+    });
+    expect(
+      recentWeight(meta({ lastAccessedAt: NOW - 3.5 * DAY, favorite: 1 }), NOW),
+    ).toEqual({ weight: 1, reason: { kind: "opened", days: 3 } });
+  });
+
+  it("lowers a file already shown this session", () => {
+    const { weight } = recentWeight(
+      meta({ lastAccessedAt: NOW - DAY, shown: true }),
+      NOW,
+    );
+    expect(weight).toBeLessThan(1);
+    expect(weight).toBeGreaterThan(0);
+  });
+});
+
 describe("randomFiles weighting", () => {
   let db: DB;
   let rootId: number;
@@ -95,7 +121,10 @@ describe("randomFiles weighting", () => {
   /** How often each file comes first over `n` single picks. */
   function tally(
     n: number,
-    opts: { shown?: Set<number>; order?: "forgotten" | "random" } = {},
+    opts: {
+      shown?: Set<number>;
+      order?: "forgotten" | "random" | "recent";
+    } = {},
   ): Map<number, number> {
     const random = seeded(42);
     const now = nowUnix();
@@ -176,5 +205,57 @@ describe("randomFiles weighting", () => {
     recordAccess(db, img);
     const out = randomFiles(db, { kinds: ["image"], limit: 10 });
     expect(out.map((f) => f.id)).toEqual([img]);
+  });
+
+  describe("the recent order (#889)", () => {
+    /** Mark `id` as last opened `days` ago. */
+    function openedDaysAgo(id: number, days: number) {
+      recordAccess(db, id);
+      db.prepare(
+        "UPDATE file_meta SET last_accessed_at = ? WHERE meta_key = ?",
+      ).run(nowUnix() - days * DAY, metaKeyOf(db, id));
+    }
+
+    it("draws only files opened within 30 days, evenly, with when they were opened", () => {
+      const today = insertFile(db, rootId, { relPath: "today.mp4" });
+      const week = insertFile(db, rootId, { relPath: "week.mp4" });
+      const old = insertFile(db, rootId, { relPath: "old.mp4" });
+      insertFile(db, rootId, { relPath: "never.mp4" });
+      openedDaysAgo(today, 0);
+      openedDaysAgo(week, 7);
+      openedDaysAgo(old, 31);
+
+      const rows = randomFiles(db, { limit: 10 }, { order: "recent" });
+      expect(rows.map((r) => r.id).sort()).toEqual([today, week].sort());
+      const reasonOf = (id: number) =>
+        rows.find((r) => r.id === id)?.discoverReason;
+      expect(reasonOf(today)).toEqual({ kind: "opened", days: 0 });
+      expect(reasonOf(week)).toEqual({ kind: "opened", days: 7 });
+
+      const n = 2000;
+      const counts = tally(n, { order: "recent" });
+      expect(counts.get(today) ?? 0).toBeGreaterThan(n * 0.42);
+      expect(counts.get(week) ?? 0).toBeGreaterThan(n * 0.42);
+    });
+
+    it("comes back empty when nothing was opened within 30 days", () => {
+      const old = insertFile(db, rootId, { relPath: "old.mp4" });
+      insertFile(db, rootId, { relPath: "never.mp4" });
+      openedDaysAgo(old, 45);
+      expect(randomFiles(db, { limit: 10 }, { order: "recent" })).toEqual([]);
+    });
+
+    it("keeps the query filters", () => {
+      const video = insertFile(db, rootId, { relPath: "v.mp4", kind: "video" });
+      const img = insertFile(db, rootId, { relPath: "p.jpg", kind: "image" });
+      openedDaysAgo(video, 1);
+      openedDaysAgo(img, 1);
+      const out = randomFiles(
+        db,
+        { kinds: ["image"], limit: 10 },
+        { order: "recent" },
+      );
+      expect(out.map((f) => f.id)).toEqual([img]);
+    });
   });
 });

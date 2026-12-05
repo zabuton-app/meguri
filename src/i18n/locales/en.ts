@@ -973,6 +973,7 @@ export const en: Catalog = {
   "discover.order.label": "Order",
   "discover.order.forgotten": "Forgotten first",
   "discover.order.random": "Random",
+  "discover.order.recent": "Recently opened",
   "discover.play": "Play",
   "discover.open": "Open",
   "discover.progress": "{current} / {total}",
@@ -981,6 +982,12 @@ export const en: Catalog = {
   "discover.loadFailed": "Could not load media to recommend. Please try again.",
   "discover.emptyHint":
     'Run "Scan" to import videos, images, and audio, and they\'ll be recommended here at random.',
+  "discover.emptyRecent": {
+    one: "Nothing opened in the last {count} day.",
+    other: "Nothing opened in the last {count} days.",
+  },
+  "discover.emptyRecentHint":
+    "Open or play something and it will come up here, or switch the order to see other files.",
   "discover.sceneHint": "Click a scene to jump to it",
   "discover.moreScenes": "+{count}",
   // Why the card was picked (#770).
@@ -992,6 +999,12 @@ export const en: Catalog = {
   "discover.reason.staleFavorite": "A favorite you haven't opened in a while",
   "discover.reason.favorite": "One of your favorites",
 
+  "discover.reason.openedToday": "Opened today",
+  "discover.reason.openedYesterday": "Opened yesterday",
+  "discover.reason.openedDaysAgo": {
+    one: "Opened {count} day ago",
+    other: "Opened {count} days ago",
+  },
   // Play history
   "history.title": "Play history",
   "history.empty": "No play history yet.",

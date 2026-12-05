@@ -577,7 +577,9 @@ stay in sync without a refetch. Discover pulls a weighted random sample with `ra
 chip, and the slides shown this session are sent back as `shown` to make them
 less likely; the order switch in its header, stored under
 `meguri.discover.order` and read by the pet's "Bring me something" too, sends
-`order: "random"` for a plain uniform draw with no reasons) and presents them one at a time as a full-bleed immersive
+`order: "random"` for a plain uniform draw with no reasons, or `order: "recent"`
+for only the files opened within `RECENT_DAYS`, drawn evenly with an "opened N days
+ago" reason; an empty draw there shows its own empty state) and presents them one at a time as a full-bleed immersive
 modal driven by embla-carousel, with a horizontal `SceneRail` of seekable scene
 previews. The History route lists `history_list` pages (day-grouped, infinite
 scroll, virtualized) across the active or all workspaces. The Missing route (opened from
