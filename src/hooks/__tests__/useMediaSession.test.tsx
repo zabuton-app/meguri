@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import {
   DEFAULT_SEEK_OFFSET,
+  POSITION_DRIFT_SEC,
   useMediaSession,
   type MediaSessionActions,
   type MediaSessionItem,
@@ -184,6 +185,53 @@ describe("useMediaSession", () => {
       position: 90,
       playbackRate: 2,
     });
+  });
+
+  it("writes the position only when it strays from where the OS ran it on to", () => {
+    // A player renders on each timeupdate; writing the position each time
+    // makes Android redraw the whole notification (#890).
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(0);
+      const a = actions();
+      const { rerender } = mount({
+        item: item({ position: () => 30 }),
+        actions: a,
+      });
+      const writes = () => stub.session.setPositionState.mock.calls.length;
+      const first = writes();
+      // Four seconds of playback, rendered every quarter second.
+      for (let ms = 250; ms <= 4000; ms += 250) {
+        vi.setSystemTime(ms);
+        rerender({
+          item: item({ position: () => 30 + ms / 1000 }),
+          actions: a,
+        });
+      }
+      expect(writes()).toBe(first);
+
+      // Stalled while buffering: written once it is a second behind.
+      vi.setSystemTime(4000 + (POSITION_DRIFT_SEC + 0.5) * 1000);
+      rerender({ item: item({ position: () => 34 }), actions: a });
+      expect(writes()).toBe(first + 1);
+      expect(stub.session.position?.position).toBe(34);
+
+      // A pause is written at once, and a paused clock does not run on.
+      rerender({
+        item: item({ playing: false, position: () => 34 }),
+        actions: a,
+      });
+      expect(writes()).toBe(first + 2);
+      expect(stub.session.playbackState).toBe("paused");
+      vi.setSystemTime(60_000);
+      rerender({
+        item: item({ playing: false, position: () => 34 }),
+        actions: a,
+      });
+      expect(writes()).toBe(first + 2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("registers no seek or track handlers the item does not offer", () => {
