@@ -975,3 +975,109 @@ describe("phone App", () => {
     });
   });
 });
+
+/** A stand-in for navigator.mediaSession: what it shows and its handlers. */
+function stubMediaSessionForApp() {
+  const handlers = new Map<string, MediaSessionActionHandler>();
+  const session = {
+    metadata: null as {
+      title: string;
+      artist: string;
+      artwork: { src: string }[];
+    } | null,
+    playbackState: "none" as MediaSessionPlaybackState,
+    setActionHandler: (action: string, h: MediaSessionActionHandler | null) => {
+      if (h) handlers.set(action, h);
+      else handlers.delete(action);
+    },
+    setPositionState: () => {},
+  };
+  Object.defineProperty(navigator, "mediaSession", {
+    value: session,
+    configurable: true,
+  });
+  vi.stubGlobal(
+    "MediaMetadata",
+    class {
+      title: string;
+      artist: string;
+      artwork: { src: string }[];
+      constructor(init: MediaMetadataInit) {
+        this.title = init.title ?? "";
+        this.artist = init.artist ?? "";
+        this.artwork = (init.artwork ?? []).map((a) => ({ src: a.src }));
+      }
+    },
+  );
+  return {
+    session,
+    has: (action: string) => handlers.has(action),
+    fire: (action: string, details: Partial<MediaSessionActionDetails> = {}) =>
+      act(() =>
+        handlers.get(action)!({
+          action,
+          ...details,
+        } as MediaSessionActionDetails),
+      ),
+  };
+}
+
+describe("stepping from the OS media controls", () => {
+  const song = (id: number) => ({
+    ...row(id),
+    relPath: `music/song${id}.mp3`,
+    kind: "audio",
+    ext: "mp3",
+    duration: 200,
+  });
+  beforeEach(() => {
+    selectedWorkspace.set("a");
+    stubApi((channel, args) => {
+      if (channel === "workspaces_list") return list(ws("a", "Music"));
+      if (channel === "files_search")
+        return { items: [song(1), song(2)], nextCursor: null };
+      if (channel === "file_get") {
+        const a = args as { id: number };
+        return { ...song(a.id), size: 1, tags: [], bookmarks: [], note: "" };
+      }
+      return undefined;
+    });
+    HTMLMediaElement.prototype.pause = vi.fn();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(navigator, "mediaSession");
+  });
+
+  async function openFirst() {
+    const os = stubMediaSessionForApp();
+    const play = vi.fn(() => Promise.resolve());
+    HTMLMediaElement.prototype.play = play;
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: /song1/ }));
+    await openName("song1.mp3");
+    return { os, play };
+  }
+  const audio = () =>
+    document.querySelector<HTMLAudioElement>("[data-library] ~ * audio")!;
+
+  it("next while playing opens the next file and plays it", async () => {
+    const { os, play } = await openFirst();
+    fireEvent.play(audio());
+    os.fire("nexttrack");
+    await openName("song2.mp3");
+    expect(os.session.metadata?.title).toBe("song2.mp3");
+    play.mockClear();
+    fireEvent.loadedMetadata(audio());
+    expect(play).toHaveBeenCalledOnce();
+    expect(location.search).toBe("?w=a&f=2");
+  });
+
+  it("next while paused opens the next file without playing it", async () => {
+    const { os, play } = await openFirst();
+    os.fire("nexttrack");
+    await openName("song2.mp3");
+    fireEvent.loadedMetadata(audio());
+    expect(play).not.toHaveBeenCalled();
+  });
+});

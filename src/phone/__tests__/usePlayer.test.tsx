@@ -227,3 +227,35 @@ describe("usePlayer", () => {
     expect(pauseSpy).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("usePlayer's autoPlay", () => {
+  it("starts the file once it has loaded, and only once", () => {
+    const { el } = setup({ autoPlay: true });
+    expect(playSpy).not.toHaveBeenCalled();
+    act(() => {
+      fireEvent.loadedMetadata(el);
+    });
+    expect(playSpy).toHaveBeenCalledTimes(1);
+    act(() => {
+      fireEvent.loadedMetadata(el);
+    });
+    expect(playSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("a pause before the file loads keeps it paused", () => {
+    const { el } = setup({ autoPlay: true });
+    act(() => player.pause());
+    act(() => {
+      fireEvent.loadedMetadata(el);
+    });
+    expect(playSpy).not.toHaveBeenCalled();
+  });
+
+  it("without it the file waits for play", () => {
+    const { el } = setup();
+    act(() => {
+      fireEvent.loadedMetadata(el);
+    });
+    expect(playSpy).not.toHaveBeenCalled();
+  });
+});
