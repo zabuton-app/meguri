@@ -69,7 +69,9 @@ export function SegmentedControl<T>({
       data-slot={slot}
       role="radiogroup"
       aria-label={label}
-      className={cn("w-fit max-w-full", className)}
+      // Rounded like its end segments, so a background given to the group
+      // (Discovery's, over the media) does not show square corners.
+      className={cn("w-fit max-w-full rounded-control", className)}
     >
       {options.map((option, i) => (
         <button
