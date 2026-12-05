@@ -16,6 +16,7 @@ import {
   useExclusivePlayback,
 } from "@/audio/useAudioPlayer";
 import { setVolume } from "@/hooks/useVolume";
+import { holdBarSession } from "@/audio/barSession";
 import { PreferencesProvider } from "@/settings/PreferencesProvider";
 import { defaultAppStatus, sampleAudioRow, WS_ID } from "@/test/fixtures";
 
@@ -737,5 +738,87 @@ describe("AudioPlayerProvider", () => {
       emit("play");
       expect(pauseVideo).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("media session", () => {
+  let session: {
+    metadata: { title: string; artist: string } | null;
+    playbackState: string;
+    setActionHandler: (
+      action: string,
+      handler: ((d: object) => void) | null,
+    ) => void;
+    setPositionState: () => void;
+  };
+  const handlers = new Map<string, (d: object) => void>();
+  const handler = (action: string) => handlers.get(action);
+
+  beforeEach(() => {
+    handlers.clear();
+    session = {
+      metadata: null,
+      playbackState: "none",
+      setActionHandler: (action, h) => {
+        if (h) handlers.set(action, h);
+        else handlers.delete(action);
+      },
+      setPositionState: () => {},
+    };
+    Object.defineProperty(navigator, "mediaSession", {
+      value: session,
+      configurable: true,
+    });
+    vi.stubGlobal(
+      "MediaMetadata",
+      class {
+        constructor(init: object) {
+          Object.assign(this, init);
+        }
+      },
+    );
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "mediaSession");
+  });
+
+  it("shows the bar's track and lets the OS pause and seek it", () => {
+    setup();
+    click("play");
+    emit("play");
+    expect(session.metadata).toMatchObject({
+      title: "track.mp3",
+      artist: "music",
+    });
+    expect(session.playbackState).toBe("playing");
+
+    setDuration(240);
+    act(() => handler("seekto")?.({ seekTime: 60 }));
+    expect(el.currentTime).toBe(60);
+    act(() => handler("pause")?.({}));
+    expect(pauseSpy).toHaveBeenCalled();
+  });
+
+  it("leaves the session to the playlist player while it is held", () => {
+    setup();
+    click("play");
+    emit("play");
+    let release = () => {};
+    act(() => {
+      release = holdBarSession();
+    });
+    expect(session.metadata).toBeNull();
+    act(() => release());
+    expect(session.metadata).toMatchObject({ title: "track.mp3" });
+  });
+
+  it("clears the session when the bar is closed", () => {
+    setup();
+    click("play");
+    emit("play");
+    click("close");
+    expect(session.metadata).toBeNull();
+    expect(session.playbackState).toBe("none");
   });
 });

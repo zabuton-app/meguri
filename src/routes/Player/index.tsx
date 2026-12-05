@@ -16,6 +16,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/ipc/client";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useAudioActions, useExclusivePlayback } from "@/audio/useAudioPlayer";
+import { holdBarSession } from "@/audio/barSession";
 import { ResumeNotice } from "@/components/ResumeNotice";
 import { useImmersiveBackdrop } from "@/components/immersiveView";
 import { useResumeStart } from "@/hooks/useResumeStart";
@@ -37,7 +38,8 @@ import { announceVideoHandOff } from "@/video/videoHandOff";
 import { hasThumbFile, thumbUrl } from "@/lib/thumbUrl";
 import { mediaSrcOf } from "@/lib/mediaSrc";
 import { queueKey } from "@/lib/playbackQueue";
-import { fileNameOf } from "@/lib/relPath";
+import { fileNameOf, folderPathOf } from "@/lib/relPath";
+import { useMediaSession } from "@/hooks/useMediaSession";
 import {
   VideoPlayer,
   type PlayerHandle,
@@ -250,7 +252,7 @@ export default function Player() {
     explicit: isArrivalItem && arrival ? arrival.sec : null,
     resume: isImage ? null : detailFor?.resumePosition,
   });
-  const { seek: seekAudio } = useAudioActions();
+  const { seek: seekAudio, currentTime: audioTime } = useAudioActions();
 
   // Without its details there is nothing to render for this item, so a failed
   // fetch would leave the stage blank for good. Treat it like any other
@@ -400,6 +402,47 @@ export default function Player() {
   const imageMotion = playlistImageMotion && !reducedMotion;
   const playing = isImage ? !paused : isAudio ? audioPlaying : videoPlaying;
 
+  // The OS media controls follow the item on screen, and their next and
+  // previous move through the queue like the control bar's (#771). The
+  // player owns the session even for audio, which plays through the bar.
+  useEffect(() => holdBarSession(), []);
+  const refreshSession = useMediaSession(
+    current
+      ? {
+          title,
+          artist: file ? folderPathOf(file.relPath) : undefined,
+          artwork: file && hasThumbFile(file) ? thumbSrc : null,
+          playing,
+          duration: isImage ? null : (file?.duration ?? null),
+          position: () =>
+            isImage
+              ? null
+              : isAudio
+                ? audioTime()
+                : (videoRef.current?.currentTime() ?? null),
+          playbackRate:
+            isImage || isAudio
+              ? undefined
+              : () => videoRef.current?.playbackRate() ?? 1,
+        }
+      : null,
+    {
+      play: () => {
+        if (!playing) togglePlay();
+      },
+      pause: () => {
+        if (playing) togglePlay();
+      },
+      seekTo: isImage
+        ? undefined
+        : isAudio
+          ? seekAudio
+          : (sec) => videoRef.current?.seek(sec),
+      previous: queue.canPrev ? goPrev : undefined,
+      next: goNext,
+    },
+  );
+
   const emptyMessage = queue.unplayable
     ? t("playlist.unplayable")
     : t("playlist.empty");
@@ -529,6 +572,7 @@ export default function Player() {
                       // from the keyboard would otherwise change nothing on screen.
                       wake();
                     }}
+                    onTimingChange={refreshSession}
                     onFatalError={skipCurrent}
                     t={t}
                   />

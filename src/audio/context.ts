@@ -76,6 +76,9 @@ export interface AudioActions {
   toggle: () => void;
   pause: () => void;
   seek: (sec: number) => void;
+  /** Where the element stands, in seconds; null with no track loaded. Reads
+   *  the element, so it is for event handlers and the media session only. */
+  currentTime: () => number | null;
   setVolume: (v: number) => void;
   setPlaybackRate: (next: SpeedUpdate) => void;
   toggleMuted: () => void;

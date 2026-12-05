@@ -1,0 +1,268 @@
+// The OS media controls (MPRIS on Linux, the System Media Transport Controls on
+// Windows, Now Playing on macOS), which Chromium drives from
+// `navigator.mediaSession` (#771). The app stays in the tray, so these and the
+// keyboard's media keys are often the only way to reach playback.
+//
+// There is one session per window but several players: the bottom bar, the
+// playlist player and the detail view's video. Each registers what it plays
+// here, and the session shows the one that most recently started playing, the
+// way useExclusivePlayback hands the sound over. A player that is paused by
+// another keeps its registration, so it takes the session back as soon as the
+// newer one goes away; one that stops (null item) or unmounts leaves it.
+import { useEffect, useRef } from "react";
+
+export interface MediaSessionItem {
+  title: string;
+  artist?: string;
+  album?: string;
+  /** URL of the cover image, or null for none. */
+  artwork?: string | null;
+  playing: boolean;
+  /** Length in seconds; null when unknown (no position is shown then). */
+  duration: number | null;
+  /** Current position in seconds, read each time the session is updated. */
+  position: () => number | null;
+  /** Playback speed, read with the position; 1 when absent. */
+  playbackRate?: () => number;
+}
+
+export interface MediaSessionActions {
+  play: () => void;
+  pause: () => void;
+  /** Absent where the item cannot seek (a picture in the playlist). */
+  seekTo?: (sec: number) => void;
+  /** Absent where there is no queue to move through. */
+  previous?: () => void;
+  next?: () => void;
+}
+
+/** Seconds a seekbackward / seekforward moves when the OS names no offset. */
+export const DEFAULT_SEEK_OFFSET = 10;
+
+interface Entry {
+  claimedAt: number;
+  item: MediaSessionItem;
+  actions: MediaSessionActions;
+}
+
+const entries = new Map<symbol, Entry>();
+let claims = 0;
+// What was last written, so a sync that changes nothing writes nothing.
+let shownId: symbol | null = null;
+let shownMetadata = "";
+let shownHandlers = "";
+
+function sessionOf(): MediaSession | null {
+  return typeof navigator !== "undefined" && "mediaSession" in navigator
+    ? navigator.mediaSession
+    : null;
+}
+
+/** The entry that started playing last. An entry that has not played yet
+ *  ranks below every one that has; among equals the later registration wins. */
+function ownerId(): symbol | null {
+  let best: symbol | null = null;
+  let bestAt = -1;
+  for (const [id, e] of entries) {
+    if (e.claimedAt >= bestAt) {
+      best = id;
+      bestAt = e.claimedAt;
+    }
+  }
+  return best;
+}
+
+const ACTIONS = [
+  "play",
+  "pause",
+  "seekto",
+  "seekbackward",
+  "seekforward",
+  "previoustrack",
+  "nexttrack",
+] as const satisfies readonly MediaSessionAction[];
+
+/** The handler for one action, or null where the owner does not offer it.
+ *  Handlers look the owner's actions up when called, so a fresh closure from a
+ *  later render is what runs. */
+function handlerFor(
+  id: symbol,
+  action: (typeof ACTIONS)[number],
+  actions: MediaSessionActions,
+): MediaSessionActionHandler | null {
+  const live = () => entries.get(id);
+  // Shows the time asked for at once: a video's host does not re-render on a
+  // seek, and its element can still report the old time while seeking, so the
+  // OS would otherwise keep running on from where it was.
+  const seek = (sec: number) => {
+    const e = live();
+    if (!e?.actions.seekTo) return;
+    e.actions.seekTo(sec);
+    sync(sec);
+  };
+  const seekBy = (delta: number) => {
+    const at = live()?.item.position();
+    if (at != null) seek(Math.max(0, at + delta));
+  };
+  switch (action) {
+    case "play":
+      return () => live()?.actions.play();
+    case "pause":
+      return () => live()?.actions.pause();
+    case "seekto":
+      return actions.seekTo
+        ? (d) => {
+            if (d.seekTime != null) seek(d.seekTime);
+          }
+        : null;
+    case "seekbackward":
+      return actions.seekTo
+        ? (d) => seekBy(-(d.seekOffset ?? DEFAULT_SEEK_OFFSET))
+        : null;
+    case "seekforward":
+      return actions.seekTo
+        ? (d) => seekBy(d.seekOffset ?? DEFAULT_SEEK_OFFSET)
+        : null;
+    case "previoustrack":
+      return actions.previous ? () => live()?.actions.previous?.() : null;
+    case "nexttrack":
+      return actions.next ? () => live()?.actions.next?.() : null;
+  }
+}
+
+function setHandler(
+  session: MediaSession,
+  action: MediaSessionAction,
+  handler: MediaSessionActionHandler | null,
+) {
+  try {
+    session.setActionHandler(action, handler);
+  } catch {
+    // An action this Chromium does not know; nothing to offer for it.
+  }
+}
+
+function clear(session: MediaSession) {
+  session.metadata = null;
+  session.playbackState = "none";
+  for (const action of ACTIONS) setHandler(session, action, null);
+  try {
+    session.setPositionState();
+  } catch {
+    // Nothing to clear.
+  }
+  shownId = null;
+  shownMetadata = "";
+  shownHandlers = "";
+}
+
+/**
+ * Write the owner's state to the session, or clear it when nothing plays.
+ * `at` stands in for the owner's position, right after a seek.
+ */
+function sync(at?: number) {
+  const session = sessionOf();
+  if (!session) return;
+  const id = ownerId();
+  const entry = id ? entries.get(id) : undefined;
+  if (!id || !entry) {
+    if (shownId) clear(session);
+    return;
+  }
+  const { item, actions } = entry;
+
+  const metadata = JSON.stringify([
+    item.title,
+    item.artist ?? "",
+    item.album ?? "",
+    item.artwork ?? "",
+  ]);
+  if (id !== shownId || metadata !== shownMetadata) {
+    session.metadata = new MediaMetadata({
+      title: item.title,
+      artist: item.artist ?? "",
+      album: item.album ?? "",
+      artwork: item.artwork ? [{ src: item.artwork }] : [],
+    });
+    shownMetadata = metadata;
+  }
+
+  const handlers = ACTIONS.map((a) => !!handlerFor(id, a, actions)).join();
+  if (id !== shownId || handlers !== shownHandlers) {
+    for (const action of ACTIONS)
+      setHandler(session, action, handlerFor(id, action, actions));
+    shownHandlers = handlers;
+  }
+  shownId = id;
+
+  session.playbackState = item.playing ? "playing" : "paused";
+  const duration = item.duration;
+  const position = at ?? item.position();
+  try {
+    if (
+      duration != null &&
+      Number.isFinite(duration) &&
+      duration > 0 &&
+      position != null
+    )
+      session.setPositionState({
+        duration,
+        position: Math.min(duration, Math.max(0, position)),
+        playbackRate: item.playbackRate?.() ?? 1,
+      });
+    else session.setPositionState();
+  } catch {
+    // A state the session rejects (a rate of 0) leaves the last one shown.
+  }
+}
+
+/**
+ * Show `item` in the OS media controls and route their buttons to `actions`.
+ * Pass null while nothing is loaded. The item takes the session over each time
+ * its `playing` turns true; everything else about it is re-read on every
+ * render, so callers may pass fresh objects and closures.
+ *
+ * Returns `refresh`, which writes the position and speed again: for a player
+ * whose time moves without its host rendering (a video seeked or sped up from
+ * its own controls).
+ */
+export function useMediaSession(
+  item: MediaSessionItem | null,
+  actions: MediaSessionActions,
+): () => void {
+  const idRef = useRef<symbol | null>(null);
+  idRef.current ??= Symbol("media-session");
+  const claimedAt = useRef(0);
+  const playing = item?.playing ?? false;
+
+  // Declared before the registration below, so the claim is in place when
+  // the same commit registers.
+  useEffect(() => {
+    if (playing) claimedAt.current = ++claims;
+  }, [playing]);
+
+  useEffect(() => {
+    const id = idRef.current!;
+    if (!item) {
+      if (entries.delete(id)) sync();
+      return;
+    }
+    entries.set(id, { claimedAt: claimedAt.current, item, actions });
+    sync();
+  });
+
+  useEffect(() => {
+    const id = idRef.current!;
+    return () => {
+      if (entries.delete(id)) sync();
+    };
+  }, []);
+
+  return refresh;
+}
+
+/** Stable, and harmless from a player that does not own the session: it
+ *  writes whatever the owner shows now. */
+function refresh(): void {
+  sync();
+}
