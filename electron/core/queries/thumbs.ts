@@ -8,7 +8,8 @@ export function setThumb(
   status: string,
 ): void {
   db.prepare(
-    "UPDATE files SET thumb_path = ?, thumb_status = ? WHERE id = ?",
+    // A new thumbnail may show other colors: read them again (#697).
+    "UPDATE files SET thumb_path = ?, thumb_status = ?, colors = NULL WHERE id = ?",
   ).run(thumbPath, status, fileId);
 }
 

@@ -315,6 +315,12 @@ function directiveCondition(
       return `f.id IN (SELECT id FROM files WHERE meta_key IN (${NOTED_KEYS} AND note_match(note, ?)))`;
     case "hasNote":
       return `f.id IN (SELECT id FROM files WHERE meta_key IN (${NOTED_KEYS}))`;
+    case "color":
+      // One of the names in files.colors (#697), `gray` included. No index,
+      // as for ext. A picture whose colors are unread yet (NULL) never
+      // matches, and is kept by `-color:`.
+      args.push(` ${d.value} `);
+      return "instr(' ' || f.colors || ' ', ?) > 0";
     case "tag": {
       const ids = resolveSearchTagIds(db, d.value);
       // No tag by that name: no file carries it.
