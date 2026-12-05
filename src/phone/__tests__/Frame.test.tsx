@@ -7,7 +7,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { renderWithProviders } from "@/test/renderWithProviders";
-import { Panel, ScreenPanel } from "../Frame";
+import { Panel, PhoneFrame, ScreenPanel } from "../Frame";
 import { useWide } from "../useWide";
 import { NotPaired } from "../NotPaired";
 import { PairPage } from "../PairPage";
@@ -30,6 +30,17 @@ describe("Panel", () => {
   it("renders as the requested element", () => {
     render(<Panel as="main">x</Panel>);
     expect(screen.getByText("x").tagName).toBe("MAIN");
+  });
+});
+
+describe("PhoneFrame", () => {
+  // Android Chrome can report a 100dvh taller than the screen (after a pull to
+  // refresh in the installed app), and the whole page then scrolls.
+  it("takes the page's height, not the viewport's", () => {
+    render(<PhoneFrame>x</PhoneFrame>);
+    const frame = screen.getByText("x");
+    expect(frame.className).toContain("h-full");
+    expect(frame.className).not.toContain("dvh");
   });
 });
 

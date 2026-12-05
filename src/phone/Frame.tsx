@@ -14,7 +14,12 @@ export function PhoneFrame({
     <div
       // In a row the rail sits on the left edge, as the desktop's does, so
       // its selected tile's bar touches the edge of the screen.
-      className={`flex h-[calc(100dvh/var(--phone-scale,1))] gap-2 overflow-hidden bg-chrome p-2 text-fg ${row ? "flex-row pl-0" : "flex-col"}`}
+      // The height is the page's (html, body and #root are 100%), not 100dvh:
+      // Android Chrome can report a dvh taller than the screen, as after a
+      // pull to refresh in the installed app, and the whole page then
+      // scrolls. The bottom keeps clear of the gesture bar, whose inset is
+      // scaled by the page's zoom like any length.
+      className={`flex h-full gap-2 overflow-hidden bg-chrome p-2 pb-[max(--spacing(2),calc(env(safe-area-inset-bottom)/var(--phone-scale,1)))] text-fg ${row ? "flex-row pl-0" : "flex-col"}`}
     >
       {children}
     </div>
