@@ -290,9 +290,85 @@ npm run lint          # ESLint
 npm run format:check  # Prettier (npm run format to fix)
 ```
 
-See [README.md](README.md) for the architecture overview, and
+See [Architecture](README.md#architecture) in the README for the overview, and
 [docs/](docs/README.md) for the full developer architecture reference (process
 boundaries, IPC, data model, media pipeline, renderer, build/CI).
+
+### An initial folder
+
+Folders are added from within the app (the "+" in the left sidebar). To
+provide one at startup, set it in an environment variable; once added, it is
+kept in the settings:
+
+```bash
+MEGURI_ROOT=/path/to/media npm run dev
+```
+
+### Trying changes without touching your own library
+
+Development mode uses the same data directory as the installed app (see
+[Where Data Is Stored](README.md#where-data-is-stored)), so a branch that
+changes the database writes to your real library, tags, notes and settings. To try such a
+branch safely, give Electron a throwaway profile with `--user-data-dir`:
+
+```bash
+npm run dev -- -- --user-data-dir=/tmp/meguri-dev
+```
+
+The first `--` passes the rest to `electron-vite`, and the second passes
+`--user-data-dir` on to Electron. The app starts with an empty library and no
+workspaces; add a folder to try it on. Delete the directory to start over.
+
+### Docker development mode
+
+```bash
+docker compose up --build dev
+```
+
+The Docker dev container seeds its initial workspace list from
+`samples/config.json` into the persisted app data volume on first run. To
+reset a local Docker workspace back to the sample state, remove the Docker
+volume or run the seed step with `MEGURI_SEED_SAMPLE_CONFIG=force`.
+
+To try the subtitle features, generate sample videos with embedded subtitle
+tracks into `samples/subtitles/` (with the bundled ffmpeg; Git ignores the
+videos):
+
+```bash
+node scripts/dev/make-subtitle-samples.mjs [output-dir]
+```
+
+The seeded workspaces do not include that folder: in the container, add
+`/media/library/subtitles` as a workspace, or open it with
+`MEGURI_ROOT=samples/subtitles npm run dev`.
+
+### Building packages
+
+```bash
+npm run build      # build main / preload / renderer
+npm run dist       # this platform's packages (electron-builder; see [Download](README.md#download))
+```
+
+### End-to-end tests
+
+E2E tests (Playwright + Electron). Builds the app first, then launches the
+packaged main process against fixture media in `e2e/fixtures/media/`. Run them
+under virtual framebuffers (Linux, needs `Xvfb`; each Playwright worker gets its
+own display) so no windows appear on your desktop; CI runs the same script:
+
+```bash
+npm run test:e2e:headless
+```
+
+To watch the app while debugging, run on the current display instead:
+
+```bash
+npm run test:e2e
+```
+
+The tests launch the Electron app, not Playwright's browsers, so CI installs no
+Playwright browsers. On a fresh Ubuntu/Debian machine that lacks the libraries
+Electron needs, `npm run test:e2e:install` pulls them in.
 
 ### The user guide
 

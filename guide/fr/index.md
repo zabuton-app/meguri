@@ -3,7 +3,7 @@ layout: home
 
 hero:
   name: Guide de l'utilisateur de Meguri
-  tagline: Tout ce qu'il faut pour parcourir, rechercher et redécouvrir vos vidéos, photos et fichiers audio locaux.
+  tagline: "Indiquez un dossier, flânez, gardez ce que vous trouvez : tout ce qu'il faut pour redécouvrir vos vidéos, photos et fichiers audio locaux."
   image:
     src: /icon.png
     alt: Logo de Meguri
@@ -17,21 +17,21 @@ hero:
 
 features:
   - title: Premiers pas
-    details: Installer Meguri, autoriser le premier lancement sur macOS et ajouter votre premier dossier.
+    details: Installer Meguri, autoriser le premier lancement sur macOS et ajouter votre premier dossier. Chaque dossier est un espace de travail, et les exclusions écartent le superflu des analyses.
     link: ./getting-started
-  - title: Parcourir
-    details: La grille et la liste, les dossiers, la chronologie, la pellicule, le graphe et Découverte.
-    link: ./browsing
+  - title: Flâner et parcourir
+    details: Découverte ramène ce que vous aviez oublié, et une liste de lecture joue n'importe quelle liste toute seule. La grille et la liste, les dossiers, la chronologie, la pellicule et le graphe.
+    link: ./discovery
   - title: Lire et afficher
-    details: Vidéos, photos et audio, infos des photos, comparaison de deux images, listes de lecture et marque-pages.
+    details: Vidéos, photos et audio, infos des photos et comparaison de deux images.
     link: ./playing
-  - title: Organiser
-    details: Recherche et filtres, tags et notes, mémos, étiquetage automatique, modification groupée et collections.
-    link: ./search
-  - title: Avancé
-    details: Exécuter des commandes sur des fichiers, espaces de travail, exclusion de dossiers des analyses et accès à distance.
-    link: ./commands
+  - title: Garder et retrouver
+    details: Tags, notes et favoris, mémos, marque-pages de scène et historique, collections, et la recherche qui vous y ramène. Étiquetage automatique et modification groupée.
+    link: ./tags
+  - title: De partout
+    details: Votre bibliothèque sur votre téléphone, et les bibliothèques d'un autre PC sur celui-ci.
+    link: ./remote
   - title: Paramètres et plus
-    details: Thèmes et langue, l'icône de la barre d'état, l'emplacement de vos données, la mascotte et la FAQ.
+    details: Thèmes et langue, exécuter des commandes sur des fichiers, l'icône de la barre d'état, l'emplacement de vos données, la mascotte et la FAQ.
     link: ./appearance
 ---

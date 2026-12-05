@@ -5,10 +5,10 @@ import type { Labels } from "../sidebar.mts";
 export const en: Labels = {
   sections: {
     gettingStarted: "Getting started",
-    browsing: "Browsing",
+    wander: "Wander and browse",
     playing: "Playing and viewing",
-    organizing: "Organizing",
-    advanced: "Advanced",
+    remember: "Remember and find",
+    anywhere: "From anywhere",
     more: "Settings and more",
   },
   pages: {

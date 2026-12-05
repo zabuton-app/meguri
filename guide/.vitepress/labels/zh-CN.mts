@@ -3,10 +3,10 @@ import type { Labels } from "../sidebar.mts";
 export const zhCN: Labels = {
   sections: {
     gettingStarted: "入门",
-    browsing: "浏览",
+    wander: "漫游与浏览",
     playing: "播放与查看",
-    organizing: "整理",
-    advanced: "进阶",
+    remember: "留存与查找",
+    anywhere: "随处访问",
     more: "设置及其他",
   },
   pages: {

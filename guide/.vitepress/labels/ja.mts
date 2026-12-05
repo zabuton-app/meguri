@@ -3,10 +3,10 @@ import type { Labels } from "../sidebar.mts";
 export const ja: Labels = {
   sections: {
     gettingStarted: "はじめに",
-    browsing: "閲覧",
+    wander: "巡る・眺める",
     playing: "再生と表示",
-    organizing: "整理",
-    advanced: "高度な使い方",
+    remember: "残す・探す",
+    anywhere: "どこからでも",
     more: "設定など",
   },
   pages: {
