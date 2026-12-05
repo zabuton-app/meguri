@@ -16,7 +16,9 @@ import { Thumb } from "./Thumb";
 import { RESULTS_PANEL, useResultsVirtualizer } from "./useResultsVirtualizer";
 
 export const PHONE_COLS = 3;
-export const PHONE_GAP = 3;
+export const PHONE_GAP = 6;
+/** Padding on each side of the phone's grid, inside its panel (p-2). */
+export const PHONE_PAD = 8;
 // The tablet's grid: as many tiles as fit, each named underneath.
 export const AUTO_MIN_TILE = 160;
 export const AUTO_GAP = 10;
@@ -35,7 +37,7 @@ interface Layout {
 // width is the scroll element's client width.
 function layoutFor(columns: number | "auto", width: number): Layout {
   if (columns !== "auto")
-    return { cols: columns, gap: PHONE_GAP, pad: 0, nameH: 0 };
+    return { cols: columns, gap: PHONE_GAP, pad: PHONE_PAD, nameH: 0 };
   const inner = width - 2 * AUTO_PAD;
   return {
     cols: Math.max(
@@ -116,7 +118,8 @@ export function ResultGrid({
       {body}
     </div>
   ) : (
-    <Panel as="main" ref={scrollRef} className={RESULTS_PANEL}>
+    // p-2 is PHONE_PAD. The last row's gap adds to the bottom's.
+    <Panel as="main" ref={scrollRef} className={cn(RESULTS_PANEL, "p-2")}>
       {body}
     </Panel>
   );

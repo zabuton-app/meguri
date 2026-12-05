@@ -260,7 +260,13 @@ describe("FileView", () => {
   it("only reads the file", async () => {
     render(<App />);
     await screen.findByText("clip.mp4");
-    const known = ["workspaces_list", "files_search", "file_get"];
+    // workspace_stats: the library's status bar, under the open file.
+    const known = [
+      "workspaces_list",
+      "files_search",
+      "file_get",
+      "workspace_stats",
+    ];
     expect(state.calls.filter((c) => !known.includes(c))).toEqual([]);
   });
 });

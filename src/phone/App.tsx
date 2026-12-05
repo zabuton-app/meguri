@@ -249,6 +249,8 @@ function Library({
           file. */}
       <div
         data-library
+        // Passes the page's height down to the frame (see PhoneFrame).
+        className="h-full"
         inert={openId !== null}
         aria-hidden={openId !== null || undefined}
       >

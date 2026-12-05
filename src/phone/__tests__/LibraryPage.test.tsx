@@ -344,6 +344,51 @@ describe("LibraryPage", () => {
         .getAttribute("aria-pressed"),
     ).toBe("false");
   });
+
+  describe("status bar", () => {
+    function stubWithStats(nextPage: () => unknown) {
+      state.handler = ({ channel, args }) => {
+        if (channel === "workspaces_list") return wsList;
+        if (channel === "workspace_stats")
+          return { fileCount: 120, lastScanAt: null };
+        if (channel === "files_search")
+          return (args.query.cursor ?? 0) === 0
+            ? { items: [row(1), row(2)], nextCursor: 2 }
+            : nextPage();
+        return undefined;
+      };
+    }
+    const bar = () => screen.getByRole("contentinfo", { name: "Status bar" });
+
+    it("shows the workspace's total as shown while nothing narrows it", async () => {
+      stubWithStats(() => new Promise(() => {}));
+      render(<App />);
+      await screen.findByAltText("file1.mp4");
+      await waitFor(() =>
+        expect(bar().textContent).toContain("120 files in total"),
+      );
+      expect(bar().textContent).toContain("120 shown");
+    });
+
+    it("shows the loaded files, as a lower bound, once a filter narrows it", async () => {
+      // The next page never answers, so more stay unloaded.
+      stubWithStats(() => new Promise(() => {}));
+      render(<App />);
+      await screen.findByAltText("file1.mp4");
+      fireEvent.click(screen.getByRole("button", { name: "Image" }));
+      await waitFor(() => expect(bar().textContent).toContain("2+ shown"));
+      expect(bar().textContent).toContain("120 files in total");
+    });
+
+    it("shows the exact count when every match is loaded", async () => {
+      stubWithStats(() => ({ items: [], nextCursor: null }));
+      render(<App />);
+      await screen.findByAltText("file1.mp4");
+      fireEvent.click(screen.getByRole("button", { name: "Image" }));
+      await waitFor(() => expect(bar().textContent).toContain("2 shown"));
+      expect(bar().textContent).not.toContain("2+ shown");
+    });
+  });
 });
 
 describe("LibraryPage resultsRef", () => {
