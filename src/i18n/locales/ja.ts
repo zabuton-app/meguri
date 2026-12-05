@@ -904,6 +904,9 @@ export const ja = {
   // ディスカバリー（ランダムおすすめ）
   "discover.title": "ディスカバリー",
   "discover.reshuffle": "引き直す",
+  "discover.order.label": "並べ方",
+  "discover.order.forgotten": "忘れていたもの優先",
+  "discover.order.random": "ランダム",
   "discover.play": "再生",
   "discover.open": "開く",
   "discover.progress": "{current} / {total}",
@@ -915,6 +918,11 @@ export const ja = {
     "「スキャン」で動画や画像、音声を取り込むと、ここでランダムにおすすめされます。",
   "discover.sceneHint": "シーンをクリックするとその位置に移動します",
   "discover.moreScenes": "+{count}",
+  // Why the card was picked (#770).
+  "discover.reason.neverOpened": "一度も開いていない",
+  "discover.reason.notOpened": "{count}か月開いていない",
+  "discover.reason.staleFavorite": "しばらく開いていないお気に入り",
+  "discover.reason.favorite": "お気に入り",
 
   // 再生履歴
   "history.title": "再生履歴",

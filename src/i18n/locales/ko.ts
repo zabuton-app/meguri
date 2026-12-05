@@ -898,6 +898,9 @@ export const ko: Catalog = {
   // discovery (random recommendations)
   "discover.title": "디스커버리",
   "discover.reshuffle": "다시 뽑기",
+  "discover.order.label": "순서",
+  "discover.order.forgotten": "잊은 것 먼저",
+  "discover.order.random": "무작위",
   "discover.play": "재생",
   "discover.open": "열기",
   "discover.progress": "{current} / {total}",
@@ -909,6 +912,11 @@ export const ko: Catalog = {
     "「스캔」으로 동영상, 이미지, 오디오를 가져오면 여기에서 무작위로 추천됩니다.",
   "discover.sceneHint": "장면을 클릭하면 해당 위치로 이동합니다",
   "discover.moreScenes": "+{count}",
+  // Why the card was picked (#770).
+  "discover.reason.neverOpened": "한 번도 열지 않음",
+  "discover.reason.notOpened": "{count}개월 동안 열지 않음",
+  "discover.reason.staleFavorite": "한동안 열지 않은 즐겨찾기",
+  "discover.reason.favorite": "즐겨찾기 항목",
 
   // 재생 기록
   "history.title": "재생 기록",

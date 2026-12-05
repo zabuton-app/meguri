@@ -871,6 +871,9 @@ export const zhCN: Catalog = {
   // discovery (random recommendations)
   "discover.title": "发现",
   "discover.reshuffle": "重新随机",
+  "discover.order.label": "顺序",
+  "discover.order.forgotten": "优先显示遗忘的",
+  "discover.order.random": "随机",
   "discover.play": "播放",
   "discover.open": "打开",
   "discover.progress": "{current} / {total}",
@@ -880,6 +883,11 @@ export const zhCN: Catalog = {
   "discover.emptyHint": "执行“扫描”导入视频、图片和音频后，这里会随机推荐。",
   "discover.sceneHint": "点击场景即可跳转",
   "discover.moreScenes": "+{count}",
+  // Why the card was picked (#770).
+  "discover.reason.neverOpened": "从未打开",
+  "discover.reason.notOpened": "已 {count} 个月未打开",
+  "discover.reason.staleFavorite": "很久没打开的收藏",
+  "discover.reason.favorite": "你的收藏之一",
 
   // 播放历史
   "history.title": "播放历史",

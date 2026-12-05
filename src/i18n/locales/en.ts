@@ -970,6 +970,9 @@ export const en: Catalog = {
   // discovery (random recommendations)
   "discover.title": "Discovery",
   "discover.reshuffle": "Reshuffle",
+  "discover.order.label": "Order",
+  "discover.order.forgotten": "Forgotten first",
+  "discover.order.random": "Random",
   "discover.play": "Play",
   "discover.open": "Open",
   "discover.progress": "{current} / {total}",
@@ -980,6 +983,14 @@ export const en: Catalog = {
     'Run "Scan" to import videos, images, and audio, and they\'ll be recommended here at random.',
   "discover.sceneHint": "Click a scene to jump to it",
   "discover.moreScenes": "+{count}",
+  // Why the card was picked (#770).
+  "discover.reason.neverOpened": "Never opened",
+  "discover.reason.notOpened": {
+    one: "Not opened in {count} month",
+    other: "Not opened in {count} months",
+  },
+  "discover.reason.staleFavorite": "A favorite you haven't opened in a while",
+  "discover.reason.favorite": "One of your favorites",
 
   // Play history
   "history.title": "Play history",

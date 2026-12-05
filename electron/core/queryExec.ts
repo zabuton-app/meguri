@@ -4,6 +4,7 @@
 // WAL mode allows these readers to coexist with the main process's writer.
 import * as cw from "./crossWorkspace.js";
 import { MANUAL_SORT } from "../../shared/sortDir.js";
+import type { DiscoverOrder } from "../../shared/discover.js";
 import { openDbReadonly, type DB } from "./db.js";
 import { buildGraph } from "./graph/buildGraph.js";
 import type { GraphPayload } from "../../shared/ipc/graph.js";
@@ -55,6 +56,10 @@ export type QueryRequest =
       targets: QueryTarget[];
       query: SearchQuery;
       refs?: cw.FileRef[];
+      /** Files Discovery already dealt this session (made less likely). */
+      shown?: cw.FileRef[];
+      /** Weighted towards forgotten files (absent) or a plain draw. */
+      order?: DiscoverOrder;
     }
   | { kind: "history"; targets: QueryTarget[]; query: HistoryQuery }
   | { kind: "duplicates"; targets: QueryTarget[] }
@@ -313,8 +318,8 @@ export class QueryExecutor {
         // Random ignores the sort key entirely, manual included.
         const refs = this.resolveRefs(cores, req.query, req.refs);
         return refs
-          ? cw.randomCollection(cores, refs, req.query)
-          : cw.randomWorkspaces(cores, req.query);
+          ? cw.randomCollection(cores, refs, req.query, req.shown, req.order)
+          : cw.randomWorkspaces(cores, req.query, req.shown, req.order);
       }
       case "history":
         return cw.listHistoryWorkspaces(cores, req.query);

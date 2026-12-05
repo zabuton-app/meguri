@@ -76,6 +76,7 @@ import {
 } from "../tags.js";
 import { MAX_WORKSPACE_ID } from "../workspaceIds.js";
 import { NOTE_MAX_MARKDOWN } from "../note.js";
+import { DISCOVER_ORDERS, DISCOVER_SHOWN_MAX } from "../discover.js";
 import {
   GRAPH_LAYOUT_MAX_NODES,
   GRAPH_MAX_FILES_HARD,
@@ -386,7 +387,23 @@ export const ChannelInputs = {
   scan_cancel: z.object({ wsId: z.string().optional() }).default({}),
   scan_unreadable_workspaces: z.void(),
   files_search: z.object({ query: SearchQuerySchema }),
-  files_random: z.object({ query: SearchQuerySchema.optional() }).default({}),
+  files_random: z
+    .object({
+      query: SearchQuerySchema.optional(),
+      // Files Discovery already dealt this session, to make them less likely.
+      shown: z
+        .array(
+          z.object({
+            workspaceId: z.string().max(MAX_WORKSPACE_ID),
+            fileId: z.number().int(),
+          }),
+        )
+        .max(DISCOVER_SHOWN_MAX)
+        .optional(),
+      // Absent means "forgotten", the weighted order.
+      order: z.enum(DISCOVER_ORDERS).optional(),
+    })
+    .default({}),
   folders_list: z.object({
     workspaceId: z.string().min(1).max(MAX_WORKSPACE_ID),
     path: FolderPathSchema,

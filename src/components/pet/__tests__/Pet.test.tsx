@@ -7,6 +7,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { WATCH_LATER_ID } from "@shared/workspaceIds";
 import { FILE_DRAG_MIME } from "@/lib/fileDrag";
 import { dropPass, parkPass } from "@/routes/Player/detour";
+import { DISCOVER_ORDER_KEY } from "@/routes/Discover/utils";
 import {
   defaultAppStatus,
   defaultWorkspacesList,
@@ -55,8 +56,8 @@ vi.mock("@/ipc/client", () => {
         mocks.workspacesList() as Promise<unknown>,
       workspaceSwitch: (id: string): Promise<unknown> =>
         mocks.workspaceSwitch(id) as Promise<unknown>,
-      filesRandom: (query: unknown): Promise<unknown> =>
-        mocks.filesRandom(query) as Promise<unknown>,
+      filesRandom: (...args: unknown[]): Promise<unknown> =>
+        mocks.filesRandom(...args) as Promise<unknown>,
       collectionSetMembership: (...args: unknown[]): Promise<unknown> =>
         mocks.collectionSetMembership(...args) as Promise<unknown>,
     },
@@ -446,6 +447,23 @@ describe("Pet", () => {
         `#/file/${sampleFileRow.id}?ws=${sampleFileRow.workspaceId}`,
       );
       expect(screen.queryByRole("status")).toBeNull();
+    });
+
+    it("draws in the order picked in Discovery", async () => {
+      localStorage.setItem(DISCOVER_ORDER_KEY, "random");
+      try {
+        setup();
+        await openMenu();
+        fireEvent.click(
+          screen.getByRole("menuitem", { name: "Bring me something" }),
+        );
+        await screen.findByRole("status");
+        expect(mocks.filesRandom).toHaveBeenCalled();
+        for (const call of mocks.filesRandom.mock.calls)
+          expect(call[2]).toBe("random");
+      } finally {
+        localStorage.removeItem(DISCOVER_ORDER_KEY);
+      }
     });
 
     it("says so when there is nothing to bring", async () => {

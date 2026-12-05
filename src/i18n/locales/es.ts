@@ -1015,6 +1015,9 @@ export const es: Catalog = {
   // discovery (random recommendations)
   "discover.title": "Descubrir",
   "discover.reshuffle": "Volver a mezclar",
+  "discover.order.label": "Orden",
+  "discover.order.forgotten": "Olvidados primero",
+  "discover.order.random": "Aleatorio",
   "discover.play": "Reproducir",
   "discover.open": "Abrir",
   "discover.progress": "{current} / {total}",
@@ -1026,6 +1029,14 @@ export const es: Catalog = {
     "Ejecuta «Escanear» para importar vídeos, imágenes y audios y se recomendarán aquí al azar.",
   "discover.sceneHint": "Haz clic en una escena para saltar a ese punto",
   "discover.moreScenes": "+{count}",
+  // Why the card was picked (#770).
+  "discover.reason.neverOpened": "Nunca abierto",
+  "discover.reason.notOpened": {
+    one: "Sin abrir desde hace {count} mes",
+    other: "Sin abrir desde hace {count} meses",
+  },
+  "discover.reason.staleFavorite": "Un favorito que no abres desde hace tiempo",
+  "discover.reason.favorite": "Uno de tus favoritos",
 
   // Historial de reproducción
   "history.title": "Historial de reproducción",
