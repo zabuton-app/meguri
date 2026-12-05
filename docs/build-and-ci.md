@@ -7,7 +7,7 @@ test setup, packaging, continuous integration, and Docker-based development.
 
 ```bash
 npm install        # postinstall prepares the native dependencies
-npm run dev        # development mode (electron-vite dev)
+npm run dev        # development mode (electron-vite dev, plus the phone build in watch mode)
 npm run build      # build main / preload / renderer into out/, then the phone app
 npm run build:phone # build only the phone web app into out/phone/
 npm run preview    # launch the built app (= npm start)
@@ -57,8 +57,10 @@ the entry. It is a separate Vite build that reuses the renderer's `@/` and
 `public/` scripts or its CSP; it emits no source maps. `npm run build` and
 `npm run dist` run it after electron-vite, and `electron/app.ts` loads
 `out/phone` (next to `out/renderer`) when the first phone request arrives.
-`npm run dev` does not build it: run `npm run build:phone` once to have the
-host serve the phone app during development.
+`npm run dev` also runs it in watch mode next to electron-vite
+(`scripts/run-electron-vite.mjs`), and the unpackaged host reads `out/phone`
+for every request, so a phone gets the current page on reload without a
+restart.
 
 ### Building from another project
 

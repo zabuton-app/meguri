@@ -1102,8 +1102,11 @@ export function startApp(options: AppOptions): void {
       },
       mediaBase: mediaOrigin,
       mediaToken: () => mediaToken,
-      // The phone web app (npm run build:phone), read once on first use.
+      // The phone web app (npm run build:phone), read once on first use. In
+      // development `npm run dev` rebuilds it as src/phone changes, so it is
+      // read for each request.
       staticFiles: () => loadStaticFiles(path.join(__dirname, "../phone")),
+      reloadStaticFiles: !app.isPackaged,
       logoId: () => loadConfig().logo,
       onListeningChange: (on) => {
         remoteOn = on;
