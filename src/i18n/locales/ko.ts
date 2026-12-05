@@ -456,6 +456,8 @@ export const ko: Catalog = {
   "shortcuts.speed": "느리게 / 빠르게",
   "shortcuts.fullscreen": "전체 화면 전환",
   "shortcuts.seekStart": "처음으로 이동",
+  "shortcuts.abLoop": "A–B 반복: A 지정 / B 지정 / 해제 (동영상)",
+  "shortcuts.frameStep": "이전 / 다음 프레임 (동영상, 일시정지 후 이동)",
   "shortcuts.spectrumPattern":
     "스펙트럼 패턴 다음 / 이전 (플레이리스트 재생의 오디오)",
   "shortcuts.sectionGeneral": "일반",

@@ -459,6 +459,8 @@ export const ja = {
   "shortcuts.speed": "再生速度を下げる / 上げる",
   "shortcuts.fullscreen": "全画面切替",
   "shortcuts.seekStart": "先頭へ移動",
+  "shortcuts.abLoop": "A–Bリピート: A を設定 / B を設定 / 解除（動画）",
+  "shortcuts.frameStep": "前のコマ / 次のコマ（動画、一時停止して移動）",
   "shortcuts.spectrumPattern":
     "スペクトラムのパターンを 次 / 前 へ（プレイリスト再生のオーディオ）",
   "shortcuts.sectionGeneral": "全般",

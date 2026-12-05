@@ -487,6 +487,8 @@ export const en: Catalog = {
   "shortcuts.speed": "Slower / faster",
   "shortcuts.fullscreen": "Toggle fullscreen",
   "shortcuts.seekStart": "Jump to start",
+  "shortcuts.abLoop": "A–B loop: set A / set B / clear (video)",
+  "shortcuts.frameStep": "Previous / next frame (video, pauses first)",
   "shortcuts.spectrumPattern":
     "Next / previous spectrum pattern (audio in the playlist player)",
   "shortcuts.sectionGeneral": "General",

@@ -504,6 +504,7 @@ export default function Player() {
                     duration={file?.duration ?? null}
                     width={file?.width ?? null}
                     height={file?.height ?? null}
+                    fps={file?.fps ?? null}
                     mediaBase={mediaBase}
                     wsId={wsId}
                     startAt={resumeStart.startAt}
