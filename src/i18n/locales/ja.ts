@@ -903,6 +903,7 @@ export const ja = {
 
   // ディスカバリー（ランダムおすすめ）
   "discover.title": "ディスカバリー",
+  "onThisDay.title": "過去のこの日",
   "discover.reshuffle": "引き直す",
   "discover.order.label": "並べ方",
   "discover.order.forgotten": "忘れていたもの優先",

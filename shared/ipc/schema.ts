@@ -235,6 +235,12 @@ export const SearchQuerySchema = z.preprocess(
     playedVia: z.string().optional(),
     capturedFrom: z.number().optional(),
     capturedTo: z.number().optional(),
+    /**
+     * On this day: captured on today's month and day in an earlier year, in
+     * the main process's local time; when nothing in view is, three days
+     * either side of it (electron/core/onThisDay.ts).
+     */
+    onThisDay: z.boolean().optional(),
     /** Filesystem creation date (birthtime) range, Unix seconds. Files with no btime never match. */
     btimeFrom: z.number().optional(),
     btimeTo: z.number().optional(),

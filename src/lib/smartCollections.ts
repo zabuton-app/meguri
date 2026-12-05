@@ -45,6 +45,7 @@ export function cleanSearchQuery(query: SearchQuery): SearchQuery {
   if (query.subtitles) next.subtitles = true;
   if (query.played != null) next.played = query.played;
   if (query.inProgress) next.inProgress = true;
+  if (query.onThisDay) next.onThisDay = true;
   if (query.playedVia) next.playedVia = query.playedVia;
   for (const { from, to } of DATE_RANGES) {
     if (query[from] != null) next[from] = query[from];
@@ -217,6 +218,7 @@ export function describeSearchQuery(
     parts.push(query.playedVia ? `${label} (${query.playedVia})` : label);
   }
   if (query.inProgress) parts.push(t("filter.inProgress"));
+  if (query.onThisDay) parts.push(t("onThisDay.title"));
   for (const { label, from, to } of DATE_RANGES) {
     if (query[from] != null || query[to] != null)
       parts.push(

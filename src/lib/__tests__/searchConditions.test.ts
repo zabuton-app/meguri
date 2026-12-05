@@ -51,6 +51,7 @@ const EVERYTHING: SearchQuery = {
   kinds: ["video"],
   ratingMin: 3,
   favorite: true,
+  onThisDay: true,
   played: false,
   capturedFrom: 1_700_000_000,
   btimeFrom: 1_700_000_000,
@@ -82,6 +83,7 @@ describe("describeConditions", () => {
       "kind",
       "rating",
       "favorite",
+      "onThisDay",
       "played",
       "capturedAt",
       "btime",
@@ -103,6 +105,7 @@ describe("describeConditions", () => {
       kind: "primary",
       rating: "primary",
       favorite: "primary",
+      onThisDay: "primary",
       played: "collapsed",
       capturedAt: "collapsed",
       btime: "collapsed",
@@ -261,6 +264,14 @@ describe("sort", () => {
 });
 
 describe("clear reducers", () => {
+  it("names On this day in a chip that clears it alone", () => {
+    const chip = find({ onThisDay: true, sort: "captured" }, "onThisDay");
+    expect(chip?.label).toBe("On this day");
+    expect(chip?.clear({ onThisDay: true, sort: "captured" })).toEqual({
+      sort: "captured",
+    });
+  });
+
   it("keeps tag directives when clearing free text", () => {
     const before: SearchQuery = { q: "sunset tag:beach" };
     expect(find(before, "q").clear(before)).toEqual({ q: "tag:beach" });

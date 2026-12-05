@@ -38,6 +38,16 @@ describe("smartCollections", () => {
     ).toEqual({ q: "hello", tags: ["a"] });
   });
 
+  it("keeps On this day, so a saved search can carry it", () => {
+    const query = {
+      onThisDay: true,
+      sort: "captured",
+      sortDir: "desc" as const,
+    };
+    expect(cleanSearchQuery({ ...query, favorite: false })).toEqual(query);
+    expect(describeSearchQuery(t, "en", query)).toContain("On this day");
+  });
+
   it("cleanSearchQuery puts kinds in one order, so the same selection is one search", () => {
     expect(cleanSearchQuery({ kinds: ["audio", "video", "audio"] })).toEqual({
       kinds: ["video", "audio"],

@@ -1017,6 +1017,7 @@ export const fr: Catalog = {
 
   // discovery (random recommendations)
   "discover.title": "Découverte",
+  "onThisDay.title": "Ce jour-là",
   "discover.reshuffle": "Mélanger à nouveau",
   "discover.order.label": "Ordre",
   "discover.order.forgotten": "Oubliés d'abord",

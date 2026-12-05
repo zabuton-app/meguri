@@ -1014,6 +1014,7 @@ export const es: Catalog = {
 
   // discovery (random recommendations)
   "discover.title": "Descubrir",
+  "onThisDay.title": "Un día como hoy",
   "discover.reshuffle": "Volver a mezclar",
   "discover.order.label": "Orden",
   "discover.order.forgotten": "Olvidados primero",

@@ -201,8 +201,9 @@ order, so a modal's backdrop covers it; it rests (no timers, no frame loop,
   Home's `<main>` (`LIST_MAIN_ID`), so it sits above the status bar, rises with the audio player
   bar and gives way to the docked side peek. The position is saved as a ratio
   of the floor's span (`meguri.pet.x`).
-- **Actions**: the context menu opens Discover through Home's handler and the
-  player through the playlist's URL helpers; "Play Watch Later" shows the
+- **Actions**: the context menu opens Discover and sets the On this day
+  filter through Home's handlers, and the player through the playlist's URL
+  helpers; "Play Watch Later" shows the
   collection first, the way the rail does. Files dropped on the pet go through `useAddFilesToCollection`, the
   same write as the rail's Watch Later entry. "Bring me something"
   (`petBring.ts`) draws a category, then a file through `files_random`.
