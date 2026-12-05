@@ -874,6 +874,7 @@ export const zhCN: Catalog = {
   "discover.order.label": "顺序",
   "discover.order.forgotten": "优先显示遗忘的",
   "discover.order.random": "随机",
+  "discover.order.recent": "最近打开的",
   "discover.play": "播放",
   "discover.open": "打开",
   "discover.progress": "{current} / {total}",
@@ -881,6 +882,9 @@ export const zhCN: Catalog = {
   "discover.empty": "没有可推荐的媒体。",
   "discover.loadFailed": "无法加载推荐的媒体。请重试。",
   "discover.emptyHint": "执行“扫描”导入视频、图片和音频后，这里会随机推荐。",
+  "discover.emptyRecent": "最近 {count} 天内没有打开过文件。",
+  "discover.emptyRecentHint":
+    "打开或播放文件后会显示在这里；要查看其他文件，请切换排序方式。",
   "discover.sceneHint": "点击场景即可跳转",
   "discover.moreScenes": "+{count}",
   // Why the card was picked (#770).
@@ -889,6 +893,9 @@ export const zhCN: Catalog = {
   "discover.reason.staleFavorite": "很久没打开的收藏",
   "discover.reason.favorite": "你的收藏之一",
 
+  "discover.reason.openedToday": "今天打开过",
+  "discover.reason.openedYesterday": "昨天打开过",
+  "discover.reason.openedDaysAgo": "{count} 天前打开过",
   // 播放历史
   "history.title": "播放历史",
   "history.empty": "暂无播放历史。",

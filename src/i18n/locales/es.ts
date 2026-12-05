@@ -1018,6 +1018,7 @@ export const es: Catalog = {
   "discover.order.label": "Orden",
   "discover.order.forgotten": "Olvidados primero",
   "discover.order.random": "Aleatorio",
+  "discover.order.recent": "Abiertos recientemente",
   "discover.play": "Reproducir",
   "discover.open": "Abrir",
   "discover.progress": "{current} / {total}",
@@ -1027,6 +1028,12 @@ export const es: Catalog = {
     "No se pudieron cargar los medios para recomendar. Inténtalo de nuevo.",
   "discover.emptyHint":
     "Ejecuta «Escanear» para importar vídeos, imágenes y audios y se recomendarán aquí al azar.",
+  "discover.emptyRecent": {
+    one: "No has abierto nada en el último {count} día.",
+    other: "No has abierto nada en los últimos {count} días.",
+  },
+  "discover.emptyRecentHint":
+    "Abre o reproduce algo y aparecerá aquí, o cambia el orden para ver otros archivos.",
   "discover.sceneHint": "Haz clic en una escena para saltar a ese punto",
   "discover.moreScenes": "+{count}",
   // Why the card was picked (#770).
@@ -1038,6 +1045,12 @@ export const es: Catalog = {
   "discover.reason.staleFavorite": "Un favorito que no abres desde hace tiempo",
   "discover.reason.favorite": "Uno de tus favoritos",
 
+  "discover.reason.openedToday": "Abierto hoy",
+  "discover.reason.openedYesterday": "Abierto ayer",
+  "discover.reason.openedDaysAgo": {
+    one: "Abierto hace {count} día",
+    other: "Abierto hace {count} días",
+  },
   // Historial de reproducción
   "history.title": "Historial de reproducción",
   "history.empty": "Aún no hay historial de reproducción.",

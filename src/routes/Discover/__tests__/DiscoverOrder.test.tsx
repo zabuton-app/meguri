@@ -1,5 +1,5 @@
-// Discovery's order switch (#770): forgotten files first by default, or a
-// plain random draw, remembered across visits.
+// Discovery's order switch (#770): forgotten files first by default, a plain
+// random draw, or recently opened files (#889), remembered across visits.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { Route, Routes } from "react-router";
@@ -70,5 +70,18 @@ describe("Discovery's order", () => {
     await waitFor(() => expect(lastOrder()).toBe("random"));
     const random = screen.getByRole("radio", { name: "Random" });
     expect(random.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("draws recently opened files, and says so when there are none", async () => {
+    renderDiscover();
+    await waitFor(() => expect(lastOrder()).toBe("forgotten"));
+    expect(await screen.findByText("No media to recommend.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "Recently opened" }));
+    await waitFor(() => expect(lastOrder()).toBe("recent"));
+    expect(
+      await screen.findByText("Nothing opened in the last 30 days."),
+    ).toBeTruthy();
+    expect(screen.queryByText("No media to recommend.")).toBeNull();
+    expect(localStorage.getItem(DISCOVER_ORDER_KEY)).toBe("recent");
   });
 });

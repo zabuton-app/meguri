@@ -676,6 +676,18 @@ describe("DiscoverCard pick reason", () => {
     ).toBeTruthy();
   });
 
+  it("shows when a pick in the recent order was opened", () => {
+    renderWith({ kind: "opened", days: 0 });
+    expect(screen.getByText("Opened today")).toBeTruthy();
+  });
+
+  it("says yesterday, then counts the days", () => {
+    renderWith({ kind: "opened", days: 1 });
+    expect(screen.getByText("Opened yesterday")).toBeTruthy();
+    renderWith({ kind: "opened", days: 12 });
+    expect(screen.getByText("Opened 12 days ago")).toBeTruthy();
+  });
+
   it("shows no reason chip when the pick has none", () => {
     renderWith(undefined);
     expect(screen.queryByText(/opened|favorite/i)).toBeNull();

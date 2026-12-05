@@ -44,7 +44,11 @@ import {
   type ModalSize,
 } from "@/routes/MediaDetail/MediaModal";
 import { SegmentedControl } from "@/components/SegmentedControl";
-import { DISCOVER_ORDERS, type DiscoverOrder } from "@shared/discover";
+import {
+  DISCOVER_ORDERS,
+  RECENT_DAYS,
+  type DiscoverOrder,
+} from "@shared/discover";
 import type { TranslationKey } from "@/i18n/locales/ja";
 import { DiscoverCard } from "./DiscoverCard";
 import { DiscoverModal } from "./DiscoverModal";
@@ -67,6 +71,7 @@ const ARROW_CLASS =
 const ORDER_LABEL: Record<DiscoverOrder, TranslationKey> = {
   forgotten: "discover.order.forgotten",
   random: "discover.order.random",
+  recent: "discover.order.recent",
 };
 
 // Remembers the last viewed queue position so returning from the detail page resumes there.
@@ -355,8 +360,17 @@ export default function Discover() {
         ) : items.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-muted">
             <Sparkles className="size-10 opacity-50" />
-            <p>{t("discover.empty")}</p>
-            <p className="text-xs">{t("discover.emptyHint")}</p>
+            {order === "recent" ? (
+              <>
+                <p>{t("discover.emptyRecent", { count: RECENT_DAYS })}</p>
+                <p className="text-xs">{t("discover.emptyRecentHint")}</p>
+              </>
+            ) : (
+              <>
+                <p>{t("discover.empty")}</p>
+                <p className="text-xs">{t("discover.emptyHint")}</p>
+              </>
+            )}
           </div>
         ) : (
           <Carousel

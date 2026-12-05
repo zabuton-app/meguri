@@ -1,8 +1,8 @@
 // File search, listing and detail queries. Dynamic SQL is built safely with placeholders.
 import { naturalNameKey } from "../nameKey.js";
 import { nowUnix, type DB } from "../db.js";
-import { discoverWeight } from "../discoverWeight.js";
-import type { DiscoverOrder } from "../../../shared/discover.js";
+import { DAY, discoverWeight, recentWeight } from "../discoverWeight.js";
+import { RECENT_DAYS, type DiscoverOrder } from "../../../shared/discover.js";
 import { fileTags } from "../tags.js";
 import { attachBookmarkSecs, listBookmarksByMetaKey } from "./bookmarks.js";
 import { thumbOffsetByKey } from "./meta.js";
@@ -813,7 +813,8 @@ export interface RandomOptions {
   shown?: ReadonlySet<number>;
   /**
    * `random` gives every file the same weight and no reason, `shown` included:
-   * the plain draw Discovery had before #770. Absent is `forgotten`.
+   * the plain draw Discovery had before #770. `recent` draws only among files
+   * opened within RECENT_DAYS (#889). Absent is `forgotten`.
    */
   order?: DiscoverOrder;
   /** Uniform in [0, 1); injected by tests. */
@@ -859,6 +860,10 @@ export function randomPicks(
   const args: unknown[] = [];
   let sql = `SELECT f.id, m.last_accessed_at AS lastAccessedAt, m.rating, m.favorite ${fromFor(query)} WHERE f.deleted_at IS NULL`;
   sql = appendSearchConditions(db, sql, args, query);
+  if (opts.order === "recent") {
+    sql += " AND m.last_accessed_at >= ?";
+    args.push(now - RECENT_DAYS * DAY);
+  }
 
   type Kept = { id: number; key: number; reason: DiscoverReason | null };
   const kept: Kept[] = [];
@@ -876,10 +881,13 @@ export function randomPicks(
     rating: number | null;
     favorite: number | null;
   }>) {
+    const meta = { ...r, shown: opts.shown?.has(r.id) ?? false };
     const { weight, reason } =
       opts.order === "random"
         ? UNWEIGHTED
-        : discoverWeight({ ...r, shown: opts.shown?.has(r.id) ?? false }, now);
+        : opts.order === "recent"
+          ? recentWeight(meta, now)
+          : discoverWeight(meta, now);
     // 1 - random() is in (0, 1], so the log is finite.
     const key = -Math.log(1 - random()) / weight;
     if (kept.length < lim) {

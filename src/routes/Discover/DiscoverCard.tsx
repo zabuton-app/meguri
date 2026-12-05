@@ -576,6 +576,12 @@ function discoverReasonLabel(t: TFunc, reason: DiscoverReason): string {
       return t("discover.reason.staleFavorite");
     case "favorite":
       return t("discover.reason.favorite");
+    case "opened": {
+      const days = reason.days ?? 0;
+      if (days === 0) return t("discover.reason.openedToday");
+      if (days === 1) return t("discover.reason.openedYesterday");
+      return t("discover.reason.openedDaysAgo", { count: days });
+    }
   }
 }
 

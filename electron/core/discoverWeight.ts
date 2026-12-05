@@ -3,11 +3,10 @@
 // The reason shown on the card is the factor that raised the weight most, so
 // it always matches what actually tilted the pick. The values are hand-tuned
 // starting points.
+import { RECENT_DAYS } from "../../shared/discover.js";
 import type { DiscoverReason } from "../../shared/ipc/schema.js";
 
-const DAY = 86_400;
-/** Until this many days after opening, a file is "opened recently". */
-const RECENT_DAYS = 30;
+export const DAY = 86_400;
 /** From this many days on, "not opened for a long time" is at its full boost. */
 const LONG_DAYS = 365;
 
@@ -69,4 +68,23 @@ export function discoverWeight(
     if (f.value > 1 && (!best || f.value > best.value)) best = f;
   }
   return { weight, reason: best?.reason ?? null };
+}
+
+/**
+ * The `recent` order (#889): every file opened within RECENT_DAYS has the same
+ * odds, less once dealt this session so a short list still cycles, and says
+ * when it was opened. Files outside the window are filtered out before this.
+ */
+export function recentWeight(
+  m: DiscoverMeta,
+  now: number,
+): { weight: number; reason: DiscoverReason | null } {
+  const days =
+    m.lastAccessedAt == null
+      ? 0
+      : Math.floor(Math.max(0, now - m.lastAccessedAt) / DAY);
+  return {
+    weight: m.shown ? SHOWN_THIS_SESSION : 1,
+    reason: { kind: "opened", days },
+  };
 }
