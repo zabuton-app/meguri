@@ -1,4 +1,4 @@
-import { promises as fs } from "node:fs";
+import fsCallbacks, { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -100,6 +100,42 @@ describe("readExif", () => {
     }
   });
 
+  it("reads a phone JPEG without reading its MPF preview", async () => {
+    // A phone JPEG's Multi-Picture Format preview sits megabytes into the
+    // file, after the picture itself; the metadata is all near the start.
+    const jpeg = await fs.readFile(fx("dated-offset.jpg"));
+    const previewAt = 8 << 20;
+    const preview = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
+    const app2 = mpfSegment(previewAt, preview.length);
+    const phone = path.join(tmp, "phone.jpg");
+    const head = Buffer.concat([
+      jpeg.subarray(0, 2),
+      app2.segment,
+      jpeg.subarray(2),
+    ]);
+    await fs.writeFile(
+      phone,
+      Buffer.concat([
+        head,
+        // The MPF offset counts from the segment's TIFF header.
+        Buffer.alloc(previewAt + 2 + app2.tiffAt - head.length),
+        preview,
+      ]),
+    );
+    const read = vi.spyOn(fsCallbacks, "read");
+    try {
+      const r = await readExif(phone);
+      expect(r.exif?.model).toBe("Canon EOS R5");
+      const bytes = read.mock.calls.reduce(
+        (sum, call) => sum + ((call[1] as { length?: number }).length ?? 0),
+        0,
+      );
+      expect(bytes).toBeLessThan(1 << 20);
+    } finally {
+      read.mockRestore();
+    }
+  });
+
   it("reads an ISO written twice as one value, not a ratio", async () => {
     expect((await readExif(fx("iso-pair.jpg"))).exif?.iso).toBe(100);
   });
@@ -117,6 +153,47 @@ describe("readExif", () => {
     expect(await readExif(garbage)).toEqual({ exif: {}, capturedAt: null });
   });
 });
+
+/**
+ * A JPEG APP2 MPF segment listing the primary image and one preview of
+ * `size` bytes at `offset` from the segment's TIFF header, and where that
+ * header starts within the segment.
+ */
+function mpfSegment(
+  offset: number,
+  size: number,
+): { segment: Buffer; tiffAt: number } {
+  // TIFF header (8), an IFD of three entries (2 + 3 * 12 + 4), then the
+  // MP entries (2 * 16).
+  const tiff = Buffer.alloc(8 + 2 + 3 * 12 + 4 + 2 * 16);
+  tiff.write("MM", 0, "ascii");
+  tiff.writeUInt16BE(42, 2);
+  tiff.writeUInt32BE(8, 4);
+  tiff.writeUInt16BE(3, 8);
+  const entry = (i: number, tag: number, type: number, count: number) => {
+    const at = 10 + i * 12;
+    tiff.writeUInt16BE(tag, at);
+    tiff.writeUInt16BE(type, at + 2);
+    tiff.writeUInt32BE(count, at + 4);
+    return at + 8;
+  };
+  tiff.write("0100", entry(0, 0xb000, 7, 4), "ascii"); // MPFVersion
+  tiff.writeUInt32BE(2, entry(1, 0xb001, 4, 1)); // NumberOfImages
+  const entries = 8 + 2 + 3 * 12 + 4;
+  tiff.writeUInt32BE(entries, entry(2, 0xb002, 7, 2 * 16)); // MPEntry
+  tiff.writeUInt32BE(0x20030000, entries); // primary image, baseline JPEG
+  tiff.writeUInt32BE(0x00010002, entries + 16); // large thumbnail
+  tiff.writeUInt32BE(size, entries + 20);
+  tiff.writeUInt32BE(offset, entries + 24);
+  const id = Buffer.from("MPF\0", "ascii");
+  const head = Buffer.alloc(4);
+  head.writeUInt16BE(0xffe2, 0);
+  head.writeUInt16BE(2 + id.length + tiff.length, 2);
+  return {
+    segment: Buffer.concat([head, id, tiff]),
+    tiffAt: head.length + id.length,
+  };
+}
 
 /** A PNG chunk: length, type, data, CRC over type and data. */
 function chunk(type: string, data: Buffer): Buffer {
