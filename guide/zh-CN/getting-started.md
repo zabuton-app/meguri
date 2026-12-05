@@ -2,6 +2,21 @@
 
 从[下载页面](https://zabuton-app.github.io/meguri/)安装 Meguri，然后启动它。首次启动时媒体库是空的，界面会提示你添加一个文件夹。
 
+## Debian 和 Ubuntu：用 APT 安装 {#apt}
+
+在 Debian、Ubuntu 及其衍生发行版（x86-64）上，也可以从 Meguri 的 APT 软件源安装。只需添加一次软件源：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/zabuton-app/apt/main/zabuton-archive-keyring.gpg \
+  | sudo tee /usr/share/keyrings/zabuton-archive-keyring.gpg >/dev/null
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/zabuton-archive-keyring.gpg] https://github.com/zabuton-app/ apt/releases/download/index/" \
+  | sudo tee /etc/apt/sources.list.d/zabuton.list
+sudo apt update
+sudo apt install meguri
+```
+
+之后，新版本会通过 `sudo apt update && sudo apt upgrade` 更新。签名密钥的指纹以及移除软件源的方法，请见 [zabuton-app/apt](https://github.com/zabuton-app/apt)。新版本发布后，最多可能需要一小时才会进入软件源。
+
 ## macOS：允许首次启动 {#macos-first-launch}
 
 Meguri 没有经过 Apple 的公证（公证需要付费的开发者账号），因此 macOS 会在首次启动时弹出“Apple 无法验证……”的对话框并阻止启动。关闭对话框后，打开 **系统设置 → 隐私与安全性**，向下滚动，点击 Meguri 条目旁边的 **仍要打开**。这一步只需要做一次。如果 macOS 提示的是“已损坏，无法打开”，说明你使用的是 v0.1.0 或更早的版本——请下载最新版本后重试。

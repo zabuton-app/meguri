@@ -4,6 +4,21 @@
 실행합니다. 처음 실행하면 라이브러리가 비어 있고, 폴더를 추가하라는 화면이
 나타납니다.
 
+## Debian과 Ubuntu: APT로 설치하기 {#apt}
+
+Debian, Ubuntu와 그 파생 배포판(x86-64)에서는 APT 저장소에서도 Meguri를 설치할 수 있습니다. 처음 한 번만 저장소를 추가합니다.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/zabuton-app/apt/main/zabuton-archive-keyring.gpg \
+  | sudo tee /usr/share/keyrings/zabuton-archive-keyring.gpg >/dev/null
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/zabuton-archive-keyring.gpg] https://github.com/zabuton-app/ apt/releases/download/index/" \
+  | sudo tee /etc/apt/sources.list.d/zabuton.list
+sudo apt update
+sudo apt install meguri
+```
+
+이후에는 `sudo apt update && sudo apt upgrade`로 새 버전을 받습니다. 서명 키의 지문과 저장소를 제거하는 방법은 [zabuton-app/apt](https://github.com/zabuton-app/apt)를 참고하세요. 새 버전이 릴리스된 뒤 저장소에 반영되기까지 최대 1시간이 걸릴 수 있습니다.
+
 ## macOS: 처음 실행 허용하기 {#macos-first-launch}
 
 Meguri는 Apple의 공증(notarization)을 받지 않았기 때문에(유료 개발자 계정이

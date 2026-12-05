@@ -132,6 +132,15 @@
   <h2>Package managers</h2>
   <div class="cards">
     <div class="card" data-os="linux">
+      <h3>Debian / Ubuntu (APT)</h3>
+      <p class="desc">On Debian, Ubuntu and their derivatives (x86-64), add the
+      <a href="https://github.com/zabuton-app/apt">APT repository</a> once.
+      New versions then come with <code>sudo apt upgrade</code>.</p>
+      <code class="cmd">curl -fsSL https://raw.githubusercontent.com/zabuton-app/apt/main/zabuton-archive-keyring.gpg | sudo tee /usr/share/keyrings/zabuton-archive-keyring.gpg &gt;/dev/null</code>
+      <code class="cmd">echo "deb [arch=amd64 signed-by=/usr/share/keyrings/zabuton-archive-keyring.gpg] https://github.com/zabuton-app/ apt/releases/download/index/" | sudo tee /etc/apt/sources.list.d/zabuton.list</code>
+      <code class="cmd">sudo apt update &amp;&amp; sudo apt install meguri</code>
+    </div>
+    <div class="card" data-os="linux">
       <h3>Arch Linux (AUR) — meguri-bin</h3>
       <p class="desc"><a href="https://aur.archlinux.org/packages/meguri-bin">meguri-bin</a>
       is maintained by this project and installs the prebuilt release binaries.
