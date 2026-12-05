@@ -170,8 +170,14 @@ platform's, and adds its default `**/*` to a platform list that holds only
 exclusions, which packaged the whole repository. A new platform section needs
 `out/**/*` in its `files` for the same reason.
 
-Distribution targets are Linux (AppImage / deb), Windows (nsis / portable /
-appx), and macOS (dmg / zip).
+Distribution targets are Linux (AppImage / deb / rpm), Windows (nsis /
+portable / appx), and macOS (dmg / zip).
+
+The rpm's `depends` repeats electron-builder's defaults (setting it replaces
+them) and adds `libasound.so.2()(64bit)`. Electron needs ALSA, and without it
+the package installed on openSUSE but did not start; Fedora pulls ALSA in
+through other packages. A library name like this resolves on both, where a
+package name would not (`alsa-lib` on Fedora, `libasound2` on openSUSE).
 
 The two Windows `.exe` targets have their own `artifactName`
 (`...-setup.exe` for nsis, `...-portable.exe` for portable). With the shared

@@ -58,6 +58,11 @@ jobs:
           npm_config_arch: ${{ matrix.arch }}
           npm_config_target_arch: ${{ matrix.arch }}
 
+      # fpm builds the rpm with rpmbuild, which the Ubuntu runner may not have.
+      - name: Install rpmbuild
+        if: matrix.platform == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends rpm
+
       - name: Build (main / preload / renderer)
         run: npm run build
 
@@ -80,6 +85,7 @@ jobs:
           path: |
             release/*.AppImage
             release/*.deb
+            release/*.rpm
             release/*.exe
             release/*.appx
             release/*.dmg
