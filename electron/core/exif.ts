@@ -50,6 +50,10 @@ async function loadTags(file: string): Promise<Tags | "unreadable" | "empty"> {
           ...common,
           length: "auto",
           includeOffsets: true,
+          // A phone JPEG's MPF preview images sit megabytes into the file,
+          // and "auto" counts them as metadata and reads up to them (#887).
+          // Only the exif and xmp groups are used.
+          excludeTags: { mpf: true },
         }))) as Tags;
   } catch (err) {
     const code = (err as NodeJS.ErrnoException | null)?.code;

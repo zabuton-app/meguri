@@ -3,6 +3,7 @@ import {
   isRemoteId,
   peerInitials,
   peerStatusTone,
+  remoteCollectionId,
   remoteWorkspaceName,
   visibleWorkspaceLabels,
 } from "@/lib/remote";
@@ -88,6 +89,26 @@ describe("remoteWorkspaceName", () => {
     );
   });
 
+  it("translates a host's Watch Later, which it stores in English", () => {
+    expect(
+      remoteWorkspaceName(
+        { ...remote, workspace: "Watch Later" },
+        `remote:${PEER}:collection:watch-later`,
+        t,
+      ),
+    ).toBe("<watchLater.name>");
+  });
+
+  it("keeps a collection's own name", () => {
+    expect(
+      remoteWorkspaceName(
+        { ...remote, workspace: "Trips" },
+        `remote:${PEER}:collection:${PEER}`,
+        t,
+      ),
+    ).toBe("Trips");
+  });
+
   it("keeps a workspace's own name", () => {
     expect(
       remoteWorkspaceName(
@@ -96,5 +117,26 @@ describe("remoteWorkspaceName", () => {
         t,
       ),
     ).toBe("Movies");
+  });
+});
+
+describe("remoteCollectionId", () => {
+  it("is the host's collection ID for a remote collection", () => {
+    expect(remoteCollectionId(`remote:${PEER}:collection:watch-later`)).toBe(
+      "watch-later",
+    );
+    expect(remoteCollectionId(`remote:${PEER}:collection:${PEER}`)).toBe(PEER);
+  });
+
+  it("is null for a remote workspace or All", () => {
+    expect(remoteCollectionId(`remote:${PEER}:abc123`)).toBeNull();
+    expect(remoteCollectionId(`remote:${PEER}:__all__`)).toBeNull();
+  });
+
+  it("is null for a local ID, a local collection or nothing", () => {
+    expect(remoteCollectionId("abc123")).toBeNull();
+    expect(remoteCollectionId("collection:watch-later")).toBeNull();
+    expect(remoteCollectionId(null)).toBeNull();
+    expect(remoteCollectionId(undefined)).toBeNull();
   });
 });

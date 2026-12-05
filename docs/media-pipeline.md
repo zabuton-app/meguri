@@ -185,6 +185,9 @@ taken. ExifReader reads only the bytes that hold the metadata
 (`length: "auto"`), except in a PNG, where that does not converge, and a TIFF,
 where it is not supported: both would read the whole file, so they get a fixed
 1 MB window, which covers the metadata their writers put before the image data.
+The `length: "auto"` read leaves out the MPF group (`excludeTags`): a phone
+JPEG's Multi-Picture Format previews sit megabytes into the file, and ExifReader
+would count them as metadata and read up to them.
 The XMP parser is passed in (`@xmldom/xmldom`) rather than left to ExifReader's
 own lookup. The capture time is `DateTimeOriginal`,
 then `DateTimeDigitized`, then the same dates in XMP; EXIF wins because cameras

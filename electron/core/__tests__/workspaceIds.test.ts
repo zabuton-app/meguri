@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { ChannelInputs } from "../../../shared/ipc/channels.js";
 import {
   ALL_ID,
+  MAX_WORKSPACE_ID,
+  collectionIdOf,
+  collectionTarget,
+  isCollectionId,
+  WATCH_LATER_ID,
   parseRemoteWorkspaceId,
   remoteWorkspaceId,
 } from "../../../shared/workspaceIds.js";
@@ -30,4 +36,47 @@ describe("remote workspace IDs", () => {
       expect(parseRemoteWorkspaceId(id)).toBeNull();
     },
   );
+});
+
+describe("remote collection IDs", () => {
+  const COLL = "9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a";
+
+  it("parses a remote collection ID", () => {
+    expect(parseRemoteWorkspaceId(`remote:${PEER}:collection:${COLL}`)).toEqual(
+      { peerId: PEER, hostId: `collection:${COLL}` },
+    );
+    expect(
+      parseRemoteWorkspaceId(`remote:${PEER}:collection:watch-later`),
+    ).toEqual({ peerId: PEER, hostId: "collection:watch-later" });
+  });
+
+  it.each(["", "../x", "ab12", COLL.toUpperCase()])(
+    "rejects the malformed collection host ID %j",
+    (c) => {
+      expect(
+        parseRemoteWorkspaceId(`remote:${PEER}:collection:${c}`),
+      ).toBeNull();
+    },
+  );
+
+  it("fits MAX_WORKSPACE_ID", () => {
+    const id = remoteWorkspaceId(PEER, collectionTarget(COLL));
+    expect(id.length).toBeLessThanOrEqual(MAX_WORKSPACE_ID);
+    expect(ChannelInputs.workspace_switch.safeParse({ id }).success).toBe(true);
+  });
+
+  it("collectionIdOf", () => {
+    expect(collectionIdOf("collection:abc")).toBe("abc");
+    expect(collectionIdOf("abc")).toBeNull();
+  });
+});
+
+describe("isCollectionId", () => {
+  it("accepts Watch Later and a lowercase UUID only", () => {
+    expect(isCollectionId(WATCH_LATER_ID)).toBe(true);
+    expect(isCollectionId(PEER)).toBe(true);
+    expect(isCollectionId(PEER.toUpperCase())).toBe(false);
+    expect(isCollectionId("ab12")).toBe(false);
+    expect(isCollectionId("")).toBe(false);
+  });
 });

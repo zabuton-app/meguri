@@ -35,6 +35,12 @@ export const AUTO_META_NAMESPACES = [
   "dur",
   "codec",
   "orient",
+  // A video's picture (#709). Their values are numbers or `yes`, so they are
+  // searched with their namespace (`tag:fps:60`), never bare.
+  "fps",
+  "vfr",
+  "bit",
+  "gamma",
   "audio_quality",
   "audio_ch",
   "audio_tempo",
@@ -81,11 +87,14 @@ export const AUTO_META_VALUES: Readonly<Record<string, readonly string[]>> = {
 
 /**
  * Every generated namespace whose values are a closed set, with its values:
- * the bare-searched ones above and the `audio_` ones (#468). Completion
+ * the bare-searched ones above, the video ones that are (#709), and the
+ * `audio_` ones (#468). Completion
  * offers each of them even before any file carries it.
  */
 export const CLOSED_TAG_VALUES: Readonly<Record<string, readonly string[]>> = {
   ...AUTO_META_VALUES,
+  vfr: ["yes"],
+  gamma: ["hlg", "pq"],
   audio_quality: ["lossless", "lossy", "hires"],
   audio_ch: ["mono", "stereo", "surround"],
   audio_tempo: ["slow", "moderate", "fast"],

@@ -518,6 +518,9 @@ export const zhCN: Catalog = {
   "media.metaDuration": "时长",
   "media.metaCodec": "编解码器",
   "media.metaFps": "FPS",
+  "media.metaColorTransfer": "传递特性",
+  "media.metaColorPrimaries": "色域",
+  "media.metaTimecode": "时间码",
   "media.metaSampleRate": "采样率",
   "media.metaBitDepth": "位深",
   "media.metaChannels": "声道",
@@ -1188,6 +1191,10 @@ export const zhCN: Catalog = {
   "tags.ns.dur": "时长",
   "tags.ns.codec": "编解码器",
   "tags.ns.orient": "方向",
+  "tags.ns.fps": "帧率",
+  "tags.ns.vfr": "可变帧率",
+  "tags.ns.bit": "位深",
+  "tags.ns.gamma": "伽马",
   "tags.ns.quality": "音质",
   "tags.ns.ch": "声道",
   "tags.ns.tempo": "速度",
@@ -1203,6 +1210,7 @@ export const zhCN: Catalog = {
   "tags.value.orientVertical": "竖向",
   "tags.value.orientHorizontal": "横向",
   "tags.value.orientSquare": "方形",
+  "tags.value.vfrYes": "是",
   "tags.value.qualityLossless": "无损",
   "tags.value.qualityLossy": "有损",
   "tags.value.qualityHires": "高解析度",
@@ -1567,6 +1575,10 @@ export const zhCN: Catalog = {
   "settings.remoteSharedDesc": "只有在此勾选的工作区才对配对的设备可见。",
   "settings.remoteShareAll": "共享所有工作区",
   "settings.remoteShareAllDesc": "包括之后添加的工作区。",
+  "settings.remoteCollectionsNote":
+    "收藏集和稍后观看只显示来自已共享工作区的文件。",
+  "settings.remotePcsNote":
+    "手机还能看到此电脑所连接的其他电脑的工作区，范围以此处的选择为准。",
   "settings.remoteTailscaleCert": "使用 Tailscale 的 HTTPS 证书",
   "settings.remoteTailscaleCertDesc":
     "通过这台电脑的 Tailscale 名称打开 {app} 的手机不会显示证书警告。开启后，这台电脑和你的 tailnet 的名称会公开在证书日志中。需要在 Tailscale 管理控制台中启用 HTTPS 证书。",
@@ -1703,6 +1715,8 @@ export const zhCN: Catalog = {
     "尚未共享任何内容。请在电脑上的 {app} 设置中选择要共享的工作区。",
   "phone.loadFailed":
     "无法连接到电脑上的 {app}。请确认已开启远程访问，然后重试。",
+  "phone.peerLoadFailed": "无法从 {name} 加载（{status}）。",
+  "phone.peerLoadFailedNoStatus": "无法从 {name} 加载。",
   "phone.retry": "重试",
   "phone.chooseWorkspace": "选择工作区",
   "phone.switchWorkspace": "切换工作区",

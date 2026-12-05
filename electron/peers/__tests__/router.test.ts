@@ -40,7 +40,9 @@ const fromApp = { senderFrame: { url: pathToFileURL(index).href } };
 const invoke = (channel: string, raw?: unknown) =>
   ipcHandlers.get(channel)!(fromApp, raw);
 
+const REFUSED = "Not available on a remote workspace";
 const P = "3f2b8c1e-9a4d-4e6f-8b1a-2c3d4e5f6a7b";
+const COL = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
 const ACTIVE = remoteWorkspaceId(P, "ab12");
 
 function peer(): PeerRecord {
@@ -55,6 +57,9 @@ function peer(): PeerRecord {
     workspaces: [
       { id: "ab12", name: "Movies" },
       { id: "cd34", name: "Music" },
+    ],
+    collections: [
+      { id: COL, name: "Favorites", emoji: "x", locked: false, count: 3 },
     ],
     lastConnectedAt: null,
     collapsed: false,
@@ -402,6 +407,70 @@ describe("createPeerRouter", () => {
     expect(call).not.toHaveBeenCalled();
   });
 
+  it("forwards a search over an open remote collection and maps its rows", async () => {
+    const { state, call, router, onForeignWorkspace } = setup();
+    state.active = { peerId: P, hostId: `collection:${COL}` };
+    call.mockResolvedValueOnce({
+      items: [row("ab12"), row("cd34")],
+      nextCursor: null,
+    });
+    const input = { query: { text: "cat" } };
+    await expect(value(router.route("files_search", input))).resolves.toEqual({
+      items: [row(ACTIVE), row(remoteWorkspaceId(P, "cd34"))],
+      nextCursor: null,
+    });
+    expect(call).toHaveBeenCalledWith(
+      "files_search",
+      `collection:${COL}`,
+      input,
+    );
+
+    // A row of a workspace this PC has not stored asks for a fresh list.
+    call.mockResolvedValueOnce({ items: [row("ff99")], nextCursor: null });
+    await expect(value(router.route("files_search", input))).rejects.toThrow(
+      "study-pc",
+    );
+    expect(onForeignWorkspace).toHaveBeenCalledWith(P);
+  });
+
+  it("names an open remote collection by its stored name", async () => {
+    const { state, router } = setup();
+    state.active = { peerId: P, hostId: `collection:${COL}` };
+    await expect(
+      value(router.route("app_status", undefined)),
+    ).resolves.toMatchObject({
+      root: "Favorites",
+      workspaceId: remoteWorkspaceId(P, `collection:${COL}`),
+      remote: { workspace: "Favorites", shared: true },
+    });
+    state.active = {
+      peerId: P,
+      hostId: "collection:00000000-0000-4000-8000-000000000001",
+    };
+    await expect(
+      value(router.route("app_status", undefined)),
+    ).resolves.toMatchObject({ remote: { shared: false } });
+  });
+
+  it("refuses collection edits on a remote collection without calling the host", async () => {
+    const { state, call, router } = setup();
+    state.active = { peerId: P, hostId: `collection:${COL}` };
+    const file = { workspaceId: ACTIVE, fileId: 7, collectionId: COL };
+    for (const [channel, input] of [
+      ["collection_add_file", file],
+      ["collection_remove_file", file],
+      [
+        "collection_reorder_items",
+        { collectionId: COL, items: [{ workspaceId: ACTIVE, fileId: 7 }] },
+      ],
+    ] as const) {
+      await expect(value(router.route(channel, input))).rejects.toThrow(
+        "Not available on a remote workspace",
+      );
+    }
+    expect(call).not.toHaveBeenCalled();
+  });
+
   it("says when the PC no longer shares the open workspace", async () => {
     const { state, router } = setup();
     state.active = { peerId: P, hostId: "ef56" };
@@ -461,6 +530,56 @@ describe("createPeerRouter", () => {
     await expect(value(router.route("files_random", {}))).rejects.toThrow(
       "study-pc",
     );
+    expect(call).not.toHaveBeenCalled();
+  });
+});
+
+describe("forwardTo", () => {
+  it("forwards to the named peer, whichever workspace is active", async () => {
+    const { state, call, router } = setup();
+    state.active = null;
+    call.mockResolvedValueOnce(null);
+    const out = await router.forwardTo(
+      "file_get",
+      remoteWorkspaceId(P, "cd34"),
+      { id: 7, workspaceId: remoteWorkspaceId(P, "cd34") },
+    );
+    expect(out).toBeNull();
+    expect(call).toHaveBeenCalledWith("file_get", "cd34", {
+      id: 7,
+      workspaceId: "cd34",
+    });
+
+    const found = await router.forwardTo(
+      "files_search",
+      remoteWorkspaceId(P, "cd34"),
+      { query: {} },
+    );
+    expect(call).toHaveBeenLastCalledWith("files_search", "cd34", {
+      query: {},
+    });
+    expect(found).toEqual({ items: [row(ACTIVE)], nextCursor: null });
+  });
+
+  it("refuses a channel that is not forwarded, and an unknown peer", async () => {
+    const { call, router } = setup();
+    const id = remoteWorkspaceId(P, "ab12");
+    for (const ch of [
+      "file_set_rating",
+      "workspaces_list",
+      "tags_list",
+    ] as const)
+      await expect(router.forwardTo(ch, id, {})).rejects.toThrow(REFUSED);
+    await expect(
+      router.forwardTo(
+        "files_search",
+        remoteWorkspaceId("0f0f0f0f-0000-4000-8000-000000000000", "ab12"),
+        { query: {} },
+      ),
+    ).rejects.toThrow(REFUSED);
+    await expect(
+      router.forwardTo("files_search", "ab12", { query: {} }),
+    ).rejects.toThrow(REFUSED);
     expect(call).not.toHaveBeenCalled();
   });
 });
@@ -550,6 +669,20 @@ describe("workspace_switch", () => {
     await invoke("workspace_switch", { id: ACTIVE });
     expect(ws.setActive).not.toHaveBeenCalled();
     expect(ctx.emit).not.toHaveBeenCalled();
+  });
+
+  it("makes a stored remote collection active, and ignores an unknown one", async () => {
+    const id = remoteWorkspaceId(P, `collection:${COL}`);
+    await invoke("workspace_switch", { id });
+    expect(ws.setActive).toHaveBeenCalledWith(id);
+    ws.setActive.mockClear();
+    await invoke("workspace_switch", {
+      id: remoteWorkspaceId(
+        P,
+        "collection:00000000-0000-4000-8000-000000000001",
+      ),
+    });
+    expect(ws.setActive).not.toHaveBeenCalled();
   });
 
   it("makes a peer's All active when it shares two or more", async () => {

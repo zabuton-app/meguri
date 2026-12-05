@@ -167,3 +167,39 @@ describe("MetaChips capture date (#725)", () => {
     expect(chip("media.metaCaptured")).toBeNull();
   });
 });
+
+describe("MetaChips for a video's picture (#709)", () => {
+  it("shows the exact rate, bit depth, transfer, primaries and timecode", () => {
+    renderChips({
+      ...detail("video", {
+        streams: [
+          {
+            codec_type: "video",
+            pix_fmt: "yuv422p10le",
+            color_transfer: "arib-std-b67",
+            color_primaries: "bt2020",
+          },
+          { codec_type: "data", tags: { timecode: "01:02:03:04" } },
+        ],
+      }),
+      fps: 30000 / 1001,
+    });
+    expect(chip("media.metaFps")).toBe("29.97");
+    expect(chip("media.metaBitDepth")).toBe("10-bit");
+    expect(chip("media.metaColorTransfer")).toBe("arib-std-b67 (HLG)");
+    expect(chip("media.metaColorPrimaries")).toBe("bt2020");
+    expect(chip("media.metaTimecode")).toBe("01:02:03:04");
+  });
+
+  it("leaves out what the probe output does not say", () => {
+    renderChips(
+      detail("video", {
+        streams: [{ codec_type: "video", color_transfer: "bt709" }],
+      }),
+    );
+    expect(chip("media.metaColorTransfer")).toBe("bt709");
+    expect(chip("media.metaBitDepth")).toBeNull();
+    expect(chip("media.metaColorPrimaries")).toBeNull();
+    expect(chip("media.metaTimecode")).toBeNull();
+  });
+});

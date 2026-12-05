@@ -588,6 +588,9 @@ export const es: Catalog = {
   "media.metaDuration": "Duración",
   "media.metaCodec": "Códec",
   "media.metaFps": "FPS",
+  "media.metaColorTransfer": "Transferencia",
+  "media.metaColorPrimaries": "Primarios",
+  "media.metaTimecode": "Código de tiempo",
   "media.metaSampleRate": "Frecuencia de muestreo",
   "media.metaBitDepth": "Profundidad de bits",
   "media.metaChannels": "Canales",
@@ -1426,6 +1429,10 @@ export const es: Catalog = {
   "tags.ns.dur": "Duración",
   "tags.ns.codec": "Códec",
   "tags.ns.orient": "Orientación",
+  "tags.ns.fps": "Velocidad de fotogramas",
+  "tags.ns.vfr": "Velocidad de fotogramas variable",
+  "tags.ns.bit": "Profundidad de bits",
+  "tags.ns.gamma": "Gamma",
   "tags.ns.quality": "Calidad",
   "tags.ns.ch": "Canales",
   "tags.ns.tempo": "Tempo",
@@ -1441,6 +1448,7 @@ export const es: Catalog = {
   "tags.value.orientVertical": "Vertical",
   "tags.value.orientHorizontal": "Horizontal",
   "tags.value.orientSquare": "Cuadrada",
+  "tags.value.vfrYes": "Sí",
   "tags.value.qualityLossless": "Sin pérdida",
   "tags.value.qualityLossy": "Con pérdida",
   "tags.value.qualityHires": "Alta resolución",
@@ -1876,6 +1884,10 @@ export const es: Catalog = {
   "settings.remoteShareAll": "Compartir todos los espacios de trabajo",
   "settings.remoteShareAllDesc":
     "Incluye los espacios que añadas más adelante.",
+  "settings.remoteCollectionsNote":
+    "Las colecciones y Ver más tarde solo muestran sus archivos de los espacios de trabajo compartidos.",
+  "settings.remotePcsNote":
+    "Los teléfonos también ven los espacios de trabajo de los PC a los que este PC está conectado, según lo marcado aquí.",
   "settings.remoteTailscaleCert": "Usar el certificado HTTPS de Tailscale",
   "settings.remoteTailscaleCertDesc":
     "Un teléfono que abre {app} con el nombre de Tailscale de este equipo no muestra ninguna advertencia de certificado. Al activarlo, los nombres de este equipo y de tu tailnet se publican en registros públicos de certificados. Los certificados HTTPS deben estar activados en la consola de administración de Tailscale.",
@@ -2038,6 +2050,8 @@ export const es: Catalog = {
     "Todavía no se comparte nada. Elige los espacios de trabajo que quieres compartir en los ajustes de {app} en tu PC.",
   "phone.loadFailed":
     "No se pudo conectar con {app} en tu PC. Comprueba que el acceso remoto está activado e inténtalo de nuevo.",
+  "phone.peerLoadFailed": "No se pudo cargar desde {name} ({status}).",
+  "phone.peerLoadFailedNoStatus": "No se pudo cargar desde {name}.",
   "phone.retry": "Reintentar",
   "phone.chooseWorkspace": "Elige un espacio de trabajo",
   "phone.switchWorkspace": "Cambiar de espacio de trabajo",

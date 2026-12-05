@@ -342,7 +342,7 @@ describe("phone App", () => {
 
   it("a remembered workspace the host stopped sharing returns to the picker", async () => {
     selectedWorkspace.set("gone");
-    stubApi(() => ({ workspaces: [ws("a", "Videos"), ws("b", "Photos")] }));
+    stubApi(() => list(ws("a", "Videos"), ws("b", "Photos")));
     render(<App />);
     expect(await screen.findByRole("button", { name: "Photos" })).toBeTruthy();
     expect(selectedWorkspace.get()).toBeNull();
@@ -350,7 +350,7 @@ describe("phone App", () => {
 
   it("a remembered workspace that was the only one left is replaced", async () => {
     selectedWorkspace.set("gone");
-    stubApi(() => ({ workspaces: [ws("a", "Videos")] }));
+    stubApi(() => list(ws("a", "Videos")));
     render(<App />);
     expect(await screen.findByText("Videos")).toBeTruthy();
     expect(selectedWorkspace.get()).toBe("a");
@@ -757,6 +757,221 @@ describe("phone App", () => {
       expect(await openName("file9a.jpg")).toBeTruthy();
       expect(fileGets()).toEqual([{ id: 9, workspaceId: "a" }]);
       expect(location.search).toBe("?w=a&f=9");
+    });
+  });
+  describe("collections", () => {
+    const coll = (id: string, name: string, n: number) => ({
+      id,
+      name,
+      active: false,
+      items: Array.from({ length: n }, (_, i) => ({
+        workspaceId: "a",
+        relPath: `f${i}.jpg`,
+      })),
+      createdAt: 0,
+      updatedAt: 0,
+      locked: id === "watch-later",
+    });
+    const withCollections = (extra?: (c: string, a: unknown) => unknown) =>
+      stubApi((channel, args) => {
+        if (channel === "workspaces_list")
+          return {
+            workspaces: [ws("a", "Videos")],
+            collections: [coll("watch-later", "x", 2), coll("c1", "Trip", 1)],
+          };
+        if (channel === "files_search")
+          return { items: [row(1, "a")], nextCursor: null };
+        if (channel === "file_get") {
+          const a = args as { id: number; workspaceId: string };
+          return detail(a.id, a.workspaceId);
+        }
+        return extra?.(channel, args);
+      });
+
+    it("the picker lists them before the workspaces, as the rail, with counts", async () => {
+      withCollections();
+      render(<App />);
+      const buttons = await screen.findAllByRole("button");
+      expect(buttons.map((b) => b.textContent)).toEqual([
+        "Watch Later2",
+        "Trip1",
+        "Videos",
+      ]);
+      // One workspace plus collections is a choice: nothing is auto-picked.
+      expect(selectedWorkspace.get()).toBeNull();
+    });
+
+    it("opening one searches its scope in the stored order", async () => {
+      withCollections();
+      render(<App />);
+      fireEvent.click(await screen.findByRole("button", { name: /Trip/ }));
+      await screen.findByText(/file1a\.jpg/);
+      expect(selectedWorkspace.get()).toBe("collection:c1");
+      const search = state.calls.filter((c) => c.channel === "files_search");
+      // The bridge adds the selected scope (above) as the request's workspaceId.
+      expect(search[0].args).toMatchObject({ query: { sort: "manual" } });
+    });
+
+    it("a file opened from one uses its own workspace", async () => {
+      selectedWorkspace.set("collection:watch-later");
+      withCollections();
+      render(<App />);
+      fireEvent.click(await screen.findByRole("button", { name: /file1a/ }));
+      await waitFor(() =>
+        expect(fileGets()).toEqual([{ id: 1, workspaceId: "a" }]),
+      );
+      expect(await screen.findByText("Videos")).toBeTruthy();
+    });
+  });
+
+  describe("other PCs", () => {
+    const peer = (status = "online") => ({
+      id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      name: "Desk PC",
+      status,
+      allId: "remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:__all__",
+      workspaces: [
+        {
+          id: "remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:ab01",
+          name: "Movies",
+        },
+      ],
+      collections: [
+        {
+          id: "remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:collection:watch-later",
+          name: "Watch Later",
+          locked: true,
+          count: 3,
+        },
+      ],
+    });
+    const withPeer = (
+      files: (args: unknown) => unknown = () => ({
+        items: [row(1, "remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:ab01")],
+        nextCursor: null,
+      }),
+      status = () => "online",
+    ) =>
+      stubApi((channel, args) => {
+        if (channel === "workspaces_list")
+          return { ...list(ws("a", "Videos")), peers: [peer(status())] };
+        if (channel === "files_search") return files(args);
+        if (channel === "file_get") {
+          const a = args as { id: number; workspaceId: string };
+          return detail(a.id, a.workspaceId);
+        }
+        return undefined;
+      });
+
+    it("the picker shows a heading per PC, then its All, collections and workspaces", async () => {
+      withPeer();
+      render(<App />);
+      const heading = await screen.findByRole("heading", { name: /Desk PC/ });
+      expect(heading.textContent).toContain("Online");
+      const buttons = screen.getAllByRole("button");
+      expect(buttons.map((b) => b.textContent)).toEqual([
+        "Videos",
+        "All",
+        "Watch Later3",
+        "Movies",
+      ]);
+      // A PC's All has the Layers icon, as the desktop group and the rail.
+      const all = buttons.find((b) => b.textContent === "All")!;
+      expect(all.querySelector("svg.lucide-layers")).toBeTruthy();
+      expect(all.querySelector("svg.lucide-star")).toBeNull();
+      // The host's single workspace is no longer the only choice.
+      expect(selectedWorkspace.get()).toBeNull();
+    });
+
+    it("opening a PC's entry selects its remote ID and names the PC", async () => {
+      withPeer();
+      render(<App />);
+      fireEvent.click(await screen.findByRole("button", { name: "Movies" }));
+      expect(selectedWorkspace.get()).toBe(
+        "remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:ab01",
+      );
+      expect(
+        await screen.findByRole("button", { name: "Switch workspace" }),
+      ).toBeTruthy();
+      expect(screen.getByText("Desk PC › Movies")).toBeTruthy();
+      // Its rows carry their remote workspace, so a file opens there.
+      fireEvent.click(await screen.findByRole("button", { name: /file1/ }));
+      await waitFor(() =>
+        expect(fileGets()).toEqual([
+          {
+            id: 1,
+            workspaceId: "remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:ab01",
+          },
+        ]),
+      );
+      // The file's own top bar names the PC too.
+      expect(
+        await screen.findByText("Desk PC › Movies", {
+          selector: "[data-library] ~ * *",
+        }),
+      ).toBeTruthy();
+    });
+
+    it("a PC's collection searches in the stored order", async () => {
+      selectedWorkspace.set(
+        "remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:collection:watch-later",
+      );
+      withPeer();
+      render(<App />);
+      expect(await screen.findByText("Desk PC › Watch Later")).toBeTruthy();
+      const search = state.calls.filter((c) => c.channel === "files_search");
+      expect(search[0].args).toMatchObject({ query: { sort: "manual" } });
+    });
+
+    it("a failed call names the PC and its current status", async () => {
+      selectedWorkspace.set("remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:ab01");
+      let status = "online";
+      withPeer(
+        () => {
+          status = "offline";
+          throw new Error("HTTP 503");
+        },
+        () => status,
+      );
+      render(<App />);
+      const alert = await screen.findByRole("alert", {}, { timeout: 3000 });
+      // The list is asked again, so the status is the PC's current one.
+      await waitFor(() => expect(alert.textContent).toContain("Offline"));
+      expect(alert.textContent).toContain("Desk PC");
+    });
+
+    it("a failed call leaves the status out while the PC still reads online", async () => {
+      selectedWorkspace.set("remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:ab01");
+      withPeer(() => {
+        throw new Error("HTTP 503");
+      });
+      render(<App />);
+      const alert = await screen.findByRole("alert", {}, { timeout: 3000 });
+      await new Promise((r) => setTimeout(r, 1500));
+      expect(alert.textContent).toContain("Couldn't load from Desk PC.");
+      expect(alert.textContent).not.toContain("Online");
+    });
+
+    it("a failed call names no PC when the host does not answer either", async () => {
+      selectedWorkspace.set("remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:ab01");
+      let hostUp = true;
+      stubApi((channel) => {
+        if (channel === "workspaces_list") {
+          if (!hostUp) throw new Error("HTTP 503");
+          return { ...list(ws("a", "Videos")), peers: [peer()] };
+        }
+        if (channel === "files_search") {
+          // Remote access was switched off: the host answers nothing.
+          hostUp = false;
+          throw new Error("HTTP 503");
+        }
+        return undefined;
+      });
+      render(<App />);
+      const alert = await screen.findByRole("alert", {}, { timeout: 3000 });
+      await new Promise((r) => setTimeout(r, 1500));
+      expect(alert.textContent).toContain("Check that remote access is on");
+      expect(alert.textContent).not.toContain("Desk PC");
     });
   });
 });

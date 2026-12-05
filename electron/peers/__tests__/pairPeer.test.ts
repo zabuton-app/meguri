@@ -105,6 +105,8 @@ async function startHost(
     theme: () => null,
     logo: () => "data:image/png;base64,AAA",
     isScanning: () => false,
+    collections: () => [],
+    peers: { shared: () => [], forward: vi.fn() },
   };
   remote = new RemoteServer({
     cert: async () => hostCert,
@@ -208,6 +210,7 @@ describe("addPeer", () => {
       lastGoodAddress: null,
       token: { scheme: "plain", value: "stale" },
       workspaces: [],
+      collections: [],
       lastConnectedAt: null,
       collapsed: true,
     });
@@ -369,6 +372,53 @@ describe("readHost", () => {
         { id: "c3", name: "n".repeat(200) },
         { id: "d4", name: "Music", emoji: "🎵" },
       ],
+      collections: [],
     });
+  });
+
+  it("keeps a host's collections without their items", async () => {
+    const { readHost } = await modules();
+    const id = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
+    const item = { workspaceId: "d4", fileId: 1, addedAt: 0 };
+    const client = {
+      hello: async () => ({ protocol: 2, address: "127.0.0.1" }),
+      call: async () => ({
+        workspaces: [],
+        collections: [
+          {
+            id: "watch-later",
+            name: "Watch Later",
+            active: false,
+            items: [],
+            createdAt: 0,
+            updatedAt: 0,
+            locked: true,
+          },
+          {
+            id,
+            name: "Favorites",
+            emoji: "⭐",
+            active: false,
+            items: [item, item],
+            createdAt: 0,
+            updatedAt: 0,
+            locked: false,
+          },
+          {
+            id: "../x",
+            name: "Bad",
+            active: false,
+            items: [item],
+            createdAt: 0,
+            updatedAt: 0,
+            locked: false,
+          },
+        ],
+      }),
+    } as unknown as PeerClient;
+    expect((await readHost(client)).collections).toEqual([
+      { id: "watch-later", name: "Watch Later", locked: true, count: 0 },
+      { id, name: "Favorites", emoji: "⭐", locked: false, count: 2 },
+    ]);
   });
 });

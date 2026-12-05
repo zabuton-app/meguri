@@ -1,6 +1,7 @@
 // Tags derived from metadata the scan already stored on `files` — resolution,
-// duration, codec and orientation, and for audio files what the stored probe
-// output says (audioMetaTags.ts). No media file is re-read: every input is
+// duration, codec and orientation, for videos their frame rate and what the
+// stored probe output says of the picture (videoMetaTags.ts), and for audio
+// files what it says of the sound (audioMetaTags.ts). No media file is re-read: every input is
 // stored already, which is what makes the backfill affordable.
 //
 // The classifier is pure and the applier/backfill are generic over the source,
@@ -10,6 +11,7 @@ import { getSetting, setSetting } from "./queries/settings.js";
 import { metaKeyOf, upsertTag } from "./tags.js";
 import { AUTO_META_SOURCE } from "../../shared/tags.js";
 import { audioMetaTagsFor } from "./audioMetaTags.js";
+import { videoMetaTagsFor } from "./videoMetaTags.js";
 import { codecTagName, durationClass } from "./derivedTagClasses.js";
 import { cleanTagName, isUsableTagName } from "../../shared/autoTag.js";
 import {
@@ -26,7 +28,7 @@ export { AUTO_META_SOURCE };
  * The next scan of each workspace re-derives every file; classifications that
  * did not move diff out and cost one indexed read each.
  */
-export const AUTO_META_RULESET_VERSION = 4;
+export const AUTO_META_RULESET_VERSION = 5;
 export const AUTO_META_VERSION_KEY = "auto_meta_ruleset_version";
 
 export interface DerivedTag {
@@ -40,7 +42,9 @@ export interface AutoMetaInput {
   height: number | null;
   duration: number | null;
   codec: string | null;
-  /** The stored ffprobe output; read for audio files only. */
+  /** files.fps; read for videos only. */
+  fps?: number | null;
+  /** The stored ffprobe output; read for video and audio files only. */
   raw?: unknown;
   /** A photo's EXIF (files.exif); read for images only. */
   exif?: PhotoExif | null;
@@ -126,6 +130,8 @@ export function autoMetaTagsFor(input: AutoMetaInput): DerivedTag[] {
   if (size) {
     out.push({ namespace: "orient", name: orientationClass(size.w, size.h) });
   }
+  if (isVideo)
+    out.push(...videoMetaTagsFor(input.raw ?? null, input.fps ?? null));
   if (input.kind === "image" && input.exif) {
     for (const [namespace, raw] of [
       ["camera", cameraName(input.exif)],
@@ -228,7 +234,8 @@ export interface DerivedTagRow {
   height: number | null;
   duration: number | null;
   codec: string | null;
-  /** The stored ffprobe output (JSON), for audio rows only; null otherwise. */
+  fps: number | null;
+  /** The stored ffprobe output (JSON), for video and audio rows only; null otherwise. */
   meta: string | null;
   /** The stored EXIF (JSON), for image rows only; null otherwise. */
   exif: string | null;
@@ -325,8 +332,8 @@ export async function backfillDerivedTags(
   // memory at one chunk while leaving the connection free between pages — which
   // also lets a concurrent tag mutation through during the yield.
   const page = db.prepare(
-    `SELECT id, meta_key, kind, rel_path, width, height, duration, codec,
-            CASE WHEN kind = 'audio' THEN meta END AS meta,
+    `SELECT id, meta_key, kind, rel_path, width, height, duration, codec, fps,
+            CASE WHEN kind IN ('video', 'audio') THEN meta END AS meta,
             CASE WHEN kind = 'image' THEN exif END AS exif
        FROM files WHERE deleted_at IS NULL AND id > ? ORDER BY id LIMIT ?`,
   );

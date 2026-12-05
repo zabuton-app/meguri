@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import type {
+  PeersState,
   RemoteAccessState,
   RemoteOpenCodes,
   RemotePairing,
@@ -14,6 +15,7 @@ const remotePairingStart = vi.fn<() => Promise<RemotePairing>>();
 const remoteOpenCodes = vi.fn<() => Promise<RemoteOpenCodes>>();
 const remoteDeviceRevoke = vi.fn<(id: string) => Promise<RemoteAccessState>>();
 const remoteTailscaleCheck = vi.fn<() => Promise<RemoteAccessState>>();
+const peersGet = vi.fn<() => Promise<PeersState>>();
 const openUrl = vi.fn<(url: string) => Promise<void>>();
 const toastError = vi.fn<(message: string) => void>();
 vi.mock("@/ipc/client", () => ({
@@ -26,6 +28,7 @@ vi.mock("@/ipc/client", () => ({
     remoteDeviceRevoke: (id: string) => remoteDeviceRevoke(id),
     remoteTailscaleCheck: () => remoteTailscaleCheck(),
     openUrl: (url: string) => openUrl(url),
+    peersGet: () => peersGet(),
     workspacesList: () =>
       Promise.resolve({
         workspaces: [
@@ -34,6 +37,7 @@ vi.mock("@/ipc/client", () => ({
         ],
       }),
   },
+  events: { onPeersChanged: () => () => {} },
 }));
 vi.mock("sonner", () => ({ toast: { error: (m: string) => toastError(m) } }));
 
@@ -77,6 +81,33 @@ const ON: RemoteAccessState = {
   ],
 };
 
+const PC = "3f2b8c1e-9a4d-4e6f-8b1a-2c3d4e5f6a7b";
+const NO_PCS: PeersState = {
+  enabled: false,
+  encrypted: true,
+  thisName: "me",
+  peers: [],
+};
+const WITH_PC: PeersState = {
+  ...NO_PCS,
+  enabled: true,
+  peers: [
+    {
+      id: PC,
+      name: "study-pc",
+      status: "online",
+      lastConnectedAt: null,
+      collapsed: false,
+      allId: null,
+      workspaces: [
+        { id: `remote:${PC}:ab12`, name: "Movies", emoji: "🍿" },
+        { id: `remote:${PC}:cd34`, name: "Music" },
+      ],
+      collections: [],
+    },
+  ],
+};
+
 beforeEach(() => {
   for (const fn of [
     remoteAccessGet,
@@ -87,8 +118,10 @@ beforeEach(() => {
     remoteTailscaleCheck,
     openUrl,
     toastError,
+    peersGet,
   ])
     fn.mockReset();
+  peersGet.mockResolvedValue(NO_PCS);
   remoteAccessGet.mockResolvedValue(OFF);
   remoteOpenCodes.mockResolvedValue({ codes: [] });
 });
@@ -246,6 +279,68 @@ describe("RemoteAccessSection", () => {
       expect((box as HTMLInputElement).disabled).toBe(true);
     }
     expect(screen.getByText(/Includes workspaces you add later/)).toBeTruthy();
+  });
+
+  it("notes that collections show only shared files", async () => {
+    remoteAccessGet.mockResolvedValue(ON);
+    renderWithProviders(<RemoteAccessSection />);
+    expect(
+      await screen.findByText(
+        /Collections and Watch Later show only their files from shared workspaces/,
+      ),
+    ).toBeTruthy();
+  });
+
+  it("lists a PC's workspaces under its name and saves the remote ID", async () => {
+    peersGet.mockResolvedValue(WITH_PC);
+    remoteAccessGet.mockResolvedValue(ON);
+    remoteAccessSet.mockResolvedValue(ON);
+    renderWithProviders(<RemoteAccessSection />);
+    expect(await screen.findByText("study-pc")).toBeTruthy();
+    expect(
+      screen.getByText(/Phones also see the workspaces of the PCs/),
+    ).toBeTruthy();
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Music/ }));
+    await waitFor(() =>
+      expect(remoteAccessSet).toHaveBeenCalledWith({
+        sharedWorkspaceIds: [`remote:${PC}:cd34`],
+      }),
+    );
+  });
+
+  it("shows a PC's checked workspaces from the saved list", async () => {
+    peersGet.mockResolvedValue(WITH_PC);
+    remoteAccessGet.mockResolvedValue({
+      ...ON,
+      sharedWorkspaceIds: [`remote:${PC}:ab12`],
+    });
+    renderWithProviders(<RemoteAccessSection />);
+    const movies = await screen.findByRole("checkbox", { name: /Movies/ });
+    expect((movies as HTMLInputElement).checked).toBe(true);
+    const music = screen.getByRole<HTMLInputElement>("checkbox", {
+      name: /Music/,
+    });
+    expect(music.checked).toBe(false);
+  });
+
+  it("with share all, a PC's workspaces are checked and disabled", async () => {
+    peersGet.mockResolvedValue(WITH_PC);
+    remoteAccessGet.mockResolvedValue({ ...ON, shareAll: true });
+    renderWithProviders(<RemoteAccessSection />);
+    const box = await screen.findByRole("checkbox", { name: /Music/ });
+    expect((box as HTMLInputElement).checked).toBe(true);
+    expect((box as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it("shows no PC heading while connecting to other PCs is off", async () => {
+    peersGet.mockResolvedValue({ ...WITH_PC, enabled: false });
+    remoteAccessGet.mockResolvedValue(ON);
+    renderWithProviders(<RemoteAccessSection />);
+    await screen.findByRole("checkbox", { name: /Beta/ });
+    await waitFor(() => expect(peersGet).toHaveBeenCalled());
+    expect(screen.queryByText("study-pc")).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: /Music/ })).toBeNull();
+    expect(screen.queryByText(/Phones also see/)).toBeNull();
   });
 
   it("the checkboxes show the saved list when share all is off", async () => {

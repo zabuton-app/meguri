@@ -582,8 +582,25 @@ export const PeerViewSchema = z.object({
       emoji: z.string().optional(),
     }),
   ),
+  /** The PC's collections; `id` is the remote ID. `count` is as of the last check. */
+  collections: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      emoji: z.string().optional(),
+      locked: z.boolean(),
+      count: z.number(),
+    }),
+  ),
 });
 export type PeerView = z.infer<typeof PeerViewSchema>;
+
+/** A peer as a phone sees it: the desktop's own display state is left out. */
+export const SharedPeerSchema = PeerViewSchema.omit({
+  lastConnectedAt: true,
+  collapsed: true,
+});
+export type SharedPeer = z.infer<typeof SharedPeerSchema>;
 
 export const PeersStateSchema = z.object({
   /** The "Connect to other PCs" switch. */
@@ -713,6 +730,8 @@ export const WorkspacesListSchema = z.object({
   workspaces: z.array(WorkspaceInfoSchema),
   collections: z.array(UserCollectionSchema),
   activeId: z.string().nullable(),
+  /** The PCs the host is connected to, as a phone sees them; absent on the desktop. */
+  peers: z.array(SharedPeerSchema).optional(),
 });
 export type WorkspacesList = z.infer<typeof WorkspacesListSchema>;
 

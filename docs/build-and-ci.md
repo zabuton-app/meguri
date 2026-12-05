@@ -109,10 +109,13 @@ export default defineConfig(
 - Import the shared file by a relative path. electron-vite bundles relative
   imports of the config file but leaves package imports to Node, which cannot
   load a `.ts` file from `node_modules`.
-- The project installs this repository's `dependencies` and the build tools
-  the shared file imports (`electron-vite`, `@vitejs/plugin-react`,
-  `@tailwindcss/vite`). The main and preload builds keep those `dependencies`
-  external by name, whether or not the project's package.json lists them.
+- The project installs this repository's `dependencies`, the packages the
+  renderer imports (in `devDependencies`, since Vite bundles them; see
+  [Packaging](#packaging)) and the build tools the shared file imports
+  (`electron-vite`, `@vitejs/plugin-react`, `@tailwindcss/vite`). The main
+  and preload builds keep those `dependencies` external by name, whether or
+  not the project's package.json lists them. Listing the renderer packages in
+  the project's own `devDependencies` keeps them out of its `app.asar` too.
 - For @zabuton-app/ffmpeg-binaries the project also needs `allow-remote=root`
   in its `.npmrc` and the tarball URL in its own `allowScripts` (see
   [npm scripts](#npm-scripts)).
@@ -148,6 +151,23 @@ that uses ffmpeg paths must apply the
 `app.asar` → `app.asar.unpacked` substitution (see
 [ffmpeg/ffprobe path resolution](media-pipeline.md#ffmpegffprobe-path-resolution)).
 
+electron-builder copies every package in `dependencies` (and what they
+depend on) into `app.asar`, so `dependencies` lists only what the main
+process, the workers and the preload load at runtime. Packages that only the
+renderer or the phone app imports go in `devDependencies`: Vite bundles them
+into `out/`, and a copy in `app.asar` would never be loaded. The main and
+preload builds keep `dependencies` external by name
+(`electron.vite.shared.ts`), so a package the main process imports has to be
+in `dependencies`, or it is bundled into `out/main` instead.
+
+`app.asar` gets `out/`, `package.json` and the production `node_modules`.
+`out/**/*` is listed in each platform's `files` (`linux`, `win`, `mac`), next
+to the exclusion of other platforms' better-sqlite3 prebuilds, not in a
+top-level `files`. electron-builder keeps a top-level `files` apart from the
+platform's, and adds its default `**/*` to a platform list that holds only
+exclusions, which packaged the whole repository. A new platform section needs
+`out/**/*` in its `files` for the same reason.
+
 Distribution targets are Linux (AppImage / deb), Windows (nsis / portable /
 appx), and macOS (dmg / zip).
 
@@ -170,11 +190,24 @@ skipped (`CSC_IDENTITY_AUTO_DISCOVERY: false` in CI). Skipping alone is not
 enough: electron-builder's repackaging invalidates the Electron binaries'
 original signatures, and an app with an _invalid_ signature is rejected by
 Gatekeeper on Apple silicon as "damaged" with no way to open it. The
-`afterPack` hook (`scripts/mac-adhoc-sign.mjs`) therefore ad-hoc signs the
-bundle, which restores a valid signature; users then only need the one-time
+`afterPack` hook (`scripts/after-pack.mjs`, which calls
+`scripts/mac-adhoc-sign.mjs`) therefore ad-hoc signs the bundle, which restores a valid signature; users then only need the one-time
 "Open Anyway" approval for an un-notarized app. If real certificates are
 configured later (`CSC_LINK` / `CSC_NAME`), the hook steps aside
 automatically.
+
+### Electron fuses
+
+The same `afterPack` hook turns off the fuses that let the shipped binary run
+arbitrary Node code: `RunAsNode` (`ELECTRON_RUN_AS_NODE`),
+`EnableNodeOptionsEnvironmentVariable` (`NODE_OPTIONS`) and
+`EnableNodeCliInspectArguments` (`--inspect`). They are flipped in the hook,
+not with electron-builder's `electronFuses` option, because that option flips
+them after `afterPack` and would invalidate the macOS ad-hoc signature. The
+fuses only change packaged builds: `npm run dev`, the core tests and the
+scripts that set `ELECTRON_RUN_AS_NODE` run the unpackaged Electron. To see a
+build's fuses, run `npx @electron/fuses read --app <path to the executable or
+.app>`.
 
 ## CI
 

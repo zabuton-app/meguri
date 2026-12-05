@@ -9,3 +9,7 @@ export const TILE =
 export const TILE_IDLE = "text-muted hover:bg-fg/10 hover:text-fg";
 export const TILE_SELECTED =
   "relative bg-primary/15 text-fg before:absolute before:inset-y-3 before:-left-2.5 before:w-0.75 before:rounded-full before:bg-primary";
+
+// The rails' scrollbar: narrower than the app's other scroll areas, for a
+// rail only 64px wide.
+export const RAIL_SCROLLBAR = "w-1.5";
