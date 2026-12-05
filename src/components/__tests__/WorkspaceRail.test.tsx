@@ -85,6 +85,7 @@ const STUDY: PeerView = {
   lastConnectedAt: null,
   collapsed: false,
   allId: null,
+  collections: [],
   workspaces: [{ id: "remote:study:movies", name: "Movies" }],
 };
 

@@ -4,32 +4,37 @@ import {
   useLayoutEffect,
   useState,
   type MutableRefObject,
-  type ReactNode,
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { collectionIdOf } from "@shared/workspaceIds";
+import type { SharedPeer } from "@shared/ipc/schema";
+import { MANUAL_SORT } from "@shared/sortDir";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useFilesSearch } from "@/hooks/useFilesSearch";
+import { remoteCollectionId, statusText } from "@/lib/remote";
 import { ChevronDown, Search } from "lucide-react";
 import { FilterBar, ViewToggle } from "./FilterBar";
 import { ScaleMenu } from "./ScaleMenu";
 import { NO_FILTERS, toSearchQuery, type LibraryFilters } from "./filters";
-import { Panel, PhoneFrame } from "./Frame";
+import { Panel } from "./Frame";
 import type { ResultsHandle } from "./neighbors";
 import { ResultGrid } from "./ResultGrid";
+import { ResultsSkeleton } from "./ResultsSkeleton";
 import { ResultList, type OpenFile } from "./ResultList";
 import { ResultTable } from "./ResultTable";
 import { RESULTS_PANEL } from "./useResultsVirtualizer";
 import { useViewMode } from "./viewMode";
 import { useWide } from "./useWide";
-import { Loading, LoadFailed } from "./WorkspacePicker";
+import { LoadFailed } from "./WorkspacePicker";
 
 interface Props {
   workspaceId: string;
   label: string;
+  /** The other PC the workspace is on; absent for the host's own. */
+  peer?: SharedPeer;
   onOpen: (file: OpenFile) => void;
   /** Given only when more than one workspace is shared. */
   onSwitchWorkspace?: () => void;
-  /** Beside the library on a tablet, which switches workspaces instead. */
-  rail: ReactNode;
   /** Receives the loaded rows, for stepping from one open file to the next. */
   resultsRef?: MutableRefObject<ResultsHandle | null>;
 }
@@ -39,9 +44,9 @@ const SEARCH_DEBOUNCE_MS = 250;
 export function LibraryPage({
   workspaceId,
   label,
+  peer,
   onOpen,
   onSwitchWorkspace,
-  rail,
   resultsRef,
 }: Props) {
   const { t } = useI18n();
@@ -57,6 +62,12 @@ export function LibraryPage({
   const [filters, setFilters] = useState<LibraryFilters>(NO_FILTERS);
   const [view, setView] = useViewMode();
   const filter = toSearchQuery(q, filters);
+  // The phone has no sort control, so a collection shows in its stored order.
+  if (
+    collectionIdOf(workspaceId) !== null ||
+    remoteCollectionId(workspaceId) !== null
+  )
+    filter.sort = MANUAL_SORT;
   const search = useFilesSearch(
     workspaceId,
     filter,
@@ -79,6 +90,40 @@ export function LibraryPage({
     !search.isPlaceholderData &&
     !nextFailed;
   const fetchNext = search.fetchNextPage;
+
+  // The host relays another PC's calls, so a failure is usually that PC: ask
+  // the host again so the status shown is current, and name the PC only if
+  // the host answered. Otherwise it is the host (remote access off, out of
+  // reach) and the generic text says so. Keyed by the failure, so a retry
+  // that fails again asks again.
+  const errorAt = search.isError ? search.errorUpdatedAt : 0;
+  const remote = peer !== undefined;
+  const queryClient = useQueryClient();
+  const [hostAnsweredAt, setHostAnsweredAt] = useState(0);
+  useEffect(() => {
+    if (!errorAt || !remote) return;
+    let live = true;
+    void queryClient
+      .refetchQueries({ queryKey: ["workspaces_list"] })
+      .then(() => {
+        const list = queryClient.getQueryState(["workspaces_list"]);
+        if (live && list?.status === "success") setHostAnsweredAt(errorAt);
+      });
+    return () => {
+      live = false;
+    };
+  }, [errorAt, remote, queryClient]);
+  const failedText =
+    peer && errorAt && hostAnsweredAt === errorAt
+      ? // The status is only worth naming once the host knows the PC is down;
+        // until then it still reads online.
+        peer.status === "online" || peer.status === "checking"
+        ? t("phone.peerLoadFailedNoStatus", { name: peer.name })
+        : t("phone.peerLoadFailed", {
+            name: peer.name,
+            status: statusText(t, peer.status),
+          })
+      : undefined;
   const onEndReached = useCallback(() => {
     if (canPage) void fetchNext();
   }, [canPage, fetchNext]);
@@ -142,19 +187,18 @@ export function LibraryPage({
   };
   // Only the first page failing replaces the list; a later page's failure
   // keeps what was loaded (nextFailedBar below).
-  const status =
-    search.isError && !nextFailed ? (
-      <LoadFailed onRetry={() => void search.refetch()} />
-    ) : search.isPending ? (
-      <Loading />
-    ) : null;
+  const status = search.isError && !nextFailed && (
+    <LoadFailed onRetry={() => void search.refetch()} message={failedText} />
+  );
+  // The shape of the results, not a line of text, while the first page loads.
+  const pending = !status && search.isPending;
 
   const nextFailedBar = nextFailed && (
     <div
       role="alert"
       className="flex shrink-0 items-center justify-between gap-3 rounded-xl bg-surface px-3 py-2 text-sm"
     >
-      <span>{t("phone.loadFailed")}</span>
+      <span>{failedText ?? t("phone.loadFailed")}</span>
       <button
         type="button"
         onClick={() => void fetchNext()}
@@ -165,35 +209,35 @@ export function LibraryPage({
     </div>
   );
 
+  // The caller's PhoneFrame holds this, and on a tablet the rail beside it.
   if (wide)
     return (
-      <PhoneFrame row>
-        {rail}
-        <Panel as="main" className="flex min-w-0 flex-1 flex-col">
-          <div className="flex shrink-0 flex-col gap-3 border-b border-border p-3">
-            <header className="flex items-center gap-3">
-              <h1 className="truncate text-lg font-semibold">{label}</h1>
-              {searchField("ml-auto w-full max-w-[520px]")}
-              <ScaleMenu />
-              <ViewToggle value={view} onChange={setView} />
-            </header>
-            <FilterBar value={filters} onChange={setFilters} />
-          </div>
-          {status ? (
-            <div className={`${RESULTS_PANEL} p-3`}>{status}</div>
-          ) : view === "grid" ? (
-            <ResultGrid {...resultsProps} columns="auto" />
-          ) : (
-            <ResultTable {...resultsProps} />
-          )}
-          {nextFailedBar && <div className="p-3 pt-0">{nextFailedBar}</div>}
-        </Panel>
-      </PhoneFrame>
+      <Panel as="main" className="flex min-w-0 flex-1 flex-col">
+        <div className="flex shrink-0 flex-col gap-3 border-b border-border p-3">
+          <header className="flex items-center gap-3">
+            <h1 className="truncate text-lg font-semibold">{label}</h1>
+            {searchField("ml-auto w-full max-w-[520px]")}
+            <ScaleMenu />
+            <ViewToggle value={view} onChange={setView} />
+          </header>
+          <FilterBar value={filters} onChange={setFilters} />
+        </div>
+        {status ? (
+          <div className={`${RESULTS_PANEL} p-3`}>{status}</div>
+        ) : pending ? (
+          <ResultsSkeleton view={view} wide />
+        ) : view === "grid" ? (
+          <ResultGrid {...resultsProps} columns="auto" />
+        ) : (
+          <ResultTable {...resultsProps} />
+        )}
+        {nextFailedBar && <div className="p-3 pt-0">{nextFailedBar}</div>}
+      </Panel>
     );
 
   const Results = view === "grid" ? ResultGrid : ResultList;
   return (
-    <PhoneFrame>
+    <>
       <Panel className="flex shrink-0 flex-col gap-3 p-3" as="div">
         <header className="flex items-center justify-between gap-2">
           {onSwitchWorkspace ? (
@@ -225,10 +269,12 @@ export function LibraryPage({
         <Panel as="main" className={RESULTS_PANEL}>
           {status}
         </Panel>
+      ) : pending ? (
+        <ResultsSkeleton view={view} wide={false} />
       ) : (
         <Results {...resultsProps} />
       )}
       {nextFailedBar}
-    </PhoneFrame>
+    </>
   );
 }

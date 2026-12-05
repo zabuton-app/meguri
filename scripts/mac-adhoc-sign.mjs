@@ -1,4 +1,4 @@
-// electron-builder afterPack hook: ad-hoc signs macOS builds.
+// Ad-hoc signs macOS builds; called from the afterPack hook (after-pack.mjs).
 //
 // CI has no Apple signing certificate, so regular signing is skipped — but
 // electron-builder's repackaging invalidates the Electron binaries' original
@@ -10,7 +10,7 @@
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 
-export default async function afterPack(context) {
+export default async function macAdhocSign(context) {
   if (context.electronPlatformName !== "darwin") {
     return;
   }

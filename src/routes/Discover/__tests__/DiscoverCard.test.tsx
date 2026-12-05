@@ -638,3 +638,46 @@ describe("DiscoverCard audio", () => {
     vi.restoreAllMocks();
   });
 });
+
+// #770: the chip says why the card was picked; a card no factor raised has none.
+describe("DiscoverCard pick reason", () => {
+  function renderWith(discoverReason?: FileRow["discoverReason"]) {
+    function ReasonHarness() {
+      const { t, lang } = useI18n();
+      return (
+        <DiscoverCard
+          file={{ ...file, discoverReason }}
+          mediaBase=""
+          onRate={() => {}}
+          watchLater={membership(false)}
+          isActive={false}
+          t={t}
+          lang={lang}
+        />
+      );
+    }
+    renderWithProviders(<ReasonHarness />);
+  }
+
+  it("shows a never-opened pick", () => {
+    renderWith({ kind: "neverOpened" });
+    expect(screen.getByText("Never opened")).toBeTruthy();
+  });
+
+  it("shows how long a pick has gone unopened", () => {
+    renderWith({ kind: "notOpened", months: 8 });
+    expect(screen.getByText("Not opened in 8 months")).toBeTruthy();
+  });
+
+  it("shows a forgotten favorite", () => {
+    renderWith({ kind: "staleFavorite" });
+    expect(
+      screen.getByText("A favorite you haven't opened in a while"),
+    ).toBeTruthy();
+  });
+
+  it("shows no reason chip when the pick has none", () => {
+    renderWith(undefined);
+    expect(screen.queryByText(/opened|favorite/i)).toBeNull();
+  });
+});

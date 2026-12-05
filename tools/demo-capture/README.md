@@ -55,13 +55,17 @@ tools/demo-capture/fake-network.sh xvfb-run -a -s "-screen 0 1920x1200x24" \
 tools/demo-capture/fake-network.sh xvfb-run -a -s "-screen 0 1920x1200x24" \
   node tools/demo-capture/record-other-pcs.mjs
 # other-pcs-pair.png, other-pcs-add.png, other-pcs-browse.png,
-# other-pcs-offline.png
+# other-pcs-phone.png, other-pcs-tablet.png, other-pcs-offline.png
 ```
 
 `record-other-pcs.mjs` opens two Meguri windows: one shares two workspaces
-(videos and pictures from the sample library) and shows a code under **Pair
-another Meguri**, the other pastes it under **Add a PC**, opens the shared
-videos and shoots the offline screen once the first window has closed.
+(videos and pictures from the sample library), puts a few of their files in a
+collection and Watch Later, and shows a code under **Pair another Meguri**;
+the other pastes it under **Add a PC** and opens the shared videos. The second
+window then turns on remote access on a port of its own (47824) and pairs
+Playwright's Chromium as a phone and a tablet, which see the first window's
+library through it. It shoots the offline screen last, once the first window
+has closed.
 `fake-network.sh` also gives the namespace a made-up host name (`studio-pc`),
 since the code and the rail show it.
 

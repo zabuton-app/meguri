@@ -25,6 +25,7 @@ const peer = (id: string, over: Record<string, unknown> = {}) => ({
   lastGoodAddress: null,
   token: { scheme: "plain" as const, value: `tok-${id}` },
   workspaces: [{ id: "a1", name: "Videos", emoji: "🎬" }],
+  collections: [],
   lastConnectedAt: null,
   collapsed: false,
   ...over,
@@ -100,6 +101,51 @@ describe("the peers settings", () => {
     expect(p.workspaces).toEqual([
       { id: "b2", name: "n".repeat(200) },
       { id: "c3", name: "Music", emoji: "🎵" },
+    ]);
+  });
+
+  it("loads a record stored before collections existed with none", async () => {
+    const old: Record<string, unknown> = { ...peer("a") };
+    delete old.collections;
+    writeStoredSettings(userData, {
+      peers: { enabled: true, items: [old] },
+    });
+    const { app } = await fresh();
+    expect(app.loadConfig().peers.items[0].collections).toEqual([]);
+  });
+
+  it("keeps only collections with a usable ID", async () => {
+    const id = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
+    writeStoredSettings(userData, {
+      peers: {
+        enabled: true,
+        items: [
+          peer("a", {
+            collections: [
+              { id: "../x", name: "Bad", locked: false, count: 1 },
+              { id: id.toUpperCase(), name: "Upper", locked: false, count: 1 },
+              {
+                id: "watch-later",
+                name: "Watch Later",
+                locked: true,
+                count: 0,
+              },
+              {
+                id,
+                name: "n".repeat(300),
+                emoji: "e".repeat(17),
+                locked: false,
+                count: 2,
+              },
+            ],
+          }),
+        ],
+      },
+    });
+    const { app } = await fresh();
+    expect(app.loadConfig().peers.items[0].collections).toEqual([
+      { id: "watch-later", name: "Watch Later", locked: true, count: 0 },
+      { id, name: "n".repeat(200), locked: false, count: 2 },
     ]);
   });
 

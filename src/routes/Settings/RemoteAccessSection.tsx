@@ -7,6 +7,7 @@ import { useCallback, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Monitor } from "lucide-react";
 import { toast } from "sonner";
+import { usePeers } from "@/hooks/usePeers";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -56,6 +57,7 @@ export function RemoteAccessSection() {
     queryKey: ["workspaces_list"],
     queryFn: api.workspacesList,
   });
+  const peers = usePeers().data;
   const data = state.data;
   const enabled = data?.enabled ?? false;
 
@@ -94,6 +96,14 @@ export function RemoteAccessSection() {
     [workspaces.data],
   );
 
+  // The PCs this one is connected to; stored ones stay while the switch is off
+  // but are not offered, as nothing is relayed then.
+  const pcs = useMemo(
+    () =>
+      peers?.enabled ? peers.peers.filter((p) => p.workspaces.length > 0) : [],
+    [peers],
+  );
+
   const dateFormat = useMemo(
     () =>
       new Intl.DateTimeFormat(lang, {
@@ -128,6 +138,21 @@ export function RemoteAccessSection() {
 
   const disabled = !enabled || !data;
   const shareAll = data?.shareAll ?? false;
+  const shareRow = (id: string, label: string, emoji: string | undefined) => (
+    <label
+      key={id}
+      className="flex cursor-pointer items-center gap-2 text-sm text-fg"
+    >
+      <input
+        type="checkbox"
+        className="size-3.5 accent-primary"
+        checked={shareAll || (data?.sharedWorkspaceIds.includes(id) ?? false)}
+        disabled={disabled || save.isPending || shareAll}
+        onChange={(e) => toggleShared(id, e.target.checked)}
+      />
+      {emoji ? `${emoji} ${label}` : label}
+    </label>
+  );
   const networks = data && enabled ? networksOf(data) : [];
 
   return (
@@ -210,26 +235,24 @@ export function RemoteAccessSection() {
             />
           </div>
         </div>
-        {shareable.map((w) => (
-          <label
-            key={w.id}
-            className="flex cursor-pointer items-center gap-2 text-sm text-fg"
-          >
-            <input
-              type="checkbox"
-              className="size-3.5 accent-primary"
-              checked={
-                shareAll || (data?.sharedWorkspaceIds.includes(w.id) ?? false)
-              }
-              disabled={disabled || save.isPending || shareAll}
-              onChange={(e) => toggleShared(w.id, e.target.checked)}
-            />
-            {w.emoji ? `${w.emoji} ${w.label}` : w.label}
-          </label>
+        {shareable.map((w) => shareRow(w.id, w.label, w.emoji))}
+        {pcs.map((p) => (
+          <div key={p.id} className="flex flex-col gap-2">
+            <span className="text-xs font-semibold text-muted">{p.name}</span>
+            {p.workspaces.map((w) => shareRow(w.id, w.name, w.emoji))}
+          </div>
         ))}
         {shareAll && (
           <span className="text-xs text-muted">
             {t("settings.remoteShareAllDesc")}
+          </span>
+        )}
+        <span className="text-xs text-muted">
+          {t("settings.remoteCollectionsNote")}
+        </span>
+        {pcs.length > 0 && (
+          <span className="text-xs text-muted">
+            {t("settings.remotePcsNote")}
           </span>
         )}
       </section>

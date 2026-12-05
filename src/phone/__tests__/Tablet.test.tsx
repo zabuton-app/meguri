@@ -5,6 +5,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import { I18nProvider } from "@/i18n/I18nProvider";
@@ -90,6 +91,46 @@ describe("tablet layout", () => {
     expect(screen.queryByText("Choose a workspace")).toBeNull();
   });
 
+  it("keeps the rail, and its scroll position, across a switch", async () => {
+    serve([ws("a", "Videos"), ws("b", "Photos")]);
+    render(<App />);
+    const rail = await screen.findByRole("navigation");
+    fireEvent.click(within(rail).getByRole("button", { name: "Photos" }));
+    await waitFor(() =>
+      expect(
+        within(rail)
+          .getByRole("button", { name: "Photos" })
+          .getAttribute("aria-current"),
+      ).toBe("true"),
+    );
+    expect(screen.getByRole("navigation")).toBe(rail);
+  });
+
+  it("selects a workspace, not Watch Later, when none is selected", async () => {
+    state.handler = (channel) => {
+      if (channel === "workspaces_list")
+        return {
+          workspaces: [ws("a", "Videos")],
+          collections: [
+            {
+              id: "watch-later",
+              name: "x",
+              active: false,
+              items: [],
+              createdAt: 0,
+              updatedAt: 0,
+              locked: true,
+            },
+          ],
+        };
+      if (channel === "files_search") return { items: [], nextCursor: null };
+      return null;
+    };
+    render(<App />);
+    await screen.findByRole("navigation");
+    await waitFor(() => expect(selectedWorkspace.get()).toBe("a"));
+  });
+
   it("selects the first shared workspace when none is selected", async () => {
     serve([ws("a", "Videos"), ws("b", "Photos")]);
     render(<App />);
@@ -121,6 +162,81 @@ describe("tablet layout", () => {
     const rail = await screen.findByRole("navigation");
     await within(rail).findByRole("button", { name: "Videos" });
     expect(within(rail).getAllByRole("button")).toHaveLength(1);
+    // Nothing above the workspaces to separate them from.
+    expect(rail.querySelectorAll("[data-rail-divider]")).toHaveLength(0);
+  });
+
+  const collection = (id: string, name: string) => ({
+    id,
+    name,
+    active: false,
+    items: [],
+    createdAt: 0,
+    updatedAt: 0,
+    locked: id === "watch-later",
+  });
+  function serveLists(workspaces: unknown[], collections: unknown[]) {
+    state.handler = (channel) => {
+      if (channel === "workspaces_list") return { workspaces, collections };
+      if (channel === "files_search") return { items: [], nextCursor: null };
+      return null;
+    };
+  }
+
+  it("the rail orders All, collections, a divider, then workspaces", async () => {
+    serveLists(
+      [ws("__all__", "All"), ws("a", "Videos"), ws("b", "Photos")],
+      // Watch Later last, so the rail's own order is what puts it first.
+      [
+        collection("11111111-1111-4111-8111-111111111111", "Trips"),
+        collection("watch-later", "x"),
+      ],
+    );
+    render(<App />);
+    const rail = await screen.findByRole("navigation");
+    await within(rail).findByRole("button", { name: "Trips" });
+    const tiles = within(rail).getAllByRole("button");
+    expect(tiles.map((b) => b.getAttribute("aria-label"))).toEqual([
+      "All",
+      "Watch Later",
+      "Trips",
+      "Videos",
+      "Photos",
+    ]);
+    const dividers = rail.querySelectorAll("[data-rail-divider]");
+    expect(dividers).toHaveLength(1);
+    const before = Node.DOCUMENT_POSITION_PRECEDING;
+    const after = Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(dividers[0].compareDocumentPosition(tiles[2]) & before).toBeTruthy();
+    expect(dividers[0].compareDocumentPosition(tiles[3]) & after).toBeTruthy();
+  });
+
+  it("the rail has no divider without workspaces", async () => {
+    serveLists([], [collection("watch-later", "x")]);
+    render(<App />);
+    const rail = await screen.findByRole("navigation");
+    await within(rail).findByRole("button", { name: "Watch Later" });
+    expect(rail.querySelectorAll("[data-rail-divider]")).toHaveLength(0);
+  });
+
+  it("the rail's tiles look like the desktop's", async () => {
+    serve([ws("a", "Videos"), ws("b", "Photos")]);
+    render(<App />);
+    const selected = await screen.findByRole("button", { name: "Videos" });
+    await waitFor(() =>
+      expect(selected.getAttribute("aria-current")).toBe("true"),
+    );
+    expect(selected.className).toContain("bg-primary/15");
+    expect(selected.className).not.toContain("text-primary-foreground");
+    const idle = screen.getByRole("button", { name: "Photos" });
+    expect(idle.className).toContain("text-muted");
+  });
+
+  it("a workspace tile without an emoji shows the desktop's initials", async () => {
+    serve([ws("a", "Videos"), ws("b", "Photos")]);
+    render(<App />);
+    const tile = await screen.findByRole("button", { name: "Photos" });
+    expect(tile.textContent).toBe("PH");
   });
 
   it("closes the file overlay with Escape or a tap on the backdrop", async () => {
@@ -342,5 +458,175 @@ describe("ResultTable", () => {
     expect(
       within(rows[2]).getAllByRole("cell")[2].getAttribute("aria-label"),
     ).toBeNull();
+  });
+});
+
+describe("tablet collections", () => {
+  it("the rail lists collections and switches to one", async () => {
+    state.handler = (channel) => {
+      if (channel === "workspaces_list")
+        return {
+          workspaces: [ws("a", "Videos")],
+          collections: [
+            {
+              id: "watch-later",
+              name: "x",
+              active: false,
+              items: [],
+              createdAt: 0,
+              updatedAt: 0,
+              locked: true,
+            },
+          ],
+        };
+      if (channel === "files_search") return { items: [], nextCursor: null };
+      return null;
+    };
+    render(<App />);
+    const rail = await screen.findByRole("navigation");
+    const tile = await within(rail).findByRole("button", {
+      name: "Watch Later",
+    });
+    expect(tile.querySelector("svg.lucide-clock")).toBeTruthy();
+    fireEvent.click(tile);
+    expect(selectedWorkspace.get()).toBe("collection:watch-later");
+    await waitFor(() =>
+      expect(
+        // The rail stays; its tile follows the new scope.
+        within(screen.getByRole("navigation"))
+          .getByRole("button", { name: "Watch Later" })
+          .getAttribute("aria-current"),
+      ).toBe("true"),
+    );
+  });
+});
+
+describe("other PCs in the tablet rail", () => {
+  const peer = (over: Record<string, unknown> = {}) => ({
+    id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    name: "Desk PC",
+    status: "online",
+    allId: "remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:__all__",
+    workspaces: [
+      {
+        id: "remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:ab01",
+        name: "Movies",
+      },
+    ],
+    collections: [
+      {
+        id: "remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:collection:cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        name: "Trip",
+        locked: false,
+        count: 1,
+      },
+      {
+        id: "remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:collection:watch-later",
+        name: "Watch Later",
+        locked: true,
+        count: 3,
+      },
+    ],
+    ...over,
+  });
+  function servePeers(peers: unknown[]) {
+    state.handler = (channel) => {
+      if (channel === "workspaces_list")
+        return {
+          workspaces: [ws("a", "Videos")],
+          collections: [],
+          activeId: null,
+          peers,
+        };
+      if (channel === "files_search") return { items: [], nextCursor: null };
+      return null;
+    };
+  }
+
+  it("shows a group per PC after the host's entries, in the desktop's order", async () => {
+    servePeers([
+      peer(),
+      peer({
+        id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        name: "Laptop",
+        allId: null,
+      }),
+    ]);
+    render(<App />);
+    const rail = await screen.findByRole("navigation");
+    await waitFor(() =>
+      expect(rail.querySelectorAll("[data-peer-group]")).toHaveLength(2),
+    );
+    const groups = rail.querySelectorAll("[data-peer-group]");
+    const host = within(rail).getByRole("button", { name: "Videos" });
+    expect(
+      host.compareDocumentPosition(groups[0]) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const labels = within(groups[0] as HTMLElement)
+      .getAllByRole("button")
+      .map((b) => b.getAttribute("aria-label"));
+    expect(labels).toEqual([
+      "Desk PC",
+      "All on Desk PC",
+      "Watch Later",
+      "Trip",
+      "Movies",
+    ]);
+    // The host's entry is still the one picked on its own.
+    expect(selectedWorkspace.get()).toBe("a");
+  });
+
+  it("opening a PC's tile selects its remote ID", async () => {
+    servePeers([peer()]);
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Movies" }));
+    await waitFor(() =>
+      expect(selectedWorkspace.get()).toBe(
+        "remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:ab01",
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+        "Desk PC › Movies",
+      ),
+    );
+    expect(
+      screen
+        .getByRole("button", { name: "Movies" })
+        .getAttribute("aria-current"),
+    ).toBe("true");
+  });
+
+  it("collapsing a PC hides its tiles, and stays collapsed after a remount", async () => {
+    servePeers([peer()]);
+    render(<App />);
+    const pill = await screen.findByRole("button", { name: "Desk PC" });
+    expect(pill.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(pill);
+    expect(screen.queryByRole("button", { name: "Movies" })).toBeNull();
+    cleanup();
+    render(<App />);
+    const again = await screen.findByRole("button", { name: "Desk PC" });
+    expect(again.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("button", { name: "Movies" })).toBeNull();
+    fireEvent.click(again);
+    expect(await screen.findByRole("button", { name: "Movies" })).toBeTruthy();
+  });
+
+  it("does not pick a PC's entry when the host shares nothing", async () => {
+    state.handler = (channel) => {
+      if (channel === "workspaces_list")
+        return {
+          workspaces: [],
+          collections: [],
+          activeId: null,
+          peers: [peer()],
+        };
+      return null;
+    };
+    render(<App />);
+    expect(await screen.findByRole("button", { name: /Movies/ })).toBeTruthy();
+    expect(selectedWorkspace.get()).toBeNull();
   });
 });

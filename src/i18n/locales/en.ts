@@ -564,6 +564,9 @@ export const en: Catalog = {
   "media.metaDuration": "Duration",
   "media.metaCodec": "Codec",
   "media.metaFps": "FPS",
+  "media.metaColorTransfer": "Transfer",
+  "media.metaColorPrimaries": "Primaries",
+  "media.metaTimecode": "Timecode",
   "media.metaSampleRate": "Sample rate",
   "media.metaBitDepth": "Bit depth",
   "media.metaChannels": "Channels",
@@ -967,6 +970,9 @@ export const en: Catalog = {
   // discovery (random recommendations)
   "discover.title": "Discovery",
   "discover.reshuffle": "Reshuffle",
+  "discover.order.label": "Order",
+  "discover.order.forgotten": "Forgotten first",
+  "discover.order.random": "Random",
   "discover.play": "Play",
   "discover.open": "Open",
   "discover.progress": "{current} / {total}",
@@ -977,6 +983,14 @@ export const en: Catalog = {
     'Run "Scan" to import videos, images, and audio, and they\'ll be recommended here at random.',
   "discover.sceneHint": "Click a scene to jump to it",
   "discover.moreScenes": "+{count}",
+  // Why the card was picked (#770).
+  "discover.reason.neverOpened": "Never opened",
+  "discover.reason.notOpened": {
+    one: "Not opened in {count} month",
+    other: "Not opened in {count} months",
+  },
+  "discover.reason.staleFavorite": "A favorite you haven't opened in a while",
+  "discover.reason.favorite": "One of your favorites",
 
   // Play history
   "history.title": "Play history",
@@ -1347,6 +1361,10 @@ export const en: Catalog = {
   "tags.ns.dur": "Length",
   "tags.ns.codec": "Codec",
   "tags.ns.orient": "Orientation",
+  "tags.ns.fps": "Frame rate",
+  "tags.ns.vfr": "Variable frame rate",
+  "tags.ns.bit": "Bit depth",
+  "tags.ns.gamma": "Gamma",
   "tags.ns.quality": "Quality",
   "tags.ns.ch": "Channels",
   "tags.ns.tempo": "Tempo",
@@ -1362,6 +1380,7 @@ export const en: Catalog = {
   "tags.value.orientVertical": "Portrait",
   "tags.value.orientHorizontal": "Landscape",
   "tags.value.orientSquare": "Square",
+  "tags.value.vfrYes": "Yes",
   "tags.value.qualityLossless": "Lossless",
   "tags.value.qualityLossy": "Lossy",
   "tags.value.qualityHires": "Hi-Res",
@@ -1781,6 +1800,10 @@ export const en: Catalog = {
     "Only the workspaces checked here are visible to paired devices.",
   "settings.remoteShareAll": "Share all workspaces",
   "settings.remoteShareAllDesc": "Includes workspaces you add later.",
+  "settings.remoteCollectionsNote":
+    "Collections and Watch Later show only their files from shared workspaces.",
+  "settings.remotePcsNote":
+    "Phones also see the workspaces of the PCs this PC is connected to that this setting covers.",
   "settings.remoteTailscaleCert": "Use Tailscale's HTTPS certificate",
   "settings.remoteTailscaleCertDesc":
     "A phone that opens {app} by this computer's Tailscale name shows no certificate warning. Turning this on publishes the names of this computer and your tailnet in public certificate logs. HTTPS certificates must be enabled in the Tailscale admin console.",
@@ -1939,6 +1962,8 @@ export const en: Catalog = {
     "Nothing is shared yet. Choose workspaces to share in {app}'s settings on your PC.",
   "phone.loadFailed":
     "Couldn't reach {app} on your PC. Check that remote access is on and try again.",
+  "phone.peerLoadFailed": "Couldn't load from {name} ({status}).",
+  "phone.peerLoadFailedNoStatus": "Couldn't load from {name}.",
   "phone.retry": "Retry",
   "phone.chooseWorkspace": "Choose a workspace",
   "phone.switchWorkspace": "Switch workspace",

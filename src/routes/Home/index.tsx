@@ -70,7 +70,11 @@ import { EXT_CATALOG_QUERY_KEY } from "@/hooks/useExtCatalog";
 import { recordRecentSearch } from "@/hooks/useRecentSearches";
 import { useAppStatus } from "@/hooks/useAppStatus";
 import { useActiveRemote } from "@/hooks/useActiveRemote";
-import { isRemoteId, remoteWorkspaceName } from "@/lib/remote";
+import {
+  isRemoteId,
+  remoteCollectionId,
+  remoteWorkspaceName,
+} from "@/lib/remote";
 import { setScanning, useScanning } from "@/hooks/useScanning";
 import { useFilesSearch } from "@/hooks/useFilesSearch";
 import { useFolderPathActions } from "@/hooks/useFolderPathActions";
@@ -200,6 +204,11 @@ export default function Home() {
   });
   const activeCollection =
     workspaces.data?.collections.find((c) => c.active) ?? null;
+  // The collection the list shows, a paired PC's included: its manual order
+  // and Watch Later's presentation apply wherever it lives. Editing it (the
+  // header's pencil, drag to reorder) stays with activeCollection: local only.
+  const collectionScopeId =
+    activeCollection?.id ?? remoteCollectionId(status.data?.workspaceId);
   // The active real workspace (excludes the virtual "All", which has no emoji).
   const activeWorkspace =
     workspaces.data?.workspaces.find((w) => w.active && w.id !== ALL_ID) ??
@@ -444,7 +453,7 @@ export default function Home() {
   // sort set to a value the picker no longer offers — a blank control over a
   // list the main process has quietly fallen back to the default order for.
   useEffect(() => {
-    if (activeCollection || !manualSort) return;
+    if (collectionScopeId || !manualSort) return;
     // Settles in one pass: clearing the sort makes manualSort false, so the
     // guard above stops the next run.
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -454,7 +463,7 @@ export default function Home() {
       delete next.sortDir;
       return next;
     });
-  }, [activeCollection, manualSort]);
+  }, [collectionScopeId, manualSort]);
   const reorder = useMemo(
     () =>
       reorderCollectionId
@@ -988,7 +997,7 @@ export default function Home() {
       <FilterBar
         value={filterValue}
         onChange={onFilterChange}
-        manualSortAvailable={!!activeCollection}
+        manualSortAvailable={!!collectionScopeId}
         sortNote={view === "timeline" ? t("timeline.sortLocked") : undefined}
         workspaceId={folderAvailable ? workspaceId : null}
         onApplySaved={onApplySaved}
@@ -1125,7 +1134,7 @@ export default function Home() {
                   isFetchingPreviousPage={search.isFetchingPreviousPage}
                   onAnchor={timeline.onAnchor}
                   navActive={navActive}
-                  watchLater={activeCollection?.id === WATCH_LATER_ID}
+                  watchLater={collectionScopeId === WATCH_LATER_ID}
                   peekFileKey={peekFileKey}
                 />
               ) : view === "filmstrip" ? (
@@ -1143,7 +1152,7 @@ export default function Home() {
                   fetchPreviousPage={fetchPreviousPage}
                   isFetchingPreviousPage={search.isFetchingPreviousPage}
                   navActive={navActive}
-                  watchLater={activeCollection?.id === WATCH_LATER_ID}
+                  watchLater={collectionScopeId === WATCH_LATER_ID}
                   peekFileKey={peekFileKey}
                   resetKey={viewResetKey}
                   decodeSlots={status.data?.decodeSlots}
@@ -1163,7 +1172,7 @@ export default function Home() {
                   fetchPreviousPage={fetchPreviousPage}
                   isFetchingPreviousPage={search.isFetchingPreviousPage}
                   navActive={navActive}
-                  watchLater={activeCollection?.id === WATCH_LATER_ID}
+                  watchLater={collectionScopeId === WATCH_LATER_ID}
                   reorder={reorder}
                   folders={folderEntries}
                   onOpenFolder={folderNav.enter}
@@ -1188,7 +1197,7 @@ export default function Home() {
                   fetchPreviousPage={fetchPreviousPage}
                   isFetchingPreviousPage={search.isFetchingPreviousPage}
                   navActive={navActive}
-                  watchLater={activeCollection?.id === WATCH_LATER_ID}
+                  watchLater={collectionScopeId === WATCH_LATER_ID}
                   reorder={reorder}
                   folders={folderEntries}
                   onOpenFolder={folderNav.enter}

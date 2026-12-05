@@ -15,6 +15,8 @@ import {
   listHistoryWorkspaces,
   listExtensionsWorkspaces,
   listTagsWorkspaces,
+  randomCollection,
+  randomWorkspaces,
   searchCollection,
   searchWorkspaces,
   type CoreTarget,
@@ -29,7 +31,7 @@ import type {
   SearchQuery,
   SearchResult,
 } from "../types.js";
-import { insertFile, newDb, newSharedDbs } from "./helpers.js";
+import { insertFile, newDb, newSharedDbs, seeded } from "./helpers.js";
 
 function coreTarget(id: string, db: DB): CoreTarget {
   return { id, core: { db } as Core };
@@ -956,5 +958,113 @@ describe("listHistoryWorkspaces over a shared library", () => {
     } finally {
       cleanup();
     }
+  });
+});
+
+// #770: each workspace samples by A-Res key and the merge keeps the smallest
+// keys overall, so the weights survive the All view and collections (a shuffle
+// of the union would give each workspace's pick an even chance).
+describe("randomWorkspaces / randomCollection weighting", () => {
+  const dbs: DB[] = [];
+  afterEach(() => {
+    vi.restoreAllMocks();
+    for (const db of dbs) db.close();
+    dbs.length = 0;
+  });
+
+  /** Workspace "a" holds a file opened today, "b" an untouched one. */
+  function seed(): { cores: CoreTarget[]; today: FileRef; untouched: FileRef } {
+    const a = newDb();
+    const b = newDb();
+    dbs.push(a.db, b.db);
+    const todayId = insertFile(a.db, a.rootId, { relPath: "today.mp4" });
+    recordAccess(a.db, todayId);
+    const untouchedId = insertFile(b.db, b.rootId, { relPath: "new.mp4" });
+    return {
+      cores: [coreTarget("a", a.db), coreTarget("b", b.db)],
+      today: { workspaceId: "a", fileId: todayId },
+      untouched: { workspaceId: "b", fileId: untouchedId },
+    };
+  }
+
+  function shareOf(pick: () => FileRow[], target: FileRef, n: number): number {
+    vi.spyOn(Math, "random").mockImplementation(seeded(7));
+    let hits = 0;
+    for (let i = 0; i < n; i++) {
+      const [row] = pick();
+      if (row.workspaceId === target.workspaceId && row.id === target.fileId)
+        hits++;
+    }
+    return hits / n;
+  }
+
+  it("keeps the weighting across workspaces in the All view", () => {
+    const { cores, today } = seed();
+    // Expected 0.3 / (0.3 + 1.5) = 1/6; a shuffle of the union gives 1/2.
+    const share = shareOf(
+      () => randomWorkspaces(cores, { limit: 1 }),
+      today,
+      2000,
+    );
+    expect(share).toBeGreaterThan(0.11);
+    expect(share).toBeLessThan(0.22);
+  });
+
+  it("keeps the weighting across workspaces in a collection", () => {
+    const { cores, today, untouched } = seed();
+    const share = shareOf(
+      () => randomCollection(cores, [today, untouched], { limit: 1 }),
+      today,
+      2000,
+    );
+    expect(share).toBeGreaterThan(0.11);
+    expect(share).toBeLessThan(0.22);
+  });
+
+  it("lowers a file shown this session only in its own workspace", () => {
+    const a = newDb();
+    const b = newDb();
+    dbs.push(a.db, b.db);
+    const inA = insertFile(a.db, a.rootId, { relPath: "a.mp4" });
+    const inB = insertFile(b.db, b.rootId, { relPath: "b.mp4" });
+    // The same file ID in both, so only the workspace tells them apart.
+    expect(inA).toBe(inB);
+    const cores = [coreTarget("a", a.db), coreTarget("b", b.db)];
+    const shown = { workspaceId: "a", fileId: inA };
+    // Expected 0.2 / 1.2 = 1/6 for the shown one; 1/2 if both were lowered
+    // or neither.
+    const share = shareOf(
+      () => randomWorkspaces(cores, { limit: 1 }, [shown]),
+      shown,
+      2000,
+    );
+    expect(share).toBeGreaterThan(0.11);
+    expect(share).toBeLessThan(0.22);
+  });
+
+  it("passes the random order on, in the All view and a collection", () => {
+    const { cores, today, untouched } = seed();
+    for (const pick of [
+      () => randomWorkspaces(cores, { limit: 1 }, undefined, "random"),
+      () =>
+        randomCollection(
+          cores,
+          [today, untouched],
+          { limit: 1 },
+          undefined,
+          "random",
+        ),
+    ]) {
+      vi.restoreAllMocks();
+      const share = shareOf(pick, today, 2000);
+      expect(share).toBeGreaterThan(0.42);
+      expect(share).toBeLessThan(0.58);
+    }
+  });
+
+  it("returns every file, strongest pick first, with its workspace", () => {
+    const { cores } = seed();
+    const rows = randomWorkspaces(cores, { limit: 10 });
+    expect(rows.map((r) => r.workspaceId).sort()).toEqual(["a", "b"]);
   });
 });

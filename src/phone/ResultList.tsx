@@ -22,8 +22,8 @@ export interface ResultsProps {
   resetKey: string;
 }
 
-const ROW_H = 76;
-const rowHeight = () => ROW_H;
+export const LIST_ROW_H = 76;
+const rowHeight = () => LIST_ROW_H;
 
 export function ResultList({
   files,
@@ -109,7 +109,7 @@ function ListRow({
       onClick={() => onOpen({ workspaceId: f.workspaceId, id: f.id })}
       aria-label={label}
       className="absolute left-0 flex w-full items-center gap-3 px-3 text-left"
-      style={{ top, height: ROW_H }}
+      style={{ top, height: LIST_ROW_H }}
     >
       <Thumb
         file={f}

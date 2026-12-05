@@ -533,6 +533,9 @@ export const ko: Catalog = {
   "media.metaDuration": "길이",
   "media.metaCodec": "코덱",
   "media.metaFps": "FPS",
+  "media.metaColorTransfer": "전달 특성",
+  "media.metaColorPrimaries": "색역",
+  "media.metaTimecode": "타임코드",
   "media.metaSampleRate": "샘플링 레이트",
   "media.metaBitDepth": "비트 심도",
   "media.metaChannels": "채널",
@@ -895,6 +898,9 @@ export const ko: Catalog = {
   // discovery (random recommendations)
   "discover.title": "디스커버리",
   "discover.reshuffle": "다시 뽑기",
+  "discover.order.label": "순서",
+  "discover.order.forgotten": "잊은 것 먼저",
+  "discover.order.random": "무작위",
   "discover.play": "재생",
   "discover.open": "열기",
   "discover.progress": "{current} / {total}",
@@ -906,6 +912,11 @@ export const ko: Catalog = {
     "「스캔」으로 동영상, 이미지, 오디오를 가져오면 여기에서 무작위로 추천됩니다.",
   "discover.sceneHint": "장면을 클릭하면 해당 위치로 이동합니다",
   "discover.moreScenes": "+{count}",
+  // Why the card was picked (#770).
+  "discover.reason.neverOpened": "한 번도 열지 않음",
+  "discover.reason.notOpened": "{count}개월 동안 열지 않음",
+  "discover.reason.staleFavorite": "한동안 열지 않은 즐겨찾기",
+  "discover.reason.favorite": "즐겨찾기 항목",
 
   // 재생 기록
   "history.title": "재생 기록",
@@ -1233,6 +1244,10 @@ export const ko: Catalog = {
   "tags.ns.dur": "길이",
   "tags.ns.codec": "코덱",
   "tags.ns.orient": "방향",
+  "tags.ns.fps": "프레임 레이트",
+  "tags.ns.vfr": "가변 프레임 레이트",
+  "tags.ns.bit": "비트 심도",
+  "tags.ns.gamma": "감마",
   "tags.ns.quality": "음질",
   "tags.ns.ch": "채널",
   "tags.ns.tempo": "템포",
@@ -1248,6 +1263,7 @@ export const ko: Catalog = {
   "tags.value.orientVertical": "세로",
   "tags.value.orientHorizontal": "가로",
   "tags.value.orientSquare": "정사각형",
+  "tags.value.vfrYes": "예",
   "tags.value.qualityLossless": "무손실",
   "tags.value.qualityLossy": "손실 압축",
   "tags.value.qualityHires": "하이레조",
@@ -1628,6 +1644,10 @@ export const ko: Catalog = {
     "여기에서 선택한 워크스페이스만 페어링한 기기에 표시됩니다.",
   "settings.remoteShareAll": "모든 워크스페이스 공유",
   "settings.remoteShareAllDesc": "나중에 추가하는 워크스페이스도 포함됩니다.",
+  "settings.remoteCollectionsNote":
+    "컬렉션과 나중에 보기에는 공유한 워크스페이스의 파일만 표시됩니다.",
+  "settings.remotePcsNote":
+    "휴대폰에서는 이 PC가 연결된 다른 PC의 워크스페이스도 여기서 선택한 범위 안에서 볼 수 있습니다.",
   "settings.remoteTailscaleCert": "Tailscale HTTPS 인증서 사용",
   "settings.remoteTailscaleCertDesc":
     "이 컴퓨터의 Tailscale 이름으로 {app}을(를) 여는 휴대폰에는 인증서 경고가 표시되지 않습니다. 켜면 이 컴퓨터와 tailnet의 이름이 공개 인증서 로그에 게시됩니다. Tailscale 관리 콘솔에서 HTTPS 인증서를 활성화해야 합니다.",
@@ -1776,6 +1796,8 @@ export const ko: Catalog = {
     "아직 공유된 항목이 없습니다. PC의 {app} 설정에서 공유할 워크스페이스를 선택하세요.",
   "phone.loadFailed":
     "PC의 {app}에 연결할 수 없습니다. 원격 접속이 켜져 있는지 확인하고 다시 시도하세요.",
+  "phone.peerLoadFailed": "{name}에서 불러오지 못했습니다({status}).",
+  "phone.peerLoadFailedNoStatus": "{name}에서 불러오지 못했습니다.",
   "phone.retry": "다시 시도",
   "phone.chooseWorkspace": "워크스페이스 선택",
   "phone.switchWorkspace": "워크스페이스 전환",

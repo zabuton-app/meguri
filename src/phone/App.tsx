@@ -3,9 +3,9 @@ import {
   QueryCache,
   QueryClient,
   QueryClientProvider,
-  useQuery,
 } from "@tanstack/react-query";
-import { api } from "@/ipc/client";
+// Before ./bridge, which replaces window.api: the tests stub it first.
+import "@/ipc/client";
 import type { FileRow } from "@/ipc/types";
 import { I18nProvider, useI18n } from "@/i18n/I18nProvider";
 import { ThemeProvider } from "@/themes/ThemeProvider";
@@ -22,11 +22,18 @@ import {
   type ResultsHandle,
   type StepDir,
 } from "./neighbors";
-import { PANEL_SURFACE, ScreenPanel } from "./Frame";
+import { PANEL_SURFACE, PhoneFrame, ScreenPanel } from "./Frame";
 import { applyRemoteThemes, loadCachedTheme, useHostTheme } from "./theme";
 import { useWide } from "./useWide";
 import { WorkspaceRail } from "./WorkspaceRail";
-import { Loading, LoadFailed, WorkspacePicker } from "./WorkspacePicker";
+import {
+  Loading,
+  LoadFailed,
+  WorkspacePicker,
+  entryLabel,
+  useEntries,
+  usePeerEntries,
+} from "./WorkspacePicker";
 
 // An old link has only ?f=, which meant a file of the selected workspace.
 function openFromUrl(): OpenFile | null {
@@ -41,11 +48,14 @@ function openFromUrl(): OpenFile | null {
 // The open file's layers. The same elements at either width, with only their
 // classes changing, so rotating the tablet does not remount the player.
 // The phone page is a browser tab with no title bar to leave room for.
+// scroll-pt-14 keeps what focus scrolls into view below FileView's sticky
+// top bar (44px) instead of under it.
 /* eslint-disable no-restricted-syntax -- see above */
-const FILE_SCREEN = "fixed inset-0 z-10 overflow-y-auto bg-chrome text-fg";
+const FILE_SCREEN =
+  "fixed inset-0 z-10 overflow-y-auto scroll-pt-14 bg-chrome text-fg";
 const FILE_BACKDROP = "fixed inset-0 z-10 bg-black/50";
 /* eslint-enable no-restricted-syntax */
-const FILE_PANEL = `${PANEL_SURFACE} fixed inset-6 overflow-y-auto text-fg`;
+const FILE_PANEL = `${PANEL_SURFACE} fixed inset-6 overflow-y-auto scroll-pt-14 text-fg`;
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
@@ -77,16 +87,22 @@ function Library({
     openRow.id === openId.id
       ? openRow
       : undefined;
-  const q = useQuery({
-    queryKey: ["workspaces_list"],
-    queryFn: api.workspacesList,
-    select: (d) => d.workspaces,
-  });
-  const current = q.data?.find((w) => w.id === workspace);
+  const q = useEntries();
+  const peers = usePeerEntries().data;
+  // The host's entries, then the other PCs'.
+  const entries = q.data && [
+    ...q.data,
+    ...(peers ?? []).flatMap((p) => p.entries),
+  ];
+  const current = entries?.find((w) => w.id === workspace);
+  // The PC the selected entry is on, when it is not the host's own.
+  const peer = peers?.find((p) =>
+    p.entries.some((w) => w.id === workspace),
+  )?.peer;
   // The open file's own workspace: under All, or for a link or a history
   // entry from another workspace, it is not the selected one.
   const fileWorkspace = openId
-    ? q.data?.find((w) => w.id === openId.workspaceId)
+    ? entries?.find((w) => w.id === openId.workspaceId)
     : current;
 
   useEffect(() => {
@@ -225,21 +241,31 @@ function Library({
         inert={openId !== null}
         aria-hidden={openId !== null || undefined}
       >
-        <LibraryPage
-          key={workspace}
-          workspaceId={workspace}
-          label={workspace === ALL_ID ? t("workspace.all") : current.label}
-          onOpen={openFromList}
-          resultsRef={resultsRef}
-          onSwitchWorkspace={(q.data?.length ?? 0) > 1 ? onSwitch : undefined}
-          rail={
+        {/* The rail stays out of the keyed page, so a switch keeps its
+            scroll position. */}
+        <PhoneFrame row={wide}>
+          {wide && (
             <WorkspaceRail
               workspaces={q.data ?? []}
+              peers={peers?.map((p) => p.peer) ?? []}
               current={workspace}
               onSelect={onSelect}
             />
-          }
-        />
+          )}
+          <LibraryPage
+            key={workspace}
+            workspaceId={workspace}
+            label={
+              workspace === ALL_ID ? t("workspace.all") : entryLabel(current)
+            }
+            peer={peer}
+            onOpen={openFromList}
+            resultsRef={resultsRef}
+            onSwitchWorkspace={
+              (entries?.length ?? 0) > 1 ? onSwitch : undefined
+            }
+          />
+        </PhoneFrame>
       </div>
       {openId !== null && (
         // A tap on the dimmed library closes the file, as on the desktop.
@@ -253,7 +279,8 @@ function Library({
           <div
             ref={wide ? scrollerRef : undefined}
             data-panel={wide || undefined}
-            className={wide ? FILE_PANEL : undefined}
+            // On the phone, passes the screen's background to the file's top bar.
+            className={wide ? FILE_PANEL : "bg-inherit"}
           >
             <FileView
               // A fresh player for each file a step opens.
@@ -261,7 +288,7 @@ function Library({
               workspaceId={openId.workspaceId}
               fileId={openId.id}
               onBack={back}
-              label={(fileWorkspace ?? current).label}
+              label={entryLabel(fileWorkspace ?? current)}
               onStep={step}
               row={row}
               peek={peek}

@@ -537,6 +537,9 @@ export const ja = {
   "media.metaDuration": "長さ",
   "media.metaCodec": "コーデック",
   "media.metaFps": "FPS",
+  "media.metaColorTransfer": "伝達特性",
+  "media.metaColorPrimaries": "色域",
+  "media.metaTimecode": "タイムコード",
   "media.metaSampleRate": "サンプリング周波数",
   "media.metaBitDepth": "ビット深度",
   "media.metaChannels": "チャンネル",
@@ -901,6 +904,9 @@ export const ja = {
   // ディスカバリー（ランダムおすすめ）
   "discover.title": "ディスカバリー",
   "discover.reshuffle": "引き直す",
+  "discover.order.label": "並べ方",
+  "discover.order.forgotten": "忘れていたもの優先",
+  "discover.order.random": "ランダム",
   "discover.play": "再生",
   "discover.open": "開く",
   "discover.progress": "{current} / {total}",
@@ -912,6 +918,11 @@ export const ja = {
     "「スキャン」で動画や画像、音声を取り込むと、ここでランダムにおすすめされます。",
   "discover.sceneHint": "シーンをクリックするとその位置に移動します",
   "discover.moreScenes": "+{count}",
+  // Why the card was picked (#770).
+  "discover.reason.neverOpened": "一度も開いていない",
+  "discover.reason.notOpened": "{count}か月開いていない",
+  "discover.reason.staleFavorite": "しばらく開いていないお気に入り",
+  "discover.reason.favorite": "お気に入り",
 
   // 再生履歴
   "history.title": "再生履歴",
@@ -1239,6 +1250,10 @@ export const ja = {
   "tags.ns.dur": "長さ",
   "tags.ns.codec": "コーデック",
   "tags.ns.orient": "向き",
+  "tags.ns.fps": "フレームレート",
+  "tags.ns.vfr": "可変フレームレート",
+  "tags.ns.bit": "ビット深度",
+  "tags.ns.gamma": "ガンマ",
   "tags.ns.quality": "音質",
   "tags.ns.ch": "チャンネル",
   "tags.ns.tempo": "テンポ",
@@ -1254,6 +1269,7 @@ export const ja = {
   "tags.value.orientVertical": "縦長",
   "tags.value.orientHorizontal": "横長",
   "tags.value.orientSquare": "正方形",
+  "tags.value.vfrYes": "あり",
   "tags.value.qualityLossless": "ロスレス",
   "tags.value.qualityLossy": "非可逆圧縮",
   "tags.value.qualityHires": "ハイレゾ",
@@ -1634,6 +1650,10 @@ export const ja = {
     "チェックしたワークスペースだけが端末から見えます。",
   "settings.remoteShareAll": "すべてのワークスペースを共有",
   "settings.remoteShareAllDesc": "あとから追加したワークスペースも含みます。",
+  "settings.remoteCollectionsNote":
+    "コレクションと「後で見る」には、共有しているワークスペースのファイルだけが表示されます。",
+  "settings.remotePcsNote":
+    "スマホには、このPCがつながっている他のPCのワークスペースも、ここでの選択の範囲で表示されます。",
   "settings.remoteTailscaleCert": "TailscaleのHTTPS証明書を使う",
   "settings.remoteTailscaleCertDesc":
     "このPCのTailscaleの名前で{app}を開いたスマホには、証明書の警告が出なくなります。オンにすると、このPCとtailnetの名前が公開の証明書ログに載ります。Tailscaleの管理コンソールでHTTPS証明書を有効にしておく必要があります。",
@@ -1782,6 +1802,8 @@ export const ja = {
     "共有されているものはまだありません。PCの{app}の設定で、共有するワークスペースを選んでください。",
   "phone.loadFailed":
     "PCの{app}に接続できませんでした。リモートアクセスがオンになっているか確認して、もう一度お試しください。",
+  "phone.peerLoadFailed": "{name}から読み込めませんでした（{status}）。",
+  "phone.peerLoadFailedNoStatus": "{name}から読み込めませんでした。",
   "phone.retry": "再試行",
   "phone.chooseWorkspace": "ワークスペースを選択",
   "phone.switchWorkspace": "ワークスペースを切り替え",

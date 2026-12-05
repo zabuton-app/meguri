@@ -15,6 +15,7 @@ import type {
 } from "../../shared/ipc/channels.js";
 import {
   ALL_ID,
+  collectionIdOf,
   parseRemoteWorkspaceId,
   remoteWorkspaceId,
 } from "../../shared/workspaceIds.js";
@@ -256,6 +257,17 @@ export function mapWorkspaceIds(
   return out;
 }
 
+/** The router, plus forwarding to a named workspace for a phone's relayed call. */
+export interface PeerRelayRouter extends PeerRouter {
+  /** Sends `channel` to the peer `remoteId` names; rejects unless the channel
+   *  is a forwarded one and the peer is stored. */
+  forwardTo(
+    channel: ChannelName,
+    remoteId: string,
+    input: unknown,
+  ): Promise<unknown>;
+}
+
 export function createPeerRouter(o: {
   ws: Pick<Workspaces, "activeRemote">;
   monitor: PeerMonitor;
@@ -265,7 +277,7 @@ export function createPeerRouter(o: {
   /** An answer named a workspace the stored list lacks: the host added one
    *  since the last check, so the list wants refreshing. */
   onForeignWorkspace?: (peerId: string) => void;
-}): PeerRouter {
+}): PeerRelayRouter {
   const peerOf = (peerId: string) =>
     o.peers().find((p) => p.id === peerId) ?? null;
 
@@ -285,10 +297,17 @@ export function createPeerRouter(o: {
   const appStatus = (t: Target): ChannelOutput<"app_status"> | null => {
     const peer = peerOf(t.peerId);
     if (!peer) return null;
+    const collectionId = collectionIdOf(t.hostId);
+    const collection =
+      collectionId === null
+        ? undefined
+        : peer.collections.find((c) => c.id === collectionId);
     const workspace =
       t.hostId === ALL_ID
         ? "All"
-        : (peer.workspaces.find((w) => w.id === t.hostId)?.name ?? t.hostId);
+        : collectionId !== null
+          ? (collection?.name ?? t.hostId)
+          : (peer.workspaces.find((w) => w.id === t.hostId)?.name ?? t.hostId);
     return {
       root: workspace,
       ready: true,
@@ -304,9 +323,11 @@ export function createPeerRouter(o: {
         workspace,
         status: o.monitor.status(t.peerId),
         shared:
-          t.hostId === ALL_ID
-            ? peer.workspaces.length >= 2
-            : peer.workspaces.some((w) => w.id === t.hostId),
+          collectionId !== null
+            ? collection !== undefined
+            : t.hostId === ALL_ID
+              ? peer.workspaces.length >= 2
+              : peer.workspaces.some((w) => w.id === t.hostId),
       },
     };
   };
@@ -363,6 +384,15 @@ export function createPeerRouter(o: {
       return forward(channel as HostChannel, t, input).then((value) => ({
         value,
       }));
+    },
+    // Not through target(): a phone names its workspace, while `scope: "active"`
+    // would follow whatever the desktop has open.
+    forwardTo(channel, remoteId, input) {
+      const route = PEER_ROUTES[channel] as Route<ChannelName>;
+      const t = parseRemoteWorkspaceId(remoteId);
+      if (typeof route !== "object" || !("forward" in route) || !t)
+        return Promise.reject(new Error(REFUSED));
+      return forward(channel as HostChannel, t, input);
     },
   };
 }

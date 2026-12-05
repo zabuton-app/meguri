@@ -589,6 +589,9 @@ export const fr: Catalog = {
   "media.metaDuration": "Durée",
   "media.metaCodec": "Codec",
   "media.metaFps": "IPS",
+  "media.metaColorTransfer": "Transfert",
+  "media.metaColorPrimaries": "Primaires",
+  "media.metaTimecode": "Timecode",
   "media.metaSampleRate": "Fréquence d'échantillonnage",
   "media.metaBitDepth": "Profondeur de bits",
   "media.metaChannels": "Canaux",
@@ -1015,6 +1018,9 @@ export const fr: Catalog = {
   // discovery (random recommendations)
   "discover.title": "Découverte",
   "discover.reshuffle": "Mélanger à nouveau",
+  "discover.order.label": "Ordre",
+  "discover.order.forgotten": "Oubliés d'abord",
+  "discover.order.random": "Aléatoire",
   "discover.play": "Lecture",
   "discover.open": "Ouvrir",
   "discover.progress": "{current} / {total}",
@@ -1026,6 +1032,15 @@ export const fr: Catalog = {
     "Lancez « Analyser » pour importer des vidéos, des images et des fichiers audio ; ils seront recommandés ici au hasard.",
   "discover.sceneHint": "Cliquez sur une scène pour y accéder",
   "discover.moreScenes": "+{count}",
+  // Why the card was picked (#770).
+  "discover.reason.neverOpened": "Jamais ouvert",
+  "discover.reason.notOpened": {
+    one: "Pas ouvert depuis {count} mois",
+    other: "Pas ouvert depuis {count} mois",
+  },
+  "discover.reason.staleFavorite":
+    "Un favori que vous n’avez pas ouvert depuis un moment",
+  "discover.reason.favorite": "Un de vos favoris",
 
   // Historique de lecture
   "history.title": "Historique de lecture",
@@ -1422,6 +1437,10 @@ export const fr: Catalog = {
   "tags.ns.dur": "Durée",
   "tags.ns.codec": "Codec",
   "tags.ns.orient": "Orientation",
+  "tags.ns.fps": "Fréquence d'images",
+  "tags.ns.vfr": "Fréquence d'images variable",
+  "tags.ns.bit": "Profondeur de bits",
+  "tags.ns.gamma": "Gamma",
   "tags.ns.quality": "Qualité",
   "tags.ns.ch": "Canaux",
   "tags.ns.tempo": "Tempo",
@@ -1437,6 +1456,7 @@ export const fr: Catalog = {
   "tags.value.orientVertical": "Portrait",
   "tags.value.orientHorizontal": "Paysage",
   "tags.value.orientSquare": "Carré",
+  "tags.value.vfrYes": "Oui",
   "tags.value.qualityLossless": "Sans perte",
   "tags.value.qualityLossy": "Avec perte",
   "tags.value.qualityHires": "Haute résolution",
@@ -1876,6 +1896,10 @@ export const fr: Catalog = {
   "settings.remoteShareAll": "Partager tous les espaces de travail",
   "settings.remoteShareAllDesc":
     "Inclut les espaces que vous ajouterez plus tard.",
+  "settings.remoteCollectionsNote":
+    "Les collections et À regarder plus tard n'affichent que leurs fichiers des espaces de travail partagés.",
+  "settings.remotePcsNote":
+    "Les téléphones voient aussi les espaces de travail des PC auxquels ce PC est connecté, dans la limite de ce qui est coché ici.",
   "settings.remoteTailscaleCert": "Utiliser le certificat HTTPS de Tailscale",
   "settings.remoteTailscaleCertDesc":
     "Un téléphone qui ouvre {app} par le nom Tailscale de cet ordinateur n'affiche aucun avertissement de certificat. L'activer publie les noms de cet ordinateur et de votre tailnet dans les journaux publics de certificats. Les certificats HTTPS doivent être activés dans la console d'administration de Tailscale.",
@@ -2039,6 +2063,8 @@ export const fr: Catalog = {
     "Rien n'est partagé pour l'instant. Choisissez les espaces de travail à partager dans les réglages de {app} sur votre PC.",
   "phone.loadFailed":
     "Impossible de joindre {app} sur votre PC. Vérifiez que l'accès à distance est activé, puis réessayez.",
+  "phone.peerLoadFailed": "Impossible de charger depuis {name} ({status}).",
+  "phone.peerLoadFailedNoStatus": "Impossible de charger depuis {name}.",
   "phone.retry": "Réessayer",
   "phone.chooseWorkspace": "Choisir un espace de travail",
   "phone.switchWorkspace": "Changer d'espace de travail",

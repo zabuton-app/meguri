@@ -28,6 +28,7 @@ import {
 } from "../autoTag.js";
 import { MAX_FOLDER_PATH, isNormalizedFolderPath } from "../folderPath.js";
 import { MAX_WORKSPACE_ID } from "../workspaceIds.js";
+import { DISCOVER_REASON_KINDS } from "../discover.js";
 import { MAX_EXCLUSION_PATTERN, PATTERN_KINDS } from "../scanExclusions.js";
 import { GRAPH_NODE_KEY_MAX } from "./graph.js";
 import { ACTIVITY_METRICS } from "./activity.js";
@@ -73,6 +74,14 @@ export const SceneBookmarkSchema = z.object({
 });
 export type SceneBookmark = z.infer<typeof SceneBookmarkSchema>;
 
+/** Why Discovery picked a file; see shared/discover.ts. */
+export const DiscoverReasonSchema = z.object({
+  kind: z.enum(DISCOVER_REASON_KINDS),
+  /** Whole months since the file was last opened, for "notOpened". */
+  months: z.number().int().optional(),
+});
+export type DiscoverReason = z.infer<typeof DiscoverReasonSchema>;
+
 export const FileRowSchema = z.object({
   id: z.number(),
   /** Owning workspace ID. Injected by the IPC layer (file IDs are unique only within a workspace). */
@@ -113,6 +122,8 @@ export const FileRowSchema = z.object({
   /** Scene bookmark positions in seconds, ascending (for the filmstrip). Named
    *  apart from FileDetail.bookmarks, which carries the full rows. */
   bookmarkSecs: z.array(z.number()).optional(),
+  /** Set on files_random rows only, when a factor raised the pick's odds. */
+  discoverReason: DiscoverReasonSchema.optional(),
 });
 export type FileRow = z.infer<typeof FileRowSchema>;
 
@@ -571,8 +582,25 @@ export const PeerViewSchema = z.object({
       emoji: z.string().optional(),
     }),
   ),
+  /** The PC's collections; `id` is the remote ID. `count` is as of the last check. */
+  collections: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      emoji: z.string().optional(),
+      locked: z.boolean(),
+      count: z.number(),
+    }),
+  ),
 });
 export type PeerView = z.infer<typeof PeerViewSchema>;
+
+/** A peer as a phone sees it: the desktop's own display state is left out. */
+export const SharedPeerSchema = PeerViewSchema.omit({
+  lastConnectedAt: true,
+  collapsed: true,
+});
+export type SharedPeer = z.infer<typeof SharedPeerSchema>;
 
 export const PeersStateSchema = z.object({
   /** The "Connect to other PCs" switch. */
@@ -702,6 +730,8 @@ export const WorkspacesListSchema = z.object({
   workspaces: z.array(WorkspaceInfoSchema),
   collections: z.array(UserCollectionSchema),
   activeId: z.string().nullable(),
+  /** The PCs the host is connected to, as a phone sees them; absent on the desktop. */
+  peers: z.array(SharedPeerSchema).optional(),
 });
 export type WorkspacesList = z.infer<typeof WorkspacesListSchema>;
 

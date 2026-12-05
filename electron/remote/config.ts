@@ -6,6 +6,7 @@ import {
   type RemoteAccessConfig,
   type RemoteDevice,
 } from "../core/appConfig.js";
+import { parseRemoteWorkspaceId } from "../../shared/workspaceIds.js";
 
 /** lastSeenAt moves on at most this often, so a busy phone is not a write per request. */
 export const TOUCH_INTERVAL_SECONDS = 60;
@@ -58,5 +59,17 @@ export function unshareWorkspace(id: string): void {
   updateRemote((r) => ({
     ...r,
     sharedWorkspaceIds: r.sharedWorkspaceIds.filter((w) => w !== id),
+  }));
+}
+
+/** Drops a removed PC's workspaces from the share set: its ID is the one it
+ *  was paired with, and pairing it again would otherwise share them again
+ *  without the user's say. */
+export function unsharePeer(peerId: string): void {
+  updateRemote((r) => ({
+    ...r,
+    sharedWorkspaceIds: r.sharedWorkspaceIds.filter(
+      (w) => parseRemoteWorkspaceId(w)?.peerId !== peerId,
+    ),
   }));
 }

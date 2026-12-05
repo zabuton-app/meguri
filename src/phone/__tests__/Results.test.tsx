@@ -211,4 +211,15 @@ describe("ResultGrid", () => {
     render(grid(props({ files: [] })));
     expect(screen.getByText("Nothing found.")).toBeTruthy();
   });
+  // A row's track is sized by its content unless pinned, so a portrait
+  // thumbnail (its intrinsic height) made the whole row taller than the
+  // square it was given and hid the names (#867). happy-dom does no layout,
+  // so this pins the rule that keeps the track to the row's height.
+  it("keeps every row's track to the row's height", () => {
+    render(
+      grid(props({ files: [file(1, { width: 1080, height: 1920 }), file(2)] })),
+    );
+    const tile = screen.getByRole("button", { name: /^file1\.mp4/ });
+    expect(tile.parentElement?.style.gridTemplateRows).toBe("minmax(0, 1fr)");
+  });
 });

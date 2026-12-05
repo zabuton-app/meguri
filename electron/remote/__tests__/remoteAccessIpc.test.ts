@@ -398,6 +398,44 @@ describe("remote access IPC handlers", () => {
     expect(remote.apply).toHaveBeenCalledOnce();
   });
 
+  it("keeps the remote IDs of stored PCs and drops the unknown ones", async () => {
+    const { ipc, app, pairing } = await fresh();
+    const P = "3f2b8c1e-9a4d-4e6f-8b1a-2c3d4e5f6a7b";
+    const Q = "00000000-0000-4000-8000-000000000000";
+    app.updateConfig((c) => ({
+      ...c,
+      peers: {
+        enabled: true,
+        items: [
+          {
+            id: P,
+            name: "pc",
+            addresses: ["10.9.8.7"],
+            port: 7777,
+            fingerprint: "AA:BB:CC:DD",
+            lastGoodAddress: null,
+            token: { scheme: "plain", value: "t" },
+            workspaces: [{ id: "ab12", name: "Movies" }],
+            collections: [],
+            lastConnectedAt: null,
+            collapsed: false,
+          },
+        ],
+      },
+    }));
+    const { deps } = makeDeps(pairing, { workspaces: ["a"] });
+    const state = await ipc.remoteAccessSet(deps, {
+      sharedWorkspaceIds: [
+        "a",
+        `remote:${P}:ab12`,
+        `remote:${P}:cd34`,
+        `remote:${Q}:ab12`,
+        "remote:junk",
+      ],
+    });
+    expect(state.sharedWorkspaceIds).toEqual(["a", `remote:${P}:ab12`]);
+  });
+
   it("saves share all and keeps the checked list", async () => {
     const { ipc, pairing } = await fresh();
     const { deps } = makeDeps(pairing, { workspaces: ["a", "b"] });
