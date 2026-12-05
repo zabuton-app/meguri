@@ -1,12 +1,7 @@
 import type { DefaultTheme } from "vitepress";
 
 export type SectionKey =
-  | "gettingStarted"
-  | "browsing"
-  | "playing"
-  | "organizing"
-  | "advanced"
-  | "more";
+  "gettingStarted" | "wander" | "playing" | "remember" | "anywhere" | "more";
 
 /**
  * The order of the guide, shared by every language. A page's slug is its file
@@ -14,38 +9,40 @@ export type SectionKey =
  * section had there, so docs/guide.html can send old links to it.
  */
 export const SECTIONS: { key: SectionKey; pages: string[] }[] = [
-  { key: "gettingStarted", pages: ["getting-started"] },
   {
-    key: "browsing",
+    key: "gettingStarted",
+    pages: ["getting-started", "workspaces", "scan-exclusions"],
+  },
+  {
+    key: "wander",
     pages: [
+      "discovery",
+      "playlist",
       "browsing",
       "folders",
       "timeline",
       "filmstrip",
       "graph",
-      "discovery",
     ],
   },
+  { key: "playing", pages: ["playing", "photo-details", "audio", "compare"] },
   {
-    key: "playing",
+    key: "remember",
     pages: [
-      "playing",
-      "photo-details",
-      "audio",
-      "compare",
-      "playlist",
+      "tags",
+      "notes",
       "bookmarks",
+      "collections",
+      "search",
+      "auto-tag",
+      "bulk-edit",
     ],
   },
+  { key: "anywhere", pages: ["remote", "other-pcs"] },
   {
-    key: "organizing",
-    pages: ["search", "tags", "notes", "auto-tag", "bulk-edit", "collections"],
+    key: "more",
+    pages: ["appearance", "commands", "tray", "data", "pet", "faq"],
   },
-  {
-    key: "advanced",
-    pages: ["commands", "workspaces", "scan-exclusions", "remote", "other-pcs"],
-  },
-  { key: "more", pages: ["appearance", "tray", "data", "pet", "faq"] },
 ];
 
 /** What one language translates: the sidebar's words and the theme's own. */

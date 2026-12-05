@@ -3,7 +3,7 @@ layout: home
 
 hero:
   name: Guía de usuario de Meguri
-  tagline: Todo lo que necesitas para explorar, buscar y redescubrir tus vídeos, fotos y audio locales.
+  tagline: "Apunta a una carpeta, recórrela y guarda lo que encuentres: todo lo que necesitas para redescubrir tus vídeos, fotos y audio locales."
   image:
     src: /icon.png
     alt: Logotipo de Meguri
@@ -17,21 +17,21 @@ hero:
 
 features:
   - title: Primeros pasos
-    details: Instala Meguri, permite el primer inicio en macOS y añade tu primera carpeta.
+    details: Instala Meguri, permite el primer inicio en macOS y añade tu primera carpeta. Cada carpeta es un espacio de trabajo, y las exclusiones dejan fuera lo que sobra.
     link: ./getting-started
-  - title: Explorar
-    details: La cuadrícula y la lista, las carpetas, la cronología, la tira, el grafo y Descubrir.
-    link: ./browsing
+  - title: Recorrer y explorar
+    details: Descubrir te devuelve lo que habías olvidado, y una lista de reproducción reproduce cualquier lista sola. La cuadrícula y la lista, las carpetas, la cronología, la tira y el grafo.
+    link: ./discovery
   - title: Reproducir y ver
-    details: Vídeos, fotos y audio, datos de las fotos, comparar dos imágenes, listas de reproducción y marcadores.
+    details: Vídeos, fotos y audio, datos de las fotos y comparar dos imágenes.
     link: ./playing
-  - title: Organizar
-    details: Búsqueda y filtros, etiquetas y valoraciones, notas, etiquetado automático, edición en lote y colecciones.
-    link: ./search
-  - title: Avanzado
-    details: Ejecutar comandos sobre archivos, espacios de trabajo, excluir carpetas de los escaneos y acceso remoto.
-    link: ./commands
+  - title: Guardar y encontrar
+    details: Etiquetas, valoraciones y favoritos, notas, marcadores de escena e historial, colecciones y la búsqueda que te lleva de vuelta a ellos. Etiquetado automático y edición en lote.
+    link: ./tags
+  - title: Desde cualquier lugar
+    details: Tu biblioteca en el teléfono, y las bibliotecas de otro PC en este.
+    link: ./remote
   - title: Ajustes y más
-    details: Temas e idioma, el icono de la bandeja, dónde se guardan tus datos, la mascota y las preguntas frecuentes.
+    details: Temas e idioma, ejecutar comandos sobre archivos, el icono de la bandeja, dónde se guardan tus datos, la mascota y las preguntas frecuentes.
     link: ./appearance
 ---

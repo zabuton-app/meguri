@@ -1,11 +1,13 @@
 // Record the Discovery showcase GIF (docs/assets/discover.gif):
 // the immersive view, scene-rail hover previews, carousel navigation,
-// and reshuffle.
+// and reshuffle, with the chip that says why each card was picked. Light
+// theme, like the README's other Discovery capture (record-demo.mjs).
 import path from "node:path";
 import {
   assetsDir,
   launchApp,
   resolveMediaRoot,
+  setTheme,
   sleep,
   startRecording,
   waitReady,
@@ -44,6 +46,7 @@ async function hoverRail() {
 
 try {
   await waitReady(page);
+  await setTheme(page, "gruvbox-light");
 
   // open Discovery before recording so the GIF stars the modal itself
   await page.getByRole("link", { name: "Discovery" }).click();

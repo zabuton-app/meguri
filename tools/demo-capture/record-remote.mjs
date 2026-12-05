@@ -28,6 +28,7 @@ import {
   launchApp,
   resolveMediaRoot,
   screenshotTo,
+  setTheme,
   sleep,
   startRecording,
   waitReady,
@@ -68,6 +69,9 @@ const { page: desk, close } = await launchApp({
 let browser;
 try {
   await waitReady(desk);
+  // The phone and the tablet follow the desktop's theme; light reads better
+  // in the README.
+  await setTheme(desk, "gruvbox-light");
   // Ratings and favorites by file name, so the lists show their stars and
   // hearts (the sample library carries none).
   await desk.evaluate(async (marks) => {
@@ -121,6 +125,9 @@ try {
     width: 390,
   });
   await phone.getByRole("button", { name: "Pair", exact: true }).click();
+  // Watch Later is listed beside the workspace, so the phone asks which to
+  // open first.
+  await phone.getByRole("button", { name: /^Videos/ }).click();
 
   // The library, as a list, then as a grid.
   await phone.getByPlaceholder("Search files").waitFor({ timeout: 30_000 });

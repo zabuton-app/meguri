@@ -3,10 +3,10 @@ import type { Labels } from "../sidebar.mts";
 export const ko: Labels = {
   sections: {
     gettingStarted: "시작하기",
-    browsing: "둘러보기",
+    wander: "거닐며 둘러보기",
     playing: "재생과 보기",
-    organizing: "정리하기",
-    advanced: "고급",
+    remember: "남기고 찾기",
+    anywhere: "어디서나",
     more: "설정 및 기타",
   },
   pages: {
