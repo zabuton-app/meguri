@@ -54,6 +54,11 @@ const PAGE_CSP =
 export interface RemoteServerOptions {
   /** The phone build. Without it every static route is 404. */
   staticFiles?: () => Promise<StaticFiles>;
+  /**
+   * Read the phone build for every request instead of once: in development
+   * it is rebuilt while the app runs (#892).
+   */
+  reloadStaticFiles?: boolean;
   cert: () => Promise<HostCert>;
   config: () => RemoteAccessConfig;
   deps: RemoteDeps;
@@ -270,7 +275,10 @@ export class RemoteServer {
           : {}),
       },
       (req, res) => {
-        this.handle(req, res).catch(() => {
+        this.handle(req, res).catch((e: unknown) => {
+          // The path only: a query can carry more than a log should keep.
+          const pathname = (req.url ?? "/").split("?")[0];
+          log.error(`${req.method} ${pathname} failed:`, e);
           if (!res.headersSent) send(res, 500);
           else res.destroy();
         });
@@ -407,11 +415,15 @@ export class RemoteServer {
     res: http.ServerResponse,
     pathname: string,
   ): Promise<void> {
-    this.staticPromise ??= this.o.staticFiles!().catch((e: unknown) => {
-      this.staticPromise = null;
-      throw e;
-    });
-    const file = (await this.staticPromise).get(pathname);
+    const files = this.o.reloadStaticFiles
+      ? await this.o.staticFiles!()
+      : await (this.staticPromise ??= this.o.staticFiles!().catch(
+          (e: unknown) => {
+            this.staticPromise = null;
+            throw e;
+          },
+        ));
+    const file = files.get(pathname);
     if (!file) return send(res, 404);
     const html = file.type.startsWith("text/html");
     res.setHeader(

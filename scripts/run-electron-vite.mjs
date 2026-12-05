@@ -10,13 +10,36 @@ const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 delete env.ELECTRON_FORCE_IS_PACKAGED;
 
+const shell = process.platform === "win32";
+
+// The phone page is a separate Vite build that electron-vite does not know
+// about. In development it is rebuilt as src/phone changes, so a phone sees
+// the current page without `npm run build:phone` (#892); the unpackaged host
+// reads out/phone/ for every request.
+const phone =
+  command === "dev"
+    ? spawn(
+        "vite",
+        [
+          "build",
+          "--watch",
+          "-c",
+          "vite.phone.config.ts",
+          "--logLevel",
+          "warn",
+        ],
+        { env, shell, stdio: "inherit" },
+      )
+    : null;
+
 const child = spawn("electron-vite", [command, ...args], {
   env,
-  shell: process.platform === "win32",
+  shell,
   stdio: "inherit",
 });
 
 child.on("exit", (code, signal) => {
+  phone?.kill();
   if (signal) {
     process.kill(process.pid, signal);
     return;

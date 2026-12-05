@@ -177,6 +177,10 @@ export function appBuildConfig(options: AppBuildOptions): UserConfig {
         devServerCsp(),
       ],
       resolve: { alias: rendererAlias },
+      // The dev server watches the whole repository, where `npm run dev`
+      // rebuilds the phone page into out/phone; a new out/phone/index.html
+      // would reload the desktop window each time (#892).
+      server: { watch: { ignored: [`${resolve("out")}/**`] } },
       build: {
         // Absolute, because a relative outDir is resolved against `root`.
         outDir: resolve("out/renderer"),

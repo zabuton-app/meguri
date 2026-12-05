@@ -30,6 +30,7 @@ import { RemoteServer, type RemoteServerOptions } from "../server.js";
 import { TOUCH_INTERVAL_SECONDS } from "../config.js";
 import { ALL_ID } from "../../../shared/workspaceIds.js";
 import type { StaticFiles } from "../static.js";
+import { scopedLog } from "../../core/logger.js";
 import type { TailscaleCert } from "../tailscaleCert.js";
 import { hashToken } from "../tokens.js";
 
@@ -609,6 +610,40 @@ describe("RemoteServer", () => {
     expect(asset.headers["content-security-policy"]).toBeUndefined();
     expect((await request("GET", "/missing")).status).toBe(404);
     expect((await request("POST", "/pair")).status).toBe(404);
+  });
+
+  it("reads the phone build once, or for every request when asked to", async () => {
+    // In development the page is rebuilt while the app runs (#892).
+    const page = (body: string): StaticFiles => ({
+      get: () => ({ body: Buffer.from(body), type: "text/html" }),
+    });
+    let built = "first";
+    const staticFiles = vi.fn(async () => page(built));
+    await start({ staticFiles });
+    expect((await request("GET", "/pair")).body).toBe("first");
+    built = "second";
+    expect((await request("GET", "/pair")).body).toBe("first");
+    expect(staticFiles).toHaveBeenCalledOnce();
+
+    await remote?.stop();
+    built = "first";
+    await start({ staticFiles, reloadStaticFiles: true });
+    expect((await request("GET", "/pair")).body).toBe("first");
+    built = "second";
+    expect((await request("GET", "/pair")).body).toBe("second");
+  });
+
+  it("logs why a request failed, without its query", async () => {
+    const log = vi.mocked(scopedLog("remote"));
+    log.error.mockClear();
+    await start({
+      staticFiles: () => Promise.reject(new Error("ENOENT out/phone")),
+    });
+    expect((await request("GET", "/pair?secret=1")).status).toBe(500);
+    expect(log.error.mock.calls).toContainEqual([
+      "GET /pair failed:",
+      expect.objectContaining({ message: "ENOENT out/phone" }),
+    ]);
   });
 
   it("static files are 404 when none are configured", async () => {
