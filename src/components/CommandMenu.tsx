@@ -5,6 +5,7 @@ import {
   CalendarRange,
   Film,
   ChevronRight,
+  CalendarHeart,
   Clock,
   Copy,
   CopyCheck,
@@ -78,6 +79,7 @@ import { api, ALL_ID, collectionTarget } from "@/ipc/client";
 import type { FileRow, SearchQuery } from "@/ipc/types";
 import { commandMenuShortcut } from "@/lib/platform";
 import { fileNameOf } from "@/lib/relPath";
+import { onThisDayFilter } from "@/lib/onThisDay";
 import { recentSearchKey } from "@/lib/recentSearches";
 import {
   namespaceSuggestions,
@@ -1642,6 +1644,12 @@ function FixedGroups({
       icon: Sparkles,
       disabled: !canDiscover,
       run: () => closeThen(onDiscover),
+    }),
+    // Offered even when nothing matches: the list then says so.
+    action(t, "onThisDay.title", {
+      id: "on-this-day",
+      icon: CalendarHeart,
+      run: () => closeThen(() => onFilterChange(onThisDayFilter(filter))),
     }),
     action(t, "tags.title", {
       id: "tags",

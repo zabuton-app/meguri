@@ -90,6 +90,7 @@ import { useImmersiveViewOpen } from "@/components/immersiveView";
 import { PEEK_INSET_DOCK_PROPS } from "@/routes/MediaDetail/usePeekResize";
 import { SelectionProvider } from "@/components/SelectionContext";
 import { walksPlaybackOrder } from "@/lib/playbackOrder";
+import { onThisDayFilter } from "@/lib/onThisDay";
 import { readInBulkBatches } from "@/lib/bulkEdit";
 import { FolderHeader } from "@/components/FolderHeader";
 import { defaultQueryOf, hasFilterConditions } from "@/lib/smartCollections";
@@ -701,6 +702,11 @@ export default function Home() {
     void navigate(discoverPath(subtreeFilter));
   }, [subtreeFilter, navigate]);
 
+  const openOnThisDay = useCallback(
+    () => onFilterChange(onThisDayFilter(filterValue)),
+    [onFilterChange, filterValue],
+  );
+
   const openTags = useCallback(() => {
     void navigate("/tags");
   }, [navigate]);
@@ -1311,6 +1317,7 @@ export default function Home() {
         active={listShortcutsActive}
         hasPool={hasPool}
         onDiscover={openDiscover}
+        onOnThisDay={openOnThisDay}
       />
 
       {helpOpen && (

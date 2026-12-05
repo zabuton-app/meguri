@@ -663,6 +663,20 @@ describe("more commands", () => {
     await waitFor(() => expect(props.onFilterChange).toHaveBeenCalledWith({}));
   });
 
+  it("filters the list to On this day, newest capture first, in place", async () => {
+    const folder = { path: "trips", recursive: true };
+    const { props } = renderMenu({ filter: { q: "sunset", folder } });
+    fireEvent.click(screen.getByText("On this day"));
+    await waitFor(() =>
+      expect(props.onFilterChange).toHaveBeenCalledWith({
+        onThisDay: true,
+        sort: "captured",
+        sortDir: "desc",
+        folder,
+      }),
+    );
+  });
+
   it("toggles the theme to its counterpart", async () => {
     renderMenu();
     const before = document.documentElement.dataset.theme;

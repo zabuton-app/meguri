@@ -25,6 +25,11 @@ import {
   tagIdentityKey,
 } from "../../../shared/tags.js";
 import { noteSearchKey } from "../../../shared/noteSearch.js";
+import {
+  capturedInRanges,
+  onThisDayRanges,
+  type OnThisDayQuery,
+} from "../onThisDay.js";
 import type {
   DiscoverReason,
   FileDetail,
@@ -434,6 +439,15 @@ function appendFilterConditions(
   if (query.capturedTo != null) {
     sql += " AND f.captured_at <= ?";
     args.push(query.capturedTo);
+  }
+  if (query.onThisDay) {
+    // Settled for every workspace in view by resolveOnThisDay; a query that
+    // skipped it (a caller outside the query executor) looks at today only.
+    const window = (query as OnThisDayQuery).onThisDayWindow ?? {
+      today: Date.now(),
+      spread: 0,
+    };
+    sql += ` AND ${capturedInRanges(onThisDayRanges(db, window), args)}`;
   }
   if (query.btimeFrom != null) {
     sql += " AND f.btime >= ?";

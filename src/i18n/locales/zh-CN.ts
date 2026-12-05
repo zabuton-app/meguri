@@ -870,6 +870,7 @@ export const zhCN: Catalog = {
 
   // discovery (random recommendations)
   "discover.title": "发现",
+  "onThisDay.title": "那年今日",
   "discover.reshuffle": "重新随机",
   "discover.order.label": "顺序",
   "discover.order.forgotten": "优先显示遗忘的",
