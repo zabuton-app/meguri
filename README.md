@@ -212,6 +212,10 @@ Windows users can install Meguri from the
 
 [![Get it from Microsoft](https://get.microsoft.com/images/en-us%20dark.svg)](https://apps.microsoft.com/detail/9NRSM11RRH8Z)
 
+On Linux, Debian and Ubuntu users can install it from the
+[APT repository](#debian-and-ubuntu-apt), and Arch users from the
+[AUR](#arch-linux-aur); both keep it up to date with the system's updates.
+
 Prebuilt packages for all platforms are also available on
 [GitHub Releases](https://github.com/zabuton-app/meguri/releases).
 
