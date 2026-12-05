@@ -15,6 +15,7 @@ import { remoteCollectionId, statusText } from "@/lib/remote";
 import { ChevronDown, Search } from "lucide-react";
 import { FilterBar, ViewToggle } from "./FilterBar";
 import { ScaleMenu } from "./ScaleMenu";
+import { StatusBar } from "./StatusBar";
 import { NO_FILTERS, toSearchQuery, type LibraryFilters } from "./filters";
 import { Panel } from "./Frame";
 import type { ResultsHandle } from "./neighbors";
@@ -78,6 +79,22 @@ export function LibraryPage({
     null,
   );
   const files = search.data?.pages.flatMap((p) => p.items) ?? [];
+  // As the desktop's status bar: the files shown only once something narrows
+  // the library, and the total otherwise.
+  const narrowed = !!(
+    q ||
+    filters.kind ||
+    filters.favorite ||
+    filters.ratingMin
+  );
+  const statusBar = (className?: string) => (
+    <StatusBar
+      workspaceId={workspaceId}
+      shown={narrowed && search.data ? files.length : null}
+      more={narrowed && search.hasNextPage}
+      className={className}
+    />
+  );
 
   // Not while the previous text's rows stand in for the new one's: their
   // pages belong to the other query (see useFilesSearch).
@@ -232,6 +249,7 @@ export function LibraryPage({
           <ResultTable {...resultsProps} />
         )}
         {nextFailedBar && <div className="p-3 pt-0">{nextFailedBar}</div>}
+        {statusBar("border-t border-border py-1")}
       </Panel>
     );
 
@@ -275,6 +293,7 @@ export function LibraryPage({
         <Results {...resultsProps} />
       )}
       {nextFailedBar}
+      {statusBar()}
     </>
   );
 }
