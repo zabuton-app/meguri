@@ -584,8 +584,9 @@ export async function syncFiles(
   // are read from it) until a probe replaces it. A photo's EXIF goes for the
   // same reason as an audio file's probe output (its camera tags are read
   // from it); NULL also leaves it to be read again if this probe cannot.
+  // Its perceptual hash goes too, to be taken again from the new thumbnail.
   const updateChanged = db.prepare(
-    "UPDATE files SET size = ?, mtime = ?, btime = ?, abs_path = ?, inode = ?, content_hash = ?, thumb_status = 'pending', meta = CASE WHEN kind = 'audio' THEN NULL ELSE meta END, exif = NULL, deleted_at = NULL, scan_excluded_at = NULL WHERE id = ?",
+    "UPDATE files SET size = ?, mtime = ?, btime = ?, abs_path = ?, inode = ?, content_hash = ?, thumb_status = 'pending', meta = CASE WHEN kind = 'audio' THEN NULL ELSE meta END, exif = NULL, phash = NULL, deleted_at = NULL, scan_excluded_at = NULL WHERE id = ?",
   );
   // name_key goes with rel_path (see naturalNameKey in nameKey.ts).
   const moveStmt = db.prepare(
@@ -600,7 +601,7 @@ export async function syncFiles(
   // are video as .mp4 and audio as .m4a). The row would otherwise keep the old
   // kind forever, since later scans see it as unchanged.
   const reclassifyMoved = db.prepare(
-    "UPDATE files SET kind = ?, ext = ?, thumb_path = NULL, thumb_status = 'pending', meta = NULL, exif = NULL WHERE id = ?",
+    "UPDATE files SET kind = ?, ext = ?, thumb_path = NULL, thumb_status = 'pending', meta = NULL, exif = NULL, phash = NULL WHERE id = ?",
   );
   // A rebuild's re-hash gives a row that had none its first hash, without
   // treating the unchanged file as changed.

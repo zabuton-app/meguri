@@ -745,6 +745,7 @@ export const es: Catalog = {
   "scan.phaseThumbnail": "Generando miniaturas",
   "scan.phaseTags": "Etiquetando",
   "scan.phaseExif": "Leyendo datos de fotos",
+  "scan.phasePhash": "Comparando fotos",
   "scan.cancel": "Cancelar escaneo",
 
   // tag editor
@@ -1117,6 +1118,17 @@ export const es: Catalog = {
   "duplicates.added": "Añadido {date}",
   "duplicates.lastViewed": "Visto por última vez {date}",
   "duplicates.open": "Abrir",
+  "duplicates.mode": "Vista",
+  "duplicates.mode.exact": "Copias exactas",
+  "duplicates.mode.similar": "Imágenes similares",
+  "duplicates.similar.loadFailed":
+    "No se pudieron cargar las imágenes similares. Inténtalo de nuevo.",
+  "duplicates.similar.empty": "No se encontraron imágenes similares.",
+  "duplicates.similar.emptyHint":
+    "Las fotos casi idénticas, como una copia redimensionada o guardada de nuevo, aparecen aquí cuando un escaneo las ha revisado.",
+  "duplicates.similar.pickHint": "Elige dos imágenes para compararlas.",
+  "duplicates.similar.compare": "Comparar",
+  "duplicates.similar.pick": "Elegir {name} para comparar",
 
   // Pantalla de gestión de etiquetas
   // auto tagging

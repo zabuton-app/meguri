@@ -689,6 +689,7 @@ export const ko: Catalog = {
   "scan.phaseThumbnail": "썸네일 생성",
   "scan.phaseTags": "태그 부여",
   "scan.phaseExif": "사진 정보 읽기",
+  "scan.phasePhash": "사진 비교 중",
   "scan.cancel": "스캔 취소",
 
   // tag editor
@@ -980,6 +981,17 @@ export const ko: Catalog = {
   "duplicates.added": "추가 {date}",
   "duplicates.lastViewed": "마지막 열람 {date}",
   "duplicates.open": "열기",
+  "duplicates.mode": "보기",
+  "duplicates.mode.exact": "완전히 같은 파일",
+  "duplicates.mode.similar": "비슷한 이미지",
+  "duplicates.similar.loadFailed":
+    "비슷한 이미지를 불러오지 못했습니다. 다시 시도해 주세요.",
+  "duplicates.similar.empty": "비슷한 이미지가 없습니다.",
+  "duplicates.similar.emptyHint":
+    "크기를 바꾸거나 다시 저장한 사본처럼 거의 같아 보이는 사진은 스캔이 확인한 뒤 여기에 표시됩니다.",
+  "duplicates.similar.pickHint": "비교할 이미지 두 장을 고르세요.",
+  "duplicates.similar.compare": "비교",
+  "duplicates.similar.pick": "{name}을(를) 비교 대상으로 선택",
 
   // 태그 관리 화면
   // auto tagging

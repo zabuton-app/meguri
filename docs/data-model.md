@@ -74,6 +74,13 @@ In the workspace database (`CORE_DDL`):
   changed file's `exif` is dropped until it is read again, and
   `idx_files_exif_pending` finds the photos still to read (see
   [Derived tags](#derived-tags)).
+  `phash` holds a photo's perceptual hash (#695): a 64-bit dHash of its
+  thumbnail as 16 hex digits, `''` when it could not be taken (no thumbnail,
+  or one FFmpeg cannot read), NULL until it is, and always NULL for video and
+  audio. A file whose thumbnail is made again (changed, moved to another
+  kind, or reset by a rebuild) drops it, and `idx_files_phash_pending` finds
+  the photos still to hash (see
+  [Similar images](media-pipeline.md#similar-images)).
 - `tags` (library) — the tag master, unique on `(namespace, name)`. An empty namespace
   means the tag is the user's own; a non-empty one means it is owned by a
   pipeline (see [Derived tags](#derived-tags)). The constraint tells

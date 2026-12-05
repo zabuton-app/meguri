@@ -12,6 +12,7 @@ import type {
   AppStatus,
   DuplicatesResult,
   FileRow,
+  SimilarImagesResult,
   WorkspacesList,
 } from "@/ipc/types";
 
@@ -19,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   appStatus: vi.fn<() => Promise<AppStatus>>(),
   workspacesList: vi.fn<() => Promise<WorkspacesList>>(),
   duplicatesList: vi.fn<() => Promise<DuplicatesResult>>(),
+  similarImagesList: vi.fn<() => Promise<SimilarImagesResult>>(),
   openFolder: vi.fn<(id: number, ws: string) => Promise<void>>(),
   copyFilePath: vi.fn<(id: number, ws: string) => Promise<void>>(),
 }));
@@ -34,10 +36,30 @@ vi.mock("@/ipc/client", () => ({
       peers: [],
     }),
     duplicatesList: () => mocks.duplicatesList(),
+    similarImagesList: () => mocks.similarImagesList(),
     openFolder: (id: number, ws: string) => mocks.openFolder(id, ws),
     copyFilePath: (id: number, ws: string) => mocks.copyFilePath(id, ws),
   },
   events: { onPeersChanged: () => () => {} },
+}));
+
+// The comparison aligns the images with OpenCV in a worker; what is checked
+// here is which pair it is opened with.
+vi.mock("@/compare/CompareView", () => ({
+  CompareView: ({
+    rows,
+    onClose,
+  }: {
+    rows: readonly [FileRow, FileRow];
+    onClose: () => void;
+  }) => (
+    <div role="dialog" aria-label="Compare images">
+      {rows.map((r) => r.relPath).join(" | ")}
+      <button type="button" onClick={onClose}>
+        Close comparison
+      </button>
+    </div>
+  ),
 }));
 
 function file(id: number, relPath: string, patch: Partial<FileRow> = {}) {
@@ -236,5 +258,107 @@ describe("Duplicates", () => {
     });
 
     expect(screen.getByText("No duplicate files found.")).toBeTruthy();
+  });
+
+  describe("similar images (#695)", () => {
+    const similar: SimilarImagesResult = {
+      groups: [
+        {
+          files: [
+            file(11, "Photos/sunset.png", { kind: "image" }),
+            file(12, "Export/sunset-small.jpg", { kind: "image" }),
+            file(13, "Edited/sunset-crop.jpg", { kind: "image" }),
+          ],
+        },
+        {
+          files: [
+            file(21, "Photos/cat.png", { kind: "image" }),
+            file(22, "Photos/cat.webp", { kind: "image" }),
+          ],
+        },
+      ],
+      fileCount: 5,
+      truncated: false,
+    };
+
+    beforeEach(() => {
+      mocks.similarImagesList.mockResolvedValue(similar);
+    });
+
+    async function openSimilar() {
+      renderWithProviders(<DuplicatesRoute />, { route: "/duplicates" });
+      await screen.findByText("2 groups");
+      fireEvent.click(screen.getByRole("radio", { name: "Similar images" }));
+      await screen.findByText(/5 files/);
+    }
+
+    it("lists the groups and the first group's images", async () => {
+      await openSimilar();
+      expect(
+        detail().getByRole("heading", { name: "sunset.png" }),
+      ).toBeTruthy();
+      expect(detail().getByText("Export/sunset-small.jpg")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: /cat\.png/ }));
+      expect(detail().getByRole("heading", { name: "cat.png" })).toBeTruthy();
+    });
+
+    it("opens the first two images in the comparison", async () => {
+      await openSimilar();
+      fireEvent.click(detail().getByRole("button", { name: "Compare" }));
+      expect(
+        screen.getByRole("dialog", { name: "Compare images" }).textContent,
+      ).toContain("Photos/sunset.png | Export/sunset-small.jpg");
+    });
+
+    it("opens any two images picked, letting go of the earliest", async () => {
+      await openSimilar();
+      fireEvent.click(
+        detail().getByRole("button", {
+          name: "Pick sunset-crop.jpg for comparison",
+        }),
+      );
+      fireEvent.click(detail().getByRole("button", { name: "Compare" }));
+      expect(
+        screen.getByRole("dialog", { name: "Compare images" }).textContent,
+      ).toContain("Export/sunset-small.jpg | Edited/sunset-crop.jpg");
+    });
+
+    it("needs two images picked", async () => {
+      await openSimilar();
+      fireEvent.click(
+        detail().getByRole("button", {
+          name: "Pick sunset.png for comparison",
+        }),
+      );
+      expect(
+        detail().getByRole<HTMLButtonElement>("button", { name: "Compare" })
+          .disabled,
+      ).toBe(true);
+    });
+
+    it("closes only the comparison on Esc", async () => {
+      await openSimilar();
+      fireEvent.click(detail().getByRole("button", { name: "Compare" }));
+      fireEvent.keyDown(window, { key: "Escape" });
+      expect(
+        screen.queryByRole("dialog", { name: "Compare images" }),
+      ).toBeNull();
+      expect(
+        detail().getByRole("heading", { name: "sunset.png" }),
+      ).toBeTruthy();
+      expect(screen.queryByTestId("home")).toBeNull();
+    });
+
+    it("shows the empty state when no images look alike", async () => {
+      mocks.similarImagesList.mockResolvedValue({
+        groups: [],
+        fileCount: 0,
+        truncated: false,
+      });
+      renderWithProviders(<DuplicatesRoute />, { route: "/duplicates" });
+      await screen.findByText("2 groups");
+      fireEvent.click(screen.getByRole("radio", { name: "Similar images" }));
+      expect(await screen.findByText("No similar images found.")).toBeTruthy();
+    });
   });
 });

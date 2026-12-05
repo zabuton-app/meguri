@@ -694,6 +694,7 @@ export const ja = {
   "scan.phaseThumbnail": "サムネイル生成",
   "scan.phaseTags": "タグ付与",
   "scan.phaseExif": "写真情報の読み取り",
+  "scan.phasePhash": "写真の見た目を比較",
   "scan.cancel": "スキャンをキャンセル",
 
   // タグ編集
@@ -988,6 +989,17 @@ export const ja = {
   "duplicates.added": "追加 {date}",
   "duplicates.lastViewed": "最終閲覧 {date}",
   "duplicates.open": "開く",
+  "duplicates.mode": "表示",
+  "duplicates.mode.exact": "完全一致",
+  "duplicates.mode.similar": "類似画像",
+  "duplicates.similar.loadFailed":
+    "類似画像を読み込めませんでした。もう一度お試しください。",
+  "duplicates.similar.empty": "類似画像は見つかりませんでした。",
+  "duplicates.similar.emptyHint":
+    "リサイズや再保存したコピーなど、見た目がほぼ同じ写真は、スキャンで調べたあとにここに表示されます。",
+  "duplicates.similar.pickHint": "比較する画像を2枚選んでください。",
+  "duplicates.similar.compare": "比較",
+  "duplicates.similar.pick": "{name}を比較に選ぶ",
 
   // タグ管理画面
   // auto tagging

@@ -239,7 +239,8 @@ next page and `useScrollToRow` / `useGridKeyboardNav` where it has keyboard
 navigation. Each list lays out its own rows; there is no shared list component.
 Rows placed by transform cannot use `position: sticky`, so a pinned section
 header is drawn over the list (the timeline, History). A list with a fixed cap
-need not be virtualized: Duplicates (`MAX_DUPLICATE_GROUPS`, 500) and Tags
+need not be virtualized: Duplicates (`MAX_DUPLICATE_GROUPS` and
+`MAX_SIMILAR_GROUPS`, 500 each) and Tags
 (`MAX_TAG_LIST`, 2,000) open in under 0.3 s at the cap and scroll at 60 fps,
 while History, before it was virtualized, took 3.5 s to add its 100th page of
 50 rows (#519).

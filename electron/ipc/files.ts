@@ -15,6 +15,7 @@ import type {
   HistoryPage,
   MissingFilesResult,
   SearchResult,
+  SimilarImagesResult,
 } from "../core/types.js";
 import { MAX_BULK_FILES } from "../../shared/tags.js";
 import type { IpcContext } from "./context.js";
@@ -179,6 +180,12 @@ export function registerFileHandlers(ctx: IpcContext): void {
   handle("duplicates_list", () =>
     queryClient.run<DuplicatesResult>({
       kind: "duplicates",
+      targets: queryTargets(scopedCores(ws)),
+    }),
+  );
+  handle("similar_images_list", () =>
+    queryClient.run<SimilarImagesResult>({
+      kind: "similarImages",
       targets: queryTargets(scopedCores(ws)),
     }),
   );

@@ -141,7 +141,7 @@ export function removeFileRowFromCaches(
  * the index: its list rows go at once, its detail is forgotten, and the
  * searches, the discovery queue, its workspace's folder listings (whose
  * counts and mosaics include it, and whose last file can take a folder with
- * it), the history timeline, the duplicate groups (both of which leave
+ * it), the history timeline, the duplicate and similar-image groups (which leave
  * deleted rows out) and the graph are re-read.
  */
 export function forgetDeletedFile(
@@ -156,6 +156,7 @@ export function forgetDeletedFile(
   void qc.invalidateQueries({ queryKey: ["folders_list", workspaceId] });
   void qc.invalidateQueries({ queryKey: ["history_list"] });
   void qc.invalidateQueries({ queryKey: ["duplicates_list"] });
+  void qc.invalidateQueries({ queryKey: ["similar_images_list"] });
   void qc.invalidateQueries({ queryKey: ["graph_build"] });
   void qc.invalidateQueries({ queryKey: ["activity_days"] });
   void qc.invalidateQueries({ queryKey: ["timeline_counts"] });
@@ -345,6 +346,7 @@ export function invalidateFileCaches(qc: QueryClient): void {
   void qc.invalidateQueries({ queryKey: ["file_get"] });
   // Its groups carry file rows too (their resume progress, among others).
   void qc.invalidateQueries({ queryKey: ["duplicates_list"] });
+  void qc.invalidateQueries({ queryKey: ["similar_images_list"] });
 }
 
 /**

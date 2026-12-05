@@ -25,6 +25,8 @@ export type {
   SearchCursor,
   SearchQuery,
   SearchResult,
+  SimilarImageGroup,
+  SimilarImagesResult,
   SearchSeekKey,
   TagInfo,
   TagList,
