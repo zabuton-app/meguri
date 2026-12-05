@@ -7,15 +7,15 @@
 在 Debian、Ubuntu 及其衍生发行版（x86-64）上，也可以从 Meguri 的 APT 软件源安装。只需添加一次软件源：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/zabuton-app/apt/main/zabuton-archive-keyring.gpg \
+curl -fsSL https://raw.githubusercontent.com/zabuton-app/packages/main/zabuton-archive-keyring.gpg \
   | sudo tee /usr/share/keyrings/zabuton-archive-keyring.gpg >/dev/null
-echo "deb [arch=amd64 signed-by=/usr/share/keyrings/zabuton-archive-keyring.gpg] https://github.com/zabuton-app/ apt/releases/download/index/" \
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/zabuton-archive-keyring.gpg] https://github.com/zabuton-app/ packages/releases/download/index/" \
   | sudo tee /etc/apt/sources.list.d/zabuton.list
 sudo apt update
 sudo apt install meguri
 ```
 
-之后，新版本会通过 `sudo apt update && sudo apt upgrade` 更新。签名密钥的指纹以及移除软件源的方法，请见 [zabuton-app/apt](https://github.com/zabuton-app/apt)。新版本发布后，最多可能需要一小时才会进入软件源。
+之后，新版本会通过 `sudo apt update && sudo apt upgrade` 更新。签名密钥的指纹以及移除软件源的方法，请见 [zabuton-app/packages](https://github.com/zabuton-app/packages)。新版本发布后，最多可能需要一小时才会进入软件源。
 
 ## macOS：允许首次启动 {#macos-first-launch}
 
