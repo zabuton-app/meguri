@@ -242,6 +242,26 @@ running a build from v0.1.0 or earlier that shipped with a broken code
 signature — download the latest release, which is ad-hoc signed and only
 needs the one-time approval above.
 
+### Debian and Ubuntu (APT)
+
+On Debian, Ubuntu and their derivatives (x86-64), add Meguri's APT repository
+once:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/zabuton-app/apt/main/zabuton-archive-keyring.gpg \
+  | sudo tee /usr/share/keyrings/zabuton-archive-keyring.gpg >/dev/null
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/zabuton-archive-keyring.gpg] https://github.com/zabuton-app/ apt/releases/download/index/" \
+  | sudo tee /etc/apt/sources.list.d/zabuton.list
+sudo apt update
+sudo apt install meguri
+```
+
+New versions then come with `sudo apt update && sudo apt upgrade`. The
+repository is maintained by this project; see
+[zabuton-app/apt](https://github.com/zabuton-app/apt) for the signing key's
+fingerprint and how to remove it. A new version can take up to an hour after
+its release to reach the repository.
+
 ### Arch Linux (AUR)
 
 [meguri-bin](https://aur.archlinux.org/packages/meguri-bin) is the package
