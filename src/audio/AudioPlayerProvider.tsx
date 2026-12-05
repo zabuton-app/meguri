@@ -493,7 +493,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
           playing: isPlaying,
           duration,
           position: () => position,
-          playbackRate,
+          playbackRate: () => playbackRate,
         }
       : null,
     {

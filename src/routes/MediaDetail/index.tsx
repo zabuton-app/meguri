@@ -319,7 +319,7 @@ export default function MediaDetail() {
   // A video playing here shows in the OS media controls (#771). There is no
   // queue here, so no previous/next; an audio file plays through the bar,
   // which presents it itself.
-  useMediaSession(
+  const refreshSession = useMediaSession(
     d?.kind === "video"
       ? {
           title: fileNameOf(d.relPath),
@@ -330,6 +330,7 @@ export default function MediaDetail() {
           playing: videoPlaying,
           duration: d.duration ?? nativeDur,
           position: () => playerRef.current?.currentTime() ?? null,
+          playbackRate: () => playerRef.current?.playbackRate() ?? 1,
         }
       : null,
     {
@@ -493,6 +494,7 @@ export default function MediaDetail() {
                     // than close, so the bar stays visible and the user can resume.
                     onPlaybackStart={claimPlayback}
                     onPlayingChange={setVideoPlaying}
+                    onTimingChange={refreshSession}
                     t={t}
                   />
                 </div>

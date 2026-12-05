@@ -140,6 +140,8 @@ export interface PlayerHandle {
   currentTime: () => number | null;
   /** Whether playback has run to the end of the file. */
   ended: () => boolean;
+  /** The playback speed (#280), 1 at normal speed. */
+  playbackRate: () => number;
 }
 
 /**
@@ -238,6 +240,12 @@ export const VideoPlayer = forwardRef<
     /** Mirrors the play/pause state out to an external control bar. */
     onPlayingChange?: (playing: boolean) => void;
     /**
+     * The position or speed moved other than by playing on: a seek landed, the
+     * speed changed, or a new source loaded. For the OS media controls (#771),
+     * which run the clock on from the last position they were given.
+     */
+    onTimingChange?: () => void;
+    /**
      * Draw the video only. The playlist player supplies its own control bar, so
      * this suppresses both of this player's own surfaces — the paused-state
      * centre play button and the bottom control bar — which would otherwise
@@ -293,6 +301,7 @@ export const VideoPlayer = forwardRef<
     onPlaybackStart,
     onEnded,
     onPlayingChange,
+    onTimingChange,
     onFatalError,
     chromeless = false,
     zoomable = false,
@@ -431,11 +440,24 @@ export const VideoPlayer = forwardRef<
   // reopened at another second) starts the element at normal speed again.
   const [speed, setSpeed] = useState(NORMAL_SPEED);
   const speedRef = useRef(speed);
+  // Read through a ref, like onPlayingChange below: a host passing an inline
+  // closure must not re-run the effects that call it.
+  const onTimingChangeRef = useRef(onTimingChange);
+  useEffect(() => {
+    onTimingChangeRef.current = onTimingChange;
+  });
+  // Bumped where the element's time jumps (a seek landed, a source loaded);
+  // reported after the commit, once `posRef` holds the new position.
+  const [timingTick, setTimingTick] = useState(0);
   useEffect(() => {
     speedRef.current = speed;
     const v = ref.current;
     if (v && v.playbackRate !== speed) v.playbackRate = speed;
+    onTimingChangeRef.current?.();
   }, [speed]);
+  useEffect(() => {
+    if (timingTick > 0) onTimingChangeRef.current?.();
+  }, [timingTick]);
 
   // Push the shared volume onto the element. Assigning only when the value
   // actually differs is what stops this from ping-ponging with the
@@ -865,6 +887,7 @@ export const VideoPlayer = forwardRef<
       // togglePlay changes, so a captured position would go stale immediately.
       currentTime: () => (haveMetadataRef.current ? posRef.current : null),
       ended: () => ref.current?.ended ?? false,
+      playbackRate: () => speedRef.current,
     }),
     [togglePlay],
   );
@@ -1324,6 +1347,8 @@ export const VideoPlayer = forwardRef<
               deferredSeekRef.current = null;
               seekRef.current(deferred);
             }
+            // A stream reopened at another second lands here, not in onSeeked.
+            setTimingTick((n) => n + 1);
           }}
           onLoadedData={() => {
             const v = ref.current;
@@ -1349,6 +1374,12 @@ export const VideoPlayer = forwardRef<
             const sample = v && sampleOf(v);
             if (sample)
               playbackPosition.tick(sample, POSITION_SEEK_INTERVAL_MS);
+            if (v) {
+              setPosition(
+                streamOffsetOf(v.getAttribute("src")) + v.currentTime,
+              );
+              setTimingTick((n) => n + 1);
+            }
             const target = seekTargetRef.current;
             if (!v || target == null) return;
             // The run moved on while this seek was in flight; go where it points

@@ -406,7 +406,7 @@ export default function Player() {
   // previous move through the queue like the control bar's (#771). The
   // player owns the session even for audio, which plays through the bar.
   useEffect(() => holdBarSession(), []);
-  useMediaSession(
+  const refreshSession = useMediaSession(
     current
       ? {
           title,
@@ -420,6 +420,10 @@ export default function Player() {
               : isAudio
                 ? audioTime()
                 : (videoRef.current?.currentTime() ?? null),
+          playbackRate:
+            isImage || isAudio
+              ? undefined
+              : () => videoRef.current?.playbackRate() ?? 1,
         }
       : null,
     {
@@ -568,6 +572,7 @@ export default function Player() {
                       // from the keyboard would otherwise change nothing on screen.
                       wake();
                     }}
+                    onTimingChange={refreshSession}
                     onFatalError={skipCurrent}
                     t={t}
                   />

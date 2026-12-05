@@ -150,6 +150,42 @@ describe("useMediaSession", () => {
     expect(a.next).toHaveBeenCalledOnce();
   });
 
+  it("shows the new position right after an OS seek, before anything re-renders", () => {
+    // A video's host does not re-render when it seeks, and the element may
+    // still report the old time while the seek is in flight: the position
+    // shown is the one asked for.
+    mount({ item: item({ position: () => 30 }), actions: actions() });
+    stub.fire("seekto", { seekTime: 120 });
+    expect(stub.session.position).toEqual({
+      duration: 200,
+      position: 120,
+      playbackRate: 1,
+    });
+    stub.fire("seekforward", { seekOffset: 10 });
+    expect(stub.session.position?.position).toBe(40);
+    stub.fire("seekbackward", { seekOffset: 50 });
+    expect(stub.session.position?.position).toBe(0);
+  });
+
+  it("re-reads the position and rate on refresh, without a render", () => {
+    // A video's host learns of a seek or a speed change from the player,
+    // not from a render of its own.
+    let at = 30;
+    let rate = 1;
+    const { result } = mount({
+      item: item({ position: () => at, playbackRate: () => rate }),
+      actions: actions(),
+    });
+    at = 90;
+    rate = 2;
+    act(() => result.current());
+    expect(stub.session.position).toEqual({
+      duration: 200,
+      position: 90,
+      playbackRate: 2,
+    });
+  });
+
   it("registers no seek or track handlers the item does not offer", () => {
     mount({ item: item(), actions: actions({ seekTo: undefined }) });
     expect(stub.has("play")).toBe(true);

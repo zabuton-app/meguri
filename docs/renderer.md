@@ -145,6 +145,10 @@ back to the next one when it stops or unmounts. The playlist plays audio
 through the bar's element but owns the session, since only it knows the
 queue, so the bar steps aside while the player is open
 (`src/audio/barSession.ts`). Discovery's previews do not take the session.
+The OS runs the clock on from the last position and speed it was given, and a
+video's host does not render as the video plays, so `VideoPlayer` reports a
+landed seek, a speed change and a new source through `onTimingChange`, and the
+host passes it the `refresh` that `useMediaSession` returns.
 
 The **spectrum display** (`src/audio/AudioSpectrum.tsx`) draws a live
 frequency spectrum of that element on a canvas, in one of twelve patterns

@@ -22,7 +22,8 @@ export interface MediaSessionItem {
   duration: number | null;
   /** Current position in seconds, read each time the session is updated. */
   position: () => number | null;
-  playbackRate?: number;
+  /** Playback speed, read with the position; 1 when absent. */
+  playbackRate?: () => number;
 }
 
 export interface MediaSessionActions {
@@ -90,11 +91,18 @@ function handlerFor(
   actions: MediaSessionActions,
 ): MediaSessionActionHandler | null {
   const live = () => entries.get(id);
-  const seekBy = (delta: number) => {
+  // Shows the time asked for at once: a video's host does not re-render on a
+  // seek, and its element can still report the old time while seeking, so the
+  // OS would otherwise keep running on from where it was.
+  const seek = (sec: number) => {
     const e = live();
-    const at = e?.item.position();
-    if (e?.actions.seekTo && at != null)
-      e.actions.seekTo(Math.max(0, at + delta));
+    if (!e?.actions.seekTo) return;
+    e.actions.seekTo(sec);
+    sync(sec);
+  };
+  const seekBy = (delta: number) => {
+    const at = live()?.item.position();
+    if (at != null) seek(Math.max(0, at + delta));
   };
   switch (action) {
     case "play":
@@ -104,7 +112,7 @@ function handlerFor(
     case "seekto":
       return actions.seekTo
         ? (d) => {
-            if (d.seekTime != null) live()?.actions.seekTo?.(d.seekTime);
+            if (d.seekTime != null) seek(d.seekTime);
           }
         : null;
     case "seekbackward":
@@ -148,8 +156,11 @@ function clear(session: MediaSession) {
   shownHandlers = "";
 }
 
-/** Write the owner's state to the session, or clear it when nothing plays. */
-function sync() {
+/**
+ * Write the owner's state to the session, or clear it when nothing plays.
+ * `at` stands in for the owner's position, right after a seek.
+ */
+function sync(at?: number) {
   const session = sessionOf();
   if (!session) return;
   const id = ownerId();
@@ -186,7 +197,7 @@ function sync() {
 
   session.playbackState = item.playing ? "playing" : "paused";
   const duration = item.duration;
-  const position = item.position();
+  const position = at ?? item.position();
   try {
     if (
       duration != null &&
@@ -197,7 +208,7 @@ function sync() {
       session.setPositionState({
         duration,
         position: Math.min(duration, Math.max(0, position)),
-        playbackRate: item.playbackRate ?? 1,
+        playbackRate: item.playbackRate?.() ?? 1,
       });
     else session.setPositionState();
   } catch {
@@ -210,11 +221,15 @@ function sync() {
  * Pass null while nothing is loaded. The item takes the session over each time
  * its `playing` turns true; everything else about it is re-read on every
  * render, so callers may pass fresh objects and closures.
+ *
+ * Returns `refresh`, which writes the position and speed again: for a player
+ * whose time moves without its host rendering (a video seeked or sped up from
+ * its own controls).
  */
 export function useMediaSession(
   item: MediaSessionItem | null,
   actions: MediaSessionActions,
-): void {
+): () => void {
   const idRef = useRef<symbol | null>(null);
   idRef.current ??= Symbol("media-session");
   const claimedAt = useRef(0);
@@ -242,4 +257,12 @@ export function useMediaSession(
       if (entries.delete(id)) sync();
     };
   }, []);
+
+  return refresh;
+}
+
+/** Stable, and harmless from a player that does not own the session: it
+ *  writes whatever the owner shows now. */
+function refresh(): void {
+  sync();
 }

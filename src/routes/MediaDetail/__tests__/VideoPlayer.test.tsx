@@ -875,6 +875,23 @@ describe("VideoPlayer", () => {
     });
   });
 
+  describe("timing for the OS media controls", () => {
+    it("reports a finished seek, a new speed and a new source, and gives the speed", () => {
+      const onTimingChange = vi.fn();
+      const { video, ref } = renderPlayer({ onTimingChange });
+      loadVideo(video);
+      const afterLoad = onTimingChange.mock.calls.length;
+      expect(afterLoad).toBeGreaterThan(0);
+
+      fireEvent.seeked(video);
+      expect(onTimingChange).toHaveBeenCalledTimes(afterLoad + 1);
+
+      fireEvent.keyDown(window, { code: "Period", key: ">", shiftKey: true });
+      expect(onTimingChange).toHaveBeenCalledTimes(afterLoad + 2);
+      expect(ref.current?.playbackRate()).toBe(1.25);
+    });
+  });
+
   describe("playback speed", () => {
     it("steps with Shift+< and Shift+>, and the menu sets it", () => {
       const { video } = renderPlayer();
