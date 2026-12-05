@@ -88,7 +88,8 @@ export function ResultsSkeleton({
         {grid}
       </div>
     ) : (
-      <Panel as="main" className={CLIPPED}>
+      // ResultGrid's padding on the phone (p-2).
+      <Panel as="main" className={cn(CLIPPED, "p-2")}>
         <div {...busy}>
           {label}
           {grid}
@@ -127,7 +128,8 @@ export function ResultsSkeleton({
     );
 
   return (
-    <Panel as="main" className={CLIPPED}>
+    // ResultList's padding (py-1).
+    <Panel as="main" className={cn(CLIPPED, "py-1")}>
       <div {...busy}>
         {label}
         <div aria-hidden>

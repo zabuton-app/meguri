@@ -39,7 +39,7 @@ describe("ResultsSkeleton", () => {
     const { container } = show("grid", false);
     const grid = container.querySelector<HTMLElement>("[data-skeleton-grid]");
     expect(grid?.style.gridTemplateColumns).toBe("repeat(3, minmax(0, 1fr))");
-    expect(grid?.style.gap).toBe("3px");
+    expect(grid?.style.gap).toBe("6px");
     const tile = grid?.querySelector("[data-slot=skeleton]");
     expect(tile?.className).toContain("aspect-square");
   });

@@ -4,6 +4,7 @@ import type { FileRow } from "@/ipc/types";
 import { formatDuration, formatSize } from "@/lib/format";
 import { hasTimeline } from "@/lib/mediaKind";
 import { dirOf, fileNameOf } from "@/lib/relPath";
+import { cn } from "@/lib/utils";
 import { FileBadges } from "./FileBadges";
 import { Panel } from "./Frame";
 import { Thumb } from "./Thumb";
@@ -40,7 +41,9 @@ export function ResultList({
   });
 
   return (
-    <Panel as="main" ref={scrollRef} className={RESULTS_PANEL}>
+    // The rows have their own sides (px-3); py-1 brings the top and bottom
+    // to the same 12 px around the thumbnails.
+    <Panel as="main" ref={scrollRef} className={cn(RESULTS_PANEL, "py-1")}>
       {files.length === 0 ? (
         <NoResults text={t("phone.noResults")} />
       ) : (
