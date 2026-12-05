@@ -28,6 +28,7 @@ import {
   type DeriveAutoTags,
 } from "./autoTagDeriver.js";
 import { pool } from "./concurrency.js";
+import { backfillColors } from "./colorBackfill.js";
 import { backfillExif } from "./exifBackfill.js";
 import {
   LARGE_IMAGE_PIXELS,
@@ -642,6 +643,22 @@ export async function runScan(
       signal,
       onProgress: (d, t) =>
         onEvent({ type: "progress", jobId, phase: "exif", done: d, total: t }),
+    });
+  }
+
+  // Pictures whose colors are still unread (#697): those thumbnailed above,
+  // and the ones thumbnailed before colors were read.
+  if (!signal?.aborted) {
+    await backfillColors(db, {
+      signal,
+      onProgress: (d, t) =>
+        onEvent({
+          type: "progress",
+          jobId,
+          phase: "colors",
+          done: d,
+          total: t,
+        }),
     });
   }
 

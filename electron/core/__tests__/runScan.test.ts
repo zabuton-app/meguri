@@ -58,6 +58,12 @@ vi.mock("../media.js", async (importOriginal) => ({
   },
 }));
 
+// The thumbnails above are not pictures: name every one blue (#697).
+// colors.test.ts reads real ones.
+vi.mock("../colors.js", () => ({
+  readThumbColors: () => Promise.resolve("blue"),
+}));
+
 // Whether the root is a mountpoint now: a real one cannot be made here.
 // `next` answers the following calls first (runScan asks before and after the
 // walk).
@@ -242,6 +248,29 @@ describe("runScan", () => {
     expect(
       events.some((e) => e.type === "progress" && e.phase === "exif"),
     ).toBe(true);
+  });
+
+  it("reads the colors of new pictures, and of those thumbnailed before (#697)", async () => {
+    write("a.jpg", "AAAAAAAAAA");
+    write("b.mp3", "BBBBBBBBBB");
+    await scan();
+    const colors = () =>
+      db.prepare("SELECT rel_path, colors FROM files ORDER BY rel_path").all();
+    expect(colors()).toEqual([
+      { rel_path: "a.jpg", colors: "blue" },
+      { rel_path: "b.mp3", colors: null },
+    ]);
+    expect(
+      events.some((e) => e.type === "progress" && e.phase === "colors"),
+    ).toBe(true);
+
+    // As a library from before #697 holds it.
+    db.prepare("UPDATE files SET colors = NULL").run();
+    await scan();
+    expect(colors()).toEqual([
+      { rel_path: "a.jpg", colors: "blue" },
+      { rel_path: "b.mp3", colors: null },
+    ]);
   });
 
   it("follows a rename: same id, search entry under the new name", async () => {

@@ -596,6 +596,25 @@ describe("parseSearchDirective", () => {
     expect(parseSearchDirective("size:big")).toBeNull();
   });
 
+  it("reads color: for the named colors and gray only, in any case (#697)", () => {
+    expect(parseSearchDirective("COLOR:Blue")).toMatchObject({
+      kind: "color",
+      prefix: "color",
+      value: "blue",
+      key: "color:blue",
+    });
+    expect(parseSearchDirective("color:gray")).toMatchObject({
+      kind: "color",
+      value: "gray",
+    });
+    expect(splitSearchTokens("color: red trip")).toEqual(["color:red", "trip"]);
+    // Not yet: hex values, other spellings and other names stay text.
+    expect(parseSearchDirective("color:#336699")).toBeNull();
+    expect(parseSearchDirective("color:grey")).toBeNull();
+    expect(parseSearchDirective("color:teal")).toBeNull();
+    expect(parseSearchDirective("color:")).toBeNull();
+  });
+
   it("folds a space after the colon for every prefix it reads (#666)", () => {
     for (const prefix of SEARCH_DIRECTIVE_PREFIXES) {
       expect(splitSearchTokens(`${prefix} x`)).toEqual([`${prefix}x`]);

@@ -88,6 +88,12 @@ const FTS_RESYNC_CHUNK = 5000;
 /** The meta_key expression. migrateFilesTable looks for it in the stored DDL. */
 const META_KEY_EXPR = "COALESCE(content_hash, 'p:' || abs_path)";
 
+/** The pictures whose colors are still to read (#697): the WHERE of
+ *  idx_files_colors_pending, shared with colorBackfill.ts so its statements
+ *  use the index. */
+export const COLORS_PENDING =
+  "colors IS NULL AND kind IN ('image', 'video') AND thumb_status = 'done' AND thumb_path IS NOT NULL AND deleted_at IS NULL";
+
 /** The meta_key of a file without a hash, as built in TypeScript (see META_KEY_EXPR). */
 export function pathMetaKey(absPath: string): string {
   return `p:${absPath}`;
@@ -108,6 +114,8 @@ CREATE TABLE IF NOT EXISTS files (
   deleted_at INTEGER, excluded_at INTEGER, created_at INTEGER NOT NULL, meta TEXT,
   -- A photo's EXIF (#701): see backfillColumns, which adds it to older DBs.
   exif TEXT,
+  -- A picture's main colors (#697): see backfillColumns.
+  colors TEXT,
   -- Set with deleted_at when a scan exclusion (#282) covers the file: hidden,
   -- not missing, and back with the same id once no rule covers it.
   scan_excluded_at INTEGER,
@@ -482,6 +490,16 @@ function backfillColumns(db: DB): void {
   }
   db.exec(
     "CREATE INDEX IF NOT EXISTS idx_files_exif_pending ON files(id) WHERE exif IS NULL AND kind = 'image' AND deleted_at IS NULL",
+  );
+  // A picture's main colors (#697), read from its thumbnail: named colors
+  // separated by spaces (colors.ts), '' when none stands out, NULL until read
+  // (and always for audio). Writing a thumbnail drops them (setThumb), and
+  // the index finds the pictures still to read (colorBackfill.ts).
+  if (!hasColumn(db, "files", "colors")) {
+    db.exec("ALTER TABLE files ADD COLUMN colors TEXT");
+  }
+  db.exec(
+    `CREATE INDEX IF NOT EXISTS idx_files_colors_pending ON files(id) WHERE ${COLORS_PENDING}`,
   );
   backfillNameKeys(db);
 }

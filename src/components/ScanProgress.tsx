@@ -20,6 +20,7 @@ const PHASE_KEY: Record<string, TranslationKey> = {
   thumbnail: "scan.phaseThumbnail",
   tags: "scan.phaseTags",
   exif: "scan.phaseExif",
+  colors: "scan.phaseColors",
 };
 
 export function ScanProgress({
