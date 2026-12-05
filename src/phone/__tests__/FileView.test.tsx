@@ -442,3 +442,122 @@ describe("FileView's swipe", () => {
     expect(under()).toHaveLength(0);
   });
 });
+
+/** A stand-in for navigator.mediaSession: what it shows and its handlers. */
+function stubMediaSession() {
+  const handlers = new Map<string, MediaSessionActionHandler>();
+  const session = {
+    metadata: null as {
+      title: string;
+      artist: string;
+      artwork: { src: string }[];
+    } | null,
+    playbackState: "none" as MediaSessionPlaybackState,
+    setActionHandler: (action: string, h: MediaSessionActionHandler | null) => {
+      if (h) handlers.set(action, h);
+      else handlers.delete(action);
+    },
+    setPositionState: () => {},
+  };
+  Object.defineProperty(navigator, "mediaSession", {
+    value: session,
+    configurable: true,
+  });
+  vi.stubGlobal(
+    "MediaMetadata",
+    class {
+      title: string;
+      artist: string;
+      artwork: { src: string }[];
+      constructor(init: MediaMetadataInit) {
+        this.title = init.title ?? "";
+        this.artist = init.artist ?? "";
+        this.artwork = (init.artwork ?? []).map((a) => ({ src: a.src }));
+      }
+    },
+  );
+  return {
+    session,
+    has: (action: string) => handlers.has(action),
+    fire: (action: string, details: Partial<MediaSessionActionDetails> = {}) =>
+      act(() =>
+        handlers.get(action)!({
+          action,
+          ...details,
+        } as MediaSessionActionDetails),
+      ),
+  };
+}
+
+describe("FileView's OS media controls", () => {
+  let os: ReturnType<typeof stubMediaSession>;
+  let play: ReturnType<typeof vi.fn>;
+  let pause: ReturnType<typeof vi.fn>;
+  beforeEach(() => {
+    os = stubMediaSession();
+    play = vi.fn(() => Promise.resolve());
+    pause = vi.fn();
+    HTMLMediaElement.prototype.play = play as never;
+    HTMLMediaElement.prototype.pause = pause as never;
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(navigator, "mediaSession");
+  });
+
+  it("shows the playing file's name, folder and cover", async () => {
+    renderView();
+    await screen.findByText("clip.mp4");
+    expect(os.session.metadata).toEqual({
+      title: "clip.mp4",
+      artist: "trips/2024",
+      artwork: [{ src: thumbOf("a", 5) }],
+    });
+    expect(os.has("seekto")).toBe(true);
+  });
+
+  it("plays, pauses and seeks the file from the lock screen", async () => {
+    const { container } = renderView();
+    await screen.findByText("clip.mp4");
+    const video = container.querySelector("video")!;
+    os.fire("play");
+    expect(play).toHaveBeenCalled();
+    os.fire("pause");
+    expect(pause).toHaveBeenCalled();
+    os.fire("seekto", { seekTime: 30 });
+    expect(video.currentTime).toBe(30);
+  });
+
+  it("next and previous step like a swipe, carrying on playing when it was", async () => {
+    const onStep = vi.fn(async () => true);
+    const { container } = renderView({ onStep });
+    await screen.findByText("clip.mp4");
+    os.fire("nexttrack");
+    expect(onStep).toHaveBeenLastCalledWith(
+      1,
+      { workspaceId: "a", id: 5 },
+      false,
+    );
+    fireEvent.play(container.querySelector("video")!);
+    os.fire("previoustrack");
+    expect(onStep).toHaveBeenLastCalledWith(
+      -1,
+      { workspaceId: "a", id: 5 },
+      true,
+    );
+  });
+
+  it("offers no next or previous for a file opened by a link", async () => {
+    renderView();
+    await screen.findByText("clip.mp4");
+    expect(os.has("nexttrack")).toBe(false);
+    expect(os.has("previoustrack")).toBe(false);
+  });
+
+  it("a picture leaves the controls empty", async () => {
+    state.file = detail({ kind: "image", relPath: "p.jpg", duration: null });
+    renderView();
+    await screen.findByText("p.jpg");
+    expect(os.session.metadata).toBeNull();
+  });
+});

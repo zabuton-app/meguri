@@ -51,6 +51,22 @@ let claims = 0;
 let shownId: symbol | null = null;
 let shownMetadata = "";
 let shownHandlers = "";
+let shownPlaying: boolean | null = null;
+/** The position state last written, and when (Date.now()). */
+let shownPosition: {
+  duration: number;
+  position: number;
+  rate: number;
+  at: number;
+} | null = null;
+
+/**
+ * Seconds the position may stray from where the OS has run it on to before it
+ * is written again. The OS runs the clock itself; writing it on every render
+ * (a player renders on each timeupdate, about 4 times a second) makes Android
+ * redraw the whole media notification each time, which flickers (#890).
+ */
+export const POSITION_DRIFT_SEC = 1;
 
 function sessionOf(): MediaSession | null {
   return typeof navigator !== "undefined" && "mediaSession" in navigator
@@ -154,6 +170,8 @@ function clear(session: MediaSession) {
   shownId = null;
   shownMetadata = "";
   shownHandlers = "";
+  shownPlaying = null;
+  shownPosition = null;
 }
 
 /**
@@ -193,9 +211,11 @@ function sync(at?: number) {
       setHandler(session, action, handlerFor(id, action, actions));
     shownHandlers = handlers;
   }
+  const owned = id === shownId;
   shownId = id;
 
-  session.playbackState = item.playing ? "playing" : "paused";
+  if (!owned || item.playing !== shownPlaying)
+    session.playbackState = item.playing ? "playing" : "paused";
   const duration = item.duration;
   const position = at ?? item.position();
   try {
@@ -204,16 +224,46 @@ function sync(at?: number) {
       Number.isFinite(duration) &&
       duration > 0 &&
       position != null
-    )
-      session.setPositionState({
+    ) {
+      const next = {
         duration,
         position: Math.min(duration, Math.max(0, position)),
-        playbackRate: item.playbackRate?.() ?? 1,
-      });
-    else session.setPositionState();
+        rate: item.playbackRate?.() ?? 1,
+        at: Date.now(),
+      };
+      const last = shownPosition;
+      // Where the OS has run the last state on to by now.
+      const expected =
+        last &&
+        Math.min(
+          last.duration,
+          last.position +
+            (shownPlaying ? ((next.at - last.at) / 1000) * last.rate : 0),
+        );
+      const stale =
+        !owned ||
+        at !== undefined ||
+        item.playing !== shownPlaying ||
+        !last ||
+        last.duration !== next.duration ||
+        last.rate !== next.rate ||
+        Math.abs(next.position - expected!) > POSITION_DRIFT_SEC;
+      if (stale) {
+        session.setPositionState({
+          duration: next.duration,
+          position: next.position,
+          playbackRate: next.rate,
+        });
+        shownPosition = next;
+      }
+    } else if (shownPosition || !owned) {
+      session.setPositionState();
+      shownPosition = null;
+    }
   } catch {
     // A state the session rejects (a rate of 0) leaves the last one shown.
   }
+  shownPlaying = item.playing;
 }
 
 /**

@@ -87,6 +87,9 @@ function Library({
     openRow.id === openId.id
       ? openRow
       : undefined;
+  // The file a step from the OS media controls opened while playing, which
+  // carries on playing.
+  const [playOnOpen, setPlayOnOpen] = useState<OpenFile | null>(null);
   const q = useEntries();
   const peers = usePeerEntries().data;
   // The host's entries, then the other PCs'.
@@ -111,7 +114,10 @@ function Library({
 
   // The phone's back button returns from a file to the grid.
   useEffect(() => {
-    const onPop = () => setOpenId(openFromUrl());
+    const onPop = () => {
+      setPlayOnOpen(null);
+      setOpenId(openFromUrl());
+    };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
@@ -130,45 +136,49 @@ function Library({
   // `origin` is the file a swipe started on: the slide before the step gives
   // a key, back or popstate time to open another, and stepping then would
   // skip past it.
-  const step = useCallback(async (dir: StepDir, origin?: OpenFile) => {
-    const from = openRef.current;
-    const results = resultsRef.current;
-    if (!from || !results || stepping.current) return false;
-    if (
-      origin &&
-      (origin.workspaceId !== from.workspaceId || origin.id !== from.id)
-    )
-      return false;
-    stepping.current = true;
-    try {
-      let next = neighborOf(results.files, from, dir, results.hasMore);
-      if (next === "more") {
-        const files = await results.loadMore();
-        // Closed or changed while the page loaded.
-        if (openRef.current !== from) return false;
-        // Without hasMore, so a page that added nothing ends the step.
-        next = neighborOf(files, from, dir, false);
+  const step = useCallback(
+    async (dir: StepDir, origin?: OpenFile, play = false) => {
+      const from = openRef.current;
+      const results = resultsRef.current;
+      if (!from || !results || stepping.current) return false;
+      if (
+        origin &&
+        (origin.workspaceId !== from.workspaceId || origin.id !== from.id)
+      )
+        return false;
+      stepping.current = true;
+      try {
+        let next = neighborOf(results.files, from, dir, results.hasMore);
+        if (next === "more") {
+          const files = await results.loadMore();
+          // Closed or changed while the page loaded.
+          if (openRef.current !== from) return false;
+          // Without hasMore, so a page that added nothing ends the step.
+          next = neighborOf(files, from, dir, false);
+        }
+        if (!next || next === "more") return false;
+        // Replaced, not pushed, and with the same kind of state: back() tells a
+        // file opened from the list ({ f }) from one opened by a link (null).
+        const fromList = (history.state as { f?: number } | null)?.f;
+        history.replaceState(
+          fromList ? { f: next.id } : null,
+          "",
+          `?w=${encodeURIComponent(next.workspaceId)}&f=${next.id}`,
+        );
+        const opened = { workspaceId: next.workspaceId, id: next.id };
+        setOpenId(opened);
+        setOpenRow(next);
+        setPlayOnOpen(play ? opened : null);
+        // Now, not after the commit: a held key's next press may come first.
+        openRef.current = opened;
+        if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
+        return true;
+      } finally {
+        stepping.current = false;
       }
-      if (!next || next === "more") return false;
-      // Replaced, not pushed, and with the same kind of state: back() tells a
-      // file opened from the list ({ f }) from one opened by a link (null).
-      const fromList = (history.state as { f?: number } | null)?.f;
-      history.replaceState(
-        fromList ? { f: next.id } : null,
-        "",
-        `?w=${encodeURIComponent(next.workspaceId)}&f=${next.id}`,
-      );
-      const opened = { workspaceId: next.workspaceId, id: next.id };
-      setOpenId(opened);
-      setOpenRow(next);
-      // Now, not after the commit: a held key's next press may come first.
-      openRef.current = opened;
-      if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
-      return true;
-    } finally {
-      stepping.current = false;
-    }
-  }, []);
+    },
+    [],
+  );
 
   // What a swipe would bring in: read when a gesture starts, never in render.
   const peek = useCallback((dir: StepDir) => {
@@ -179,6 +189,7 @@ function Library({
   }, []);
 
   const openFromList = useCallback((file: OpenFile) => {
+    setPlayOnOpen(null);
     setOpenId(file);
     setOpenRow(rowOf(resultsRef.current?.files ?? [], file));
   }, []);
@@ -292,6 +303,7 @@ function Library({
               onStep={step}
               row={row}
               peek={peek}
+              autoPlay={playOnOpen === openId}
             />
           </div>
         </div>

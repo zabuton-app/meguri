@@ -16,6 +16,8 @@ export interface PlayerOptions {
   remuxed: boolean;
   /** file.duration; null or 0 when unknown */
   duration: number | null;
+  /** Start playing once the file has loaded (read when the player mounts). */
+  autoPlay?: boolean;
 }
 
 export interface Player {
@@ -71,6 +73,8 @@ export function usePlayer(opts: PlayerOptions): Player {
   // The src last handed to the element, to see when a seek maps to the same one.
   const srcRef = useRef(baseSrc);
   const remuxedRef = useRef(remuxed);
+  // Spent on the first load, or by a pause before it.
+  const autoPlayRef = useRef(opts.autoPlay ?? false);
 
   const clearTimer = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -123,8 +127,9 @@ export function usePlayer(opts: PlayerOptions): Player {
       }),
       on("loadedmetadata", () => {
         readDuration();
-        if (resumeRef.current) {
+        if (resumeRef.current || autoPlayRef.current) {
           resumeRef.current = false;
+          autoPlayRef.current = false;
           void el.play().catch(() => {});
         }
       }),
@@ -177,6 +182,7 @@ export function usePlayer(opts: PlayerOptions): Player {
   const pause = () => {
     // A pause while a swapped stream loads must not be undone by the resume.
     resumeRef.current = false;
+    autoPlayRef.current = false;
     elRef.current?.pause();
   };
 

@@ -3,9 +3,10 @@ import { ChevronLeft } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/ipc/client";
 import { useI18n } from "@/i18n/I18nProvider";
+import { useMediaSession } from "@/hooks/useMediaSession";
 import { mediaSrcOf } from "@/lib/mediaSrc";
 import { hasThumbFile, thumbUrl } from "@/lib/thumbUrl";
-import { fileNameOf } from "@/lib/relPath";
+import { fileNameOf, folderPathOf } from "@/lib/relPath";
 import type { FileDetail, FileRow } from "@/ipc/types";
 import { isRemuxedVideo } from "@shared/playbackTracks";
 import { LoadFailed } from "./WorkspacePicker";
@@ -29,13 +30,16 @@ interface Props {
   label?: string;
   /**
    * Opens the next (1) or previous (-1) file from `from`; resolves false when
-   * there is none, or when another file is open by then.
+   * there is none, or when another file is open by then. With `play`, the
+   * file it opens starts playing once loaded.
    */
-  onStep?: (dir: StepDir, from: OpenFile) => Promise<boolean>;
+  onStep?: (dir: StepDir, from: OpenFile, play?: boolean) => Promise<boolean>;
   /** The open file's result row, when the list or a step opened it. */
   row?: FileRow;
   /** The row a step would open that way, from the library's current results. */
   peek?: (dir: StepDir) => FileRow | "more" | null;
+  /** Start playing once loaded: a step from the OS controls while playing. */
+  autoPlay?: boolean;
 }
 
 export function FileView({
@@ -46,6 +50,7 @@ export function FileView({
   onStep,
   row,
   peek,
+  autoPlay,
 }: Props) {
   const { t } = useI18n();
   const q = useQuery({
@@ -63,7 +68,35 @@ export function FileView({
       playable?.kind === "video" &&
       isRemuxedVideo(playable.codec, playable.ext),
     duration: playable?.duration ?? null,
+    autoPlay,
   });
+
+  // The lock screen and the media notification (#890). Pictures leave it.
+  const stepFromOs =
+    onStep &&
+    ((dir: StepDir) =>
+      void onStep(dir, { workspaceId, id: fileId }, player.playing));
+  useMediaSession(
+    playable
+      ? {
+          title: fileNameOf(playable.relPath),
+          artist: folderPathOf(playable.relPath),
+          artwork: hasThumbFile(playable)
+            ? thumbUrl(location.origin, workspaceId, playable.id)
+            : null,
+          playing: player.playing,
+          duration: player.duration,
+          position: () => player.position,
+        }
+      : null,
+    {
+      play: () => player.play(),
+      pause: () => player.pause(),
+      seekTo: player.canSeek ? (sec) => player.seek(sec) : undefined,
+      previous: stepFromOs && (() => stepFromOs(-1)),
+      next: stepFromOs && (() => stepFromOs(1)),
+    },
+  );
 
   let media: ReactNode = null;
   if (file?.kind === "image")
