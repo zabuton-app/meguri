@@ -720,6 +720,7 @@ export const en: Catalog = {
   "scan.phaseThumbnail": "Generating thumbnails",
   "scan.phaseTags": "Tagging",
   "scan.phaseExif": "Reading photo details",
+  "scan.phasePhash": "Comparing photos",
   "scan.cancel": "Cancel scan",
 
   // tag editor
@@ -1089,6 +1090,17 @@ export const en: Catalog = {
   "duplicates.added": "Added {date}",
   "duplicates.lastViewed": "Last viewed {date}",
   "duplicates.open": "Open",
+  "duplicates.mode": "View",
+  "duplicates.mode.exact": "Exact copies",
+  "duplicates.mode.similar": "Similar images",
+  "duplicates.similar.loadFailed":
+    "Could not load similar images. Please try again.",
+  "duplicates.similar.empty": "No similar images found.",
+  "duplicates.similar.emptyHint":
+    "Photos that look almost the same, such as a resized or re-saved copy, show up here once a scan has looked at them.",
+  "duplicates.similar.pickHint": "Pick two images to compare them.",
+  "duplicates.similar.compare": "Compare",
+  "duplicates.similar.pick": "Pick {name} for comparison",
 
   // Tag management screen
   // auto tagging

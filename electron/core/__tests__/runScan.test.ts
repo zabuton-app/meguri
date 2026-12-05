@@ -465,6 +465,41 @@ describe("runScan", () => {
     });
   });
 
+  it("hashes photos after their thumbnails (#695)", async () => {
+    write("photo.jpg", "JJJJJJJJJJ");
+    write("clip.mp4", "MMMMMMMMMM");
+
+    await scan();
+
+    const phashOf = (rel: string) =>
+      db.prepare("SELECT phash FROM files WHERE rel_path = ?").pluck().get(rel);
+    // The stubbed thumbnail is no picture, so the hash is marked as not
+    // taken; a real one is covered by perceptualHash.test.ts.
+    expect(phashOf("photo.jpg")).toBe("");
+    expect(phashOf("clip.mp4")).toBeNull();
+    expect(
+      events.some((e) => e.type === "progress" && e.phase === "phash"),
+    ).toBe(true);
+  });
+
+  it("hashes a changed photo again (#695)", async () => {
+    write("a.jpg", "AAAAAAAAAA");
+    write("b.jpg", "BBBBBBBBBB");
+    await scan();
+    db.prepare("UPDATE files SET phash = '0123456789abcdef'").run();
+
+    write("a.jpg", "CCCCCCCCCCCCCCCC");
+    await scan();
+
+    const phashes = db
+      .prepare("SELECT rel_path, phash FROM files ORDER BY rel_path")
+      .all();
+    expect(phashes).toEqual([
+      { rel_path: "a.jpg", phash: "" },
+      { rel_path: "b.jpg", phash: "0123456789abcdef" },
+    ]);
+  });
+
   it("drops a changed photo's EXIF, even when reading it again fails (#701)", async () => {
     write("a.jpg", "AAAAAAAAAA");
     write("b.mp4", "BBBBBBBBBB");

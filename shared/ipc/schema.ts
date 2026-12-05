@@ -361,6 +361,21 @@ export const DuplicatesResultSchema = z.object({
 });
 export type DuplicatesResult = z.infer<typeof DuplicatesResultSchema>;
 
+/** Photos whose perceptual hashes are close: they look almost the same (#695). */
+export const SimilarImageGroupSchema = z.object({
+  files: z.array(FileRowSchema),
+});
+export type SimilarImageGroup = z.infer<typeof SimilarImageGroupSchema>;
+
+export const SimilarImagesResultSchema = z.object({
+  groups: z.array(SimilarImageGroupSchema),
+  /** Total file count across all returned groups (for the summary line). */
+  fileCount: z.number(),
+  /** True when the group list was cut off at the server-side cap. */
+  truncated: z.boolean(),
+});
+export type SimilarImagesResult = z.infer<typeof SimilarImagesResultSchema>;
+
 /**
  * A tag addressed by name rather than by `tags.id`. Each workspace has its own
  * database, so the same logical tag carries a different id in each — a name is

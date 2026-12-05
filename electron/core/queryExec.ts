@@ -31,6 +31,7 @@ import type {
   MissingFilesResult,
   SearchQuery,
   SearchResult,
+  SimilarImagesResult,
   TagList,
   ExtList,
   WorkspaceStats,
@@ -63,6 +64,7 @@ export type QueryRequest =
     }
   | { kind: "history"; targets: QueryTarget[]; query: HistoryQuery }
   | { kind: "duplicates"; targets: QueryTarget[] }
+  | { kind: "similarImages"; targets: QueryTarget[] }
   | { kind: "missing"; targets: QueryTarget[]; limit: number }
   // prefer: the workspaces in view, whose tags are kept first at the cap.
   | { kind: "tagsList"; targets: QueryTarget[]; prefer?: string[] }
@@ -114,6 +116,7 @@ export type QueryResponse =
   | FileRow[]
   | HistoryPage
   | DuplicatesResult
+  | SimilarImagesResult
   | Omit<MissingFilesResult, "scanning">
   | TagList
   | ExtList
@@ -325,6 +328,8 @@ export class QueryExecutor {
         return cw.listHistoryWorkspaces(cores, req.query);
       case "duplicates":
         return cw.listDuplicatesWorkspaces(cores);
+      case "similarImages":
+        return cw.listSimilarImagesWorkspaces(cores);
       case "missing":
         return cw.listMissingWorkspaces(cores, req.limit);
       case "extensions":

@@ -75,6 +75,7 @@ export const INVOKE_CHANNELS = [
   "file_save_position",
   "history_list",
   "duplicates_list",
+  "similar_images_list",
   "missing_files_list",
   "missing_files_purge",
   "history_clear",
