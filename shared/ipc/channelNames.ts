@@ -100,6 +100,7 @@ export const INVOKE_CHANNELS = [
   "bookmark_remove",
   "thumb_set_offset",
   "frame_export",
+  "contact_sheet_save",
   "open_external",
   "open_folder",
   "drag_files",
