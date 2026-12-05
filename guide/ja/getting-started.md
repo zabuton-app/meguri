@@ -7,15 +7,15 @@
 Debian・Ubuntuとその派生ディストリビューション（x86-64）では、APTのリポジトリからもインストールできます。最初に1回だけ、リポジトリを追加します。
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/zabuton-app/apt/main/zabuton-archive-keyring.gpg \
+curl -fsSL https://raw.githubusercontent.com/zabuton-app/packages/main/zabuton-archive-keyring.gpg \
   | sudo tee /usr/share/keyrings/zabuton-archive-keyring.gpg >/dev/null
-echo "deb [arch=amd64 signed-by=/usr/share/keyrings/zabuton-archive-keyring.gpg] https://github.com/zabuton-app/ apt/releases/download/index/" \
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/zabuton-archive-keyring.gpg] https://github.com/zabuton-app/ packages/releases/download/index/" \
   | sudo tee /etc/apt/sources.list.d/zabuton.list
 sudo apt update
 sudo apt install meguri
 ```
 
-以降は、`sudo apt update && sudo apt upgrade`で新しいバージョンに更新されます。署名鍵のフィンガープリントとリポジトリの削除方法は、[zabuton-app/apt](https://github.com/zabuton-app/apt)を見てください。新しいバージョンがリポジトリに届くまで、リリースから最大1時間かかることがあります。
+以降は、`sudo apt update && sudo apt upgrade`で新しいバージョンに更新されます。署名鍵のフィンガープリントとリポジトリの削除方法は、[zabuton-app/packages](https://github.com/zabuton-app/packages)を見てください。新しいバージョンがリポジトリに届くまで、リリースから最大1時間かかることがあります。
 
 ## macOS：初回起動を許可する {#macos-first-launch}
 

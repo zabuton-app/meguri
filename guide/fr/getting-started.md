@@ -10,9 +10,9 @@ Sous Debian, Ubuntu et leurs dérivées (x86-64), vous pouvez aussi installer
 Meguri depuis son dépôt APT. Ajoutez le dépôt une seule fois :
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/zabuton-app/apt/main/zabuton-archive-keyring.gpg \
+curl -fsSL https://raw.githubusercontent.com/zabuton-app/packages/main/zabuton-archive-keyring.gpg \
   | sudo tee /usr/share/keyrings/zabuton-archive-keyring.gpg >/dev/null
-echo "deb [arch=amd64 signed-by=/usr/share/keyrings/zabuton-archive-keyring.gpg] https://github.com/zabuton-app/ apt/releases/download/index/" \
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/zabuton-archive-keyring.gpg] https://github.com/zabuton-app/ packages/releases/download/index/" \
   | sudo tee /etc/apt/sources.list.d/zabuton.list
 sudo apt update
 sudo apt install meguri
@@ -20,7 +20,7 @@ sudo apt install meguri
 
 Les nouvelles versions arrivent ensuite avec
 `sudo apt update && sudo apt upgrade`. Consultez
-[zabuton-app/apt](https://github.com/zabuton-app/apt) pour l'empreinte de la clé
+[zabuton-app/packages](https://github.com/zabuton-app/packages) pour l'empreinte de la clé
 de signature et la façon de retirer le dépôt. Une nouvelle version peut mettre
 jusqu'à une heure après sa publication pour arriver dans le dépôt.
 
