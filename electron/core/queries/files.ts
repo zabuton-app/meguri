@@ -2,6 +2,7 @@
 import { naturalNameKey } from "../nameKey.js";
 import { nowUnix, type DB } from "../db.js";
 import { discoverWeight } from "../discoverWeight.js";
+import type { DiscoverOrder } from "../../../shared/discover.js";
 import { fileTags } from "../tags.js";
 import { attachBookmarkSecs, listBookmarksByMetaKey } from "./bookmarks.js";
 import { thumbOffsetByKey } from "./meta.js";
@@ -810,11 +811,18 @@ export function orderByFor(sort?: string, dir?: string): string {
 export interface RandomOptions {
   /** File IDs Discovery already dealt this session, made less likely. */
   shown?: ReadonlySet<number>;
+  /**
+   * `random` gives every file the same weight and no reason, `shown` included:
+   * the plain draw Discovery had before #770. Absent is `forgotten`.
+   */
+  order?: DiscoverOrder;
   /** Uniform in [0, 1); injected by tests. */
   random?: () => number;
   /** Unix seconds; injected by tests. */
   now?: number;
 }
+
+const UNWEIGHTED = { weight: 1, reason: null } as const;
 
 /** One sampled row and its A-Res key (smaller is a stronger pick). */
 export interface RandomPick {
@@ -868,10 +876,10 @@ export function randomPicks(
     rating: number | null;
     favorite: number | null;
   }>) {
-    const { weight, reason } = discoverWeight(
-      { ...r, shown: opts.shown?.has(r.id) ?? false },
-      now,
-    );
+    const { weight, reason } =
+      opts.order === "random"
+        ? UNWEIGHTED
+        : discoverWeight({ ...r, shown: opts.shown?.has(r.id) ?? false }, now);
     // 1 - random() is in (0, 1], so the log is finite.
     const key = -Math.log(1 - random()) / weight;
     if (kept.length < lim) {

@@ -1042,6 +1042,26 @@ describe("randomWorkspaces / randomCollection weighting", () => {
     expect(share).toBeLessThan(0.22);
   });
 
+  it("passes the random order on, in the All view and a collection", () => {
+    const { cores, today, untouched } = seed();
+    for (const pick of [
+      () => randomWorkspaces(cores, { limit: 1 }, undefined, "random"),
+      () =>
+        randomCollection(
+          cores,
+          [today, untouched],
+          { limit: 1 },
+          undefined,
+          "random",
+        ),
+    ]) {
+      vi.restoreAllMocks();
+      const share = shareOf(pick, today, 2000);
+      expect(share).toBeGreaterThan(0.42);
+      expect(share).toBeLessThan(0.58);
+    }
+  });
+
   it("returns every file, strongest pick first, with its workspace", () => {
     const { cores } = seed();
     const rows = randomWorkspaces(cores, { limit: 10 });

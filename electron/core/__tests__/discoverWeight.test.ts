@@ -95,7 +95,7 @@ describe("randomFiles weighting", () => {
   /** How often each file comes first over `n` single picks. */
   function tally(
     n: number,
-    opts: { shown?: Set<number> } = {},
+    opts: { shown?: Set<number>; order?: "forgotten" | "random" } = {},
   ): Map<number, number> {
     const random = seeded(42);
     const now = nowUnix();
@@ -154,6 +154,19 @@ describe("randomFiles weighting", () => {
     expect(reasonOf(never)).toEqual({ kind: "neverOpened" });
     expect(reasonOf(today)).toBeUndefined();
     expect(reasonOf(fav)).toEqual({ kind: "favorite" });
+  });
+
+  it("draws uniformly with no reasons in the random order, history and shown alike", () => {
+    const today = insertFile(db, rootId, { relPath: "today.mp4" });
+    const untouched = insertFile(db, rootId, { relPath: "untouched.mp4" });
+    recordAccess(db, today);
+    const n = 3000;
+    const counts = tally(n, { order: "random", shown: new Set([today]) });
+    // Weighted, today would get 0.3 × 0.2 / (0.06 + 1.5) ≈ 4%; plain is 1/2.
+    expect(counts.get(today) ?? 0).toBeGreaterThan(n * 0.42);
+    expect(counts.get(untouched) ?? 0).toBeGreaterThan(n * 0.42);
+    const rows = randomFiles(db, { limit: 10 }, { order: "random" });
+    expect(rows.map((r) => r.discoverReason)).toEqual([undefined, undefined]);
   });
 
   it("keeps the query filters", () => {

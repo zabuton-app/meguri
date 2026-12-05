@@ -131,7 +131,8 @@ export const api = {
   filesRandom: (
     query?: ChannelInput<"files_random">["query"],
     shown?: ChannelInput<"files_random">["shown"],
-  ) => invoke("files_random", { query, shown }),
+    order?: ChannelInput<"files_random">["order"],
+  ) => invoke("files_random", { query, shown, order }),
   /** Child folders of one folder in a workspace (folder view). */
   foldersList: (workspaceId: string, path: string) =>
     invoke("folders_list", { workspaceId, path }),

@@ -16,6 +16,15 @@ export const DISCOVER_REASON_KINDS = [
 ] as const;
 export type DiscoverReasonKind = (typeof DISCOVER_REASON_KINDS)[number];
 
+/**
+ * How Discovery orders its picks: `forgotten` leans towards files not opened
+ * for a while (the weighting above), `random` is a plain uniform draw for when
+ * the user wants recent favorites to come up as often as anything else. The
+ * first is the default.
+ */
+export const DISCOVER_ORDERS = ["forgotten", "random"] as const;
+export type DiscoverOrder = (typeof DISCOVER_ORDERS)[number];
+
 /** Most files one files_random call can name as already shown this session;
  *  the renderer keeps only the latest this many. */
 export const DISCOVER_SHOWN_MAX = 2000;

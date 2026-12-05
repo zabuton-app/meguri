@@ -5,6 +5,7 @@ import { naturalNameKey } from "./nameKey.js";
 import { MAX_DUPLICATE_GROUPS } from "../../shared/duplicates.js";
 import { MAX_TAG_LIST, qualifiedTagName } from "../../shared/tags.js";
 import { resolveSortDir } from "../../shared/sortDir.js";
+import type { DiscoverOrder } from "../../shared/discover.js";
 import { usesOwnMetadata } from "./db.js";
 import type { Core } from "./index.js";
 import {
@@ -1105,6 +1106,7 @@ export function randomWorkspaces(
   cores: CoreTarget[],
   query: SearchQuery,
   shown?: FileRef[],
+  order?: DiscoverOrder,
 ): FileRow[] {
   const lim = Math.max(1, query.limit ?? DEFAULT_LIMIT);
   const shownByWs = idsByWorkspace(shown);
@@ -1113,7 +1115,7 @@ export function randomWorkspaces(
     for (const p of randomPicks(
       core.db,
       { ...query, limit: lim },
-      { shown: shownByWs.get(id) },
+      { shown: shownByWs.get(id), order },
     )) {
       p.row.workspaceId = id;
       all.push(p);
@@ -1128,6 +1130,7 @@ export function randomCollection(
   refs: FileRef[],
   query: SearchQuery,
   shown?: FileRef[],
+  order?: DiscoverOrder,
 ): FileRow[] {
   if (refs.length === 0) return [];
   const lim = Math.max(1, query.limit ?? DEFAULT_LIMIT);
@@ -1145,7 +1148,7 @@ export function randomCollection(
     for (const p of randomPicks(
       core.db,
       { ...query, fileIds, limit: lim },
-      { shown: shownByWs.get(id) },
+      { shown: shownByWs.get(id), order },
     )) {
       p.row.workspaceId = id;
       all.push(p);

@@ -1,5 +1,9 @@
 import type { FileRow, SearchQuery } from "@/ipc/types";
-import { DISCOVER_SHOWN_MAX } from "@shared/discover";
+import {
+  DISCOVER_ORDERS,
+  DISCOVER_SHOWN_MAX,
+  type DiscoverOrder,
+} from "@shared/discover";
 
 export const QUEUE_SIZE = 20;
 export const DISCOVER_FILTER_PARAM = "filter";
@@ -41,4 +45,21 @@ export function shownThisSession(): ShownRef[] {
 
 export function resetShownForTest(): void {
   shown.clear();
+}
+
+// Discovery's order (forgotten first, or plain random), remembered across
+// restarts. Read where it is used rather than held in state, so the pet's
+// "Bring me something" follows a change made in Discovery right away.
+export const DISCOVER_ORDER_KEY = "meguri.discover.order";
+
+export function parseDiscoverOrder(raw: string | null): DiscoverOrder {
+  return DISCOVER_ORDERS.find((o) => o === raw) ?? "forgotten";
+}
+
+export function readDiscoverOrder(): DiscoverOrder {
+  try {
+    return parseDiscoverOrder(localStorage.getItem(DISCOVER_ORDER_KEY));
+  } catch {
+    return "forgotten";
+  }
 }

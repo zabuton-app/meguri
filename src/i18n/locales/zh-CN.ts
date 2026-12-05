@@ -871,6 +871,9 @@ export const zhCN: Catalog = {
   // discovery (random recommendations)
   "discover.title": "发现",
   "discover.reshuffle": "重新随机",
+  "discover.order.label": "顺序",
+  "discover.order.forgotten": "优先显示遗忘的",
+  "discover.order.random": "随机",
   "discover.play": "播放",
   "discover.open": "打开",
   "discover.progress": "{current} / {total}",

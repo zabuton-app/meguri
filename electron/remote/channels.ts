@@ -227,6 +227,7 @@ export const REMOTE_CHANNELS = {
         targets: scopeTargets(core, id, deps, shared),
         query: scopedQuery(id, input.query ?? {}),
         refs,
+        order: input.order,
       }),
   },
   tags_list_all: {

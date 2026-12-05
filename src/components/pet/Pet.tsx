@@ -52,6 +52,7 @@ import { playHref } from "@/lib/playHref";
 import { parseQueueKey, queueKey } from "@/lib/playbackQueue";
 import { invalidateWorkspaceScoped } from "@/lib/workspaceScope";
 import { LIST_MAIN_ID } from "@/routes/Home/utils";
+import { readDiscoverOrder } from "@/routes/Discover/utils";
 import { peekPass } from "@/routes/Player/detour";
 import { TourBubble } from "@/tour/TourBubble";
 import { useTour } from "@/tour/TourProvider";
@@ -639,7 +640,9 @@ function VisiblePet({ active: foreground, hasPool, onDiscover }: PetProps) {
     touch();
     try {
       const found = await bringSomething({
-        filesRandom: api.filesRandom,
+        // Discovery's order: the pet draws the way Discovery does.
+        filesRandom: (query) =>
+          api.filesRandom(query, undefined, readDiscoverOrder()),
         watchLater: queued,
       });
       // Picked up while it was fetching: it has nothing to say in mid-air.

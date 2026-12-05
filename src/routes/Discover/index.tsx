@@ -43,13 +43,18 @@ import {
   MODAL_SIZE_KEY,
   type ModalSize,
 } from "@/routes/MediaDetail/MediaModal";
+import { SegmentedControl } from "@/components/SegmentedControl";
+import { DISCOVER_ORDERS, type DiscoverOrder } from "@shared/discover";
+import type { TranslationKey } from "@/i18n/locales/ja";
 import { DiscoverCard } from "./DiscoverCard";
 import { DiscoverModal } from "./DiscoverModal";
 import {
   DISCOVER_FILTER_PARAM,
+  DISCOVER_ORDER_KEY,
   QUEUE_SIZE,
   markShown,
   parseDiscoverFilter,
+  parseDiscoverOrder,
   shownThisSession,
 } from "./utils";
 import { isLayerOnTop, isTyping } from "@/lib/keyTarget";
@@ -58,6 +63,11 @@ import { isLayerOnTop, isTyping } from "@/lib/keyTarget";
 // to the resting one (the primitive clears it, assuming arrows sit outside).
 const ARROW_CLASS =
   "z-20 size-11 border-border/60 bg-bg/50 backdrop-blur-md disabled:hover:bg-bg/50";
+
+const ORDER_LABEL: Record<DiscoverOrder, TranslationKey> = {
+  forgotten: "discover.order.forgotten",
+  random: "discover.order.random",
+};
 
 // Remembers the last viewed queue position so returning from the detail page resumes there.
 // Module-level (not state) because the component unmounts while the detail modal is open.
@@ -76,17 +86,25 @@ export default function Discover() {
     [searchParams],
   );
   const filterParam = searchParams.get(DISCOVER_FILTER_PARAM) ?? undefined;
+  // Forgotten files first, or a plain draw (#770); the pet's "Bring me
+  // something" reads the same stored value.
+  const [order, setOrder] = useLocalStorage<DiscoverOrder>(
+    DISCOVER_ORDER_KEY,
+    "forgotten",
+    parseDiscoverOrder,
+  );
+  // The saved queue position belongs to one filter and one order.
   const filterKey = useMemo(
-    () => JSON.stringify(discoverFilter),
-    [discoverFilter],
+    () => JSON.stringify([discoverFilter, order]),
+    [discoverFilter, order],
   );
 
   const status = useAppStatus();
   const mediaBase = status.data?.mediaBase ?? "";
   const wsId = status.data?.workspaceId ?? "";
   const queueKey = useMemo(
-    () => ["files_random", wsId, discoverFilter] as const,
-    [wsId, discoverFilter],
+    () => ["files_random", wsId, discoverFilter, order] as const,
+    [wsId, discoverFilter, order],
   );
 
   // Workspace labels for the per-card meta chip, another PC's included.
@@ -107,6 +125,7 @@ export default function Discover() {
       api.filesRandom(
         { ...discoverFilter, limit: QUEUE_SIZE },
         shownThisSession(),
+        order,
       ),
     enabled: status.data?.ready ?? false,
     staleTime: Infinity,
@@ -279,6 +298,17 @@ export default function Discover() {
           />
         )}
         <div className="pointer-events-auto ml-auto flex items-center gap-2">
+          <SegmentedControl
+            value={order}
+            options={DISCOVER_ORDERS.map((value) => ({
+              value,
+              label: t(ORDER_LABEL[value]),
+            }))}
+            onChange={setOrder}
+            label={t("discover.order.label")}
+            slot="discover-order"
+            className="border-border/60 bg-bg/50 backdrop-blur-md"
+          />
           <Button
             variant="outline"
             size="sm"

@@ -49,7 +49,7 @@ export function registerFileHandlers(ctx: IpcContext): void {
           query,
         });
   });
-  handle("files_random", ({ query, shown }) => {
+  handle("files_random", ({ query, shown, order }) => {
     const collection = ws.activeCollection();
     return collection
       ? queryClient.run<FileRow[]>({
@@ -58,12 +58,14 @@ export function registerFileHandlers(ctx: IpcContext): void {
           query: query ?? {},
           refs: collection.items,
           shown,
+          order,
         })
       : queryClient.run<FileRow[]>({
           kind: "random",
           targets: queryTargets(ws.queryCores()),
           query: query ?? {},
           shown,
+          order,
         });
   });
   handle("file_get", async ({ id, workspaceId }) => {
