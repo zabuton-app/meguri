@@ -109,11 +109,18 @@ function setup(
   queryClient?: QueryClient,
 ) {
   const onDiscover = vi.fn();
+  const onOnThisDay = vi.fn();
   renderWithProviders(
-    <Pet active hasPool onDiscover={onDiscover} {...props} />,
+    <Pet
+      active
+      hasPool
+      onDiscover={onDiscover}
+      onOnThisDay={onOnThisDay}
+      {...props}
+    />,
     { queryClient },
   );
-  return { onDiscover };
+  return { onDiscover, onOnThisDay };
 }
 
 const pet = () => screen.getByRole("button", { name: "Zabuton pet" });
@@ -389,6 +396,13 @@ describe("Pet", () => {
       expect(menu.textContent).not.toContain("Resume playback");
       fireEvent.click(screen.getByRole("menuitem", { name: "Discovery" }));
       expect(onDiscover).toHaveBeenCalled();
+    });
+
+    it("offers On this day even with nothing to discover", async () => {
+      const { onOnThisDay } = setup({ hasPool: false });
+      await openMenu();
+      fireEvent.click(screen.getByRole("menuitem", { name: "On this day" }));
+      expect(onOnThisDay).toHaveBeenCalled();
     });
 
     it("offers to resume only while a pass is parked", async () => {

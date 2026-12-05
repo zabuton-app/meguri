@@ -969,6 +969,7 @@ export const en: Catalog = {
 
   // discovery (random recommendations)
   "discover.title": "Discovery",
+  "onThisDay.title": "On this day",
   "discover.reshuffle": "Reshuffle",
   "discover.order.label": "Order",
   "discover.order.forgotten": "Forgotten first",

@@ -897,6 +897,7 @@ export const ko: Catalog = {
 
   // discovery (random recommendations)
   "discover.title": "디스커버리",
+  "onThisDay.title": "과거의 오늘",
   "discover.reshuffle": "다시 뽑기",
   "discover.order.label": "순서",
   "discover.order.forgotten": "잊은 것 먼저",

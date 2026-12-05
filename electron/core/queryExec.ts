@@ -19,6 +19,7 @@ import type {
   ActivityMetric,
 } from "../../shared/ipc/activity.js";
 import type { Core } from "./index.js";
+import { resolveOnThisDay } from "./onThisDay.js";
 import { countFiles, lastScanAt } from "./queries.js";
 import { listTags, type TagAggRow } from "./tagAdmin.js";
 import type {
@@ -272,8 +273,14 @@ export class QueryExecutor {
     return rows;
   }
 
-  run(req: QueryRequest): QueryResponse {
-    const cores = this.cores(req.targets);
+  run(request: QueryRequest): QueryResponse {
+    const cores = this.cores(request.targets);
+    // On this day widens for every workspace in view or for none, so its days
+    // are settled across them before any one is queried.
+    const req =
+      "query" in request && request.kind !== "history"
+        ? { ...request, query: resolveOnThisDay(cores, request.query) }
+        : request;
     switch (req.kind) {
       case "search": {
         const refs = this.resolveRefs(cores, req.query, req.refs);

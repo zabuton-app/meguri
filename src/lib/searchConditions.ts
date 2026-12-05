@@ -174,6 +174,17 @@ export function describeConditions(
       clear: (q) => without(q, "favorite"),
     });
 
+  // Set from the pet or the command menu, not from a control of the bar, so
+  // its chip is the only place the bar shows it and clears it.
+  if (query.onThisDay)
+    out.push({
+      key: "onThisDay",
+      label: t("onThisDay.title"),
+      group: "primary",
+      chip: true,
+      clear: (q) => without(q, "onThisDay"),
+    });
+
   if (query.played != null)
     out.push({
       key: "played",

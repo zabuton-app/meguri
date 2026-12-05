@@ -22,6 +22,7 @@ import { useNavigate } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
+  CalendarHeart,
   Clock,
   EyeOff,
   Gift,
@@ -145,10 +146,12 @@ export interface PetProps {
   /** The list has something to play or discover. */
   hasPool: boolean;
   onDiscover: () => void;
+  /** Filters the list to On this day. */
+  onOnThisDay: () => void;
 }
 
 // Home re-renders often (every batch of thumbnails during a scan); the pet
-// only cares about its three props.
+// only cares about its few props.
 export const Pet = memo(function Pet(props: PetProps) {
   const { petVisible } = usePreferences();
   return petVisible ? <VisiblePet {...props} /> : null;
@@ -167,7 +170,12 @@ function usePageVisible(): boolean {
   );
 }
 
-function VisiblePet({ active: foreground, hasPool, onDiscover }: PetProps) {
+function VisiblePet({
+  active: foreground,
+  hasPool,
+  onDiscover,
+  onOnThisDay,
+}: PetProps) {
   // Covered by a modal or out of sight, the pet rests: no timers, no frames.
   const pageVisible = usePageVisible();
   const active = foreground && pageVisible;
@@ -743,6 +751,11 @@ function VisiblePet({ active: foreground, hasPool, onDiscover }: PetProps) {
           <ContextMenuItem disabled={!hasPool} onSelect={onDiscover}>
             <Sparkles />
             {t("discover.title")}
+          </ContextMenuItem>
+          {/* Offered even when nothing matches: the list then says so. */}
+          <ContextMenuItem onSelect={onOnThisDay}>
+            <CalendarHeart />
+            {t("onThisDay.title")}
           </ContextMenuItem>
           <ContextMenuItem
             disabled={!hasPool}

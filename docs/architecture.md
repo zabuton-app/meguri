@@ -512,6 +512,28 @@ counts are its own.
   undated files is reached with a null value. Nothing in the search changed
   for this; the test above checks the cursor over one and several workspaces.
 
+### On this day
+
+On this day is a filter of the list, `SearchQuery.onThisDay`: files captured
+on today's month and day in an earlier year, read in the main process's local
+time. The pet's menu and the command menu set it, newest capture first,
+replacing the other conditions; its badge under the search bar clears it.
+
+- **Capture date only.** It tests `captured_at`; files without one never
+  match (`btime` changes when a file is copied).
+- **Widened together.** When no workspace in view has a file captured on the
+  date itself, the filter takes the three days either side instead
+  (`ON_THIS_DAY_WIDEN_DAYS`). The query executor settles that once per request
+  for all its targets (`resolveOnThisDay` in `electron/core/onThisDay.ts`), so
+  the All view never mixes the date in one workspace with the days around it
+  in another. Only the capture date decides, not the other conditions.
+- **A range per year.** Each earlier year is a local range of `captured_at`,
+  read by an `IN` over `idx_files_captured`; the years are found by seeking
+  that index from one year with a capture to the next, so a stray old date
+  adds one range, not one per year since. On 500,000 files over 20 years a
+  page of 100 takes about 3 ms (12 ms with the widened days), so there is no
+  index on the month and day.
+
 ## Collections
 
 Two unrelated mechanisms group files. They differ in where they persist and who
