@@ -6,6 +6,8 @@ Meguri 可以打开另一台运行 Meguri 的电脑所共享的工作区，让�
 
 涉及三类设备：这台电脑、它所连接的其他电脑，以及与每台电脑配对的手机和平板。**设置 → 远程访问** 按方向分成两部分。**共享这台电脑** 下的 **共享的工作区** 决定与这台电脑配对的每台设备能看到什么，手机和电脑都一样。**浏览其他电脑** 下的 **连接其他电脑** 让这台电脑能打开它所添加的电脑的媒体库。
 
+![示意图：studio-pc 通过配对码把 Videos 和 Pictures 以只读、单向的方式共享给 laptop；与 studio-pc 配对的手机通过远程访问看到它们，与 laptop 配对的平板经 laptop 中转看到它们，一切都在家庭网络或 Tailscale 内完成](../../docs/assets/other-pcs-overview.png)
+
 假设 studio-pc 存放媒体库，共享了 Videos 和 Pictures 两个工作区，而 laptop 添加了 studio-pc：
 
 ```text

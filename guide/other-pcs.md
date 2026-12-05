@@ -6,6 +6,8 @@ Meguri can open the shared workspaces of another PC that runs Meguri, so you can
 
 Three kinds of device take part: this PC, the other PCs it is connected to, and the phones and tablets paired with each PC. **Settings → Remote access** has a part for each direction. Under **Share this PC**, **Shared workspaces** decides what every device paired with this PC may see, phones and PCs alike. Under **Browse other PCs**, **Connect to other PCs** lets this PC open the libraries of the PCs it has added.
 
+![A diagram: studio-pc shares Videos and Pictures with a laptop through a pairing code, read-only and one way; a phone paired with studio-pc sees them through remote access, and a tablet paired with the laptop sees them relayed by the laptop, all on the home network or Tailscale](../docs/assets/other-pcs-overview.png)
+
 Say studio-pc holds the library and shares two workspaces, Videos and Pictures, and a laptop has added studio-pc:
 
 ```text

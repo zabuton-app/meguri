@@ -6,6 +6,8 @@ Meguri peut ouvrir les espaces de travail partagés d'un autre PC qui exécute M
 
 Trois sortes d'appareils interviennent : ce PC, les autres PC auxquels il est connecté, et les téléphones et tablettes associés à chaque PC. **Paramètres → Accès à distance** a une partie pour chaque sens. Sous **Partager ce PC**, **Espaces de travail partagés** décide de ce que peut voir chaque appareil associé à ce PC, téléphone comme PC. Sous **Parcourir d'autres PC**, **Se connecter à d'autres PC** permet à ce PC d'ouvrir les bibliothèques des PC qu'il a ajoutés.
 
+![Un schéma : studio-pc partage Videos et Pictures avec un portable grâce à un code d'association, en lecture seule et dans un seul sens ; un téléphone associé à studio-pc les voit par l'accès à distance, et une tablette associée au portable les voit relayés par lui, le tout sur le réseau domestique ou Tailscale](../../docs/assets/other-pcs-overview.png)
+
 Prenons studio-pc, qui contient la bibliothèque et partage deux espaces de travail, Videos et Pictures, et un portable, laptop, qui a ajouté studio-pc :
 
 ```text
