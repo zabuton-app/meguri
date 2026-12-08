@@ -556,6 +556,9 @@ const MAX_PEER_ADDRESSES = 16;
 const PEER_WORKSPACE_ID = /^[0-9a-f]{1,32}$/;
 const MAX_PEER_WORKSPACE_NAME = 200;
 const MAX_PEER_EMOJI = 16;
+/** Workspaces, and collections, kept of one host: more than a sidebar can
+ *  show, and few enough that the settings stay small. */
+export const MAX_PEER_ENTRIES = 256;
 
 /** A port a host listens on (as a PC code allows). */
 export function isPeerPort(v: unknown): v is number {
@@ -613,6 +616,20 @@ export function peerCollection(
   };
 }
 
+/** The first of each ID among a host's workspaces or collections, at most
+ *  MAX_PEER_ENTRIES of them. */
+export function peerEntries<T extends { id: string }>(entries: T[]): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const e of entries) {
+    if (seen.has(e.id)) continue;
+    seen.add(e.id);
+    out.push(e);
+    if (out.length === MAX_PEER_ENTRIES) break;
+  }
+  return out;
+}
+
 function parsePeer(value: unknown): PeerRecord | null {
   if (typeof value !== "object" || value === null) return null;
   const p = value as Record<string, unknown>;
@@ -644,18 +661,24 @@ function parsePeer(value: unknown): PeerRecord | null {
     lastGoodAddress: lastGood ?? null,
     token: { scheme: t.scheme, value: t.value },
     workspaces: Array.isArray(p.workspaces)
-      ? p.workspaces.flatMap((w: unknown) => {
-          const o = w as Record<string, unknown> | null;
-          if (!o || typeof o !== "object") return [];
-          return peerWorkspace(o.id, o.name, o.emoji) ?? [];
-        })
+      ? peerEntries(
+          p.workspaces.flatMap((w: unknown) => {
+            const o = w as Record<string, unknown> | null;
+            if (!o || typeof o !== "object") return [];
+            return peerWorkspace(o.id, o.name, o.emoji) ?? [];
+          }),
+        )
       : [],
     collections: Array.isArray(p.collections)
-      ? p.collections.flatMap((c: unknown) => {
-          const o = c as Record<string, unknown> | null;
-          if (!o || typeof o !== "object") return [];
-          return peerCollection(o.id, o.name, o.emoji, o.locked, o.count) ?? [];
-        })
+      ? peerEntries(
+          p.collections.flatMap((c: unknown) => {
+            const o = c as Record<string, unknown> | null;
+            if (!o || typeof o !== "object") return [];
+            return (
+              peerCollection(o.id, o.name, o.emoji, o.locked, o.count) ?? []
+            );
+          }),
+        )
       : [],
     lastConnectedAt:
       typeof p.lastConnectedAt === "number" &&

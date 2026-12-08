@@ -9,8 +9,10 @@ import { decodePeerCode, type PeerCode } from "../../shared/peerCode.js";
 import {
   isPeerPort,
   loadConfig,
+  MAX_PEER_ENTRIES,
   peerAddresses,
   peerCollection,
+  peerEntries,
   peerWorkspace,
   type PeerRecord,
 } from "../core/appConfig.js";
@@ -20,25 +22,32 @@ import { findPeerByFingerprint, patchPeer, upsertPeer } from "./config.js";
 import type { TokenCipher } from "./tokenCipher.js";
 
 const log = scopedLog("peers");
+/** A list of which only the first MAX_PEER_ENTRIES are read: a host that
+ *  lists more than this PC keeps is cut short rather than refused. */
+const firstEntries = <T extends z.ZodType>(entry: T) =>
+  z.preprocess(
+    (v) => (Array.isArray(v) ? v.slice(0, MAX_PEER_ENTRIES) : v),
+    z.array(entry),
+  );
+
 // Only the shape here; what of it this PC keeps is peerWorkspace's to decide.
 const WorkspacesList = z.object({
-  workspaces: z.array(
+  workspaces: firstEntries(
     z.object({
       id: z.string(),
       label: z.string(),
       emoji: z.string().optional(),
     }),
   ),
-  collections: z
-    .array(
-      z.object({
-        id: z.string(),
-        name: z.string(),
-        emoji: z.string().optional(),
-        locked: z.boolean(),
-        items: z.array(z.unknown()),
-      }),
-    )
+  collections: firstEntries(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      emoji: z.string().optional(),
+      locked: z.boolean(),
+      items: z.array(z.unknown()),
+    }),
+  )
     // A host from before collections sends none.
     .default([]),
 });
@@ -62,12 +71,16 @@ export async function readHost(client: PeerClient): Promise<{
     port: isPeerPort(hello.port) ? hello.port : undefined,
     addresses: peerAddresses(hello.addresses ?? []),
     // The all-workspaces view ("__all__") is no workspace and fails the ID check.
-    workspaces: list.data.workspaces.flatMap(
-      (w) => peerWorkspace(w.id, w.label, w.emoji) ?? [],
+    workspaces: peerEntries(
+      list.data.workspaces.flatMap(
+        (w) => peerWorkspace(w.id, w.label, w.emoji) ?? [],
+      ),
     ),
-    collections: list.data.collections.flatMap(
-      (c) =>
-        peerCollection(c.id, c.name, c.emoji, c.locked, c.items.length) ?? [],
+    collections: peerEntries(
+      list.data.collections.flatMap(
+        (c) =>
+          peerCollection(c.id, c.name, c.emoji, c.locked, c.items.length) ?? [],
+      ),
     ),
   };
 }
