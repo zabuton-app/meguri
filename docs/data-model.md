@@ -384,7 +384,11 @@ after that, nor cleared, for an older version to start from. Unlike a setting,
 a write that fails throws, and the renderer reports it.
 
 Being in the library, the settings share its backups and are rolled back with
-it when a damaged library is put back from a copy. The settings create the
+it when a damaged library is put back from a copy, except remote access: its
+row is dropped from the copy before it goes in (`forgetRemoteAccess` in
+`libraryBackup.ts`), so it starts off with nothing shared and no paired
+devices. The copy may predate a revoke, and must not let that device's old
+token in again. The settings create the
 library before any workspace attaches it; until one has, it holds no metadata
 and is not copied, since a copy without `tag_changes` could not be put back.
 Each read or write opens its own connection and closes it, so nothing holds
