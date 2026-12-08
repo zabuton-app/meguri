@@ -14,6 +14,7 @@ const {
   libraryDbPath,
   backupDbPathForDataDir,
   isInsideRoot,
+  realPathInsideRoot,
   folderDirInsideRoot,
   folderPathUnderRoot,
   droppedDirectory,
@@ -176,6 +177,60 @@ describe("isInsideRoot", () => {
       sync.mockRestore();
       native.mockRestore();
       fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+// The path realpathForRootCheck gives: native on macOS, the JS realpath elsewhere.
+const realOf = (p: string): string =>
+  process.platform === "darwin"
+    ? fs.realpathSync.native(p)
+    : fs.realpathSync(p);
+
+describe("realPathInsideRoot", () => {
+  it("returns the canonical path of a file inside the root", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-root-"));
+    const file = path.join(root, "a.mp4");
+    fs.writeFileSync(file, "x");
+    try {
+      expect(await realPathInsideRoot(file, root)).toBe(realOf(file));
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  // The path that was checked is the one to open: a link left in it would be
+  // followed again by whatever opens it (a directory link, so no symlink
+  // privilege is needed; see linkDirSync).
+  it("resolves a link that stays inside to its target", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-root-"));
+    fs.mkdirSync(path.join(root, "real"));
+    fs.writeFileSync(path.join(root, "real", "a.mp4"), "x");
+    linkDirSync(path.join(root, "real"), path.join(root, "alias"));
+    try {
+      expect(
+        await realPathInsideRoot(path.join(root, "alias", "a.mp4"), root),
+      ).toBe(path.join(realOf(root), "real", "a.mp4"));
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("returns null for a link that leads outside, or a missing file", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-root-"));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-out-"));
+    fs.writeFileSync(path.join(outside, "secret.mp4"), "secret");
+    linkDirSync(outside, path.join(root, "escape"));
+    try {
+      expect(
+        await realPathInsideRoot(path.join(root, "escape", "secret.mp4"), root),
+      ).toBeNull();
+      expect(
+        await realPathInsideRoot(path.join(root, "missing.mp4"), root),
+      ).toBeNull();
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+      fs.rmSync(outside, { recursive: true, force: true });
     }
   });
 });

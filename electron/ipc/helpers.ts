@@ -1,7 +1,7 @@
 // Helpers shared by the IPC handler groups: resolving a workspace's Core,
 // scoping a query to the active view, and path checks on file operations.
 import type { Core } from "../core/index.js";
-import { isInsideRoot } from "../core/paths.js";
+import { realPathInsideRoot } from "../core/paths.js";
 import type { QueryTarget } from "../core/queryExec.js";
 import * as tags from "../core/tags.js";
 import type { Workspaces } from "../core/workspaces.js";
@@ -65,6 +65,10 @@ export function scopedCores(ws: Workspaces): { id: string; core: Core }[] {
  * Every handler that hands a path to the OS (open, reveal, copy, export) must
  * go through this: `abs_path` in the DB was written at scan time and can point
  * outside the root after a symlink or root change.
+ *
+ * Returns the canonical path that was checked, which is what callers hand on:
+ * `abs_path` itself would be resolved again by whatever opens it, so a link
+ * swapped in after the check would lead outside the root.
  */
 export async function ensureFileInsideRoot(
   c: Core,
@@ -72,7 +76,7 @@ export async function ensureFileInsideRoot(
 ): Promise<string> {
   const abs = tags.absPathOf(c.db, id);
   if (!abs) throw new Error("file not found");
-  if (!(await isInsideRoot(abs, c.root)))
-    throw new Error("path is outside scan root");
-  return abs;
+  const real = await realPathInsideRoot(abs, c.root);
+  if (!real) throw new Error("path is outside scan root");
+  return real;
 }

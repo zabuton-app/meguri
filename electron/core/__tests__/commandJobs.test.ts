@@ -20,7 +20,14 @@ import type { ProcessResult } from "../commands/process.js";
 let dir = "";
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-command-jobs-"));
+  // Canonical, as the app's paths are (resolvePath gives the checked real
+  // path, and the output folder is written to by its real path): macOS's
+  // temporary folder sits behind a link.
+  const made = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-command-jobs-"));
+  dir =
+    process.platform === "darwin"
+      ? fs.realpathSync.native(made)
+      : fs.realpathSync(made);
 });
 
 afterEach(() => {

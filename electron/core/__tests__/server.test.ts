@@ -29,7 +29,7 @@ import {
   type PeerFailure,
 } from "../../peers/client.js";
 import { relayPeerMedia } from "../../peers/media.js";
-import { CAN_SYMLINK } from "./symlink.js";
+import { CAN_SYMLINK, linkDirSync } from "./symlink.js";
 import type { Core } from "../index.js";
 
 // Shorten any wall-clock limit passed to spawn for the backpressure test.
@@ -67,6 +67,8 @@ let symlinkMediaId: number;
 let remuxId: number;
 let brokenRemuxId: number;
 let fifoSrc: string;
+/** Where the server's reads come from: files are streamed from an open handle. */
+let fileHandleProto: fs.promises.FileHandle;
 /** One row per supported audio extension, so contentType() is covered for all of them. */
 let audioIds: Record<string, number>;
 
@@ -130,6 +132,9 @@ beforeAll(async () => {
 
   const mediaFile = path.join(root, "a.mp4");
   fs.writeFileSync(mediaFile, "0123456789");
+  const probe = await fs.promises.open(mediaFile, "r");
+  fileHandleProto = Object.getPrototypeOf(probe) as fs.promises.FileHandle;
+  await probe.close();
   const thumbFile = path.join(dataDir, "thumbs", "a.webp");
   fs.writeFileSync(thumbFile, "THUMBDATA");
   const outsideThumb = path.join(outside, "evil.webp");
@@ -378,12 +383,15 @@ describe("media serving and Range", () => {
     // A short body that ends cleanly would leave a keep-alive client waiting
     // for the missing bytes; the client must see the failure instead.
     const { Readable } = await import("node:stream");
-    const spy = vi.spyOn(fs, "createReadStream").mockImplementation(() => {
-      const s = new Readable({ read() {} });
-      s.push("01234");
-      setImmediate(() => s.destroy(new Error("EIO")));
-      return s as unknown as fs.ReadStream;
-    });
+    const spy = vi
+      .spyOn(fileHandleProto, "createReadStream")
+      .mockImplementation(function (this: fs.promises.FileHandle) {
+        void this.close();
+        const s = new Readable({ read() {} });
+        s.push("01234");
+        setImmediate(() => s.destroy(new Error("EIO")));
+        return s as unknown as fs.ReadStream;
+      });
     try {
       const res = await fetch(
         `${base}/ws/${WS}/media/${mediaId}`,
@@ -409,12 +417,15 @@ describe("media serving and Range", () => {
 
   it("aborts the response when the file shrinks mid-read (clean end, short body)", async () => {
     const { Readable } = await import("node:stream");
-    const spy = vi.spyOn(fs, "createReadStream").mockImplementation(() => {
-      const s = new Readable({ read() {} });
-      s.push("01234");
-      s.push(null);
-      return s as unknown as fs.ReadStream;
-    });
+    const spy = vi
+      .spyOn(fileHandleProto, "createReadStream")
+      .mockImplementation(function (this: fs.promises.FileHandle) {
+        void this.close();
+        const s = new Readable({ read() {} });
+        s.push("01234");
+        s.push(null);
+        return s as unknown as fs.ReadStream;
+      });
     try {
       // The abort may surface as a rejected fetch (headers never arrive) or as a
       // failed body read; either way the client must not see a clean 10-byte body.
@@ -437,12 +448,15 @@ describe("media serving and Range", () => {
 
   it("aborts a ranged (206) response when the read fails after Content-Length was sent", async () => {
     const { Readable } = await import("node:stream");
-    const spy = vi.spyOn(fs, "createReadStream").mockImplementation(() => {
-      const s = new Readable({ read() {} });
-      s.push("01234");
-      setImmediate(() => s.destroy(new Error("EIO")));
-      return s as unknown as fs.ReadStream;
-    });
+    const spy = vi
+      .spyOn(fileHandleProto, "createReadStream")
+      .mockImplementation(function (this: fs.promises.FileHandle) {
+        void this.close();
+        const s = new Readable({ read() {} });
+        s.push("01234");
+        setImmediate(() => s.destroy(new Error("EIO")));
+        return s as unknown as fs.ReadStream;
+      });
     try {
       const res = await fetch(`${base}/ws/${WS}/media/${mediaId}`, {
         headers: { ...authHeader(), Range: "bytes=0-9" },
@@ -480,6 +494,46 @@ describe("media serving and Range", () => {
       ).toBe(403);
     },
   );
+
+  // The file opened must be the file checked. A folder on the way turned into
+  // a link after the check would otherwise have the open land outside (a
+  // directory link, so no symlink privilege is needed; see linkDirSync).
+  it("refuses a file whose folder became a link between the check and the open", async () => {
+    const folder = path.join(root, "swap");
+    fs.mkdirSync(folder);
+    fs.writeFileSync(path.join(folder, "clip.mp4"), "INSIDE");
+    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-srv-out-"));
+    fs.writeFileSync(path.join(elsewhere, "clip.mp4"), "EVIL");
+    const id = insert(
+      "swap/clip.mp4",
+      path.join(folder, "clip.mp4"),
+      null,
+      "done",
+    );
+    const url = `${base}/ws/${WS}/media/${id}`;
+    const before = await fetch(url, authHeaders());
+    expect(await before.text()).toBe("INSIDE");
+
+    const open = fs.promises.open;
+    const spy = vi
+      .spyOn(fs.promises, "open")
+      .mockImplementation((file, ...rest) => {
+        if (String(file).endsWith(path.join("swap", "clip.mp4"))) {
+          fs.renameSync(folder, `${folder}-old`);
+          linkDirSync(elsewhere, folder);
+        }
+        return open(file, ...rest);
+      });
+    try {
+      const res = await fetch(url, authHeaders());
+      expect(spy).toHaveBeenCalled();
+      expect(await res.text()).not.toContain("EVIL");
+      expect(res.status).toBe(404);
+    } finally {
+      spy.mockRestore();
+      fs.rmSync(elsewhere, { recursive: true, force: true });
+    }
+  });
 
   // A synchronous realpath on a root on a network share would block the main
   // process on every thumbnail, media and frame request (#275).

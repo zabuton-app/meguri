@@ -1,7 +1,7 @@
 // What file_photo_details returns for a file id (#725).
 import type { DB } from "./db.js";
 import { readPhotoDetails } from "./exif.js";
-import { isInsideRoot } from "./paths.js";
+import { realPathInsideRoot } from "./paths.js";
 import { absPathOf } from "./tags.js";
 import type { PhotoDetailsResult } from "../../shared/photoInfo.js";
 
@@ -23,6 +23,9 @@ export async function photoDetailsOf(
   if (kind !== "image") return null;
   const abs = absPathOf(core.db, id);
   if (!abs) return null;
-  if (!(await isInsideRoot(abs, core.root))) return { status: "unreadable" };
-  return readPhotoDetails(abs);
+  // Read through the canonical path that was checked, not `abs`, which would
+  // be resolved again.
+  const real = await realPathInsideRoot(abs, core.root);
+  if (!real) return { status: "unreadable" };
+  return readPhotoDetails(real);
 }

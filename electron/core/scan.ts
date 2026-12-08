@@ -8,6 +8,7 @@ import type { DB } from "./db.js";
 import { nowUnix, pathMetaKey } from "./db.js";
 import { copyMetaKey, migrateMetaKey } from "./queries.js";
 import { pool } from "./concurrency.js";
+import { isInsideRealRoot, realpathForRootCheck } from "./paths.js";
 import type { Kind } from "./types.js";
 import type { PathFilter } from "./scanExclusionFilter.js";
 
@@ -291,6 +292,8 @@ export async function walk(
     onUnreadablePath?.(path.relative(root, full));
   };
   const out: Discovered[] = [];
+  // The root as resolved for the path check, once the root has been read.
+  let realRoot = "";
   // Directories pending traversal. Dequeued in BFS order, with discovered child directories appended.
   let level: string[] = [root];
   while (level.length) {
@@ -306,7 +309,17 @@ export async function walk(
         if (signal?.aborted) return;
         let entries: fs.Dirent[];
         try {
-          entries = await fsp.readdir(dir, { withFileTypes: true });
+          // A folder is listed a level after its parent saw it was not a
+          // link. Whatever on its path became a link since is followed by
+          // readdir, so it is resolved and checked to be still inside the
+          // root, and the path checked is the one listed.
+          let listed = dir;
+          if (dir !== root) {
+            listed = await realpathForRootCheck(dir);
+            if (!isInsideRealRoot(listed, realRoot)) return;
+          }
+          entries = await fsp.readdir(listed, { withFileTypes: true });
+          if (dir === root) realRoot = await realpathForRootCheck(root);
         } catch (err) {
           const code = errorCode(err);
           if (dir === root) throw rootUnreadableError(code);
@@ -343,11 +356,14 @@ export async function walk(
         if (signal?.aborted) return;
         let st: fs.Stats;
         try {
-          st = await fsp.stat(t.full);
+          // lstat: a file replaced by a link since its folder was listed is
+          // left out, as links are.
+          st = await fsp.lstat(t.full);
         } catch (err) {
           await reportUnreadable(t.full, errorCode(err));
           return;
         }
+        if (!st.isFile()) return;
         // Only the ambiguous extension pays for the extra read.
         if (t.ext === "ts" && !(await looksLikeMpegTs(t.full))) return;
         out.push({
