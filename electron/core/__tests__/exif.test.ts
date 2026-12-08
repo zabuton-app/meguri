@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import zlib from "node:zlib";
+import ExifReader from "exifreader";
 import { exifDateToUnix, readExif, readPhotoDetails } from "../exif.js";
 
 const fx = (name: string) =>
@@ -133,6 +134,19 @@ describe("readExif", () => {
       expect(bytes).toBeLessThan(1 << 20);
     } finally {
       read.mockRestore();
+    }
+  });
+
+  it("keeps only the first 1024 characters of a text value (#918)", async () => {
+    const long = "x".repeat(200_000);
+    const load = vi
+      .spyOn(ExifReader, "load")
+      .mockResolvedValue({ exif: { Make: { value: long } } } as never);
+    try {
+      const r = await readExif(fx("dated-offset.jpg"));
+      expect(r.exif?.make).toBe("x".repeat(1024));
+    } finally {
+      load.mockRestore();
     }
   });
 

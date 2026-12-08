@@ -20,6 +20,7 @@ import {
   MAX_TAG_NAME,
   isReservedTagName,
   tagIdentityKey,
+  cutText,
   tidyTagName,
 } from "./tags.js";
 
@@ -246,16 +247,11 @@ export function stripExt(name: string): string {
  * point, never through a surrogate pair.
  */
 export function cleanTagName(raw: string): string {
-  let name = tidyTagName(raw);
+  const name = tidyTagName(raw);
   if (name.length <= MAX_TAG_NAME) return name;
   // MAX_TAG_NAME counts UTF-16 units everywhere else (the IPC schemas, the
   // inputs), so cut to that — but by code point, never through a pair.
-  const points = Array.from(name);
-  while (name.length > MAX_TAG_NAME) {
-    points.pop();
-    name = points.join("");
-  }
-  return name.trim();
+  return cutText(name, MAX_TAG_NAME).trim();
 }
 
 /** Whether the engine may produce this tag at all. */
