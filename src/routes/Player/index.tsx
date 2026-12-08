@@ -19,6 +19,7 @@ import { useAudioActions, useExclusivePlayback } from "@/audio/useAudioPlayer";
 import { holdBarSession } from "@/audio/barSession";
 import { ResumeNotice } from "@/components/ResumeNotice";
 import { useImmersiveBackdrop } from "@/components/immersiveView";
+import { useModalFocus } from "@/hooks/useModalFocus";
 import { useResumeStart } from "@/hooks/useResumeStart";
 import { useAppStatus } from "@/hooks/useAppStatus";
 import { usePlaybackQueue } from "@/hooks/usePlaybackQueue";
@@ -155,6 +156,7 @@ export default function Player() {
   );
 
   const rootRef = useRef<HTMLDivElement>(null);
+  useModalFocus(rootRef);
   // Over the whole window, title bar included: its buttons step aside.
   const backdrop = useImmersiveBackdrop();
   // Large or compact, as Discover: the same stored size, so the immersive
@@ -476,6 +478,7 @@ export default function Player() {
     >
       <div
         ref={rootRef}
+        tabIndex={-1}
         data-testid="player-panel"
         // Full screen takes the panel to the screen's edges, whatever its
         // size: no frame there (the UA stylesheet lifts the size limits).
