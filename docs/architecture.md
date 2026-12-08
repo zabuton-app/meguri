@@ -838,7 +838,8 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   which stays on loopback. The relay adds the media token itself, forwards the
   query string (so `/media` takes what the media server takes) and the
   `Range` and revalidation headers, and drops hop-by-hop and CORS headers.
-  It ends the upstream request when the phone goes away. The route serves only
+  It adds `Content-Security-Policy: sandbox; default-src 'none'`, so media
+  opened as a page runs nothing on this origin. It ends the upstream request when the phone goes away. The route serves only
   the workspaces in the shared set from `sharedIds`
   ([shared.ts](../electron/remote/shared.ts)) and answers `404` for any other
   ID, including `ALL_ID`; a peer's workspace for a phone is the exception
