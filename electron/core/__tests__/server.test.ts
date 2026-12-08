@@ -206,7 +206,12 @@ beforeAll(async () => {
     audioIds[ext] = insert(rel, abs, null, "done", "audio", ext);
   }
 
-  const core = { db, dataDir, root } as unknown as Core;
+  const core = {
+    db,
+    dataDir,
+    root,
+    thumbsDir: () => path.join(dataDir, "thumbs"),
+  } as unknown as Core;
   ({ server } = await startServer((id) => (id === WS ? core : null), TOKEN));
   const addr = server.address();
   const port = typeof addr === "object" && addr ? addr.port : 0;
@@ -291,6 +296,49 @@ describe("thumb serving", () => {
       (await fetch(`${base}/ws/${WS}/thumb/${badThumbId}`, authHeaders()))
         .status,
     ).toBe(404);
+  });
+
+  it("refuses a thumb_path in the data dir but outside the thumbnails", async () => {
+    const stray = path.join(dataDir, "stray.webp");
+    fs.writeFileSync(stray, "STRAY");
+    const id = insert("stray.mp4", path.join(root, "stray.mp4"), stray, "done");
+    expect(
+      (await fetch(`${base}/ws/${WS}/thumb/${id}`, authHeaders())).status,
+    ).toBe(404);
+  });
+
+  describe("of files no longer listed", () => {
+    /** A thumbnailed file with `set` applied, as each case leaves the row. */
+    function thumbnailed(name: string, set: string): number {
+      const thumb = path.join(dataDir, "thumbs", `${name}.webp`);
+      fs.writeFileSync(thumb, "THUMB");
+      const id = insert(
+        `${name}.mp4`,
+        path.join(root, `${name}.mp4`),
+        thumb,
+        "done",
+      );
+      db.prepare(`UPDATE files SET ${set} WHERE id = ?`).run(id);
+      return id;
+    }
+
+    const status = async (id: number) =>
+      (await fetch(`${base}/ws/${WS}/thumb/${id}`, authHeaders())).status;
+
+    it("refuses a file hidden by a scan exclusion", async () => {
+      const id = thumbnailed("hidden", "deleted_at = 1, scan_excluded_at = 1");
+      expect(await status(id)).toBe(404);
+    });
+
+    it("refuses a file removed from the library", async () => {
+      const id = thumbnailed("removed", "deleted_at = 1, excluded_at = 1");
+      expect(await status(id)).toBe(404);
+    });
+
+    it("still serves a missing file, which the Missing view shows", async () => {
+      const id = thumbnailed("missing", "deleted_at = 1");
+      expect(await status(id)).toBe(200);
+    });
   });
 
   it("serves thumbnails with Cache-Control and an ETag", async () => {

@@ -335,7 +335,8 @@ async function handle(
 
     if (kind === "thumb") {
       const tp = thumbPathIfDone(core.db, id);
-      const inside = tp != null && (await insideRoot(core, tp, core.dataDir));
+      const inside =
+        tp != null && (await insideRoot(core, tp, core.thumbsDir()));
       if (res.destroyed || res.writableEnded) return;
       if (!inside) {
         res.writeHead(404).end();
