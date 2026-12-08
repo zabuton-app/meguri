@@ -3,7 +3,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { Semaphore } from "../core/concurrency.js";
-import { FFMPEG } from "../core/ffmpeg-paths.js";
+import { FFMPEG, LIBRARY_INPUT_ARGS } from "../core/ffmpeg-paths.js";
 import type { Core } from "../core/index.js";
 import * as q from "../core/queries.js";
 import {
@@ -44,6 +44,7 @@ export async function subtitleCues(
         String(Math.max(0, windowStart - SUBTITLE_OVERLAP_SECONDS)),
         "-copyts",
         "-start_at_zero",
+        ...LIBRARY_INPUT_ARGS,
         "-i",
         abs,
         "-map",

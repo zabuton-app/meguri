@@ -28,7 +28,7 @@ import {
 import type { Core } from "./index.js";
 import { mediaFileOf, thumbPathIfDone } from "./tags.js";
 import { isInsideRealRoot, realpathForRootCheck } from "./paths.js";
-import { FFMPEG } from "./ffmpeg-paths.js";
+import { FFMPEG, LIBRARY_INPUT_ARGS } from "./ffmpeg-paths.js";
 import { QueueFullError, Semaphore } from "./concurrency.js";
 import { DECODE_FFMPEG_THREADS, videoDecodeSlots } from "./mediaConcurrency.js";
 import {
@@ -807,7 +807,7 @@ function startRemuxSession(
   // The last matching input discard option keeps just the chosen audio track.
   if (!videoPreview && videoTrack === undefined && audioTrack !== undefined)
     args.push("-discard:a", "all", `-discard:a:${audioTrack}`, "none");
-  args.push("-i", file);
+  args.push(...LIBRARY_INPUT_ARGS, "-i", file);
   if (videoPreview) {
     // Thrown before the spawn, so serveRemux answers 500 and frees the slot.
     if (!encoder) throw new Error("preview without an encoder");
@@ -1012,7 +1012,15 @@ function serveFrame(
   // pipeline, and per-process memory is what those slots are meant to cap.
   const args = ["-v", "error", "-threads", String(DECODE_FFMPEG_THREADS)];
   if (t > 0) args.push("-ss", t.toFixed(3));
-  args.push("-i", file, "-frames:v", "1", "-vf", `scale=${width}:-2`);
+  args.push(
+    ...LIBRARY_INPUT_ARGS,
+    "-i",
+    file,
+    "-frames:v",
+    "1",
+    "-vf",
+    `scale=${width}:-2`,
+  );
   if (qv !== null) args.push("-q:v", String(qv));
   args.push("-f", "mjpeg", "pipe:1");
   serveBufferedFfmpeg(res, args, "image/jpeg");
@@ -1031,6 +1039,7 @@ function serveWaveform(res: http.ServerResponse, file: string) {
     "error",
     "-threads",
     String(DECODE_FFMPEG_THREADS),
+    ...LIBRARY_INPUT_ARGS,
     "-i",
     file,
     "-filter_complex",
@@ -1055,6 +1064,7 @@ function serveTranscodedImage(res: http.ServerResponse, file: string) {
     // threads (see runFfmpegThumb in media.ts).
     "-threads",
     "1",
+    ...LIBRARY_INPUT_ARGS,
     "-i",
     file,
     "-frames:v",
