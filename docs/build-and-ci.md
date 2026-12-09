@@ -228,8 +228,8 @@ GitHub Actions workflows live in `.github/workflows/`:
   that differ by platform. On a pull request that changes only documentation
   (`docs/`, `guide/` and Markdown files), the `Detect changes` job skips the
   core suite on all three systems and E2E; a skipped job satisfies a required
-  check. `guide/commands.md` and `docs/themes/cyberpunk.css` are read by those
-  tests, so a change to them runs everything, as does a push to `main`, a
+  check. `guide/commands.md` is read by the core tests, so a change to it runs
+  everything, as does a push to `main`, a
   manual run and the run before a release. The hand-written Pages HTML (`docs/*.html`) is
   left out of Prettier. Another job, `Guide build`, builds the user guide
   (`guide/`, a package of its own) and runs its two checks: every language has

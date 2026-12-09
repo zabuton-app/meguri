@@ -56,10 +56,10 @@ jobs:
         with:
           fetch-depth: 2
 
-      # Documentation is docs/, guide/ and Markdown files, but for the files
-      # the skipped jobs read: guide/commands.md (commandExamples.test.ts) and
-      # docs/themes/cyberpunk.css (e2e/custom-css.spec.ts). --no-renames lists
-      # both sides of a rename, so moving code into docs/ still counts.
+      # Documentation is docs/, guide/ and Markdown files, but for the file
+      # the skipped jobs read: guide/commands.md (commandExamples.test.ts).
+      # --no-renames lists both sides of a rename, so moving code into docs/
+      # still counts.
       - name: Check for changes beyond documentation
         id: filter
         env:
@@ -72,7 +72,7 @@ jobs:
           files=$(git diff --name-only --no-renames HEAD^1 HEAD)
           echo "$files"
           if echo "$files" | grep -qvE '^(docs|guide)/|\.md$' ||
-            echo "$files" | grep -qxE 'guide/commands\.md|docs/themes/cyberpunk\.css'; then
+            echo "$files" | grep -qxF 'guide/commands.md'; then
             echo "code=true" >> "$GITHUB_OUTPUT"
           else
             echo "code=false" >> "$GITHUB_OUTPUT"

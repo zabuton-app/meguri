@@ -101,6 +101,7 @@ export const es: Catalog = {
   "settings.cssThemeDesc":
     "Los archivos .css de la carpeta de temas aparecen en la lista de temas de arriba. El elegido se aplica sobre el tema integrado, y el CSS personalizado se aplica encima.",
   "settings.cssThemeOpenFolder": "Abrir carpeta de temas",
+  "settings.cssThemeBrowse": "Explorar temas",
   "settings.cssThemeOpenError": "No se pudo abrir la carpeta de temas.",
   "settings.customCss": "CSS personalizado",
   "settings.customCssDesc":

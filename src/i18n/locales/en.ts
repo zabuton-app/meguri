@@ -101,6 +101,7 @@ export const en: Catalog = {
   "settings.cssThemeDesc":
     "The .css files in the themes folder appear in the theme list above. A picked one goes on top of the built-in theme, and custom CSS goes on top of it.",
   "settings.cssThemeOpenFolder": "Open themes folder",
+  "settings.cssThemeBrowse": "Browse themes",
   "settings.cssThemeOpenError": "Could not open the themes folder.",
   "settings.customCss": "Custom CSS",
   "settings.customCssDesc":
