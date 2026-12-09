@@ -1,0 +1,207 @@
+/*
+ * @name Fuji
+ *
+ * A sample Meguri CSS theme.
+ *
+ * Mount Fuji in the flat, layered style of ukiyo-e woodblock prints, in
+ * Japanese traditional colors: sumi ink, kinari off-white, ai indigo, shu
+ * vermilion. The light variant is a clear day over an indigo Fuji; the dark
+ * one a night with the moon over a navy Fuji. The scenery is
+ * fixed low in the window, so it shows below and between the files. Picked
+ * by the app's light / dark switch through html[data-appearance].
+ *
+ * The parts carry the same motifs: cards of washi paper, a double frame
+ * like a mounted print, vermilion seals for what is pressed or selected and
+ * for the floating buttons, a vermilion rule over windows like a letter,
+ * and seigaiha waves under the footer.
+ *
+ * Mostly the public API described in docs/theming.md. The pressed buttons,
+ * the rail's tiles, the floating buttons and the command menu have no
+ * data-slot of their own; the rules for them say so and may need updating
+ * when the app's markup changes.
+ *
+ * To use it, put this file in the themes folder and pick "Fuji" in the
+ * Settings > General > Theme list ("Open themes folder" below it shows where
+ * the folder is). Pasting it into custom.css works too.
+ */
+
+/* ---- Palette: dark (night) ---------------------------------------------- */
+
+html[data-appearance="dark"] {
+  --c-bg: #13203a; /* koai, deep indigo */
+  --c-surface: #0f1a30;
+  --c-overlay: #263756;
+  --c-hover: #30436a;
+  --c-border: #3d527a;
+  --c-border-strong: #e8dfc8;
+
+  --c-muted: #b3aa96;
+  --c-secondary-fg: #cfc6b1;
+  --c-fg: #ece4d0; /* kinari */
+  --c-bright-fg: #fff8e8;
+  --c-highlight: #f2b84b;
+
+  --c-primary: #e8704f; /* shu, vermilion */
+  --c-info: #7fc4d4; /* asagi, light blue-green */
+  --c-accent2: #f2b84b; /* yamabuki, golden yellow */
+  --c-success: #a5c97a; /* wakakusa, young grass */
+  --c-warn: #f2b84b;
+  --c-error: #f28b99; /* sakura deepened */
+  --c-secondary-accent: #b9a4e0; /* fuji, wisteria */
+  --c-special: #e8704f;
+
+  --c-chrome: #0b1428;
+
+  /* The double frame around the content, and the seigaiha (blue sea wave)
+     pattern under the footer and the player bar. */
+  --fj-frame: #a89f8a;
+  --fj-wave: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'><g fill='%230f1a30' stroke='%23263756' stroke-width='1.2'><g transform='translate(20 0)'><circle r='20'/><circle r='14'/><circle r='8'/></g><g transform='translate(0 20)'><circle r='20'/><circle r='14'/><circle r='8'/></g><g transform='translate(40 20)'><circle r='20'/><circle r='14'/><circle r='8'/></g><g transform='translate(20 40)'><circle r='20'/><circle r='14'/><circle r='8'/></g></g></svg>");
+
+  /* The night sky, darkest at the top. */
+  --fj-sky: linear-gradient(180deg, #0b1428 0%, #13203a 55%, #1a2a4a 100%);
+
+  /* The scenery, in layers: the moon over a navy Fuji with dim snow, mist,
+     dark hills and a scatter of stars. */
+  --fj-fuji: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='1400' height='420' viewBox='0 0 1400 420'><defs><linearGradient id='f' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%232a4170'/><stop offset='1' stop-color='%23111d36'/></linearGradient></defs><circle cx='1070' cy='92' r='46' fill='%23efe6cc'/><path d='M230 420 L640 120 Q700 92 760 120 L1170 420 Z' fill='url(%23f)'/><path d='M708 110 L760 120 L1170 420 L860 420 Z' fill='%23000' opacity='0.15'/><path d='M640 120 Q700 92 760 120 L812 160 L782 150 L760 176 L736 152 L710 180 L684 152 L656 172 L630 158 L604 160 Z' fill='%23c9d3e3'/></svg>");
+  --fj-mist: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='1400' height='104' viewBox='0 0 1400 104' preserveAspectRatio='none'><g fill='%23263756' opacity='0.85'><rect x='820' y='0' width='560' height='22' rx='11'/><rect x='120' y='34' width='520' height='22' rx='11'/><rect x='380' y='84' width='660' height='20' rx='10'/></g></svg>");
+  --fj-hills: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='1400' height='84' viewBox='0 0 1400 84' preserveAspectRatio='none'><path d='M0 84 L0 36 C180 0 340 16 500 36 C660 56 820 0 1000 16 C1160 30 1280 10 1400 20 L1400 84 Z' fill='%230b1428'/></svg>");
+  --fj-stars: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='700' height='200' viewBox='0 0 700 200'><g fill='%23efe6cc'><circle cx='60' cy='30' r='2'/><circle cx='230' cy='110' r='1.5'/><circle cx='380' cy='20' r='2'/><circle cx='520' cy='150' r='1.5'/><circle cx='640' cy='70' r='1.5'/></g></svg>");
+}
+
+/* ---- Palette: light (day) ----------------------------------------------- */
+
+html[data-appearance="light"] {
+  --c-bg: #f7f1e3; /* kinari, off-white */
+  --c-surface: #fffbf2;
+  --c-overlay: #e4d5b6;
+  --c-hover: #dccaa5;
+  --c-border: #c9b894;
+  --c-border-strong: #2b2622;
+
+  --c-muted: #5e574c;
+  --c-secondary-fg: #423c34;
+  --c-fg: #23201c; /* sumi, ink */
+  --c-bright-fg: #14110e;
+  --c-highlight: #8e6515;
+
+  --c-primary: #c14026; /* shu, vermilion, deepened */
+  --c-info: #2f4d7a; /* ai, indigo */
+  --c-accent2: #2f4d7a;
+  --c-success: #4a6b3a; /* matsuba, pine needle */
+  --c-warn: #8e6515; /* yamabuki, deepened */
+  --c-error: #b3283f; /* beni, crimson */
+  --c-secondary-accent: #7a4d8f; /* kodai-murasaki, old purple */
+  --c-special: #c14026;
+
+  --c-chrome: #ebe2cd;
+
+  --fj-frame: #6b5a45; /* kogecha, dark brown */
+  --fj-wave: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'><g fill='%23fffbf2' stroke='%23e6d9bd' stroke-width='1.2'><g transform='translate(20 0)'><circle r='20'/><circle r='14'/><circle r='8'/></g><g transform='translate(0 20)'><circle r='20'/><circle r='14'/><circle r='8'/></g><g transform='translate(40 20)'><circle r='20'/><circle r='14'/><circle r='8'/></g><g transform='translate(20 40)'><circle r='20'/><circle r='14'/><circle r='8'/></g></g></svg>");
+
+  /* The day sky: kinari, warming toward the horizon. */
+  --fj-sky: linear-gradient(180deg, #efe9da 0%, #f7f1e3 55%, #f3e6cc 100%);
+
+  /* The scenery, in layers: an indigo Fuji fading toward its foot (the
+     bokashi of woodblock prints), white snow, kinari mist and pine-green
+     hills, under a clear sky. */
+  --fj-fuji: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='1400' height='420' viewBox='0 0 1400 420'><defs><linearGradient id='f' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%231f3a63'/><stop offset='1' stop-color='%236f8fb5'/></linearGradient></defs><path d='M230 420 L640 120 Q700 92 760 120 L1170 420 Z' fill='url(%23f)'/><path d='M708 110 L760 120 L1170 420 L860 420 Z' fill='%23000' opacity='0.12'/><path d='M640 120 Q700 92 760 120 L812 160 L782 150 L760 176 L736 152 L710 180 L684 152 L656 172 L630 158 L604 160 Z' fill='%23fffbf2'/></svg>");
+  --fj-mist: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='1400' height='104' viewBox='0 0 1400 104' preserveAspectRatio='none'><g fill='%23fffbf2' opacity='0.9'><rect x='820' y='0' width='560' height='22' rx='11'/><rect x='120' y='34' width='520' height='22' rx='11'/><rect x='380' y='84' width='660' height='20' rx='10'/></g></svg>");
+  --fj-hills: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='1400' height='84' viewBox='0 0 1400 84' preserveAspectRatio='none'><path d='M0 84 L0 36 C180 0 340 16 500 36 C660 56 820 0 1000 16 C1160 30 1280 10 1400 20 L1400 84 Z' fill='%234a6b3a'/></svg>");
+  --fj-stars: none;
+}
+
+/* ---- Both variants ------------------------------------------------------ */
+
+::selection {
+  background-color: color-mix(in srgb, var(--c-primary) 35%, transparent);
+  color: var(--c-bright-fg);
+}
+
+/* The page shows through the file list, so the sky and the scenery go on
+   body. Fixed, so they stay put while the list scrolls, and the files pass
+   in front. The scenery stands just above the footer (26px tall). The
+   hills and the mist stretch across the whole width and the stars repeat
+   along it. Fuji (and the moon at night), centered, grow with the window from
+   1400px to 2000px wide, so a wide window does not leave the mountain small
+   nor let it fill the screen. */
+html[data-appearance] body {
+  background:
+    var(--fj-hills) left bottom 26px / 100% 84px no-repeat fixed,
+    var(--fj-mist) left bottom 100px / 100% 104px no-repeat fixed,
+    var(--fj-fuji) center bottom 26px / clamp(1400px, 75vw, 2000px) auto
+      no-repeat fixed,
+    var(--fj-stars) left bottom 246px / 700px 200px repeat-x fixed,
+    var(--fj-sky) fixed;
+}
+
+/* The content panel, set into the frame: a double line, like the border of
+   a mounted print. Its background and box-shadow are left alone (see
+   docs/theming.md). */
+[data-slot="content-panel"] {
+  border: 4px double var(--fj-frame);
+}
+
+/* Files and folders: cards of washi paper with square corners, laid on the
+   scenery with a faint shadow. The border, which shows selection, is left
+   to the app. A filter, not box-shadow: the focus ring is a box-shadow. */
+[data-slot="media-card"],
+[data-slot="folder-card"] {
+  border-radius: 2px;
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.14));
+}
+
+/* Full-size windows and the command menu: a sheet of paper with square
+   corners and a vermilion rule across the top, like a letter. Not under
+   full screen, where the panel holds a playing video. */
+[data-slot="modal-panel"]:not(:fullscreen) {
+  border-radius: 2px;
+  border-top: 3px solid var(--c-primary);
+}
+
+/* Not public API: picked by the data-slot of the dialog and of the command
+   list inside it. It may need updating when the app's markup changes. */
+[data-slot="dialog-content"]:has([data-slot="command"]) {
+  border-radius: 2px;
+  border-top: 3px solid var(--c-primary);
+}
+
+/* Pressed buttons in the header and the filter bar, and the selected tile
+   in the rail: a solid vermilion tag with kinari text, where the app draws
+   a see-through tint. The selected tile is a seal (rakkan), with a thin
+   kinari rim inside it.
+
+   Not public API: buttons carry no data-slot, so this picks them by the
+   app's tint classes. It may need updating when the app's markup changes. */
+:is(
+    [data-slot="title-bar"],
+    [data-slot="filter-bar"],
+    [data-slot="workspace-rail"]
+  )
+  :is([class~="bg-primary/15"], [class~="bg-primary/20"]) {
+  background-color: var(--c-primary);
+  color: var(--c-bg);
+}
+[data-slot="workspace-rail"] [class~="size-11"][class~="bg-primary/15"] {
+  border-radius: 4px;
+  outline: 1px solid color-mix(in srgb, var(--c-bg) 70%, transparent);
+  outline-offset: -4px;
+}
+
+/* The round buttons floating at the bottom right (play and Discover):
+   vermilion seals, square with a thin kinari rim inside, instead of round.
+
+   Not public API: picked by their utility classes. It may need updating
+   when the app's markup changes. */
+[class~="fixed"][class~="rounded-full"][class~="size-14"] {
+  border-radius: 8px;
+  outline: 1.5px solid color-mix(in srgb, var(--c-bg) 75%, transparent);
+  outline-offset: -6px;
+}
+
+/* Footer and player bar: a band of seigaiha, the blue sea wave pattern,
+   under the scenery. */
+[data-slot="status-bar"],
+[data-slot="audio-player-bar"] {
+  background: var(--fj-wave) left top / 24px 24px repeat;
+  border-top: 1px solid var(--fj-frame);
+}

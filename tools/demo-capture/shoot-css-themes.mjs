@@ -14,7 +14,7 @@ import {
   waitReady,
 } from "./lib.mjs";
 
-const THEMES = ["cyberpunk", "oled", "high-contrast", "sky", "candy"];
+const THEMES = ["cyberpunk", "oled", "high-contrast", "sky", "candy", "fuji"];
 const VARIANTS = { dark: "solarized-dark", light: "solarized-light" };
 
 const { page, close } = await launchApp({
