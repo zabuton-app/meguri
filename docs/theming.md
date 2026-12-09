@@ -286,12 +286,14 @@ html[data-theme] body {
 
 ## Themes to try
 
-Ready-made themes are collected in
-[meguri-themes](https://github.com/zabuton-app/meguri-themes): official ones
+Ready-made themes are collected in the
+[theme gallery](https://zabuton-app.github.io/meguri-themes/): official ones
 made with Meguri, and themes from the community, each with screenshots of
 its dark and light variants. **Settings → General → CSS theme → Browse
-themes** opens it in your browser. Download a theme's `.css` file and install
-it as above, or copy one as a starting point for your own.
+themes** opens it in your browser. Download a theme's `.css` file there and
+install it as above, or copy one as a starting point for your own. The
+themes live in the
+[meguri-themes](https://github.com/zabuton-app/meguri-themes) repository.
 
 ## Sharing a theme
 
