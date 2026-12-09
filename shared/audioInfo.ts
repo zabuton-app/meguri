@@ -5,6 +5,7 @@
 //
 // Pure: a value that cannot be read is null, never a guess.
 import { cleanTagName, isUsableTagName } from "./autoTag.js";
+import { cutText } from "./tags.js";
 
 interface ProbeStream {
   codec_type?: string;
@@ -53,8 +54,15 @@ const positiveInt = (v: unknown): number | null => {
 };
 
 /**
+ * Characters of a tag value that are read. Far more than any key, BPM or
+ * genre list needs, so no parser after this sees a value of any size.
+ */
+const MAX_TAG_VALUE = 1024;
+
+/**
  * The file's own tags by lowercased name: the container's first, then the
- * audio stream's (Ogg and Opus keep them on the stream).
+ * audio stream's (Ogg and Opus keep them on the stream), each value cut to
+ * MAX_TAG_VALUE.
  */
 function embeddedTags(probe: Probe, stream: ProbeStream): Map<string, string> {
   const out = new Map<string, string>();
@@ -63,7 +71,7 @@ function embeddedTags(probe: Probe, stream: ProbeStream): Map<string, string> {
     for (const [name, value] of Object.entries(tags)) {
       const key = name.toLowerCase();
       if (typeof value === "string" && value.trim() !== "" && !out.has(key))
-        out.set(key, value.trim());
+        out.set(key, cutText(value.trim(), MAX_TAG_VALUE));
     }
   }
   return out;
@@ -153,6 +161,8 @@ const PITCH: Record<string, number> = {
 /** The Camelot number (1–12) of a major key, by its tonic's pitch class. */
 const camelotOfMajor = (pc: number) => ((((pc * 7) % 12) + 7) % 12) + 1;
 
+const MAX_KEY_LENGTH = 32;
+
 /**
  * A written key as a musical name and its Camelot code, or null. Understands
  * names (`Am`, `A minor`, `F#m`, `Abm`, `C`, `Cmaj`), Camelot (`8A`) and Open
@@ -160,8 +170,15 @@ const camelotOfMajor = (pc: number) => ((((pc * 7) % 12) + 7) % 12) + 1;
  * (`8A - Am`, `8A/Am`) when every part names the same key.
  */
 export function parseKey(raw: string): MusicalKey | null {
-  const parts = raw.split(/\s*[-/|,]\s*/).filter((p) => p.trim() !== "");
-  if (parts.length < 2) return parseOneKey(raw);
+  // Longer than any key written twice (`8A - A minor`); the values also come
+  // from other PCs, so this holds without the cap where tags are read.
+  const text = raw.trim();
+  if (text.length > MAX_KEY_LENGTH) return null;
+  const parts = text
+    .split(/[-/|,]/)
+    .map((p) => p.trim())
+    .filter((p) => p !== "");
+  if (parts.length < 2) return parseOneKey(text);
   const keys = parts.map(parseOneKey);
   const [firstKey] = keys;
   return firstKey !== null &&
@@ -185,7 +202,11 @@ function parseOneKey(raw: string): MusicalKey | null {
     const n = ((Number(openKey[1]) + 6) % 12) + 1;
     return fromCamelot(n, openKey[2].toLowerCase() === "m");
   }
-  const named = /^([a-g])\s*(#|♯|b|♭)?\s*(m|min|minor|maj|major)?$/i.exec(text);
+  // The space after the accidental sits inside its group, so that a run of
+  // spaces can be read only one way.
+  const named = /^([a-g])\s*(?:(#|♯|b|♭)\s*)?(m|min|minor|maj|major)?$/i.exec(
+    text,
+  );
   if (!named) return null;
   const [, letter, accidental, quality] = named;
   // "m" alone is minor; "M" (a capital) is how some write major.

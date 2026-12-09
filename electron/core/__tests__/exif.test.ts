@@ -137,6 +137,19 @@ describe("readExif", () => {
     }
   });
 
+  it("keeps only the first 1024 characters of a text value (#918)", async () => {
+    const long = "x".repeat(200_000);
+    const load = vi
+      .spyOn(ExifReader, "load")
+      .mockResolvedValue({ exif: { Make: { value: long } } } as never);
+    try {
+      const r = await readExif(fx("dated-offset.jpg"));
+      expect(r.exif?.make).toBe("x".repeat(1024));
+    } finally {
+      load.mockRestore();
+    }
+  });
+
   it.each([
     ["jpg", Buffer.from([0xff, 0xd8])],
     // An ftyp box with no meta box after it.

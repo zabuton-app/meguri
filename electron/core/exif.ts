@@ -8,6 +8,7 @@ import type {
   PhotoDetailsResult,
   PhotoExif,
 } from "../../shared/photoInfo.js";
+import { cutText } from "../../shared/tags.js";
 
 export interface ExifResult {
   /**
@@ -162,12 +163,18 @@ const WINDOW = 1 << 20;
 /** As long as ffprobe gets (media.ts). */
 const READ_TIMEOUT_MS = 60_000;
 
+/**
+ * Characters of a text value that are kept: far more than a camera, lens or
+ * copyright needs, so no later reader sees a value of any size.
+ */
+const MAX_TEXT = 1024;
+
 function text(tag: Tag | undefined): string | undefined {
   if (!tag) return undefined;
   const v: unknown = Array.isArray(tag.value) ? tag.value[0] : tag.value;
-  if (typeof v === "string" && v.trim()) return v;
+  if (typeof v === "string" && v.trim()) return cutText(v, MAX_TEXT);
   return typeof tag.description === "string" && tag.description.trim()
-    ? tag.description
+    ? cutText(tag.description, MAX_TEXT)
     : undefined;
 }
 
