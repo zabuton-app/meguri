@@ -284,35 +284,19 @@ html[data-theme] body {
 }
 ```
 
-## Sample themes
+## Themes to try
 
-| File                                                 | Look                          |
-| ---------------------------------------------------- | ----------------------------- |
-| [themes/cyberpunk.css](themes/cyberpunk.css)         | Neon on black                 |
-| [themes/oled.css](themes/oled.css)                   | True black                    |
-| [themes/matrix.css](themes/matrix.css)               | Green terminal rain           |
-| [themes/sky.css](themes/sky.css)                     | Sky, clouds and trees         |
-| [themes/high-contrast.css](themes/high-contrast.css) | 7:1 text, bold lines          |
-| [themes/candy.css](themes/candy.css)                 | Candy pop, from kizami        |
-| [themes/fuji.css](themes/fuji.css)                   | Mount Fuji in Japanese colors |
-
-Each has a dark and a light variant and meets the contrast minimums above:
-
-| Theme         | Dark                                                            | Light                                                             |
-| ------------- | --------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Cyberpunk     | ![Cyberpunk, dark](assets/css-theme-cyberpunk-dark.png)         | ![Cyberpunk, light](assets/css-theme-cyberpunk-light.png)         |
-| OLED          | ![OLED, dark](assets/css-theme-oled-dark.png)                   | ![OLED, light](assets/css-theme-oled-light.png)                   |
-| High Contrast | ![High Contrast, dark](assets/css-theme-high-contrast-dark.png) | ![High Contrast, light](assets/css-theme-high-contrast-light.png) |
-| Sky           | ![Sky, dark](assets/css-theme-sky-dark.png)                     | ![Sky, light](assets/css-theme-sky-light.png)                     |
-| Candy         | ![Candy, dark](assets/css-theme-candy-dark.png)                 | ![Candy, light](assets/css-theme-candy-light.png)                 |
-| Fuji          | ![Fuji, dark](assets/css-theme-fuji-dark.png)                   | ![Fuji, light](assets/css-theme-fuji-light.png)                   |
-
-They keep to the public API, except for a few rules in Cyberpunk, Sky,
-Candy and Fuji whose comments say so. Install one as a CSS theme to try it,
-or copy it as a starting point.
+Ready-made themes are collected in
+[meguri-themes](https://github.com/zabuton-app/meguri-themes): official ones
+made with Meguri, and themes from the community, each with screenshots of
+its dark and light variants. **Settings → General → CSS theme → Browse
+themes** opens it in your browser. Download a theme's `.css` file and install
+it as above, or copy one as a starting point for your own.
 
 ## Sharing a theme
 
 A theme is a single `.css` file, named by its `@name` line. Share it any way
-you like, for example as a gist or in a repository. Meguri does not download
-themes by itself.
+you like, for example as a gist or in a repository, or add it to the community
+themes in [meguri-themes](https://github.com/zabuton-app/meguri-themes) by pull
+request (see its contributing guide). Meguri does not download themes by
+itself.

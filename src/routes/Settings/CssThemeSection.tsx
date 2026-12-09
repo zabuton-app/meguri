@@ -1,12 +1,16 @@
 // Settings: where CSS theme files live. The files themselves are picked in the
-// theme grid above; this section shows the folder and opens it.
+// theme grid above; this section shows the folder and opens it, and links to
+// the theme repository. The link opens in the browser: the app fetches no
+// themes itself.
 import { useCallback } from "react";
-import { FolderOpen } from "lucide-react";
+import { ExternalLink, FolderOpen } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { api } from "@/ipc/client";
 import { useCssThemes } from "@/hooks/useCssThemes";
 import { useI18n } from "@/i18n/I18nProvider";
+
+const THEMES_URL = "https://github.com/zabuton-app/meguri-themes";
 
 export function CssThemeSection() {
   const { t } = useI18n();
@@ -31,15 +35,26 @@ export function CssThemeSection() {
         <span className="min-w-0 select-text break-all font-mono text-xs text-muted">
           {state?.dir}
         </span>
-        <Button
-          variant="outline"
-          size="sm"
-          className="shrink-0 gap-1.5"
-          onClick={openFolder}
-        >
-          <FolderOpen className="size-4" />
-          {t("settings.cssThemeOpenFolder")}
-        </Button>
+        <div className="flex shrink-0 gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+            onClick={() => void api.openUrl(THEMES_URL)}
+          >
+            <ExternalLink className="size-4" />
+            {t("settings.cssThemeBrowse")}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+            onClick={openFolder}
+          >
+            <FolderOpen className="size-4" />
+            {t("settings.cssThemeOpenFolder")}
+          </Button>
+        </div>
       </div>
     </section>
   );

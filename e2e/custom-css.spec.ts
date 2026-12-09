@@ -81,10 +81,8 @@ test.describe("Custom CSS", () => {
     ready,
   }) => {
     const userData = await app.evaluate(({ app }) => app.getPath("userData"));
-    // test.yml runs E2E when this file changes, though it skips it for other
-    // changes under docs/.
     fs.copyFileSync(
-      path.join(process.cwd(), "docs/themes/cyberpunk.css"),
+      path.join(process.cwd(), "e2e/fixtures/cyberpunk.css"),
       path.join(userData, "custom.css"),
     );
     const bg = () =>
@@ -122,7 +120,7 @@ test.describe("Custom CSS", () => {
     const themes = path.join(userData, "themes");
     fs.mkdirSync(themes, { recursive: true });
     fs.copyFileSync(
-      path.join(process.cwd(), "docs/themes/cyberpunk.css"),
+      path.join(process.cwd(), "e2e/fixtures/cyberpunk.css"),
       path.join(themes, "cyberpunk.css"),
     );
     const bg = () =>

@@ -8,12 +8,14 @@ const cssThemesGet = vi.fn<() => Promise<CssThemesState>>();
 const cssThemeSelect =
   vi.fn<(file: string | null) => Promise<CssThemesState>>();
 const cssThemesOpenFolder = vi.fn<() => Promise<void>>();
+const openUrl = vi.fn<(url: string) => Promise<void>>();
 const toastError = vi.fn<(message: string) => void>();
 vi.mock("@/ipc/client", () => ({
   api: {
     cssThemesGet: () => cssThemesGet(),
     cssThemeSelect: (file: string | null) => cssThemeSelect(file),
     cssThemesOpenFolder: () => cssThemesOpenFolder(),
+    openUrl: (url: string) => openUrl(url),
   },
 }));
 vi.mock("sonner", () => ({ toast: { error: (m: string) => toastError(m) } }));
@@ -39,6 +41,8 @@ beforeEach(() => {
   cssThemesGet.mockReset();
   cssThemeSelect.mockReset();
   cssThemesOpenFolder.mockReset();
+  openUrl.mockReset();
+  openUrl.mockResolvedValue();
   toastError.mockReset();
   cssThemesGet.mockResolvedValue({
     themes: [{ file: "neon.css", name: "Neon" }],
@@ -57,8 +61,17 @@ describe("CssThemeSection", () => {
   it("opens the folder, and says so when main reports a failure", async () => {
     cssThemesOpenFolder.mockRejectedValue(new Error("EACCES"));
     renderSection();
-    fireEvent.click(screen.getByRole("button"));
+    fireEvent.click(screen.getByRole("button", { name: /themes folder/i }));
     expect(cssThemesOpenFolder).toHaveBeenCalled();
     await waitFor(() => expect(toastError).toHaveBeenCalled());
+  });
+
+  it("opens the theme repository in the browser", () => {
+    renderSection();
+    fireEvent.click(screen.getByRole("button", { name: /browse themes/i }));
+    expect(openUrl).toHaveBeenCalledWith(
+      "https://github.com/zabuton-app/meguri-themes",
+    );
+    expect(cssThemesOpenFolder).not.toHaveBeenCalled();
   });
 });

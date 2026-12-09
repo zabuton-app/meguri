@@ -100,6 +100,7 @@ export const ja = {
   "settings.cssThemeDesc":
     "テーマフォルダの.cssファイルは上のテーマ一覧に並びます。選ぶと組み込みテーマの上に重ねて適用され、カスタムCSSはさらにその上に重なります。",
   "settings.cssThemeOpenFolder": "テーマフォルダを開く",
+  "settings.cssThemeBrowse": "テーマを探す",
   "settings.cssThemeOpenError": "テーマフォルダを開けませんでした。",
   "settings.customCss": "カスタムCSS",
   "settings.customCssDesc":

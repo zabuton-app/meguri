@@ -54,7 +54,7 @@ jobs:
         run: |
           mkdir _site
           cp docs/index.html docs/privacy.html docs/guide.html _site/
-          cp -r docs/assets docs/themes _site/
+          cp -r docs/assets _site/
           cp -r guide/.vitepress/dist _site/guide
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

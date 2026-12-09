@@ -101,6 +101,7 @@ export const ko: Catalog = {
   "settings.cssThemeDesc":
     "테마 폴더의 .css 파일은 위 테마 목록에 표시됩니다. 선택한 파일은 기본 테마 위에 적용되며, 사용자 정의 CSS는 그 위에 적용됩니다.",
   "settings.cssThemeOpenFolder": "테마 폴더 열기",
+  "settings.cssThemeBrowse": "테마 둘러보기",
   "settings.cssThemeOpenError": "테마 폴더를 열 수 없습니다.",
   "settings.customCss": "사용자 정의 CSS",
   "settings.customCssDesc":
