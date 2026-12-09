@@ -181,13 +181,15 @@ with ffmpeg, written as WebP.
 ffprobe reads no EXIF from a still image, so for a photo `extractMeta()` also
 reads its EXIF with ExifReader (`electron/core/exif.ts`), alongside ffprobe and
 independent of it: a picture ffprobe cannot read can still say when it was
-taken. ExifReader reads only the bytes that hold the metadata
-(`length: "auto"`), except in a PNG, where that does not converge, and a TIFF,
-where it is not supported: both would read the whole file, so they get a fixed
-1 MB window, which covers the metadata their writers put before the image data.
-The `length: "auto"` read leaves out the MPF group (`excludeTags`): a phone
-JPEG's Multi-Picture Format previews sit megabytes into the file, and ExifReader
-would count them as metadata and read up to them.
+taken. ExifReader reads only the first 1 MB of the file, in every format,
+which covers the metadata writers put before the image data. Its own
+`length: "auto"` is not used: it reads the whole file when it finds no metadata
+near the start, and in a PNG or a TIFF it does not converge. A HEIC or AVIF
+whose Exif item sits after the image data loses its EXIF. The read leaves out
+the MPF group (`excludeTags`): a phone JPEG's Multi-Picture Format previews sit
+megabytes into the file, past the window. A read that has not finished after
+60 seconds counts as unreadable, as an ffprobe timeout does, so that a stalled
+file does not hold a scan slot and the next scan tries it again.
 The XMP parser is passed in (`@xmldom/xmldom`) rather than left to ExifReader's
 own lookup. The capture time is `DateTimeOriginal`,
 then `DateTimeDigitized`, then the same dates in XMP; EXIF wins because cameras

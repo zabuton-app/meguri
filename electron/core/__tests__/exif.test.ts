@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import zlib from "node:zlib";
+import ExifReader from "exifreader";
 import { exifDateToUnix, readExif, readPhotoDetails } from "../exif.js";
 
 const fx = (name: string) =>
@@ -130,9 +131,54 @@ describe("readExif", () => {
         (sum, call) => sum + ((call[1] as { length?: number }).length ?? 0),
         0,
       );
-      expect(bytes).toBeLessThan(1 << 20);
+      expect(bytes).toBeLessThanOrEqual(1 << 20);
     } finally {
       read.mockRestore();
+    }
+  });
+
+  it.each([
+    ["jpg", Buffer.from([0xff, 0xd8])],
+    // An ftyp box with no meta box after it.
+    [
+      "heic",
+      Buffer.concat([
+        Buffer.from([0, 0, 0, 0x18]),
+        Buffer.from("ftypheic\0\0\0\0mif1heic", "latin1"),
+      ]),
+    ],
+  ])(
+    "reads at most 1 MB of a large .%s with no metadata near the start",
+    async (ext, head) => {
+      const big = path.join(tmp, `no-metadata.${ext}`);
+      await fs.writeFile(big, head);
+      await fs.truncate(big, 32 << 20);
+      const read = vi.spyOn(fsCallbacks, "read");
+      try {
+        expect(await readExif(big)).toEqual({ exif: {}, capturedAt: null });
+        const bytes = read.mock.calls.reduce(
+          (sum, call) => sum + ((call[1] as { length?: number }).length ?? 0),
+          0,
+        );
+        expect(bytes).toBeLessThanOrEqual(1 << 20);
+      } finally {
+        read.mockRestore();
+      }
+    },
+  );
+
+  it("gives up on a read that does not finish, to try again next scan", async () => {
+    vi.useFakeTimers();
+    const load = vi
+      .spyOn(ExifReader, "load")
+      .mockReturnValue(new Promise<never>(() => {}));
+    try {
+      const pending = readExif(fx("dated-offset.jpg"));
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(await pending).toEqual({ exif: null, capturedAt: null });
+    } finally {
+      load.mockRestore();
+      vi.useRealTimers();
     }
   });
 
