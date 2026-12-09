@@ -199,7 +199,10 @@ certificate, so a different machine answering at the same address is refused.
 - **Compare two images** — see what differs between an edit and its original
 - **Drag to other apps** and **copy images to the clipboard**
 - **Themes** — base16 themes in dark and light (gruvbox, solarized, nord,
-  catppuccin, and more), plus your own CSS themes and `custom.css` (see
+  catppuccin, and more), and CSS themes that restyle the whole app: download
+  ready-made ones (Sky, Fuji, Snow, Cyberpunk, and more) from the
+  [theme gallery](https://zabuton-app.github.io/meguri-themes/), where themes
+  from the community are welcome too, or write your own (see
   [Theming Meguri with CSS](docs/theming.md))
 - **Six languages** — English, Japanese, Spanish, French, Korean, and
   Simplified Chinese
@@ -423,8 +426,8 @@ Electron's userData.
 ├─ library.sqlite           # settings, workspaces and shared metadata (WAL)
 ├─ config.json              # older versions' settings, imported once
 ├─ library-backups/         # daily copies of library.sqlite (the 5 newest)
-├─ custom.css               # optional user stylesheet (see "Custom CSS")
-├─ themes/                  # optional CSS theme files (see "Custom CSS")
+├─ custom.css               # optional user stylesheet (see docs/theming.md)
+├─ themes/                  # optional CSS theme files (see docs/theming.md)
 └─ roots/<hash of root>/
    ├─ db.sqlite             # the file index (WAL)
    └─ thumbs/               # generated thumbnails (webp)
