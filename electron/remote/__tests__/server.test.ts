@@ -463,6 +463,17 @@ describe("RemoteServer", () => {
     expect((await redeem(phone, "Phone")).status).toBe(200);
   });
 
+  it("wrong secrets do not cancel the phone code or the PC code", async () => {
+    await start();
+    cfg.devices = [];
+    const phone = pairing.start().secret;
+    const pc = peerPairing.start().secret;
+    for (let i = 0; i < 12; i++)
+      expect((await redeem("wrong", "Other")).status).toBe(403);
+    expect((await redeem(pc, "Desk")).status).toBe(200);
+    expect((await redeem(phone, "Phone")).status).toBe(200);
+  });
+
   it("pairing by name records the name the phone asked for", async () => {
     await start();
     cfg.devices = [];

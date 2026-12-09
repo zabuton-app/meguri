@@ -57,7 +57,7 @@ before decoding.
 
 The secret comes from a `PairingCodes`
 ([pairing.ts](../electron/remote/pairing.ts)): one live secret, five minutes,
-dropped when redeemed or after ten wrong guesses. The host keeps **two**
+dropped when redeemed (wrong secrets do not drop it). The host keeps **two**
 instances, `pairing` for the phone's QR code and `peerPairing` for PC codes, so
 a phone code and a PC code can be live at once. Turning remote access off
 clears both.
