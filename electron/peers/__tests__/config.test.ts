@@ -104,6 +104,46 @@ describe("the peers settings", () => {
     ]);
   });
 
+  it("keeps the first of each workspace and collection ID, up to MAX_PEER_ENTRIES", async () => {
+    const col = (i: number) => ({
+      id: `00000000-0000-4000-8000-${i.toString(16).padStart(12, "0")}`,
+      name: `c${i}`,
+      locked: false,
+      count: 0,
+    });
+    const many = 300;
+    writeStoredSettings(userData, {
+      peers: {
+        enabled: true,
+        items: [
+          peer("a", {
+            workspaces: [
+              { id: "a1", name: "First" },
+              { id: "a1", name: "Again" },
+              ...Array.from({ length: many }, (_, i) => ({
+                id: (i + 0x100).toString(16),
+                name: `w${i}`,
+              })),
+            ],
+            collections: [
+              col(1),
+              { ...col(1), name: "Again" },
+              ...Array.from({ length: many }, (_, i) => col(i + 2)),
+            ],
+          }),
+        ],
+      },
+    });
+    const { app } = await fresh();
+    const [p] = app.loadConfig().peers.items;
+    expect(p.workspaces).toHaveLength(app.MAX_PEER_ENTRIES);
+    expect(p.workspaces[0]).toEqual({ id: "a1", name: "First" });
+    expect(p.workspaces[1].id).toBe("100");
+    expect(p.collections).toHaveLength(app.MAX_PEER_ENTRIES);
+    expect(p.collections[0].name).toBe("c1");
+    expect(p.collections[1].name).toBe("c2");
+  });
+
   it("loads a record stored before collections existed with none", async () => {
     const old: Record<string, unknown> = { ...peer("a") };
     delete old.collections;

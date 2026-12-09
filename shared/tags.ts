@@ -712,29 +712,36 @@ export function splitSearchTokens(q: string): string[] {
   // Whether the token's first character is a `-` typed inside quotes, which
   // is text rather than a negation (see LITERAL_DASH).
   let literalDash = false;
+  // Whether the token has anything but whitespace yet. A flag rather than a
+  // trim of `buf` at each character, which made a long token quadratic.
+  let hasText = false;
   const push = () => {
     const token = buf.trim();
     if (token) out.push(literalDash ? `\\${token}` : token);
     buf = "";
     literalDash = false;
+    hasText = false;
   };
   for (let i = 0; i < q.length; i++) {
     const c = q[i];
     if (c === '"') {
       if (quoted && q[i + 1] === '"') {
         buf += '"';
+        hasText = true;
         i++;
       } else {
         quoted = !quoted;
       }
       continue;
     }
-    if (!quoted && /\s/.test(c)) {
+    const space = /\s/.test(c);
+    if (!quoted && space) {
       push();
       continue;
     }
-    if (c === SEARCH_NOT && quoted && !buf.trim()) literalDash = true;
+    if (c === SEARCH_NOT && quoted && !hasText) literalDash = true;
     buf += c;
+    if (!space) hasText = true;
   }
   push();
   return foldSpacedDirectives(out);
@@ -796,6 +803,17 @@ const UNESCAPED_OR = /(?<!\\)\|/;
 
 /** Alternatives one token may carry; the rest are dropped. */
 export const MAX_SEARCH_ALTERNATIVES = 64;
+
+/** Longest search text (`SearchQuery.q`) the IPC takes. */
+export const MAX_SEARCH_TEXT = 4096;
+
+/**
+ * Conditions one search reads: the tokens of its text, and the entries of its
+ * `tags`. Each one is resolved and tested on its own, on the one query worker
+ * every list shares, so the query layer drops the tokens past it and the IPC
+ * refuses more tags.
+ */
+export const MAX_SEARCH_TOKENS = 64;
 
 /**
  * What a free-text token (not a `tag:` directive) searches for: its
