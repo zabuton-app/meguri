@@ -9,7 +9,9 @@
 // older than BACKUP_EVERY_MS, keeping the BACKUPS_KEPT newest; a damaged one is
 // set aside next to itself and the newest copy put in its place. With no copy
 // to go back to, it is left as it is: the workspaces then fail to open as
-// they would have, and nothing is replaced by an empty library.
+// they would have, and nothing is replaced by an empty library. A copy put
+// back comes with remote access off and no paired devices
+// (forgetRemoteAccess).
 import fs from "node:fs";
 import path from "node:path";
 import {
@@ -19,6 +21,7 @@ import {
   type DB,
 } from "./db.js";
 import { scopedLog } from "./logger.js";
+import type { AppConfig } from "./appConfig.js";
 
 const log = scopedLog("library-backup");
 
@@ -189,6 +192,37 @@ function forgetTagChanges(file: string): void {
   }
 }
 
+const REMOTE_ACCESS_KEY = "remoteAccess" satisfies keyof AppConfig;
+
+/**
+ * Prepare a copy about to replace the library: its remote-access settings are
+ * dropped, so remote access starts off with nothing shared and no paired
+ * phone or PC. The copy may predate a device the user revoked, or sharing
+ * they turned off, and put back as it was it would let that device in again
+ * with its old token: a restore must never widen access, so every device
+ * pairs again instead. This PC's own pairings to other PCs (peers) stay: they
+ * open nothing here.
+ */
+function forgetRemoteAccess(file: string): void {
+  const db = openLibraryForRepair(file);
+  try {
+    // A copy from before the settings moved into the library has no table.
+    const hasSettings =
+      db
+        .prepare(
+          "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'app_settings'",
+        )
+        .get() !== undefined;
+    if (hasSettings) {
+      db.prepare("DELETE FROM app_settings WHERE key = ?").run(
+        REMOTE_ACCESS_KEY,
+      );
+    }
+  } finally {
+    db.close();
+  }
+}
+
 /** Far more tag changes than one library could have logged since a copy. */
 const SEQUENCE_JUMP = 1_000_000_000;
 
@@ -216,6 +250,7 @@ function restoreNewest(
   try {
     fs.copyFileSync(restore.file, incoming);
     forgetTagChanges(incoming);
+    forgetRemoteAccess(incoming);
     if (checkLibrary(incoming) !== "sound") {
       throw new Error(`the copy of ${restore.file} is not sound`);
     }

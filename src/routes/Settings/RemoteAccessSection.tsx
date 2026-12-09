@@ -288,12 +288,17 @@ export function RemoteAccessSection() {
                   date: dateFormat.format(d.createdAt * 1000),
                 })}
                 {" · "}
-                {t("settings.remoteLastSeen", {
-                  date:
-                    d.lastSeenAt === null
-                      ? t("settings.remoteNever")
-                      : dateFormat.format(d.lastSeenAt * 1000),
-                })}
+                {d.lastSeenAt !== null && d.lastAddress !== null
+                  ? t("settings.remoteLastSeenFrom", {
+                      address: d.lastAddress,
+                      date: dateFormat.format(d.lastSeenAt * 1000),
+                    })
+                  : t("settings.remoteLastSeen", {
+                      date:
+                        d.lastSeenAt === null
+                          ? t("settings.remoteNever")
+                          : dateFormat.format(d.lastSeenAt * 1000),
+                    })}
               </span>
             </div>
             <Button

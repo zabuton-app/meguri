@@ -27,11 +27,11 @@ describe("PairingCodes", () => {
     expect(codes.redeem(second)).toBe(true);
   });
 
-  it("ten failures invalidate the secret", () => {
+  it("wrong secrets do not drop the secret", () => {
     const codes = new PairingCodes();
     const { secret } = codes.start();
-    for (let i = 0; i < 10; i++) expect(codes.redeem("wrong")).toBe(false);
-    expect(codes.redeem(secret)).toBe(false);
+    for (let i = 0; i < 12; i++) expect(codes.redeem("wrong")).toBe(false);
+    expect(codes.redeem(secret)).toBe(true);
   });
 
   it("clear drops the secret", () => {

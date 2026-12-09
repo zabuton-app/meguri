@@ -202,7 +202,7 @@ export const ja = {
   "library.restored":
     "ライブラリが壊れていたため、{date}時点の写しから戻しました",
   "library.restoredDesc":
-    "それより後に変えたお気に入り・評価・タグ・ワークスペース・コレクション・設定などは失われています。壊れたファイルは、ライブラリと同じフォルダに残してあります。",
+    "それより後に変えたお気に入り・評価・タグ・ワークスペース・コレクション・設定などは失われています。リモートアクセスはオフにし、ペアリング済みの端末は削除しました。使うには、オンにしてもう一度ペアリングしてください。壊れたファイルは、ライブラリと同じフォルダに残してあります。",
   "config.movedAside":
     "設定ファイル（config.json）が壊れていたため、初期設定で起動しました",
   "config.movedAsideDesc":
@@ -1686,6 +1686,8 @@ export const ja = {
   "settings.remoteNoAddress": "待ち受けられるアドレスがありません",
   "settings.remotePairWarning":
     "スマホは証明書について一度だけ警告します。スマホの警告にフィンガープリントが表示されている場合は、続ける前に一致するか確認してください。",
+  "settings.remotePairSafer":
+    "Tailscaleの証明書を使うか、信頼できるネットワークでペアリングすると安全です。",
   "settings.remoteQrAlt": "{address}のQRコード",
   "settings.remoteExpires": "あと{time}で失効します",
   "settings.remoteFingerprint": "フィンガープリント",
@@ -1693,6 +1695,7 @@ export const ja = {
   "settings.remoteNoDevices": "ペアリング済みの端末はありません",
   "settings.remotePairedAt": "ペアリング: {date}",
   "settings.remoteLastSeen": "最終接続: {date}",
+  "settings.remoteLastSeenFrom": "最終接続: {date}（{address}から）",
   "settings.remoteNever": "なし",
   "settings.remoteRevoke": "解除",
   "settings.remoteRevokeTitle": "端末のペアリングを解除",

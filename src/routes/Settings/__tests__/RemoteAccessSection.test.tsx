@@ -75,6 +75,7 @@ const ON: RemoteAccessState = {
       name: "Pixel",
       createdAt: 1_700_000_000,
       lastSeenAt: null,
+      lastAddress: null,
       address: null,
       kind: "phone" as const,
     },
@@ -422,6 +423,40 @@ describe("RemoteAccessSection", () => {
       expect(screen.queryByText(/warn about the certificate once/)).toBeNull();
     });
 
+    it("picks the Tailscale certificate's name first, and says nothing more", async () => {
+      const name = code("pc.tail.ts.net", {
+        tailscale: true,
+        trusted: true,
+        iface: null,
+      });
+      remoteOpenCodes.mockResolvedValue({ codes: [LAN, name] });
+      remotePairingStart.mockResolvedValue(pairingOf(LAN, name));
+      renderWithProviders(<RemoteAccessSection />);
+      const radios = await screen.findAllByRole("radio");
+      expect((radios[0] as HTMLInputElement).checked).toBe(true);
+      expect(radios[0].closest("label")?.textContent).toContain(
+        "pc.tail.ts.net",
+      );
+      await showQr();
+      expect(
+        await screen.findByRole("img", { name: "QR code for pc.tail.ts.net" }),
+      ).toBeTruthy();
+      expect(screen.queryByText(/is safer/)).toBeNull();
+    });
+
+    it("without the Tailscale certificate, pairing says what is safer", async () => {
+      renderWithProviders(<RemoteAccessSection />);
+      expect(
+        await screen.findByText(
+          "Pairing through the Tailscale certificate, or on a network you trust, is safer.",
+        ),
+      ).toBeTruthy();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Open on a paired phone" }),
+      );
+      expect(screen.queryByText(/is safer/)).toBeNull();
+    });
+
     it("turning off and on again does not bring back the old code", async () => {
       remotePairingStart.mockResolvedValue(pairingOf(LAN, TS));
       renderWithProviders(<RemoteAccessSection />);
@@ -508,6 +543,7 @@ describe("RemoteAccessSection", () => {
           name: "Galaxy",
           createdAt: 1_700_000_000,
           lastSeenAt: 1_700_100_000,
+          lastAddress: null,
           address: null,
           kind: "phone" as const,
         },
@@ -528,6 +564,23 @@ describe("RemoteAccessSection", () => {
     renderWithProviders(<RemoteAccessSection />);
     expect(
       await screen.findByText(/Paired through pc\.tail\.ts\.net/),
+    ).toBeTruthy();
+  });
+
+  it("names the address a device last connected from", async () => {
+    remoteAccessGet.mockResolvedValue({
+      ...ON,
+      devices: [
+        {
+          ...ON.devices[0],
+          lastSeenAt: 1_700_100_000,
+          lastAddress: "100.101.102.103",
+        },
+      ],
+    });
+    renderWithProviders(<RemoteAccessSection />);
+    expect(
+      await screen.findByText(/Last connected from 100\.101\.102\.103, .*2023/),
     ).toBeTruthy();
   });
 
@@ -782,6 +835,7 @@ describe("RemoteAccessSection", () => {
           name: "desk-pc",
           createdAt: 1_700_000_000,
           lastSeenAt: null,
+          lastAddress: null,
           address: null,
           kind: "pc" as const,
         },

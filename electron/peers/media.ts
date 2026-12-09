@@ -3,6 +3,7 @@
 import type http from "node:http";
 import { PeerError, type PeerClient, type PeerFailure } from "./client.js";
 import { forwardedHeaders, pipeAnswer } from "../remote/relay.js";
+import { isMediaContentType } from "../core/server.js";
 
 const KINDS = new Set(["thumb", "media", "frame", "waveform", "download"]);
 const HOST_ID = /^[0-9a-f]+$/;
@@ -86,6 +87,19 @@ export function relayPeerMedia(
       res.writeHead(502).end();
       return;
     }
+    // The host picks these headers. A type that can run script, opened as a
+    // page, would run on this PC's origins, so only the media server's own
+    // types go on, and a disposition only as a download's attachment.
+    if (status !== 304) {
+      const type = up.headers["content-type"];
+      up.headers["content-type"] = isMediaContentType(type)
+        ? type
+        : "application/octet-stream";
+    }
+    const disposition = up.headers["content-disposition"];
+    if (kind !== "download") delete up.headers["content-disposition"];
+    else if (!/^attachment(;|$)/i.test(disposition ?? ""))
+      up.headers["content-disposition"] = "attachment";
     pipeAnswer(up, res, (name) => ANSWER_HEADERS.has(name));
   };
   client.media(upstreamPath, headers).then(

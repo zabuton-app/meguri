@@ -4,7 +4,7 @@ import path from "node:path";
 import { handle } from "../core/ipcHandler.js";
 import { exportFrame, generateThumb } from "../core/media.js";
 import { withVideoDecodeSlot } from "../core/mediaConcurrency.js";
-import { isInsideRoot } from "../core/paths.js";
+import { realPathInsideRoot } from "../core/paths.js";
 import * as q from "../core/queries.js";
 import type { IpcContext } from "./context.js";
 import { coreById, ensureFileInsideRoot } from "./helpers.js";
@@ -25,8 +25,9 @@ export function registerThumbHandlers(ctx: IpcContext): void {
     if (!file) throw new Error("file not found");
     if (file.kind !== "video")
       throw new Error("custom thumbnail is only supported for videos");
-    if (!(await isInsideRoot(file.absPath, c.root)))
-      throw new Error("path is outside scan root");
+    // The checked canonical path is the one FFmpeg reads (ensureFileInsideRoot).
+    const real = await realPathInsideRoot(file.absPath, c.root);
+    if (!real) throw new Error("path is outside scan root");
     if (sec != null) {
       if (!Number.isFinite(sec) || sec < 0) {
         throw new Error("invalid offset");
@@ -40,7 +41,7 @@ export function registerThumbHandlers(ctx: IpcContext): void {
     // renderer; the UI will roll back its optimistic update.
     const dest = path.join(c.thumbsDir(), `${id}.webp`);
     const ok = await withVideoDecodeSlot(() =>
-      generateThumb(file.absPath, "video", dest, undefined, sec ?? undefined),
+      generateThumb(real, "video", dest, undefined, sec ?? undefined),
     );
     if (!ok)
       throw new Error("failed to generate thumbnail at the requested offset");

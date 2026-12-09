@@ -22,6 +22,7 @@ import {
   setThumbOffset,
   thumbOffsetOf,
 } from "../queries.js";
+import { MAX_SEARCH_TOKENS } from "../../../shared/tags.js";
 import { insertFile, newDb } from "./helpers.js";
 
 describe("searchFiles", () => {
@@ -1048,6 +1049,14 @@ describe("structured tag filtering", () => {
 
     it("returns nothing for an unknown tag", () => {
       expect(q("tag:nope")).toEqual([]);
+    });
+
+    it("reads no more than MAX_SEARCH_TOKENS tokens", () => {
+      const kept = Array(MAX_SEARCH_TOKENS).fill("tag:beach").join(" ");
+      // The token past the cap would match nothing; it is dropped instead.
+      expect(q(`${kept} tag:nope`)).toEqual(
+        [manualOnly, both].sort((a, b) => a - b),
+      );
     });
   });
 

@@ -28,7 +28,7 @@ import {
 import type { Core } from "./index.js";
 import { mediaFileOf, thumbPathIfDone } from "./tags.js";
 import { isInsideRealRoot, realpathForRootCheck } from "./paths.js";
-import { FFMPEG } from "./ffmpeg-paths.js";
+import { FFMPEG, LIBRARY_INPUT_ARGS } from "./ffmpeg-paths.js";
 import { QueueFullError, Semaphore } from "./concurrency.js";
 import { DECODE_FFMPEG_THREADS, videoDecodeSlots } from "./mediaConcurrency.js";
 import {
@@ -70,8 +70,9 @@ const remuxSlots = new Semaphore(REMUX_MAX_CONCURRENT);
 // Playback can stay open for a long time. Keep its decoders separate from the
 // thumbnail and scrub pool, and cap concurrent previews and FFmpeg threads.
 const videoPreviewSlots = new Semaphore(2);
-// Reclaim a preview only under contention, after sustained socket backpressure.
-const PREVIEW_READER_TIMEOUT_MS = 120_000;
+// How long a remux or preview reader may drain nothing before it can be cut
+// off (see the watchdog in startRemuxSession).
+const REMUX_READER_TIMEOUT_MS = 120_000;
 // Requests queued for a slot are bounded too, so a burst of frame grabs (or
 // a renderer gone haywire) cannot pile up sockets and waiters without limit;
 // beyond this the request is shed with 503. A client that disconnects while
@@ -126,35 +127,42 @@ function storedMeta(core: Core, id: number): string | null | undefined {
   return row?.meta;
 }
 
+const CONTENT_TYPES: Record<string, string> = {
+  mp4: "video/mp4",
+  m4v: "video/mp4",
+  webm: "video/webm",
+  mkv: "video/x-matroska",
+  mov: "video/quicktime",
+  avi: "video/x-msvideo",
+  ts: "video/mp2t",
+  wmv: "video/x-ms-wmv",
+  flv: "video/x-flv",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  gif: "image/gif",
+  webp: "image/webp",
+  bmp: "image/bmp",
+  tiff: "image/tiff",
+  avif: "image/avif",
+  mp3: "audio/mpeg",
+  m4a: "audio/mp4",
+  aac: "audio/aac",
+  flac: "audio/flac",
+  ogg: "audio/ogg",
+  // Opus is effectively always Ogg-contained, and audio/opus is not reliably recognized.
+  opus: "audio/ogg",
+  wav: "audio/wav",
+};
+const MEDIA_TYPES = new Set(Object.values(CONTENT_TYPES));
+
 function contentType(p: string): string {
-  const map: Record<string, string> = {
-    mp4: "video/mp4",
-    m4v: "video/mp4",
-    webm: "video/webm",
-    mkv: "video/x-matroska",
-    mov: "video/quicktime",
-    avi: "video/x-msvideo",
-    ts: "video/mp2t",
-    wmv: "video/x-ms-wmv",
-    flv: "video/x-flv",
-    jpg: "image/jpeg",
-    jpeg: "image/jpeg",
-    png: "image/png",
-    gif: "image/gif",
-    webp: "image/webp",
-    bmp: "image/bmp",
-    tiff: "image/tiff",
-    avif: "image/avif",
-    mp3: "audio/mpeg",
-    m4a: "audio/mp4",
-    aac: "audio/aac",
-    flac: "audio/flac",
-    ogg: "audio/ogg",
-    // Opus is effectively always Ogg-contained, and audio/opus is not reliably recognized.
-    opus: "audio/ogg",
-    wav: "audio/wav",
-  };
-  return map[ext(p)] ?? "application/octet-stream";
+  return CONTENT_TYPES[ext(p)] ?? "application/octet-stream";
+}
+
+/** Whether this server can answer with `type`: none of them runs script. */
+export function isMediaContentType(type: string | undefined): boolean {
+  return type !== undefined && MEDIA_TYPES.has(type);
 }
 
 type ParsedRange = [number, number] | "invalid" | null;
@@ -254,20 +262,24 @@ function realRootOf(core: Core, root: string): Promise<string> {
   return real;
 }
 
-/** isInsideRoot, with the root resolved once per Core (realRootOf). */
-async function insideRoot(
+/**
+ * realPathInsideRoot, with the root resolved once per Core (realRootOf): the
+ * canonical path of `abs` when it is inside `root`, or null. Everything after
+ * the check reads this path, not `abs`, which the OS would resolve again.
+ */
+async function realInsideRoot(
   core: Core,
   abs: string,
   root: string,
-): Promise<boolean> {
+): Promise<string | null> {
   try {
     const [realAbs, realRoot] = await Promise.all([
       realpathForRootCheck(abs),
       realRootOf(core, root),
     ]);
-    return isInsideRealRoot(realAbs, realRoot);
+    return isInsideRealRoot(realAbs, realRoot) ? realAbs : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -335,15 +347,16 @@ async function handle(
 
     if (kind === "thumb") {
       const tp = thumbPathIfDone(core.db, id);
-      const inside = tp != null && (await insideRoot(core, tp, core.dataDir));
+      const thumb =
+        tp != null ? await realInsideRoot(core, tp, core.thumbsDir()) : null;
       if (res.destroyed || res.writableEnded) return;
-      if (!inside) {
+      if (!thumb) {
         res.writeHead(404).end();
         return;
       }
       // Thumbnails are revalidated on every load (see THUMB_CACHE_CONTROL);
       // the ETag makes an unchanged one a cheap 304.
-      await serveFile(req, res, tp, THUMB_CACHE_CONTROL);
+      await serveFile(req, res, thumb, THUMB_CACHE_CONTROL);
       return;
     }
 
@@ -352,16 +365,18 @@ async function handle(
       res.writeHead(404).end();
       return;
     }
+    // The stored path names the file (its extension, the download's name);
+    // `real`, the canonical path that was checked, is what is read.
     const abs = file.absPath;
-    const inside = await insideRoot(core, abs, core.root);
+    const real = await realInsideRoot(core, abs, core.root);
     if (res.destroyed || res.writableEnded) return;
-    if (!inside) {
+    if (!real) {
       res.writeHead(403).end();
       return;
     }
 
     if (kind === "download") {
-      await serveFile(req, res, abs, undefined, {
+      await serveFile(req, res, real, undefined, {
         "Content-Disposition": contentDisposition(path.basename(abs)),
       });
       return;
@@ -371,7 +386,7 @@ async function handle(
       // Serve a frame for seek preview (extract a single frame at the ?t=seconds position).
       const t = Number(url.searchParams.get("t") ?? "0");
       const q = parseFrameQuality(url.searchParams.get("q"));
-      serveFrame(res, abs, isFinite(t) && t > 0 ? t : 0, q);
+      serveFrame(res, real, isFinite(t) && t > 0 ? t : 0, q);
       return;
     }
 
@@ -380,7 +395,7 @@ async function handle(
         res.writeHead(404).end();
         return;
       }
-      serveWaveform(res, abs);
+      serveWaveform(res, real);
       return;
     }
 
@@ -403,7 +418,7 @@ async function handle(
         ? req.method !== "HEAD"
         : DIRECT_CONTAINERS.has(extension))
     ) {
-      metadata = await probePlaybackMetadata(abs, storedMeta(core, id));
+      metadata = await probePlaybackMetadata(real, storedMeta(core, id));
       if (res.destroyed || res.writableEnded) return;
       codec = videoCodecOf(metadata);
     }
@@ -420,7 +435,7 @@ async function handle(
     const needsStreams =
       directAac || (remux && (requested !== null || req.method !== "HEAD"));
     if (needsStreams && metadata === undefined) {
-      metadata = await probePlaybackMetadata(abs, storedMeta(core, id));
+      metadata = await probePlaybackMetadata(real, storedMeta(core, id));
       if (res.destroyed || res.writableEnded) return;
     }
 
@@ -433,7 +448,7 @@ async function handle(
         res.writeHead(200, { "Content-Type": "video/mp4" }).end();
         return;
       }
-      serveRemux(res, abs, start, "aac", directTrack.audio, directTrack.video);
+      serveRemux(res, real, start, "aac", directTrack.audio, directTrack.video);
       return;
     }
     if (remux) {
@@ -470,7 +485,7 @@ async function handle(
       }
       serveRemux(
         res,
-        abs,
+        real,
         start,
         mode,
         audioTrack,
@@ -481,11 +496,11 @@ async function handle(
     }
     // Chromium-unsupported image formats (heic/heif/tiff) are transcoded to JPEG.
     if (TRANSCODE_IMAGES.has(extension)) {
-      serveTranscodedImage(res, abs);
+      serveTranscodedImage(res, real);
       return;
     }
     // Everything else (mp4/mov/webm/images) is served via Range = full seeking.
-    await serveFile(req, res, abs);
+    await serveFile(req, res, real);
   } catch (e) {
     if (e instanceof QueueFullError) {
       if (!res.headersSent && !res.destroyed)
@@ -535,6 +550,43 @@ export function contentDisposition(name: string): string {
   return `attachment; filename="${fallback}"; filename*=UTF-8''${encoded}`;
 }
 
+/**
+ * Open `file`, a canonical path already checked to be inside its root, and
+ * make sure what was opened is still that file: a directory on the way
+ * replaced by a link between the check and the open would make the open land
+ * elsewhere. The path must still resolve to itself, and to the very file the
+ * handle holds. Null when it does not, or the file is gone or is not a file.
+ * Reads then go through the handle, so nothing resolves the path again.
+ */
+async function openChecked(
+  file: string,
+): Promise<{ handle: fs.promises.FileHandle; st: fs.Stats } | null> {
+  let handle: fs.promises.FileHandle;
+  try {
+    // Async throughout: a synchronous call on a network FS (SMB) would block
+    // the main-process event loop (UI/IPC/serving) for every media request.
+    handle = await fs.promises.open(file, "r");
+  } catch {
+    return null;
+  }
+  try {
+    const st = await handle.stat();
+    const again = await realpathForRootCheck(file);
+    const named = await fs.promises.stat(again);
+    if (
+      st.isFile() &&
+      again === file &&
+      named.dev === st.dev &&
+      named.ino === st.ino
+    )
+      return { handle, st };
+  } catch {
+    // Gone since it was opened: refused below like a swapped one.
+  }
+  await handle.close().catch(() => {});
+  return null;
+}
+
 async function serveFile(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -542,13 +594,17 @@ async function serveFile(
   cacheControl?: string,
   extraHeaders?: http.OutgoingHttpHeaders,
 ) {
-  let st: fs.Stats;
-  try {
-    // Async stat: a synchronous stat on a network FS (SMB) would block the
-    // main-process event loop (UI/IPC/serving) for every media request.
-    st = await fs.promises.stat(file);
-  } catch {
-    res.writeHead(404).end();
+  const opened = await openChecked(file);
+  if (!opened) {
+    if (!res.headersSent && !res.destroyed) res.writeHead(404).end();
+    return;
+  }
+  const { handle, st } = opened;
+  // Closed by the read stream from here on; every answer without a body
+  // closes it itself.
+  const closeHandle = () => void handle.close().catch(() => {});
+  if (res.destroyed || res.writableEnded) {
+    closeHandle();
     return;
   }
   const size = st.size;
@@ -560,12 +616,14 @@ async function serveFile(
     const etag = `"${size}-${Math.trunc(st.mtimeMs)}"`;
     res.setHeader("ETag", etag);
     if (etagMatches(req.headers["if-none-match"], etag)) {
+      closeHandle();
       res.writeHead(304).end();
       return;
     }
   }
   const range = parseRange(req.headers["range"], size);
   if (range === "invalid") {
+    closeHandle();
     res
       .writeHead(416, {
         "Content-Range": `bytes */${size}`,
@@ -583,7 +641,7 @@ async function serveFile(
       "Content-Length": end - start + 1,
       ...extraHeaders,
     });
-    pipeBody(fs.createReadStream(file, { start, end }), res, end - start + 1);
+    pipeBody(handle.createReadStream({ start, end }), res, end - start + 1);
   } else {
     res.writeHead(200, {
       "Content-Type": ctype,
@@ -591,7 +649,7 @@ async function serveFile(
       "Content-Length": size,
       ...extraHeaders,
     });
-    pipeBody(fs.createReadStream(file), res, size);
+    pipeBody(handle.createReadStream(), res, size);
   }
 }
 
@@ -791,6 +849,7 @@ function startRemuxSession(
   encoder?: PreviewEncoder,
 ) {
   const videoPreview = mode === "preview" || mode === "preview-hdr";
+  const slots = videoPreview ? videoPreviewSlots : remuxSlots;
   const args = ["-v", "error"];
   if (videoPreview)
     args.push(
@@ -807,7 +866,7 @@ function startRemuxSession(
   // The last matching input discard option keeps just the chosen audio track.
   if (!videoPreview && videoTrack === undefined && audioTrack !== undefined)
     args.push("-discard:a", "all", `-discard:a:${audioTrack}`, "none");
-  args.push("-i", file);
+  args.push(...LIBRARY_INPUT_ARGS, "-i", file);
   if (videoPreview) {
     // Thrown before the spawn, so serveRemux answers 500 and frees the slot.
     if (!encoder) throw new Error("preview without an encoder");
@@ -876,19 +935,18 @@ function startRemuxSession(
       return;
     }
     lastOutputAt = now;
-    if (!videoPreview) return;
     for (const [client, blocked] of session.blocked) {
       const pending = client.writableLength;
       if (pending < blocked.pending) blocked.since = now;
       blocked.pending = pending;
-      // Pauses and slow readers can hold a preview slot while capacity is free;
-      // only a reader that has drained nothing for a while yields it, and only
-      // when another preview is waiting for the slot.
-      // Ending one of several readers would not free the slot.
+      // A player paused in the browser stops reading too, so a reader that
+      // has drained nothing for a while is cut off only when it holds others
+      // back: a reader of this session that FFmpeg is paused for, or a
+      // request waiting for a slot. In the second case every reader is
+      // stalled, and the slot frees once each has been cut off in turn.
       if (
-        videoPreviewSlots.waiting > 0 &&
-        session.blocked.size === session.clients.size &&
-        now - blocked.since >= PREVIEW_READER_TIMEOUT_MS
+        now - blocked.since >= REMUX_READER_TIMEOUT_MS &&
+        (session.blocked.size < session.clients.size || slots.waiting > 0)
       ) {
         client.destroy();
         detachRemuxClient(key, session, client);
@@ -1012,7 +1070,15 @@ function serveFrame(
   // pipeline, and per-process memory is what those slots are meant to cap.
   const args = ["-v", "error", "-threads", String(DECODE_FFMPEG_THREADS)];
   if (t > 0) args.push("-ss", t.toFixed(3));
-  args.push("-i", file, "-frames:v", "1", "-vf", `scale=${width}:-2`);
+  args.push(
+    ...LIBRARY_INPUT_ARGS,
+    "-i",
+    file,
+    "-frames:v",
+    "1",
+    "-vf",
+    `scale=${width}:-2`,
+  );
   if (qv !== null) args.push("-q:v", String(qv));
   args.push("-f", "mjpeg", "pipe:1");
   serveBufferedFfmpeg(res, args, "image/jpeg");
@@ -1031,6 +1097,7 @@ function serveWaveform(res: http.ServerResponse, file: string) {
     "error",
     "-threads",
     String(DECODE_FFMPEG_THREADS),
+    ...LIBRARY_INPUT_ARGS,
     "-i",
     file,
     "-filter_complex",
@@ -1055,6 +1122,7 @@ function serveTranscodedImage(res: http.ServerResponse, file: string) {
     // threads (see runFfmpegThumb in media.ts).
     "-threads",
     "1",
+    ...LIBRARY_INPUT_ARGS,
     "-i",
     file,
     "-frames:v",

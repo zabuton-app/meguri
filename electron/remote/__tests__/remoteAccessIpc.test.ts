@@ -310,6 +310,7 @@ describe("remote access IPC handlers", () => {
       tokenHash: "h",
       createdAt: 1,
       lastSeenAt: null,
+      lastAddress: null,
       address: null,
       kind: "phone",
     });
@@ -353,19 +354,24 @@ describe("remote access IPC handlers", () => {
     expect(state.skipped).toBe(22);
   });
 
-  it("the state carries the address each device paired through", async () => {
+  it("the state carries the address each device paired through and last connected from", async () => {
     const { ipc, config, pairing } = await fresh();
     config.addDevice({
       id: "d1",
       name: "phone",
       tokenHash: "h",
       createdAt: 1,
-      lastSeenAt: null,
+      lastSeenAt: 2,
+      lastAddress: "192.168.1.20",
       address: "192.168.1.5",
       kind: "phone",
     });
     const { deps } = makeDeps(pairing);
-    expect(ipc.remoteAccessState(deps).devices[0].address).toBe("192.168.1.5");
+    expect(ipc.remoteAccessState(deps).devices[0]).toMatchObject({
+      address: "192.168.1.5",
+      lastSeenAt: 2,
+      lastAddress: "192.168.1.20",
+    });
   });
 
   it("the state never carries a token hash", async () => {
@@ -376,6 +382,7 @@ describe("remote access IPC handlers", () => {
       tokenHash: "secret-hash",
       createdAt: 1,
       lastSeenAt: null,
+      lastAddress: null,
       address: null,
       kind: "phone",
     });

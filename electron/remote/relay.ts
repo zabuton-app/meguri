@@ -46,6 +46,9 @@ export function relayMedia(
   token: string,
 ): void {
   const headers = { ...forwardedHeaders(req), "x-api-token": token };
+  // Media is only ever loaded into a player here; opened as a page, it gets
+  // no script and no access to this origin.
+  res.setHeader("Content-Security-Policy", "sandbox; default-src 'none'");
   const upstream = http.request(upstreamUrl, { headers }, (up) =>
     pipeAnswer(up, res),
   );

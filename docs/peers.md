@@ -57,7 +57,7 @@ before decoding.
 
 The secret comes from a `PairingCodes`
 ([pairing.ts](../electron/remote/pairing.ts)): one live secret, five minutes,
-dropped when redeemed or after ten wrong guesses. The host keeps **two**
+dropped when redeemed (wrong secrets do not drop it). The host keeps **two**
 instances, `pairing` for the phone's QR code and `peerPairing` for PC codes, so
 a phone code and a PC code can be live at once. Turning remote access off
 clears both.
@@ -422,7 +422,9 @@ host:
   reported as `unauthorized` and answered `401`.
 - Only the headers a player needs go back (`content-type`, `content-length`,
   `content-range`, `accept-ranges`, `etag`, `last-modified`, `cache-control`,
-  `content-disposition`).
+  `content-disposition`). A `content-type` the local media server never sends
+  goes back as `application/octet-stream`, and `content-disposition` only on a
+  `download`, always as `attachment`.
 - A failure to reach the host is reported to the monitor and answered `504`
   (`offline`, `timeout`) or `502` (anything else).
 - When the player goes away, the upstream request is destroyed.

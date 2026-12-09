@@ -43,16 +43,29 @@ export function revokeDevice(id: string): boolean {
   return existed;
 }
 
-export function touchDevice(id: string, now: number): void {
+/** Records when and from where a device connected. Writes only when the
+ *  address changed or the interval passed. */
+export function touchDevice(id: string, now: number, address: string): void {
   updateRemote((r) => ({
     ...r,
     devices: r.devices.map((d) =>
-      d.id === id &&
-      (d.lastSeenAt === null || now - d.lastSeenAt >= TOUCH_INTERVAL_SECONDS)
-        ? { ...d, lastSeenAt: now }
+      d.id === id && touchDue(d, now, address)
+        ? { ...d, lastSeenAt: now, lastAddress: address }
         : d,
     ),
   }));
+}
+
+export function touchDue(
+  device: Pick<RemoteDevice, "lastSeenAt" | "lastAddress">,
+  now: number,
+  address: string,
+): boolean {
+  return (
+    device.lastSeenAt === null ||
+    device.lastAddress !== address ||
+    now - device.lastSeenAt >= TOUCH_INTERVAL_SECONDS
+  );
 }
 
 export function unshareWorkspace(id: string): void {

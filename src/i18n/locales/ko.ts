@@ -200,7 +200,7 @@ export const ko: Catalog = {
   "library.restored":
     "라이브러리가 손상되어 {date} 시점의 사본으로 복원했습니다",
   "library.restoredDesc":
-    "그 이후에 바꾼 즐겨찾기, 평점, 태그, 워크스페이스, 컬렉션, 설정 등은 사라졌습니다. 손상된 파일은 라이브러리와 같은 폴더에 남겨 두었습니다.",
+    "그 이후에 바꾼 즐겨찾기, 평점, 태그, 워크스페이스, 컬렉션, 설정 등은 사라졌습니다. 원격 접속은 끄고 페어링한 기기는 삭제했습니다. 사용하려면 원격 접속을 켜고 다시 페어링하세요. 손상된 파일은 라이브러리와 같은 폴더에 남겨 두었습니다.",
   "config.movedAside":
     "설정 파일(config.json)이 손상되어 기본 설정으로 시작했습니다",
   "config.movedAsideDesc":
@@ -1681,6 +1681,8 @@ export const ko: Catalog = {
   "settings.remoteNoAddress": "수신할 주소가 없습니다",
   "settings.remotePairWarning":
     "휴대폰에서 인증서에 대한 경고가 한 번 표시됩니다. 휴대폰 경고에 지문이 표시되면 계속하기 전에 일치하는지 확인하세요.",
+  "settings.remotePairSafer":
+    "Tailscale 인증서를 사용하거나 신뢰할 수 있는 네트워크에서 페어링하는 것이 더 안전합니다.",
   "settings.remoteQrAlt": "{address}의 QR 코드",
   "settings.remoteExpires": "{time} 후 만료",
   "settings.remoteFingerprint": "지문",
@@ -1688,6 +1690,7 @@ export const ko: Catalog = {
   "settings.remoteNoDevices": "페어링한 기기가 없습니다",
   "settings.remotePairedAt": "페어링: {date}",
   "settings.remoteLastSeen": "마지막 접속: {date}",
+  "settings.remoteLastSeenFrom": "마지막 접속: {date} ({address}에서)",
   "settings.remoteNever": "없음",
   "settings.remoteRevoke": "해제",
   "settings.remoteRevokeTitle": "기기 해제",

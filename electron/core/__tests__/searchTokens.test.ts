@@ -72,3 +72,27 @@ describe("anyOfSearchToken", () => {
     expect(joinSearchTokens(tokens)).toBe(token);
   });
 });
+
+describe("splitSearchTokens", () => {
+  it("splits on whitespace outside quotes and trims each token", () => {
+    expect(splitSearchTokens('  a   "b c"  -d ')).toEqual(["a", "b c", "-d"]);
+    expect(splitSearchTokens('"  "')).toEqual([]);
+  });
+
+  it("reads a quoted - as text even after spaces inside the quotes", () => {
+    expect(splitSearchTokens('" -a"')).toEqual(["\\-a"]);
+    expect(splitSearchTokens('"\t-x\t"')).toEqual(["\\-x"]);
+    expect(splitSearchTokens('"a -b"')).toEqual(["a -b"]);
+    expect(splitSearchTokens('" "-x')).toEqual(["-x"]);
+  });
+
+  it("reads a long token in time linear in its length", () => {
+    // Leading spaces inside quotes, then dashes: each dash used to re-trim
+    // the whole token read so far.
+    const long = `"${" ".repeat(200_000)}${"-".repeat(200_000)}"`;
+    const started = performance.now();
+    const tokens = splitSearchTokens(long);
+    expect(performance.now() - started).toBeLessThan(1000);
+    expect(tokens).toEqual([`\\${"-".repeat(200_000)}`]);
+  });
+});

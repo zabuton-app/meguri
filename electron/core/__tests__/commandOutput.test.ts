@@ -15,6 +15,7 @@ import {
   prepareOutputFolder,
   removeLeftovers,
 } from "../commands/output.js";
+import { linkDirSync } from "./symlink.js";
 
 let dir = "";
 let original = "";
@@ -181,6 +182,38 @@ describe("output folder (#745)", () => {
     const target = outputFolder(original, "converted/proxies");
     expect(await outputFolderState(target, "converted/proxies")).toBe(
       "missing",
+    );
+  });
+
+  // A directory link, so no symlink privilege is needed (linkDirSync).
+  it("refuses a relative folder that a link leads out of the file's", async () => {
+    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-out-"));
+    try {
+      linkDirSync(elsewhere, path.join(dir, "converted"));
+      for (const outputDir of ["converted", "converted/sub"]) {
+        const target = outputFolder(original, outputDir);
+        expect(await outputFolderState(target, outputDir)).toBe("missing");
+        await expect(
+          prepareOutputFolder(target, outputDir),
+        ).rejects.toBeInstanceOf(OutputFolderError);
+      }
+      expect(fs.readdirSync(elsewhere)).toEqual([]);
+    } finally {
+      fs.rmSync(elsewhere, { recursive: true, force: true });
+    }
+  });
+
+  it("returns the folder's canonical path, following a link that stays inside", async () => {
+    fs.mkdirSync(path.join(dir, "real"));
+    linkDirSync(path.join(dir, "real"), path.join(dir, "converted"));
+    const target = outputFolder(original, "converted");
+    expect(await outputFolderState(target, "converted")).toBe("exists");
+    const realDir =
+      process.platform === "darwin"
+        ? fs.realpathSync.native(dir)
+        : fs.realpathSync(dir);
+    expect(await prepareOutputFolder(target, "converted")).toBe(
+      path.join(realDir, "real"),
     );
   });
 
