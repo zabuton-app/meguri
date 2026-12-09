@@ -95,6 +95,11 @@ export interface RemoteDevice {
   /** Unix seconds, null until the device is first seen. */
   lastSeenAt: number | null;
   /**
+   * The client IP address it last connected from, so the user can notice a
+   * device used from somewhere unexpected. Null until it is first seen.
+   */
+  lastAddress: string | null;
+  /**
    * The host the phone paired through: the Tailscale name, or the IP address
    * it connected to. Null for devices paired before it was recorded.
    */
@@ -510,6 +515,10 @@ function parseRemoteDevice(value: unknown): RemoteDevice | null {
     lastSeenAt:
       typeof d.lastSeenAt === "number" && Number.isFinite(d.lastSeenAt)
         ? d.lastSeenAt
+        : null,
+    lastAddress:
+      typeof d.lastAddress === "string" && d.lastAddress.length <= 255
+        ? d.lastAddress
         : null,
     address:
       typeof d.address === "string" && d.address.length <= 255

@@ -12,7 +12,7 @@ import { nowUnix } from "../core/db.js";
 import { scopedLog } from "../core/logger.js";
 import type { HostCert } from "./cert.js";
 import { callRemote, type RemoteDeps } from "./channels.js";
-import { TOUCH_INTERVAL_SECONDS } from "./config.js";
+import { touchDue } from "./config.js";
 import type { PairingCodes } from "./pairing.js";
 import { REMOTE_PROTOCOL } from "./protocol.js";
 import {
@@ -68,7 +68,7 @@ export interface RemoteServerOptions {
   /** The codes another Meguri redeems; a device paired with one is a PC. */
   peerPairing: PairingCodes;
   addDevice: (d: RemoteDevice) => void;
-  touchDevice: (id: string, now: number) => void;
+  touchDevice: (id: string, now: number, address: string) => void;
   addresses?: () => ListenAddress[];
   /** The IP addresses a PC code carries, repeated to a paired PC by hello. */
   helloAddresses: () => string[];
@@ -469,6 +469,7 @@ export class RemoteServer {
       tokenHash: hashToken(token),
       createdAt: nowUnix(),
       lastSeenAt: null,
+      lastAddress: null,
       address: pairedThrough(req),
       kind,
     });
@@ -497,13 +498,11 @@ export class RemoteServer {
       sockets.add(socket);
       socket.once("close", () => sockets.delete(socket));
     }
-    // The same interval touchDevice applies, checked here to skip its write.
+    // The same check touchDevice applies, made here to skip its write.
     const now = nowUnix();
-    if (
-      device.lastSeenAt === null ||
-      now - device.lastSeenAt >= TOUCH_INTERVAL_SECONDS
-    )
-      this.o.touchDevice(device.id, now);
+    const address = clientAddress(req);
+    if (touchDue(device, now, address))
+      this.o.touchDevice(device.id, now, address);
     return device;
   }
 }
@@ -557,6 +556,14 @@ function pairedThrough(req: http.IncomingMessage): string | null {
   if (typeof name === "string" && name) return name.slice(0, 255);
   const local = req.socket.localAddress;
   return local ? local.replace(/^::ffff:/i, "").split("%")[0] : null;
+}
+
+/** The IP address the request came from, IPv4-mapped ones as plain IPv4. */
+function clientAddress(req: http.IncomingMessage): string {
+  return (req.socket.remoteAddress ?? "")
+    .replace(/^::ffff:/i, "")
+    .split("%")[0]
+    .slice(0, 255);
 }
 
 function send(res: http.ServerResponse, status: number): void {

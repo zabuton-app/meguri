@@ -954,6 +954,8 @@ export const RemoteAccessStateSchema = z.object({
       name: z.string(),
       createdAt: z.number(),
       lastSeenAt: z.number().nullable(),
+      /** The IP address it last connected from; null until first seen. */
+      lastAddress: z.string().nullable(),
       /** The host it paired through; null for older pairings. */
       address: z.string().nullable(),
       kind: z.enum(["phone", "pc"]),

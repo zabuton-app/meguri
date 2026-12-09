@@ -110,6 +110,7 @@ function device(): RemoteDevice {
     tokenHash: hashToken(TOKEN),
     createdAt: 1,
     lastSeenAt: null,
+    lastAddress: null,
     address: null,
     kind: "phone",
   };
@@ -308,7 +309,11 @@ describe("RemoteServer", () => {
       port: cfg.port,
     });
     // Authenticated like any call (not a pairing attempt).
-    expect(opts.touchDevice).toHaveBeenCalledWith("dev1", expect.any(Number));
+    expect(opts.touchDevice).toHaveBeenCalledWith(
+      "dev1",
+      expect.any(Number),
+      "127.0.0.1",
+    );
   });
 
   it("hello with an unknown or revoked token has no addresses", async () => {
@@ -387,6 +392,7 @@ describe("RemoteServer", () => {
     expect(opts.touchDevice).toHaveBeenCalledWith(
       stored.id,
       expect.any(Number),
+      "127.0.0.1",
     );
     const [, at] = vi.mocked(opts.touchDevice).mock.calls[0];
     expect(Math.abs(at - nowUnix())).toBeLessThanOrEqual(2);
@@ -923,11 +929,17 @@ describe("RemoteServer", () => {
     expect(r.status).toBe(200);
   });
 
-  it("touchDevice is skipped for a device seen moments ago", async () => {
+  it("touchDevice is skipped for a device seen moments ago from the same address", async () => {
     const { opts } = await start();
     cfg = {
       ...cfg,
-      devices: [{ ...cfg.devices[0], lastSeenAt: nowUnix() - 10 }],
+      devices: [
+        {
+          ...cfg.devices[0],
+          lastSeenAt: nowUnix() - 10,
+          lastAddress: "127.0.0.1",
+        },
+      ],
     };
     const r = await request(
       "POST",
@@ -948,6 +960,26 @@ describe("RemoteServer", () => {
     };
     await request("POST", "/api/call/workspaces_list", callHeaders, "{}");
     expect(opts.touchDevice).toHaveBeenCalledTimes(1);
+  });
+
+  it("touchDevice is called at once when the device connects from a new address", async () => {
+    const { opts } = await start();
+    cfg = {
+      ...cfg,
+      devices: [
+        {
+          ...cfg.devices[0],
+          lastSeenAt: nowUnix() - 10,
+          lastAddress: "192.168.1.20",
+        },
+      ],
+    };
+    await request("POST", "/api/call/workspaces_list", callHeaders, "{}");
+    expect(opts.touchDevice).toHaveBeenCalledWith(
+      "dev1",
+      expect.any(Number),
+      "127.0.0.1",
+    );
   });
 
   it("answers 503 and nothing else while off, even if still listening", async () => {
