@@ -1942,6 +1942,8 @@ export const fr: Catalog = {
   "settings.remoteNoAddress": "Aucune adresse à écouter",
   "settings.remotePairWarning":
     "Votre téléphone signalera le certificat une seule fois. Si l'avertissement de votre téléphone affiche une empreinte, vérifiez qu'elle correspond avant de continuer.",
+  "settings.remotePairSafer":
+    "Il est plus sûr d'appairer avec le certificat Tailscale ou sur un réseau de confiance.",
   "settings.remoteQrAlt": "Code QR pour {address}",
   "settings.remoteExpires": "Expire dans {time}",
   "settings.remoteFingerprint": "Empreinte",
@@ -1949,6 +1951,7 @@ export const fr: Catalog = {
   "settings.remoteNoDevices": "Aucun appareil associé",
   "settings.remotePairedAt": "Associé le {date}",
   "settings.remoteLastSeen": "Dernière connexion : {date}",
+  "settings.remoteLastSeenFrom": "Dernière connexion depuis {address}, {date}",
   "settings.remoteNever": "Jamais",
   "settings.remoteRevoke": "Révoquer",
   "settings.remoteRevokeTitle": "Révoquer l'appareil",

@@ -24,6 +24,7 @@ const device = (id: string, over: Record<string, unknown> = {}) => ({
   tokenHash: `hash-${id}`,
   createdAt: 1000,
   lastSeenAt: null,
+  lastAddress: null,
   address: null,
   kind: "phone" as const,
   ...over,
@@ -142,16 +143,40 @@ describe("the remote access settings", () => {
     expect(app.loadConfig().remoteAccess.tailscaleCert).toBe(false);
   });
 
-  it("touchDevice writes at most once a minute", async () => {
+  it("touchDevice writes at most once a minute from the same address", async () => {
     const { app, remote } = await fresh();
     remote.addDevice(device("a"));
     const seen = () => app.loadConfig().remoteAccess.devices[0].lastSeenAt;
-    remote.touchDevice("a", 5000);
+    remote.touchDevice("a", 5000, "192.168.1.20");
     expect(seen()).toBe(5000);
-    remote.touchDevice("a", 5030);
+    remote.touchDevice("a", 5030, "192.168.1.20");
     expect(seen()).toBe(5000);
-    remote.touchDevice("a", 5061);
+    remote.touchDevice("a", 5061, "192.168.1.20");
     expect(seen()).toBe(5061);
+  });
+
+  it("touchDevice records the address, and a new one at once", async () => {
+    const { app, remote } = await fresh();
+    remote.addDevice(device("a"));
+    const stored = () => app.loadConfig().remoteAccess.devices[0];
+    remote.touchDevice("a", 5000, "192.168.1.20");
+    expect(stored()).toMatchObject({
+      lastSeenAt: 5000,
+      lastAddress: "192.168.1.20",
+    });
+    remote.touchDevice("a", 5010, "100.64.0.7");
+    expect(stored()).toMatchObject({
+      lastSeenAt: 5010,
+      lastAddress: "100.64.0.7",
+    });
+  });
+
+  it("a device stored before the address was recorded reads as not seen from one", async () => {
+    writeStoredSettings(userData, {
+      remoteAccess: { devices: [{ ...device("a"), lastAddress: undefined }] },
+    });
+    const { app } = await fresh();
+    expect(app.loadConfig().remoteAccess.devices[0].lastAddress).toBeNull();
   });
 
   it("revokeDevice removes only that device and reports whether it existed", async () => {

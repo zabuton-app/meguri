@@ -155,7 +155,9 @@ goes anywhere but the devices you pair.
 3. Under **Connect a phone**, pick the address (Tailscale, or your home
    network), choose **Show QR code**, and scan it with the phone. Name the
    device, and the library opens. The phone warns about the certificate once
-   unless you use Tailscale's.
+   unless you use Tailscale's. Only Tailscale's certificate is one the phone
+   can verify, so pair through it or on a network you trust (see
+   [Privacy](#privacy)).
 4. Later, **Open on a paired phone** shows the app's address as a QR code.
    On Android, Chrome can install it to the home screen.
 
@@ -349,10 +351,16 @@ a device of your own.
   workspaces you chose to share, including notes, play history, tags,
   ratings, and photo locations (EXIF), and nothing else: no absolute paths,
   no settings, nothing from other workspaces. It cannot change anything.
-  Connections are HTTPS with a certificate Meguri made itself, so the phone
-  warns once; if your phone's warning shows a fingerprint, compare it with the one in
-  the settings. The settings list each device with when it last connected,
-  and you can revoke it. Nothing goes through a server of ours.
+  Connections are HTTPS. Over a home network address or a Tailscale IP
+  address, the phone gets a certificate Meguri made itself: it warns once,
+  and it cannot check that the certificate really comes from your computer.
+  Many phones (Safari on iOS among them) show no fingerprint in that warning;
+  if yours does, compare it with the one in the settings. With the optional
+  Tailscale certificate, the phone verifies the connection itself and shows no
+  warning. So pair on a network you trust, or through the Tailscale
+  certificate. The settings list each device with the address it last
+  connected from and when; revoke any device you do not recognize. Nothing
+  goes through a server of ours.
 - **Connecting to other PCs is opt-in too.** The switch **Settings → Remote
   access → Connect to other PCs** is off by default, and while it is off Meguri
   contacts no PC. Once on, it connects only to the PCs you paired by pasting

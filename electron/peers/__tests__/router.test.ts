@@ -7,6 +7,10 @@ import {
   INVOKE_CHANNELS,
   PRELOAD_INVOKE_CHANNELS,
 } from "../../../shared/ipc/channelNames.js";
+import {
+  MAX_PAGE_SIZE,
+  SearchResultSchema,
+} from "../../../shared/ipc/schema.js";
 import { ALL_ID, remoteWorkspaceId } from "../../../shared/workspaceIds.js";
 import { PeerError, type PeerClient } from "../client.js";
 import type { PeerMonitor } from "../monitor.js";
@@ -193,6 +197,37 @@ describe("createPeerRouter", () => {
       value(router.route("files_search", { query: {} })),
     ).rejects.toThrow("study-pc");
     expect(onForeignWorkspace).toHaveBeenCalledWith(P);
+  });
+
+  it("refuses an answer with more rows than a page holds", async () => {
+    const { call, monitor, router } = setup();
+    call.mockResolvedValueOnce({
+      items: Array.from({ length: MAX_PAGE_SIZE + 1 }, () => row("ab12")),
+      nextCursor: null,
+    });
+    await expect(
+      value(router.route("files_search", { query: {} })),
+    ).rejects.toThrow("study-pc");
+    expect(monitor.report).toHaveBeenCalledWith(P, "bad_response");
+  });
+
+  it("stops checking a wrong answer at its first problem", async () => {
+    const { call, monitor, router } = setup();
+    // A full parse would build an issue for every wrong row.
+    const safeParse = vi.spyOn(SearchResultSchema, "safeParse");
+    const parse = vi.spyOn(SearchResultSchema, "parse");
+    call.mockResolvedValueOnce({
+      items: Array.from({ length: MAX_PAGE_SIZE }, () => ({ id: "x" })),
+      nextCursor: null,
+    });
+    await expect(
+      value(router.route("files_search", { query: {} })),
+    ).rejects.toThrow("study-pc");
+    expect(monitor.report).toHaveBeenCalledWith(P, "bad_response");
+    expect(safeParse).not.toHaveBeenCalled();
+    expect(parse).not.toHaveBeenCalled();
+    safeParse.mockRestore();
+    parse.mockRestore();
   });
 
   it("sends file_get with the host's workspace ID in the input too", async () => {

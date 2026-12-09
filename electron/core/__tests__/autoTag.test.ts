@@ -44,6 +44,7 @@ import {
   compileRule,
   defaultAutoTagConfig,
   builtinRulesAsShipped,
+  cleanTagName,
   defaultRules,
   excludeValues,
   folderMatcher,
@@ -215,6 +216,16 @@ describe("rules", () => {
     )[0].tags;
     expect(upper).toBe("S".repeat(64));
     expect(hitsOf(square, "[a \u200b b] x.mp4")[0].tags).toEqual(["a b"]);
+  });
+
+  it("cuts a very long name in linear time (#918)", () => {
+    const start = performance.now();
+    expect(cleanTagName("x".repeat(200_000))).toBe("x".repeat(64));
+    expect(cleanTagName("😀".repeat(100_000))).toBe("😀".repeat(32));
+    expect(performance.now() - start).toBeLessThan(1000);
+    // Cut by code point: the pair that would end past 64 units goes whole.
+    expect(cleanTagName(`${"x".repeat(63)}😀`)).toBe("x".repeat(63));
+    expect(cleanTagName(`${"x".repeat(62)}😀z`)).toBe(`${"x".repeat(62)}😀`);
   });
 
   it("keeps invisible characters and reserved names out of tags", () => {

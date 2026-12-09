@@ -20,6 +20,16 @@ describe("cameraName", () => {
   ])("%j -> %s", (exif, expected) => {
     expect(cameraName(exif)).toBe(expected);
   });
+
+  it("strips a long run of suffixes in linear time (#918)", () => {
+    const start = performance.now();
+    const name = cameraName({
+      make: `Acme${" Inc".repeat(50_000)}`,
+      model: "X",
+    });
+    expect(performance.now() - start).toBeLessThan(1000);
+    expect(name?.startsWith("Acme")).toBe(true);
+  });
 });
 
 describe("lensName", () => {

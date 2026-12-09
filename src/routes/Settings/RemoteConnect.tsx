@@ -35,11 +35,14 @@ export function RemoteConnect({
     queryFn: () => api.remoteOpenCodes(),
     retry: false,
   });
-  // Tailscale first: it works away from home, the home network does not.
+  // The Tailscale certificate first: it is the only connection the phone can
+  // verify. Then Tailscale: it works away from home, the home network does not.
   const routes = useMemo(
     () =>
       [...(open.data?.codes ?? [])].sort(
-        (a, b) => Number(b.tailscale) - Number(a.tailscale),
+        (a, b) =>
+          Number(b.trusted) - Number(a.trusted) ||
+          Number(b.tailscale) - Number(a.tailscale),
       ),
     [open.data],
   );
@@ -187,6 +190,11 @@ export function RemoteConnect({
               </label>
             ))}
           </fieldset>
+          {mode === "pair" && !routes.some((r) => r.trusted) && (
+            <span className="text-xs text-muted">
+              {t("settings.remotePairSafer")}
+            </span>
+          )}
         </div>
 
         <div className="flex flex-col items-center gap-3 rounded-card border border-border bg-surface p-4">

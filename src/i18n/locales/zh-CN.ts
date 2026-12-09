@@ -1612,6 +1612,7 @@ export const zhCN: Catalog = {
   "settings.remoteNoAddress": "没有可监听的地址",
   "settings.remotePairWarning":
     "手机会提示一次证书警告。如果手机的警告中显示了指纹，继续之前请确认指纹一致。",
+  "settings.remotePairSafer": "使用 Tailscale 证书或在可信的网络中配对更安全。",
   "settings.remoteQrAlt": "{address} 的二维码",
   "settings.remoteExpires": "{time} 后失效",
   "settings.remoteFingerprint": "指纹",
@@ -1619,6 +1620,7 @@ export const zhCN: Catalog = {
   "settings.remoteNoDevices": "没有已配对的设备",
   "settings.remotePairedAt": "配对时间：{date}",
   "settings.remoteLastSeen": "上次连接：{date}",
+  "settings.remoteLastSeenFrom": "上次连接：来自 {address}，{date}",
   "settings.remoteNever": "从未",
   "settings.remoteRevoke": "撤销",
   "settings.remoteRevokeTitle": "撤销设备",

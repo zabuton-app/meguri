@@ -1842,6 +1842,8 @@ export const en: Catalog = {
   "settings.remoteNoAddress": "No address to listen on",
   "settings.remotePairWarning":
     "Your phone will warn about the certificate once. If the warning on your phone shows a fingerprint, check that it matches before continuing.",
+  "settings.remotePairSafer":
+    "Pairing through the Tailscale certificate, or on a network you trust, is safer.",
   "settings.remoteQrAlt": "QR code for {address}",
   "settings.remoteExpires": "Expires in {time}",
   "settings.remoteFingerprint": "Fingerprint",
@@ -1849,6 +1851,7 @@ export const en: Catalog = {
   "settings.remoteNoDevices": "No paired devices",
   "settings.remotePairedAt": "Paired {date}",
   "settings.remoteLastSeen": "Last connected: {date}",
+  "settings.remoteLastSeenFrom": "Last connected from {address}, {date}",
   "settings.remoteNever": "Never",
   "settings.remoteRevoke": "Revoke",
   "settings.remoteRevokeTitle": "Revoke device",

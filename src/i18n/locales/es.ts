@@ -1932,6 +1932,8 @@ export const es: Catalog = {
   "settings.remoteNoAddress": "No hay ninguna dirección en la que escuchar",
   "settings.remotePairWarning":
     "Tu teléfono avisará una vez sobre el certificado. Si la advertencia de tu teléfono muestra una huella, comprueba que coincide antes de continuar.",
+  "settings.remotePairSafer":
+    "Es más seguro emparejar con el certificado de Tailscale o en una red de confianza.",
   "settings.remoteQrAlt": "Código QR de {address}",
   "settings.remoteExpires": "Caduca en {time}",
   "settings.remoteFingerprint": "Huella",
@@ -1939,6 +1941,7 @@ export const es: Catalog = {
   "settings.remoteNoDevices": "No hay dispositivos vinculados",
   "settings.remotePairedAt": "Vinculado el {date}",
   "settings.remoteLastSeen": "Última conexión: {date}",
+  "settings.remoteLastSeenFrom": "Última conexión desde {address}, {date}",
   "settings.remoteNever": "Nunca",
   "settings.remoteRevoke": "Revocar",
   "settings.remoteRevokeTitle": "Revocar dispositivo",

@@ -2,13 +2,13 @@
 // (#701): the capture time that fills `captured_at`, and the camera details
 // kept in `files.exif`. ffprobe reads neither from a still image.
 import { DOMParser, onErrorStopParsing } from "@xmldom/xmldom";
-import path from "node:path";
 import ExifReader from "exifreader";
 import type {
   PhotoDetails,
   PhotoDetailsResult,
   PhotoExif,
 } from "../../shared/photoInfo.js";
+import { cutText } from "../../shared/tags.js";
 
 export interface ExifResult {
   /**
@@ -35,29 +35,31 @@ type Tags = { exif?: Group; xmp?: Group };
  * file). Never throws.
  */
 async function loadTags(file: string): Promise<Tags | "unreadable" | "empty"> {
+  let timer: NodeJS.Timeout | undefined;
   try {
-    const common = {
-      expanded: true as const,
+    // Read through the loose Tag shape: the declared per-tag types differ
+    // between EXIF and XMP, and only the value or description is wanted.
+    const load = ExifReader.load(file, {
+      expanded: true,
+      length: WINDOW,
       // Passed in rather than left to ExifReader's own lookup, which finds
       // the package only when ExifReader is loaded as CommonJS.
       domParser: new DOMParser({ onError: onErrorStopParsing }),
-    };
-    // Read through the loose Tag shape: the declared per-tag types differ
-    // between EXIF and XMP, and only the value or description is wanted.
-    return (await (hasFixedWindow(file)
-      ? ExifReader.load(file, { ...common, length: FIXED_WINDOW })
-      : ExifReader.load(file, {
-          ...common,
-          length: "auto",
-          includeOffsets: true,
-          // A phone JPEG's MPF preview images sit megabytes into the file,
-          // and "auto" counts them as metadata and reads up to them (#887).
-          // Only the exif and xmp groups are used.
-          excludeTags: { mpf: true },
-        }))) as Tags;
+      // A phone JPEG's MPF preview images sit megabytes into the file, past
+      // the window (#887). Only the exif and xmp groups are used.
+      excludeTags: { mpf: true },
+    }) as Promise<Tags>;
+    // A read that hangs (a stalled network share) would otherwise hold a scan
+    // pool slot forever. Unreadable, so the next scan tries again.
+    const timeout = new Promise<"unreadable">((resolve) => {
+      timer = setTimeout(() => resolve("unreadable"), READ_TIMEOUT_MS);
+    });
+    return await Promise.race([load, timeout]);
   } catch (err) {
     const code = (err as NodeJS.ErrnoException | null)?.code;
     return typeof code === "string" ? "unreadable" : "empty";
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -149,25 +151,30 @@ function takenTime(tags: Tags): { at: number; offset?: string } | null {
 
 /**
  * How much of the file to read: only the bytes that hold the metadata, never
- * the picture. ExifReader finds them itself (`length: "auto"`) in JPEG, HEIC,
- * AVIF, WebP and GIF. In a PNG it does not converge and in a TIFF it is not
- * supported; both would read the whole file (tens of MB, over a network share
- * too), so they get a fixed window. Their writers put the metadata before the
- * image data, which a window this size covers.
+ * the picture. Writers put the metadata before the image data: a JPEG's APP
+ * segments, a PNG's chunks, a TIFF's first IFD, a HEIC's or AVIF's meta box
+ * and, as phones write it, the Exif item it points to. A window this size
+ * covers them; a HEIC with its Exif item after the image data loses its EXIF.
+ * ExifReader's own `length: "auto"` would read the whole file when it finds no
+ * metadata near the start, and in a PNG or a TIFF it does not converge at all.
  */
-const FIXED_WINDOW = 1 << 20;
-const FIXED_WINDOW_EXTS = new Set([".png", ".tif", ".tiff"]);
+const WINDOW = 1 << 20;
 
-function hasFixedWindow(file: string): boolean {
-  return FIXED_WINDOW_EXTS.has(path.extname(file).toLowerCase());
-}
+/** As long as ffprobe gets (media.ts). */
+const READ_TIMEOUT_MS = 60_000;
+
+/**
+ * Characters of a text value that are kept: far more than a camera, lens or
+ * copyright needs, so no later reader sees a value of any size.
+ */
+const MAX_TEXT = 1024;
 
 function text(tag: Tag | undefined): string | undefined {
   if (!tag) return undefined;
   const v: unknown = Array.isArray(tag.value) ? tag.value[0] : tag.value;
-  if (typeof v === "string" && v.trim()) return v;
+  if (typeof v === "string" && v.trim()) return cutText(v, MAX_TEXT);
   return typeof tag.description === "string" && tag.description.trim()
-    ? tag.description
+    ? cutText(tag.description, MAX_TEXT)
     : undefined;
 }
 
