@@ -305,8 +305,8 @@ Each has a dark and a light variant and meets the contrast minimums above:
 | Sky           | ![Sky, dark](assets/css-theme-sky-dark.png)                     | ![Sky, light](assets/css-theme-sky-light.png)                     |
 | Candy         | ![Candy, dark](assets/css-theme-candy-dark.png)                 | ![Candy, light](assets/css-theme-candy-light.png)                 |
 
-They keep to the public API, except for a few rules in Cyberpunk and Sky
-whose comments say so. Install one as a CSS theme to try it, or copy it as a
+They keep to the public API, except for a few rules in Cyberpunk, Sky and
+Candy whose comments say so. Install one as a CSS theme to try it, or copy it as a
 starting point.
 
 ## Sharing a theme

@@ -123,41 +123,110 @@ html[data-appearance] body {
   border-color: var(--cd-ink);
 }
 
-/* Full-size windows: a big sticker. */
-[data-slot="modal-panel"] {
+/* Full-size windows: a big sticker outline. No shadow: the panel is also
+   the docked peek, redrawn on every frame of a resize, and the element a
+   video goes full screen in. */
+[data-slot="modal-panel"]:not(:fullscreen) {
+  border: 3px solid var(--cd-ink);
+  border-radius: 20px;
+}
+
+/* The search in the title bar: a candy field, outlined in ink on a hard
+   shadow. */
+[data-slot="search-trigger"] {
+  border: 2px solid var(--cd-ink);
+  background-color: var(--c-surface);
+  filter: drop-shadow(0 3px 0 var(--cd-shadow));
+}
+
+/* The command menu: a big sticker. Its soft shadow is dropped for the hard
+   one (only Tailwind's shadow part, --tw-shadow, so a focus ring would still
+   show).
+
+   Not public API: picked by the data-slot of the dialog and of the command
+   list inside it, and --tw-shadow is Tailwind's. It may need updating when
+   the app's markup changes. */
+[data-slot="dialog-content"]:has([data-slot="command"]) {
+  --tw-shadow: 0 0 #0000;
   border: 3px solid var(--cd-ink);
   border-radius: 20px;
   filter: drop-shadow(6px 6px 0 var(--cd-shadow));
 }
 
-/* Buttons in the header and search bar: candy buttons, outlined in ink and
-   resting on a hard shadow. Active ones (a bg-primary fill, pressed, on or
-   open) keep the app's look, so the current view and filter still stand
-   out.
+/* Buttons in the header and search bar, and the tiles in the rail: candy
+   buttons, outlined in ink and resting on a hard shadow. Each is filled, so
+   the shadow falls under the button and not under its label: idle ones with
+   --c-surface, and the app's see-through tint on pressed and selected ones
+   (bg-primary/15) is mixed into --c-surface so it stays the same color.
+   Solid fills (bg-primary) are left as they are.
 
    Not public API: buttons carry no data-slot, so this picks the framed ones
-   (filled with --c-surface or outlined with --c-border) by their utility
-   classes. It may need updating when the app's markup changes. */
+   in the bars (filled with --c-surface or outlined with --c-border) and the
+   rail's tiles (size-11, rounded-card) by their utility classes. It may need
+   updating when the app's markup changes. */
+:is([data-slot="title-bar"], [data-slot="filter-bar"])
+  :is(button, a, div):is([class~="bg-surface"], [class~="border-border"]),
+[data-slot="workspace-rail"] [class~="size-11"][class~="rounded-card"] {
+  border: 2px solid var(--cd-ink);
+  filter: drop-shadow(0 3px 0 var(--cd-shadow));
+}
 :is([data-slot="title-bar"], [data-slot="filter-bar"])
   :is(button, a, div):is([class~="bg-surface"], [class~="border-border"]):not(
     [class~="bg-primary"],
-    [aria-pressed="true"],
-    [data-active],
-    [data-state="open"]
-  ) {
-  border: 2px solid var(--cd-ink);
-  /* Filled, so the shadow falls under the button and not under its label. */
+    [class~="bg-primary/15"]
+  ),
+[data-slot="workspace-rail"]
+  [class~="size-11"][class~="rounded-card"]:not([class~="bg-primary/15"]) {
   background-color: var(--c-surface);
-  filter: drop-shadow(0 3px 0 var(--cd-shadow));
 }
 :is([data-slot="title-bar"], [data-slot="filter-bar"])
   :is(button, a):is([class~="bg-surface"], [class~="border-border"]):not(
     [class~="bg-primary"],
-    [aria-pressed="true"],
-    [data-active],
-    [data-state="open"]
+    [class~="bg-primary/15"],
+    :disabled
+  ):hover,
+[data-slot="workspace-rail"]
+  [class~="size-11"][class~="rounded-card"]:not(
+    [class~="bg-primary/15"]
   ):hover {
   background-color: var(--c-hover);
+}
+:is(
+    [data-slot="title-bar"],
+    [data-slot="filter-bar"],
+    [data-slot="workspace-rail"]
+  )
+  [class~="bg-primary/15"] {
+  background-color: color-mix(in srgb, var(--c-primary) 15%, var(--c-surface));
+}
+
+/* Dashed outlines keep their dash: the app draws one on a button that only
+   works on the host PC. */
+:is([data-slot="title-bar"], [data-slot="filter-bar"])
+  :is(button, a, div)[class~="border-dashed"] {
+  border-style: dashed;
+}
+
+/* The rail's add tiles stay dashed placeholders: an ink dash, no fill and no
+   shadow. */
+[data-slot="workspace-rail"]
+  [class~="size-11"][class~="rounded-card"][class~="border-dashed"] {
+  border-style: dashed;
+  background-color: transparent;
+  filter: none;
+}
+
+/* The round buttons floating at the bottom right (play and Discover): big
+   candy buttons. Their soft shadow is dropped for the hard one. The focus
+   ring shares box-shadow with it, so only Tailwind's shadow part
+   (--tw-shadow) is cleared and the ring still shows.
+
+   Not public API: picked by their utility classes, and --tw-shadow is
+   Tailwind's. It may need updating when the app's markup changes. */
+[class~="fixed"][class~="rounded-full"][class~="size-14"] {
+  --tw-shadow: 0 0 #0000;
+  border: 3px solid var(--cd-ink);
+  filter: drop-shadow(0 4px 0 var(--cd-shadow));
 }
 
 /* Footer and player bar: an ink rule across the top. */
