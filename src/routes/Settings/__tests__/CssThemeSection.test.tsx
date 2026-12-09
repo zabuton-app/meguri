@@ -66,11 +66,11 @@ describe("CssThemeSection", () => {
     await waitFor(() => expect(toastError).toHaveBeenCalled());
   });
 
-  it("opens the theme repository in the browser", () => {
+  it("opens the theme gallery in the browser", () => {
     renderSection();
     fireEvent.click(screen.getByRole("button", { name: /browse themes/i }));
     expect(openUrl).toHaveBeenCalledWith(
-      "https://github.com/zabuton-app/meguri-themes",
+      "https://zabuton-app.github.io/meguri-themes/",
     );
     expect(cssThemesOpenFolder).not.toHaveBeenCalled();
   });

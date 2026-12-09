@@ -1,6 +1,6 @@
 // Settings: where CSS theme files live. The files themselves are picked in the
 // theme grid above; this section shows the folder and opens it, and links to
-// the theme repository. The link opens in the browser: the app fetches no
+// the theme gallery. The link opens in the browser: the app fetches no
 // themes itself.
 import { useCallback } from "react";
 import { ExternalLink, FolderOpen } from "lucide-react";
@@ -10,7 +10,7 @@ import { api } from "@/ipc/client";
 import { useCssThemes } from "@/hooks/useCssThemes";
 import { useI18n } from "@/i18n/I18nProvider";
 
-const THEMES_URL = "https://github.com/zabuton-app/meguri-themes";
+const THEMES_URL = "https://zabuton-app.github.io/meguri-themes/";
 
 export function CssThemeSection() {
   const { t } = useI18n();
