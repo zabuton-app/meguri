@@ -155,7 +155,9 @@ goes anywhere but the devices you pair.
 3. Under **Connect a phone**, pick the address (Tailscale, or your home
    network), choose **Show QR code**, and scan it with the phone. Name the
    device, and the library opens. The phone warns about the certificate once
-   unless you use Tailscale's.
+   unless you use Tailscale's. Only Tailscale's certificate is one the phone
+   can verify, so pair through it or on a network you trust (see
+   [Privacy](#privacy)).
 4. Later, **Open on a paired phone** shows the app's address as a QR code.
    On Android, Chrome can install it to the home screen.
 
@@ -212,12 +214,16 @@ Windows users can install Meguri from the
 
 [![Get it from Microsoft](https://get.microsoft.com/images/en-us%20dark.svg)](https://apps.microsoft.com/detail/9NRSM11RRH8Z)
 
+On Linux, Debian and Ubuntu users can install it from the
+[APT repository](#debian-and-ubuntu-apt), and Arch users from the
+[AUR](#arch-linux-aur); both keep it up to date with the system's updates.
+
 Prebuilt packages for all platforms are also available on
 [GitHub Releases](https://github.com/zabuton-app/meguri/releases).
 
 | Platform | Packages                                      |
 | -------- | --------------------------------------------- |
-| Linux    | AppImage / deb (glibc 2.28 or later)          |
+| Linux    | AppImage / deb / rpm (glibc 2.28 or later)    |
 | Windows  | Microsoft Store / Installer (NSIS) / portable |
 | macOS    | dmg / zip (Apple silicon, macOS 13 or later)  |
 
@@ -241,6 +247,26 @@ If macOS instead says the app **"is damaged and can't be opened"**, you are
 running a build from v0.1.0 or earlier that shipped with a broken code
 signature — download the latest release, which is ad-hoc signed and only
 needs the one-time approval above.
+
+### Debian and Ubuntu (APT)
+
+On Debian, Ubuntu and their derivatives (x86-64), add Meguri's APT repository
+once:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/zabuton-app/packages/main/zabuton-archive-keyring.gpg \
+  | sudo tee /usr/share/keyrings/zabuton-archive-keyring.gpg >/dev/null
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/zabuton-archive-keyring.gpg] https://github.com/zabuton-app/ packages/releases/download/index/" \
+  | sudo tee /etc/apt/sources.list.d/zabuton.list
+sudo apt update
+sudo apt install meguri
+```
+
+New versions then come with `sudo apt update && sudo apt upgrade`. The
+repository is maintained by this project; see
+[zabuton-app/packages](https://github.com/zabuton-app/packages) for the signing key's
+fingerprint and how to remove it. A new version can take up to an hour after
+its release to reach the repository.
 
 ### Arch Linux (AUR)
 
@@ -325,10 +351,16 @@ a device of your own.
   workspaces you chose to share, including notes, play history, tags,
   ratings, and photo locations (EXIF), and nothing else: no absolute paths,
   no settings, nothing from other workspaces. It cannot change anything.
-  Connections are HTTPS with a certificate Meguri made itself, so the phone
-  warns once; if your phone's warning shows a fingerprint, compare it with the one in
-  the settings. The settings list each device with when it last connected,
-  and you can revoke it. Nothing goes through a server of ours.
+  Connections are HTTPS. Over a home network address or a Tailscale IP
+  address, the phone gets a certificate Meguri made itself: it warns once,
+  and it cannot check that the certificate really comes from your computer.
+  Many phones (Safari on iOS among them) show no fingerprint in that warning;
+  if yours does, compare it with the one in the settings. With the optional
+  Tailscale certificate, the phone verifies the connection itself and shows no
+  warning. So pair on a network you trust, or through the Tailscale
+  certificate. The settings list each device with the address it last
+  connected from and when; revoke any device you do not recognize. Nothing
+  goes through a server of ours.
 - **Connecting to other PCs is opt-in too.** The switch **Settings → Remote
   access → Connect to other PCs** is off by default, and while it is off Meguri
   contacts no PC. Once on, it connects only to the PCs you paired by pasting

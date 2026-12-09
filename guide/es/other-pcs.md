@@ -6,6 +6,8 @@ Meguri puede abrir los espacios de trabajo compartidos de otro PC que ejecute Me
 
 Intervienen tres clases de dispositivo: este PC, los otros PC a los que está conectado y los teléfonos y tabletas vinculados con cada PC. **Ajustes → Acceso remoto** tiene una parte para cada sentido. En **Compartir este PC**, **Espacios de trabajo compartidos** decide lo que puede ver cada dispositivo vinculado con este PC, sean teléfonos o PC. En **Ver otros PC**, **Conectar con otros PC** permite que este PC abra las bibliotecas de los PC que ha añadido.
 
+![Un diagrama: studio-pc comparte Videos y Pictures con un portátil mediante un código de vinculación, en solo lectura y en un solo sentido; un teléfono vinculado con studio-pc los ve por el acceso remoto, y una tableta vinculada con el portátil los ve a través de él, todo en la red de casa o en Tailscale](../../docs/assets/other-pcs-overview.png)
+
 Supongamos que studio-pc tiene la biblioteca y comparte dos espacios de trabajo, Videos y Pictures, y que un portátil, laptop, ha añadido studio-pc:
 
 ```text

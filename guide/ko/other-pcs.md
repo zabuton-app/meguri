@@ -6,6 +6,8 @@ Meguri에서 Meguri가 실행 중인 다른 PC의 공유 워크스페이스를 �
 
 관련된 기기는 세 가지입니다. 이 PC, 이 PC가 연결한 다른 PC, 그리고 각 PC와 페어링한 휴대폰과 태블릿입니다. **설정 → 원격 접속**에는 방향마다 나뉜 항목이 있습니다. **이 PC 공유**의 **공유할 워크스페이스**는 이 PC와 페어링한 모든 기기에 보여 줄 범위를 정합니다. 휴대폰이든 PC든 같습니다. **다른 PC 보기**의 **다른 PC에 연결**은 이 PC가 추가한 PC의 라이브러리를 열 수 있게 합니다.
 
+![그림: studio-pc가 페어링 코드로 연결한 laptop에 Videos와 Pictures를 읽기 전용, 한 방향으로 보여 준다. studio-pc와 페어링한 휴대폰은 원격 접속으로 이를 보고, laptop과 페어링한 태블릿은 laptop의 중계로 본다. 모두 집 네트워크나 Tailscale 안에서 이루어진다](../../docs/assets/other-pcs-overview.png)
+
 예를 들어 studio-pc에 라이브러리가 있고 Videos와 Pictures 두 워크스페이스를 공유하며, laptop이 studio-pc를 추가했다고 합시다.
 
 ```text

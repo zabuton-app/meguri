@@ -2,6 +2,21 @@
 
 [ダウンロードページ](https://zabuton-app.github.io/meguri/)からMeguriをインストールして、起動します。初めて起動したときはライブラリが空で、フォルダの追加を促す画面が表示されます。
 
+## DebianとUbuntu：APTでインストールする {#apt}
+
+Debian・Ubuntuとその派生ディストリビューション（x86-64）では、APTのリポジトリからもインストールできます。最初に1回だけ、リポジトリを追加します。
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/zabuton-app/packages/main/zabuton-archive-keyring.gpg \
+  | sudo tee /usr/share/keyrings/zabuton-archive-keyring.gpg >/dev/null
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/zabuton-archive-keyring.gpg] https://github.com/zabuton-app/ packages/releases/download/index/" \
+  | sudo tee /etc/apt/sources.list.d/zabuton.list
+sudo apt update
+sudo apt install meguri
+```
+
+以降は、`sudo apt update && sudo apt upgrade`で新しいバージョンに更新されます。署名鍵のフィンガープリントとリポジトリの削除方法は、[zabuton-app/packages](https://github.com/zabuton-app/packages)を見てください。新しいバージョンがリポジトリに届くまで、リリースから最大1時間かかることがあります。
+
 ## macOS：初回起動を許可する {#macos-first-launch}
 
 MeguriはAppleの公証を受けていない（公証には有料の開発者アカウントが必要です）ため、macOSは初回起動を「Appleは…を検証できませんでした」というダイアログで止めます。ダイアログを閉じてから**システム設定 → プライバシーとセキュリティ**を開き、下までスクロールして、Meguriの項目の横にある**このまま開く**をクリックしてください。これが必要なのは最初の1回だけです。macOSが代わりに _「壊れているため開けません」_ と表示する場合は、v0.1.0以前のビルドを使っています。最新のリリースをダウンロードして、もう一度試してください。

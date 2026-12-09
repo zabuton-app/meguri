@@ -145,7 +145,11 @@ async function modules() {
   vi.resetModules();
   const pair = await import("../pairPeer.js");
   const app = await import("../../core/appConfig.js");
-  return { ...pair, loadConfig: app.loadConfig };
+  return {
+    ...pair,
+    loadConfig: app.loadConfig,
+    MAX_PEER_ENTRIES: app.MAX_PEER_ENTRIES,
+  };
 }
 
 describe("addPeer", () => {
@@ -420,5 +424,45 @@ describe("readHost", () => {
       { id: "watch-later", name: "Watch Later", locked: true, count: 0 },
       { id, name: "Favorites", emoji: "⭐", locked: false, count: 2 },
     ]);
+  });
+  it("keeps the first of each ID, and no more than MAX_PEER_ENTRIES", async () => {
+    const { readHost, MAX_PEER_ENTRIES } = await modules();
+    const ws = (i: number) => ({ id: i.toString(16), label: `w${i}` });
+    const col = (i: number) => ({
+      id: `00000000-0000-4000-8000-${i.toString(16).padStart(12, "0")}`,
+      name: `c${i}`,
+      locked: false,
+      items: [],
+    });
+    const many = MAX_PEER_ENTRIES + 50;
+    const client = {
+      hello: async () => ({ protocol: 2, address: "127.0.0.1" }),
+      call: async () => ({
+        workspaces: [
+          { id: "1", label: "First" },
+          { id: "1", label: "Again" },
+          ...Array.from({ length: many }, (_, i) => ws(i + 2)),
+          // Past the cap, so never read.
+          ...Array.from({ length: 1000 }, () => ({})),
+        ],
+        collections: [
+          col(1),
+          { ...col(1), name: "Again" },
+          ...Array.from({ length: many }, (_, i) => col(i + 2)),
+          ...Array.from({ length: 1000 }, () => ({})),
+        ],
+      }),
+    } as unknown as PeerClient;
+    const host = await readHost(client);
+    expect(host.workspaces).toHaveLength(MAX_PEER_ENTRIES - 1);
+    expect(host.workspaces[0]).toEqual({ id: "1", name: "First" });
+    expect(new Set(host.workspaces.map((w) => w.id)).size).toBe(
+      host.workspaces.length,
+    );
+    expect(host.collections).toHaveLength(MAX_PEER_ENTRIES - 1);
+    expect(host.collections[0].name).toBe("c1");
+    expect(new Set(host.collections.map((c) => c.id)).size).toBe(
+      host.collections.length,
+    );
   });
 });

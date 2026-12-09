@@ -4,6 +4,25 @@ Install Meguri from the [download page](https://zabuton-app.github.io/meguri/),
 then launch it. On first launch the library is empty, and a screen prompts you
 to add a folder.
 
+## Debian and Ubuntu: install with APT {#apt}
+
+On Debian, Ubuntu and their derivatives (x86-64), you can install Meguri from
+its APT repository instead. Add the repository once:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/zabuton-app/packages/main/zabuton-archive-keyring.gpg \
+  | sudo tee /usr/share/keyrings/zabuton-archive-keyring.gpg >/dev/null
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/zabuton-archive-keyring.gpg] https://github.com/zabuton-app/ packages/releases/download/index/" \
+  | sudo tee /etc/apt/sources.list.d/zabuton.list
+sudo apt update
+sudo apt install meguri
+```
+
+New versions then come with `sudo apt update && sudo apt upgrade`. See
+[zabuton-app/packages](https://github.com/zabuton-app/packages) for the signing key's
+fingerprint and how to remove the repository. A new version can take up to an
+hour after its release to reach the repository.
+
 ## macOS: allow the first launch {#macos-first-launch}
 
 Meguri is not notarized by Apple (that requires a paid developer account), so

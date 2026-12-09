@@ -1,0 +1,324 @@
+<!doctype html>
+<html>
+  <!--
+  docs/assets/other-pcs-overview.png: how PCs, phones and tablets connect,
+  drawn in a hand-drawn style with rough.js and Excalidraw's Virgil font.
+  It shows the example of "Who sees what" in guide/other-pcs.md; keep the two
+  in step. Render with: node tools/diagrams/render.mjs
+-->
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: Virgil;
+        src: url(https://unpkg.com/@excalidraw/excalidraw@0.18.1/dist/prod/fonts/Virgil/Virgil-Regular.woff2)
+          format("woff2");
+      }
+      html,
+      body {
+        margin: 0;
+        background: #fff;
+      }
+      svg {
+        display: block;
+      }
+      text {
+        font-family: Virgil, cursive;
+        fill: #1e1e1e;
+      }
+    </style>
+    <script src="https://unpkg.com/roughjs@4.6.6/bundled/rough.js"></script>
+  </head>
+  <body>
+    <svg
+      id="c"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1600"
+      height="1080"
+      viewBox="0 0 1600 1080"
+    ></svg>
+    <script>
+      const svg = document.getElementById("c");
+      const rc = rough.svg(svg);
+      const INK = "#1e1e1e";
+      const C = {
+        blue: "#a5d8ff",
+        green: "#b2f2bb",
+        yellow: "#ffec99",
+        red: "#ffc9c9",
+        violet: "#d0bfff",
+        grey: "#e9ecef",
+        orange: "#ffd8a8",
+        blueInk: "#1971c2",
+        greenInk: "#2f9e44",
+        redInk: "#e03131",
+        violetInk: "#6741d9",
+        greyInk: "#868e96",
+      };
+      let seed = 1;
+      const base = (o = {}) => ({
+        roughness: 1.3,
+        bowing: 1,
+        strokeWidth: 2,
+        stroke: INK,
+        seed: seed++,
+        ...o,
+      });
+      const add = (n) => (svg.appendChild(n), n);
+
+      function rect(x, y, w, h, o = {}) {
+        return add(
+          rc.rectangle(
+            x,
+            y,
+            w,
+            h,
+            base({
+              fillStyle: "hachure",
+              hachureGap: 7,
+              fillWeight: 1.4,
+              ...o,
+            }),
+          ),
+        );
+      }
+      function line(x1, y1, x2, y2, o = {}) {
+        return add(rc.line(x1, y1, x2, y2, base(o)));
+      }
+      function text(x, y, s, size = 24, o = {}) {
+        const t = document.createElementNS(
+          "http://www.w3.org/2000/svg",
+          "text",
+        );
+        t.setAttribute("x", x);
+        t.setAttribute("y", y);
+        t.setAttribute("font-size", size);
+        t.setAttribute("text-anchor", o.anchor || "middle");
+        if (o.fill) t.setAttribute("style", `fill:${o.fill}`);
+        t.textContent = s;
+        return add(t);
+      }
+      function lines(x, y, arr, size = 22, gap = 1.3, o = {}) {
+        arr.forEach((s, i) => text(x, y + i * size * gap, s, size, o));
+      }
+      // Arrow with a hand-drawn head; dashed optional.
+      function arrow(x1, y1, x2, y2, o = {}) {
+        const opt = base({
+          stroke: o.stroke || INK,
+          strokeWidth: o.w || 2.5,
+          ...(o.dash ? { strokeLineDash: [10, 9] } : {}),
+        });
+        if (o.curve) {
+          const [cx, cy] = o.curve;
+          add(rc.path(`M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`, opt));
+          x1 = cx;
+          y1 = cy;
+        } else {
+          add(rc.line(x1, y1, x2, y2, opt));
+        }
+        const a = Math.atan2(y2 - y1, x2 - x1),
+          L = 20,
+          s = 0.45;
+        const head = base({ stroke: o.stroke || INK, strokeWidth: o.w || 2.5 });
+        add(
+          rc.line(
+            x2,
+            y2,
+            x2 - L * Math.cos(a - s),
+            y2 - L * Math.sin(a - s),
+            head,
+          ),
+        );
+        add(
+          rc.line(
+            x2,
+            y2,
+            x2 - L * Math.cos(a + s),
+            y2 - L * Math.sin(a + s),
+            head,
+          ),
+        );
+      }
+
+      // A PC: a monitor with a stand.
+      function pc(x, y, w, h, name, fill) {
+        rect(x, y, w, h, {
+          fill,
+          fillStyle: "solid",
+          strokeWidth: 2.5,
+          roughness: 1.1,
+        });
+        line(x + w / 2, y + h, x + w / 2, y + h + 26, { strokeWidth: 3 });
+        line(x + w / 2 - 60, y + h + 28, x + w / 2 + 60, y + h + 28, {
+          strokeWidth: 3,
+        });
+        text(x + w / 2, y + 44, name, 34);
+      }
+      function folder(x, y, label, shared) {
+        const fill = shared ? C.green : C.grey;
+        rect(x, y, 120, 58, {
+          fill,
+          fillStyle: shared ? "hachure" : "cross-hatch",
+          hachureGap: 8,
+          roughness: 1,
+        });
+        text(x + 60, y + 37, label, 22, shared ? {} : { fill: C.greyInk });
+      }
+      // A phone or tablet, upright rectangle with a home bar.
+      function device(x, y, w, h, fill) {
+        rect(x, y, w, h, {
+          fill,
+          fillStyle: "solid",
+          strokeWidth: 2.5,
+          roughness: 1,
+        });
+        rect(x + 12, y + 18, w - 24, h - 48, {
+          fill: "#fff",
+          fillStyle: "solid",
+          strokeWidth: 1.5,
+          roughness: 0.8,
+        });
+        line(x + w / 2 - 18, y + h - 15, x + w / 2 + 18, y + h - 15, {
+          strokeWidth: 3,
+          roughness: 0.6,
+        });
+      }
+
+      // ── Title ───────────────────────────────────────────────
+      text(800, 66, "Meguri across your devices", 46);
+      text(
+        800,
+        108,
+        "browse one PC's library from your other PC, phone and tablet",
+        24,
+        { fill: "#495057" },
+      );
+
+      // ── studio-pc (left) ────────────────────────────────────
+      pc(110, 170, 420, 250, "studio-pc", "#fff9db");
+      text(320, 250, "holds the library", 22, { fill: "#495057" });
+      folder(135, 280, "Videos", true);
+      folder(260, 280, "Pictures", true);
+      folder(385, 280, "Private", false);
+      text(195, 372, "shared", 20, { fill: C.greenInk });
+      text(320, 372, "shared", 20, { fill: C.greenInk });
+      text(445, 372, "not shared", 20, { fill: C.greyInk });
+      text(320, 404, "Settings → Remote access", 20, { fill: "#495057" });
+
+      // ── laptop (right) ──────────────────────────────────────
+      pc(1070, 170, 420, 250, "laptop", C.blue);
+      text(1280, 250, "its own library", 22, { fill: "#495057" });
+      folder(1110, 280, "Music", true);
+      rect(1260, 280, 200, 58, {
+        fill: "#fff9db",
+        fillStyle: "hachure",
+        hachureGap: 8,
+        roughness: 1,
+        strokeLineDash: [8, 7],
+      });
+      text(1360, 305, "studio-pc's", 18, { fill: C.violetInk });
+      text(1360, 328, "Videos, Pictures", 18);
+      text(1280, 404, "a group in the rail, read-only", 20, {
+        fill: "#495057",
+      });
+
+      // ── PC ↔ PC ─────────────────────────────────────────────
+      // 1. pairing code
+      arrow(540, 200, 1058, 200, { stroke: C.violetInk, dash: true, w: 2 });
+      text(800, 186, "① a pairing code: works once, 5 minutes", 22, {
+        fill: C.violetInk,
+      });
+      // 2. what flows
+      arrow(540, 300, 1058, 300, { w: 4 });
+      text(800, 250, "② shared workspaces,", 24);
+      text(800, 282, "Watch Later and collections", 24);
+      lines(
+        800,
+        338,
+        ["browse · search · play · download", "read-only, history untouched"],
+        21,
+        1.3,
+      );
+      // 3. not the other way
+      arrow(1058, 455, 540, 455, { stroke: C.redInk, dash: true, w: 2 });
+      line(785, 435, 815, 475, { stroke: C.redInk, strokeWidth: 3 });
+      line(815, 435, 785, 475, { stroke: C.redInk, strokeWidth: 3 });
+      text(
+        800,
+        505,
+        "one way: studio-pc does not see the laptop, unless you pair back",
+        21,
+        { fill: C.redInk },
+      );
+
+      // ── phone, paired with studio-pc ────────────────────────
+      device(250, 640, 140, 250, "#fff9db");
+      text(320, 712, "Videos", 18);
+      text(320, 742, "Pictures", 18);
+      text(320, 920, "phone", 30);
+      lines(320, 952, ["paired with studio-pc", "by a QR code"], 20, 1.25, {
+        fill: "#495057",
+      });
+      arrow(320, 470, 320, 628, { w: 3 });
+      text(332, 560, "remote access", 22, {
+        anchor: "start",
+        fill: C.greenInk,
+      });
+      text(332, 588, "(phone page in the browser)", 18, {
+        anchor: "start",
+        fill: "#495057",
+      });
+
+      // ── tablet, paired with laptop ──────────────────────────
+      device(1130, 640, 300, 230, C.blue);
+      text(1280, 700, "Music", 18);
+      line(1170, 716, 1390, 716, {
+        strokeWidth: 1,
+        stroke: C.greyInk,
+        roughness: 0.6,
+      });
+      text(1280, 742, "studio-pc", 18, { fill: C.violetInk });
+      text(1280, 768, "Videos · Pictures", 18);
+      text(1280, 905, "tablet", 30);
+      lines(
+        1280,
+        937,
+        [
+          "paired with the laptop:",
+          "sees its library and, relayed by it,",
+          "studio-pc's too",
+        ],
+        20,
+        1.25,
+        { fill: "#495057" },
+      );
+      arrow(1230, 470, 1230, 628, { w: 3 });
+      text(1218, 560, "remote access", 22, { anchor: "end", fill: C.greenInk });
+      // relay: studio-pc → laptop → tablet
+      arrow(1370, 470, 1370, 628, { dash: true, stroke: C.violetInk, w: 2.5 });
+      lines(1384, 540, ["studio-pc's,", "relayed by", "the laptop"], 21, 1.3, {
+        anchor: "start",
+        fill: C.violetInk,
+      });
+
+      // ── footer: no cloud ────────────────────────────────────
+      rect(560, 820, 480, 150, {
+        fill: C.yellow,
+        fillStyle: "solid",
+        roughness: 1.5,
+        strokeWidth: 1.5,
+      });
+      lines(
+        800,
+        860,
+        [
+          "home network or Tailscale",
+          "off by default · no cloud · no account",
+          "nothing goes to the Meguri project",
+        ],
+        21,
+        1.45,
+      );
+    </script>
+  </body>
+</html>
