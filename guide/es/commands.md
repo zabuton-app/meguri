@@ -40,7 +40,7 @@ En `args`, estos representan el archivo:
 - `{paths}`: todos los archivos seleccionados, un argumento cada uno, con `"run": "all"`. Tiene que ser un argumento por sí solo.
 - <code v-pre>{{</code> y <code v-pre>}}</code>: una llave literal.
 
-Un nombre que empieza por `-` puede tomarse como una opción del programa. `{path}` es seguro, igual que `{name}` solo (Meguri le pone `./` delante); `{stem}`, o `{name}` dentro de un argumento más largo, no lo es. Si el programa lo permite, pon `--` antes de los argumentos de archivo.
+Un nombre que empieza por `-` puede tomarse como una opción del programa, y uno que empieza como `tcp:` o `http:` puede leerlo FFmpeg como una dirección de red en lugar del archivo. `{path}` es seguro, igual que `{name}` solo (Meguri le pone `./` delante); `{stem}`, o `{name}` dentro de un argumento más largo, no lo es. Usa `{path}` para los archivos que lee el programa y, si el programa lo permite, pon `--` antes de los argumentos de archivo.
 
 En Windows, los archivos `.bat` y `.cmd` no se pueden iniciar sin un shell, así que se rechazan. Ejecuta en su lugar un script de PowerShell: `"program": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"` con `"args": ["-File", "C:\\scripts\\tool.ps1", "{path}"]`.
 

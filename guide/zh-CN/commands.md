@@ -40,7 +40,7 @@ Meguri 自带了一些转换，供那些无法读取手机和相机所录内容�
 - `{paths}`：所有选中的文件，每个文件一个参数，需要 `"run": "all"`。它必须单独作为一个参数。
 - <code v-pre>{{</code> 和 <code v-pre>}}</code>：表示花括号本身。
 
-以 `-` 开头的名称可能会被程序当作选项。`{path}` 是安全的，单独使用的 `{name}` 也是安全的（Meguri 会在它前面加上 `./`）；`{stem}`，或者放在较长参数中的 `{name}`，则不安全。如果程序支持，请在文件参数之前加上 `--`。
+以 `-` 开头的名称可能会被程序当作选项，而以 `tcp:`、`http:` 等开头的名称可能会被 FFmpeg 当作网络地址而不是文件来读取。`{path}` 是安全的，单独使用的 `{name}` 也是安全的（Meguri 会在它前面加上 `./`）；`{stem}`，或者放在较长参数中的 `{name}`，则不安全。程序要读取的文件请使用 `{path}`；如果程序支持，请在文件参数之前加上 `--`。
 
 在 Windows 上，`.bat` 和 `.cmd` 文件无法在没有 shell 的情况下启动，因此会被拒绝。请改为运行 PowerShell 脚本：`"program": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"`，并使用 `"args": ["-File", "C:\\scripts\\tool.ps1", "{path}"]`。
 

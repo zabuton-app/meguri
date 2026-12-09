@@ -23,7 +23,13 @@ describe("expandArgs", () => {
         files: [FILE],
         output: null,
       }),
-    ).toEqual([FILE, path.dirname(FILE), "clip 'x'.mp4", "clip 'x'", ".mp4"]);
+    ).toEqual([
+      FILE,
+      path.dirname(FILE),
+      `.${path.sep}clip 'x'.mp4`,
+      "clip 'x'",
+      ".mp4",
+    ]);
   });
 
   it("fills placeholders inside text and keeps literal braces", () => {
@@ -52,6 +58,22 @@ describe("expandArgs", () => {
         output: null,
       }),
     ).toEqual([`.${path.sep}-y.mp4`, "x=-y.mp4", dashed]);
+  });
+
+  it("keeps a whole-argument {name} with a colon from reading as a URL", () => {
+    // Windows forbids ":" in file names, so this one is POSIX-only in practice;
+    // the "./" prefix is the same on both.
+    const urlLike = path.join(path.sep, "media", "tcp:example.com:80.mp4");
+    expect(
+      expandArgs(command(["-i", "{name}", "x={name}"]), {
+        files: [urlLike],
+        output: null,
+      }),
+    ).toEqual([
+      "-i",
+      `.${path.sep}tcp:example.com:80.mp4`,
+      "x=tcp:example.com:80.mp4",
+    ]);
   });
 
   it("expands {paths} to one argument per file", () => {
