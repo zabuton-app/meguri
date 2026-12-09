@@ -2,7 +2,7 @@ import Database from "better-sqlite3";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   BACKUP_EVERY_MS,
   BACKUPS_KEPT,
@@ -12,6 +12,11 @@ import {
   newestBackupTime,
 } from "../libraryBackup.js";
 import { openSettingsDb } from "../db.js";
+import { findDevice, hashToken } from "../../remote/tokens.js";
+import { writeStoredSettings } from "./storedSettings.js";
+
+// The library is <userData>/library.sqlite for the settings (paths.ts).
+vi.mock("electron", () => ({ app: { getPath: () => dir } }));
 
 let dir: string;
 let library: string;
@@ -224,6 +229,70 @@ describe("maintainLibrary", () => {
       expect.any(Number),
     );
     expect(copies()).toHaveLength(2);
+  });
+});
+
+describe("remote access in a copy put back", () => {
+  const TOKEN = "token of a phone revoked after the copy was taken";
+
+  function pairAndShare(): void {
+    writeLibrary(1);
+    writeStoredSettings(dir, {
+      roots: ["/media"],
+      remoteAccess: {
+        enabled: true,
+        tailscaleCert: false,
+        port: 47900,
+        shareAll: true,
+        sharedWorkspaceIds: [],
+        devices: [
+          {
+            id: "phone",
+            name: "phone",
+            tokenHash: hashToken(TOKEN),
+            createdAt: 1000,
+            lastSeenAt: null,
+            address: null,
+            kind: "phone",
+          },
+        ],
+      },
+    });
+  }
+
+  // appConfig keeps the library it opened for the session.
+  async function loadConfig() {
+    vi.resetModules();
+    return (await import("../appConfig.js")).loadConfig();
+  }
+
+  it("is turned off, with every paired device forgotten", async () => {
+    pairAndShare();
+    maintainLibrary(library, backups, T0);
+    dateCopies(T0);
+    fs.writeFileSync(library, "not a database ".repeat(500));
+
+    expect(maintainLibrary(library, backups, T0 + DAY)).not.toBeNull();
+
+    const config = await loadConfig();
+    expect(config.remoteAccess.enabled).toBe(false);
+    expect(config.remoteAccess.shareAll).toBe(false);
+    expect(config.remoteAccess.devices).toEqual([]);
+    expect(findDevice(config.remoteAccess.devices, TOKEN)).toBeNull();
+    // The other settings come back with the copy.
+    expect(config.roots).toEqual(["/media"]);
+  });
+
+  it("stays as it was on a startup that puts nothing back", async () => {
+    pairAndShare();
+    maintainLibrary(library, backups, T0);
+    dateCopies(T0);
+
+    expect(maintainLibrary(library, backups, T0 + DAY)).toBeNull();
+
+    const config = await loadConfig();
+    expect(config.remoteAccess.enabled).toBe(true);
+    expect(findDevice(config.remoteAccess.devices, TOKEN)?.id).toBe("phone");
   });
 });
 

@@ -789,11 +789,13 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   `REMOTE_CHANNELS`, or a workspace that is not shared, is `404`. Settings are
   read on every request (a call reads them again once its body has arrived), so
   a revoke, an unshare or turning the feature off takes effect at once;
-  revoking also destroys the device's open sockets. Each accepted request
-  records the client address and time on the device (`lastAddress`,
-  `lastSeenAt`), written at once when the address changes and otherwise at
-  most once a minute per device, so the settings can show where each device
-  last connected from.
+  revoking also destroys the device's open sockets. A library put back from a
+  copy, which may predate a revoke, comes with remote access off and no
+  paired devices (`libraryBackup.ts`). Each accepted request records the
+  client address and time on the device (`lastAddress`, `lastSeenAt`),
+  written at once when the address changes and otherwise at most once a
+  minute per device, so the settings can show where each device last
+  connected from.
 - **Pairing and tokens.** `POST /api/pair` redeems the one-time secret from
   the QR code ([pairing.ts](../electron/remote/pairing.ts): one live secret,
   five minutes, no cap on wrong secrets) and answers with a device token in an

@@ -221,7 +221,7 @@ export const fr: Catalog = {
   "library.restored":
     "Votre bibliothèque était endommagée : {app} a restauré la copie du {date}",
   "library.restoredDesc":
-    "Les favoris, notes, tags, espaces de travail, collections, réglages et autres modifications faits ensuite sont perdus. Le fichier endommagé est conservé dans le même dossier que la bibliothèque.",
+    "Les favoris, notes, tags, espaces de travail, collections, réglages et autres modifications faits ensuite sont perdus. L'accès à distance a été désactivé et les appareils associés retirés : pour les utiliser, activez-le et associez-les de nouveau. Le fichier endommagé est conservé dans le même dossier que la bibliothèque.",
   "config.movedAside":
     "Le fichier de réglages (config.json) était endommagé : {app} a démarré avec les réglages par défaut",
   "config.movedAsideDesc":
