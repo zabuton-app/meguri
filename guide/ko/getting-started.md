@@ -19,6 +19,24 @@ sudo apt install meguri
 
 이후에는 `sudo apt update && sudo apt upgrade`로 새 버전을 받습니다. 서명 키의 지문과 저장소를 제거하는 방법은 [zabuton-app/packages](https://github.com/zabuton-app/packages)를 참고하세요. 새 버전이 릴리스된 뒤 저장소에 반영되기까지 최대 1시간이 걸릴 수 있습니다.
 
+## Fedora와 openSUSE: dnf 또는 zypper로 설치하기 {#rpm}
+
+Fedora와 openSUSE(x86-64)에서는 RPM 저장소에서도 Meguri를 설치할 수 있습니다. Fedora에서는 저장소를 한 번만 추가합니다.
+
+```bash
+sudo curl -fsSL -o /etc/yum.repos.d/zabuton.repo https://raw.githubusercontent.com/zabuton-app/packages/main/zabuton.repo
+sudo dnf install meguri
+```
+
+openSUSE에서는 다음과 같습니다.
+
+```bash
+sudo zypper addrepo https://raw.githubusercontent.com/zabuton-app/packages/main/zabuton.repo
+sudo zypper install meguri
+```
+
+dnf와 zypper는 서명 키를 신뢰할지 처음 한 번만 묻습니다. 이후에는 `sudo dnf upgrade` 또는 `sudo zypper update`로 새 버전을 받습니다. 저장소를 추가할 때 zypper는 GPG 검사가 꺼져 있다는 경고를 표시합니다. 패키지 자체에는 서명하지 않지만 저장소 메타데이터에는 서명이 있고, 그 안에 각 패키지의 체크섬이 들어 있습니다. 서명 키의 지문과 저장소를 제거하는 방법은 [zabuton-app/packages](https://github.com/zabuton-app/packages)를 참고하세요. 새 버전이 릴리스된 뒤 저장소에 반영되기까지 최대 1시간이 걸릴 수 있습니다.
+
 ## macOS: 처음 실행 허용하기 {#macos-first-launch}
 
 Meguri는 Apple의 공증(notarization)을 받지 않았기 때문에(유료 개발자 계정이

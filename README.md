@@ -215,8 +215,9 @@ Windows users can install Meguri from the
 [![Get it from Microsoft](https://get.microsoft.com/images/en-us%20dark.svg)](https://apps.microsoft.com/detail/9NRSM11RRH8Z)
 
 On Linux, Debian and Ubuntu users can install it from the
-[APT repository](#debian-and-ubuntu-apt), and Arch users from the
-[AUR](#arch-linux-aur); both keep it up to date with the system's updates.
+[APT repository](#debian-and-ubuntu-apt), Fedora and openSUSE users from the
+[RPM repository](#fedora-and-opensuse-rpm), and Arch users from the
+[AUR](#arch-linux-aur); all of them keep it up to date with the system's updates.
 
 Prebuilt packages for all platforms are also available on
 [GitHub Releases](https://github.com/zabuton-app/meguri/releases).
@@ -267,6 +268,29 @@ repository is maintained by this project; see
 [zabuton-app/packages](https://github.com/zabuton-app/packages) for the signing key's
 fingerprint and how to remove it. A new version can take up to an hour after
 its release to reach the repository.
+
+### Fedora and openSUSE (RPM)
+
+On Fedora (x86-64), add Meguri's RPM repository once:
+
+```bash
+sudo curl -fsSL -o /etc/yum.repos.d/zabuton.repo https://raw.githubusercontent.com/zabuton-app/packages/main/zabuton.repo
+sudo dnf install meguri
+```
+
+On openSUSE (x86-64):
+
+```bash
+sudo zypper addrepo https://raw.githubusercontent.com/zabuton-app/packages/main/zabuton.repo
+sudo zypper install meguri
+```
+
+dnf and zypper ask once to trust the signing key. New versions then come with
+`sudo dnf upgrade` or `sudo zypper update`. zypper warns that GPG checking is
+disabled when you add the repository: the packages themselves are not signed,
+but the repository metadata is, and it holds each package's checksum. See
+[zabuton-app/packages](https://github.com/zabuton-app/packages) for the signing
+key's fingerprint and how to remove the repository.
 
 ### Arch Linux (AUR)
 

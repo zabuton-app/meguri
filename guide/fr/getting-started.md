@@ -24,6 +24,33 @@ Les nouvelles versions arrivent ensuite avec
 de signature et la façon de retirer le dépôt. Une nouvelle version peut mettre
 jusqu'à une heure après sa publication pour arriver dans le dépôt.
 
+## Fedora et openSUSE : installer avec dnf ou zypper {#rpm}
+
+Sur Fedora et openSUSE (x86-64), vous pouvez aussi installer Meguri depuis son
+dépôt RPM. Sur Fedora, ajoutez le dépôt une seule fois :
+
+```bash
+sudo curl -fsSL -o /etc/yum.repos.d/zabuton.repo https://raw.githubusercontent.com/zabuton-app/packages/main/zabuton.repo
+sudo dnf install meguri
+```
+
+Sur openSUSE :
+
+```bash
+sudo zypper addrepo https://raw.githubusercontent.com/zabuton-app/packages/main/zabuton.repo
+sudo zypper install meguri
+```
+
+dnf et zypper demandent une seule fois de faire confiance à la clé de
+signature. Les nouvelles versions arrivent ensuite avec `sudo dnf upgrade` ou
+`sudo zypper update`. À l'ajout du dépôt, zypper avertit que la vérification
+GPG est désactivée : les paquets eux-mêmes ne sont pas signés, mais les
+métadonnées du dépôt le sont, et elles contiennent la somme de contrôle de
+chaque paquet. Consultez
+[zabuton-app/packages](https://github.com/zabuton-app/packages) pour l'empreinte
+de la clé de signature et la façon de retirer le dépôt. Une nouvelle version
+peut mettre jusqu'à une heure après sa publication pour arriver dans le dépôt.
+
 ## macOS : autoriser le premier lancement {#macos-first-launch}
 
 Meguri n'est pas notarié par Apple (cela demande un compte développeur payant) :
