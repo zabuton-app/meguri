@@ -1,0 +1,243 @@
+/*
+ * @name Candy
+ *
+ * A sample Meguri CSS theme.
+ *
+ * The candy-pop look of kizami, the zabuton pomodoro timer: cream paper,
+ * thick ink outlines, hard offset shadows and a rounded typeface. The light
+ * variant is kizami's Candy and the dark one its Night Pudding. Picked by the
+ * app's light / dark switch through html[data-appearance]. Uses only the
+ * public API described in docs/theming.md, so it keeps working across
+ * updates.
+ *
+ * kizami's coral, yellow and teal are too light to read as text on cream, so
+ * the light variant uses deeper shades of them. kizami's muted text (ink at
+ * 55%) is replaced with a solid shade for the same reason.
+ *
+ * The typeface is Zen Maru Gothic, asked for by name: install it to get the
+ * rounded look; without it the app's own font is used. The theme does not
+ * load it.
+ *
+ * To use it, put this file in the themes folder and pick "Candy" in the
+ * Settings > General > Theme list ("Open themes folder" below it shows where
+ * the folder is). Pasting it into custom.css works too.
+ */
+
+/* ---- Palette: dark (Night Pudding) -------------------------------------- */
+
+html[data-appearance="dark"] {
+  --c-bg: #2b2547;
+  --c-surface: #211c3c;
+  --c-overlay: #403868;
+  --c-hover: #524a80;
+  --c-border: #625a90;
+  --c-border-strong: #ffe9a8;
+
+  --c-muted: #c9b98a;
+  --c-secondary-fg: #e6d49a;
+  --c-fg: #ffe9a8;
+  --c-bright-fg: #fff6d6;
+  --c-highlight: #ffc53d;
+
+  --c-primary: #ffc53d; /* custard */
+  --c-info: #7cd8c9; /* mint */
+  --c-accent2: #ff8fab; /* strawberry */
+  --c-success: #7cd8c9;
+  --c-warn: #ffc53d;
+  --c-error: #ff8fab;
+  --c-secondary-accent: #c9b1f2; /* grape */
+  --c-special: #ff8fab;
+
+  /* The ink that draws the outlines and the shadows: cream on the night,
+     toned down from the text color so the outlines do not glare and a
+     selected card's custard border still stands out from them. */
+  --cd-ink: #cdbd8e;
+  --cd-shadow: #8a7f62;
+}
+
+/* ---- Palette: light (Candy) --------------------------------------------- */
+
+html[data-appearance="light"] {
+  --c-bg: #fff6e9;
+  --c-surface: #ffffff;
+  --c-overlay: #f2d9b3;
+  --c-hover: #efd4aa;
+  --c-border: #d4bd98;
+  --c-border-strong: #2d2a26;
+
+  --c-muted: #6e6860;
+  --c-secondary-fg: #4d4842;
+  --c-fg: #2d2a26;
+  --c-bright-fg: #1a1815;
+  --c-highlight: #8b6b21;
+
+  --c-primary: #ba4e40; /* coral */
+  --c-info: #167d71; /* teal */
+  --c-accent2: #8b6b21; /* lemon */
+  --c-success: #167d71;
+  --c-warn: #8b6b21;
+  --c-error: #ca3e34;
+  --c-secondary-accent: #7c60bb; /* grape */
+  --c-special: #b14f75; /* strawberry */
+
+  --cd-ink: #2d2a26;
+  --cd-shadow: #2d2a26;
+}
+
+/* ---- Both variants ------------------------------------------------------ */
+
+::selection {
+  background-color: color-mix(in srgb, var(--c-primary) 40%, transparent);
+  color: var(--c-bright-fg);
+}
+
+/* The app's own font stack, with Zen Maru Gothic in front. The emoji fonts
+   stay second-to-last so emoji in file names and tags still render; the
+   fallback keeps the stack valid if the app ever drops that variable. */
+html[data-appearance] body {
+  font-family:
+    "Zen Maru Gothic",
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    "Noto Sans JP",
+    var(--font-emoji, sans-serif),
+    sans-serif;
+}
+
+/* The content panel, set into the frame: outlined in ink. Its background
+   and box-shadow are left alone (see docs/theming.md), so it gets no hard
+   shadow; a filter over the whole panel would cost every repaint. */
+[data-slot="content-panel"] {
+  border: 3px solid var(--cd-ink);
+}
+
+/* Files and folders: stickers. A thicker outline and a hard shadow, drawn
+   with a filter because the focus ring is a box-shadow. The outline turns
+   ink only on cards that are not selected, peeked or focused: those show
+   their state with the border color, which is left to the app. */
+[data-slot="media-card"],
+[data-slot="folder-card"] {
+  border-width: 2px;
+  border-radius: 16px;
+  filter: drop-shadow(4px 4px 0 var(--cd-shadow));
+}
+:is([data-slot="media-card"], [data-slot="folder-card"]):not(
+  [data-selected],
+  [aria-current]
+) {
+  border-color: var(--cd-ink);
+}
+
+/* Full-size windows: a big sticker outline. No shadow: the panel is also
+   the docked peek, redrawn on every frame of a resize, and the element a
+   video goes full screen in. */
+[data-slot="modal-panel"]:not(:fullscreen) {
+  border: 3px solid var(--cd-ink);
+  border-radius: 20px;
+}
+
+/* The search in the title bar: a candy field, outlined in ink on a hard
+   shadow. */
+[data-slot="search-trigger"] {
+  border: 2px solid var(--cd-ink);
+  background-color: var(--c-surface);
+  filter: drop-shadow(0 3px 0 var(--cd-shadow));
+}
+
+/* The command menu: a big sticker. Its soft shadow is dropped for the hard
+   one (only Tailwind's shadow part, --tw-shadow, so a focus ring would still
+   show).
+
+   Not public API: picked by the data-slot of the dialog and of the command
+   list inside it, and --tw-shadow is Tailwind's. It may need updating when
+   the app's markup changes. */
+[data-slot="dialog-content"]:has([data-slot="command"]) {
+  --tw-shadow: 0 0 #0000;
+  border: 3px solid var(--cd-ink);
+  border-radius: 20px;
+  filter: drop-shadow(6px 6px 0 var(--cd-shadow));
+}
+
+/* Buttons in the header and search bar, and the tiles in the rail: candy
+   buttons, outlined in ink and resting on a hard shadow. Each is filled, so
+   the shadow falls under the button and not under its label: idle ones with
+   --c-surface, and the app's see-through tint on pressed and selected ones
+   (bg-primary/15) is mixed into --c-surface so it stays the same color.
+   Solid fills (bg-primary) are left as they are.
+
+   Not public API: buttons carry no data-slot, so this picks the framed ones
+   in the bars (filled with --c-surface or outlined with --c-border) and the
+   rail's tiles (size-11, rounded-card) by their utility classes. It may need
+   updating when the app's markup changes. */
+:is([data-slot="title-bar"], [data-slot="filter-bar"])
+  :is(button, a, div):is([class~="bg-surface"], [class~="border-border"]),
+[data-slot="workspace-rail"] [class~="size-11"][class~="rounded-card"] {
+  border: 2px solid var(--cd-ink);
+  filter: drop-shadow(0 3px 0 var(--cd-shadow));
+}
+:is([data-slot="title-bar"], [data-slot="filter-bar"])
+  :is(button, a, div):is([class~="bg-surface"], [class~="border-border"]):not(
+    [class~="bg-primary"],
+    [class~="bg-primary/15"]
+  ),
+[data-slot="workspace-rail"]
+  [class~="size-11"][class~="rounded-card"]:not([class~="bg-primary/15"]) {
+  background-color: var(--c-surface);
+}
+:is([data-slot="title-bar"], [data-slot="filter-bar"])
+  :is(button, a):is([class~="bg-surface"], [class~="border-border"]):not(
+    [class~="bg-primary"],
+    [class~="bg-primary/15"],
+    :disabled
+  ):hover,
+[data-slot="workspace-rail"]
+  [class~="size-11"][class~="rounded-card"]:not(
+    [class~="bg-primary/15"]
+  ):hover {
+  background-color: var(--c-hover);
+}
+:is(
+    [data-slot="title-bar"],
+    [data-slot="filter-bar"],
+    [data-slot="workspace-rail"]
+  )
+  [class~="bg-primary/15"] {
+  background-color: color-mix(in srgb, var(--c-primary) 15%, var(--c-surface));
+}
+
+/* Dashed outlines keep their dash: the app draws one on a button that only
+   works on the host PC. */
+:is([data-slot="title-bar"], [data-slot="filter-bar"])
+  :is(button, a, div)[class~="border-dashed"] {
+  border-style: dashed;
+}
+
+/* The rail's add tiles stay dashed placeholders: an ink dash, no fill and no
+   shadow. */
+[data-slot="workspace-rail"]
+  [class~="size-11"][class~="rounded-card"][class~="border-dashed"] {
+  border-style: dashed;
+  background-color: transparent;
+  filter: none;
+}
+
+/* The round buttons floating at the bottom right (play and Discover): big
+   candy buttons. Their soft shadow is dropped for the hard one. The focus
+   ring shares box-shadow with it, so only Tailwind's shadow part
+   (--tw-shadow) is cleared and the ring still shows.
+
+   Not public API: picked by their utility classes, and --tw-shadow is
+   Tailwind's. It may need updating when the app's markup changes. */
+[class~="fixed"][class~="rounded-full"][class~="size-14"] {
+  --tw-shadow: 0 0 #0000;
+  border: 3px solid var(--cd-ink);
+  filter: drop-shadow(0 4px 0 var(--cd-shadow));
+}
+
+/* Footer and player bar: an ink rule across the top. */
+[data-slot="status-bar"],
+[data-slot="audio-player-bar"] {
+  border-top: 3px solid var(--cd-ink);
+}
