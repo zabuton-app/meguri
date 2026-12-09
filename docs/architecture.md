@@ -204,7 +204,9 @@ The event channels are listed in `EVENT_CHANNELS` in `shared/ipc/channelNames.ts
    Shared helpers (`coreById`, `queryTargets`, `scopedCores`,
    `ensureFileInsideRoot`) are in `electron/ipc/helpers.ts`; a handler that
    hands a file path to the OS must resolve it through `ensureFileInsideRoot`
-   so the path is checked against the workspace root. The output type is
+   so the path is checked against the workspace root, and hand on the
+   canonical path it returns rather than the stored one, which the OS would
+   resolve again. The output type is
    checked against the channel definition automatically.
 5. Add `api.<method>` to `src/ipc/client.ts`. Its input and output types are
    inferred from the channel name.

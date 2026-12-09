@@ -6,7 +6,7 @@ import { photoDetailsOf } from "../core/photoDetails.js";
 import { absPathOf } from "../core/tags.js";
 import { handle } from "../core/ipcHandler.js";
 import { isRemuxedVideo } from "../../shared/playbackTracks.js";
-import { isInsideRoot } from "../core/paths.js";
+import { realPathInsideRoot } from "../core/paths.js";
 import { probePlaybackMetadata } from "../core/playbackMetadata.js";
 import * as q from "../core/queries.js";
 import type {
@@ -75,12 +75,15 @@ export function registerFileHandlers(ctx: IpcContext): void {
     if (
       file?.kind === "video" &&
       file.meta == null &&
-      isRemuxedVideo(file.codec, file.ext) &&
-      (await isInsideRoot(file.absPath, root))
+      isRemuxedVideo(file.codec, file.ext)
     ) {
+      // The checked canonical path is the one ffprobe reads, as the media
+      // server does, so both share one probe.
+      const real = await realPathInsideRoot(file.absPath, root);
+      if (!real) return file;
       // Before the scan stores metadata, opening details waits for the shared
       // playback probe: a free slot, then up to five seconds of ffprobe.
-      const meta = await probePlaybackMetadata(file.absPath).catch(() => null);
+      const meta = await probePlaybackMetadata(real).catch(() => null);
       return { ...file, meta };
     }
     return file;

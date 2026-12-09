@@ -255,20 +255,24 @@ function realRootOf(core: Core, root: string): Promise<string> {
   return real;
 }
 
-/** isInsideRoot, with the root resolved once per Core (realRootOf). */
-async function insideRoot(
+/**
+ * realPathInsideRoot, with the root resolved once per Core (realRootOf): the
+ * canonical path of `abs` when it is inside `root`, or null. Everything after
+ * the check reads this path, not `abs`, which the OS would resolve again.
+ */
+async function realInsideRoot(
   core: Core,
   abs: string,
   root: string,
-): Promise<boolean> {
+): Promise<string | null> {
   try {
     const [realAbs, realRoot] = await Promise.all([
       realpathForRootCheck(abs),
       realRootOf(core, root),
     ]);
-    return isInsideRealRoot(realAbs, realRoot);
+    return isInsideRealRoot(realAbs, realRoot) ? realAbs : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -336,16 +340,16 @@ async function handle(
 
     if (kind === "thumb") {
       const tp = thumbPathIfDone(core.db, id);
-      const inside =
-        tp != null && (await insideRoot(core, tp, core.thumbsDir()));
+      const thumb =
+        tp != null ? await realInsideRoot(core, tp, core.thumbsDir()) : null;
       if (res.destroyed || res.writableEnded) return;
-      if (!inside) {
+      if (!thumb) {
         res.writeHead(404).end();
         return;
       }
       // Thumbnails are revalidated on every load (see THUMB_CACHE_CONTROL);
       // the ETag makes an unchanged one a cheap 304.
-      await serveFile(req, res, tp, THUMB_CACHE_CONTROL);
+      await serveFile(req, res, thumb, THUMB_CACHE_CONTROL);
       return;
     }
 
@@ -354,16 +358,18 @@ async function handle(
       res.writeHead(404).end();
       return;
     }
+    // The stored path names the file (its extension, the download's name);
+    // `real`, the canonical path that was checked, is what is read.
     const abs = file.absPath;
-    const inside = await insideRoot(core, abs, core.root);
+    const real = await realInsideRoot(core, abs, core.root);
     if (res.destroyed || res.writableEnded) return;
-    if (!inside) {
+    if (!real) {
       res.writeHead(403).end();
       return;
     }
 
     if (kind === "download") {
-      await serveFile(req, res, abs, undefined, {
+      await serveFile(req, res, real, undefined, {
         "Content-Disposition": contentDisposition(path.basename(abs)),
       });
       return;
@@ -373,7 +379,7 @@ async function handle(
       // Serve a frame for seek preview (extract a single frame at the ?t=seconds position).
       const t = Number(url.searchParams.get("t") ?? "0");
       const q = parseFrameQuality(url.searchParams.get("q"));
-      serveFrame(res, abs, isFinite(t) && t > 0 ? t : 0, q);
+      serveFrame(res, real, isFinite(t) && t > 0 ? t : 0, q);
       return;
     }
 
@@ -382,7 +388,7 @@ async function handle(
         res.writeHead(404).end();
         return;
       }
-      serveWaveform(res, abs);
+      serveWaveform(res, real);
       return;
     }
 
@@ -405,7 +411,7 @@ async function handle(
         ? req.method !== "HEAD"
         : DIRECT_CONTAINERS.has(extension))
     ) {
-      metadata = await probePlaybackMetadata(abs, storedMeta(core, id));
+      metadata = await probePlaybackMetadata(real, storedMeta(core, id));
       if (res.destroyed || res.writableEnded) return;
       codec = videoCodecOf(metadata);
     }
@@ -422,7 +428,7 @@ async function handle(
     const needsStreams =
       directAac || (remux && (requested !== null || req.method !== "HEAD"));
     if (needsStreams && metadata === undefined) {
-      metadata = await probePlaybackMetadata(abs, storedMeta(core, id));
+      metadata = await probePlaybackMetadata(real, storedMeta(core, id));
       if (res.destroyed || res.writableEnded) return;
     }
 
@@ -435,7 +441,7 @@ async function handle(
         res.writeHead(200, { "Content-Type": "video/mp4" }).end();
         return;
       }
-      serveRemux(res, abs, start, "aac", directTrack.audio, directTrack.video);
+      serveRemux(res, real, start, "aac", directTrack.audio, directTrack.video);
       return;
     }
     if (remux) {
@@ -472,7 +478,7 @@ async function handle(
       }
       serveRemux(
         res,
-        abs,
+        real,
         start,
         mode,
         audioTrack,
@@ -483,11 +489,11 @@ async function handle(
     }
     // Chromium-unsupported image formats (heic/heif/tiff) are transcoded to JPEG.
     if (TRANSCODE_IMAGES.has(extension)) {
-      serveTranscodedImage(res, abs);
+      serveTranscodedImage(res, real);
       return;
     }
     // Everything else (mp4/mov/webm/images) is served via Range = full seeking.
-    await serveFile(req, res, abs);
+    await serveFile(req, res, real);
   } catch (e) {
     if (e instanceof QueueFullError) {
       if (!res.headersSent && !res.destroyed)
@@ -537,6 +543,43 @@ export function contentDisposition(name: string): string {
   return `attachment; filename="${fallback}"; filename*=UTF-8''${encoded}`;
 }
 
+/**
+ * Open `file`, a canonical path already checked to be inside its root, and
+ * make sure what was opened is still that file: a directory on the way
+ * replaced by a link between the check and the open would make the open land
+ * elsewhere. The path must still resolve to itself, and to the very file the
+ * handle holds. Null when it does not, or the file is gone or is not a file.
+ * Reads then go through the handle, so nothing resolves the path again.
+ */
+async function openChecked(
+  file: string,
+): Promise<{ handle: fs.promises.FileHandle; st: fs.Stats } | null> {
+  let handle: fs.promises.FileHandle;
+  try {
+    // Async throughout: a synchronous call on a network FS (SMB) would block
+    // the main-process event loop (UI/IPC/serving) for every media request.
+    handle = await fs.promises.open(file, "r");
+  } catch {
+    return null;
+  }
+  try {
+    const st = await handle.stat();
+    const again = await realpathForRootCheck(file);
+    const named = await fs.promises.stat(again);
+    if (
+      st.isFile() &&
+      again === file &&
+      named.dev === st.dev &&
+      named.ino === st.ino
+    )
+      return { handle, st };
+  } catch {
+    // Gone since it was opened: refused below like a swapped one.
+  }
+  await handle.close().catch(() => {});
+  return null;
+}
+
 async function serveFile(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -544,13 +587,17 @@ async function serveFile(
   cacheControl?: string,
   extraHeaders?: http.OutgoingHttpHeaders,
 ) {
-  let st: fs.Stats;
-  try {
-    // Async stat: a synchronous stat on a network FS (SMB) would block the
-    // main-process event loop (UI/IPC/serving) for every media request.
-    st = await fs.promises.stat(file);
-  } catch {
-    res.writeHead(404).end();
+  const opened = await openChecked(file);
+  if (!opened) {
+    if (!res.headersSent && !res.destroyed) res.writeHead(404).end();
+    return;
+  }
+  const { handle, st } = opened;
+  // Closed by the read stream from here on; every answer without a body
+  // closes it itself.
+  const closeHandle = () => void handle.close().catch(() => {});
+  if (res.destroyed || res.writableEnded) {
+    closeHandle();
     return;
   }
   const size = st.size;
@@ -562,12 +609,14 @@ async function serveFile(
     const etag = `"${size}-${Math.trunc(st.mtimeMs)}"`;
     res.setHeader("ETag", etag);
     if (etagMatches(req.headers["if-none-match"], etag)) {
+      closeHandle();
       res.writeHead(304).end();
       return;
     }
   }
   const range = parseRange(req.headers["range"], size);
   if (range === "invalid") {
+    closeHandle();
     res
       .writeHead(416, {
         "Content-Range": `bytes */${size}`,
@@ -585,7 +634,7 @@ async function serveFile(
       "Content-Length": end - start + 1,
       ...extraHeaders,
     });
-    pipeBody(fs.createReadStream(file, { start, end }), res, end - start + 1);
+    pipeBody(handle.createReadStream({ start, end }), res, end - start + 1);
   } else {
     res.writeHead(200, {
       "Content-Type": ctype,
@@ -593,7 +642,7 @@ async function serveFile(
       "Content-Length": size,
       ...extraHeaders,
     });
-    pipeBody(fs.createReadStream(file), res, size);
+    pipeBody(handle.createReadStream(), res, size);
   }
 }
 

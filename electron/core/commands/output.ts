@@ -11,6 +11,7 @@ import { randomBytes } from "node:crypto";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import log from "../logger.js";
+import { isInsideRealRoot, realpathForRootCheck } from "../paths.js";
 
 /** No free name within this many tries is not a folder worth searching. */
 const MAX_NAME_TRIES = 10_000;
@@ -50,7 +51,8 @@ export function outputFolder(original: string, outputDir?: string): string {
  * "missing" also when something that is not a folder has its name. Any other
  * that is missing may be on a drive that is not mounted, where creating it
  * would write onto the mount point, the system disk: an absolute one, or a
- * relative one that climbs out with "..".
+ * relative one that climbs out with "..". A relative one inside the file's
+ * folder is "missing" as well when a link on its way leads out of that folder.
  */
 export type OutputFolderState = "exists" | "create" | "missing";
 
@@ -60,6 +62,39 @@ function staysInside(outputDir: string): boolean {
   if (path.isAbsolute(outputDir)) return false;
   const normal = path.normalize(outputDir);
   return normal !== ".." && !normal.startsWith(`..${path.sep}`);
+}
+
+/** The file's own folder, for a `dir` that is `outputDir` resolved from it. */
+function ownFolder(dir: string, outputDir: string): string {
+  const depth = path
+    .normalize(outputDir)
+    .split(path.sep)
+    .filter((part) => part !== "" && part !== ".").length;
+  return path.resolve(dir, ...Array<string>(depth).fill(".."));
+}
+
+/**
+ * The canonical path of `folder` (an existing part of the output folder's
+ * path) when it is still inside the file's own folder once links are
+ * resolved, or null. Only asked of a relative outputDir that stays inside as
+ * written: a link named like it, in a shared or synced folder, must not send
+ * the output elsewhere. One that is absolute or climbs out names its place
+ * itself.
+ */
+async function realInsideOwnFolder(
+  folder: string,
+  dir: string,
+  outputDir: string,
+): Promise<string | null> {
+  try {
+    const [real, realOwn] = await Promise.all([
+      realpathForRootCheck(folder),
+      realpathForRootCheck(ownFolder(dir, outputDir)),
+    ]);
+    return isInsideRealRoot(real, realOwn) ? real : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function outputFolderState(
@@ -74,7 +109,6 @@ export async function outputFolderState(
     try {
       const isFolder = (await fsp.stat(existing)).isDirectory();
       if (!isFolder) return "missing";
-      if (existing === dir) return "exists";
       break;
     } catch (e) {
       if (errorCode(e) !== "ENOENT" && errorCode(e) !== "ENOTDIR") throw e;
@@ -83,21 +117,34 @@ export async function outputFolderState(
     if (up === existing) break;
     existing = up;
   }
-  return outputDir !== undefined && staysInside(outputDir)
-    ? "create"
-    : "missing";
+  const inside = outputDir !== undefined && staysInside(outputDir);
+  if (inside && !(await realInsideOwnFolder(existing, dir, outputDir)))
+    return "missing";
+  if (existing === dir) return "exists";
+  return inside ? "create" : "missing";
 }
 
 /** Makes the output folder ready for a run: creates it when its state says
- *  so, and refuses when it is missing. */
+ *  so, and refuses when it is missing. Returns the folder's canonical path,
+ *  the one checked, for the output to be written to. */
 export async function prepareOutputFolder(
   dir: string,
   outputDir?: string,
-): Promise<void> {
+): Promise<string> {
   const state = await outputFolderState(dir, outputDir);
   if (state === "missing")
     throw new OutputFolderError(`the output folder does not exist: ${dir}`);
   if (state === "create") await fsp.mkdir(dir, { recursive: true });
+  if (outputDir === undefined || !staysInside(outputDir))
+    return realpathForRootCheck(dir);
+  // mkdir follows a link put on the way in the meantime: check the folder as
+  // it now is, and hand on the path checked.
+  const real = await realInsideOwnFolder(dir, dir, outputDir);
+  if (!real)
+    throw new OutputFolderError(
+      `the output folder leads out of the file's folder: ${dir}`,
+    );
+  return real;
 }
 
 /** The name `finalize` tries `n`th: "clip.mov", "clip (1).mov", … */

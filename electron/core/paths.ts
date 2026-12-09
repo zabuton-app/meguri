@@ -54,14 +54,28 @@ export async function isInsideRoot(
   abs: string,
   root: string,
 ): Promise<boolean> {
+  return (await realPathInsideRoot(abs, root)) !== null;
+}
+
+/**
+ * The canonical (symlinks resolved) path of `abs` when it lies inside `root`,
+ * as isInsideRoot decides, or null. Whatever reads, opens or launches the file
+ * must be given this path, not `abs`: `abs` is followed again by the OS, so a
+ * link put in its place after the check would lead somewhere that was never
+ * checked.
+ */
+export async function realPathInsideRoot(
+  abs: string,
+  root: string,
+): Promise<string | null> {
   try {
     const [realAbs, realRoot] = await Promise.all([
       realpathForRootCheck(abs),
       realpathForRootCheck(root),
     ]);
-    return isInsideRealRoot(realAbs, realRoot);
+    return isInsideRealRoot(realAbs, realRoot) ? realAbs : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
