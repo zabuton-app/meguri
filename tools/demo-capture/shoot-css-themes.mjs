@@ -8,7 +8,11 @@
 // A CSS theme picks its variant by the built-in theme's appearance
 // (html[data-appearance]), so the built-in theme underneath is switched
 // between a dark and a light one.
+//
+// The app is shown with three files only: over a full grid, a theme's
+// background (a scene, falling snow) would hardly show.
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import {
   launchApp,
@@ -20,6 +24,38 @@ import {
 } from "./lib.mjs";
 
 const VARIANTS = { dark: "solarized-dark", light: "solarized-light" };
+
+// A photo, a video and a track from the demo media, one card of each kind.
+const SHOWN = [
+  "Nature/photo-11.jpg",
+  "Animation/bbb-10s.mp4",
+  "Music/Quiet Garden.mp3",
+];
+
+/** Every file under `dir`, as paths relative to it, in a stable order. */
+function filesUnder(dir) {
+  return fs
+    .readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile() && !e.name.startsWith("."))
+    .map((e) => path.relative(dir, path.join(e.parentPath, e.name)))
+    .sort();
+}
+
+/**
+ * A throwaway folder holding copies of three files of `root`: SHOWN, or with
+ * media of one's own that lacks them, the first three files. Copies, since
+ * the scanner skips symlinks.
+ */
+function fewFiles(root) {
+  const picked = SHOWN.every((f) => fs.existsSync(path.join(root, f)))
+    ? SHOWN
+    : filesUnder(root).slice(0, SHOWN.length);
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-theme-shots-"));
+  for (const file of picked) {
+    fs.copyFileSync(path.join(root, file), path.join(out, path.basename(file)));
+  }
+  return out;
+}
 
 const [dirArg, ...names] = process.argv.slice(2);
 if (!dirArg) {
@@ -44,8 +80,9 @@ for (const name of themes) {
   }
 }
 
+const mediaRoot = fewFiles(resolveMediaRoot());
 const { page, close } = await launchApp({
-  mediaRoot: resolveMediaRoot(),
+  mediaRoot,
   themeFiles: themes.map(cssOf),
 });
 
@@ -60,4 +97,5 @@ try {
   }
 } finally {
   await close();
+  fs.rmSync(mediaRoot, { recursive: true, force: true });
 }
