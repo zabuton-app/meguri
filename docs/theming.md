@@ -286,13 +286,14 @@ html[data-theme] body {
 
 ## Sample themes
 
-| File                                                 | Look                  |
-| ---------------------------------------------------- | --------------------- |
-| [themes/cyberpunk.css](themes/cyberpunk.css)         | Neon on black         |
-| [themes/oled.css](themes/oled.css)                   | True black            |
-| [themes/matrix.css](themes/matrix.css)               | Green terminal rain   |
-| [themes/sky.css](themes/sky.css)                     | Sky, clouds and trees |
-| [themes/high-contrast.css](themes/high-contrast.css) | 7:1 text, bold lines  |
+| File                                                 | Look                   |
+| ---------------------------------------------------- | ---------------------- |
+| [themes/cyberpunk.css](themes/cyberpunk.css)         | Neon on black          |
+| [themes/oled.css](themes/oled.css)                   | True black             |
+| [themes/matrix.css](themes/matrix.css)               | Green terminal rain    |
+| [themes/sky.css](themes/sky.css)                     | Sky, clouds and trees  |
+| [themes/high-contrast.css](themes/high-contrast.css) | 7:1 text, bold lines   |
+| [themes/candy.css](themes/candy.css)                 | Candy pop, from kizami |
 
 Each has a dark and a light variant and meets the contrast minimums above:
 
@@ -302,6 +303,7 @@ Each has a dark and a light variant and meets the contrast minimums above:
 | OLED          | ![OLED, dark](assets/css-theme-oled-dark.png)                   | ![OLED, light](assets/css-theme-oled-light.png)                   |
 | High Contrast | ![High Contrast, dark](assets/css-theme-high-contrast-dark.png) | ![High Contrast, light](assets/css-theme-high-contrast-light.png) |
 | Sky           | ![Sky, dark](assets/css-theme-sky-dark.png)                     | ![Sky, light](assets/css-theme-sky-light.png)                     |
+| Candy         | ![Candy, dark](assets/css-theme-candy-dark.png)                 | ![Candy, light](assets/css-theme-candy-light.png)                 |
 
 They keep to the public API, except for a few rules in Cyberpunk and Sky
 whose comments say so. Install one as a CSS theme to try it, or copy it as a
