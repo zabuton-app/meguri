@@ -230,7 +230,14 @@ export async function selectCssTheme(page, file) {
 }
 
 export async function setTheme(page, themeId) {
-  await page.evaluate((t) => localStorage.setItem("meguri.theme", t), themeId);
+  // Drop the stored Light / Dark choice too: while one is stored, the app
+  // swaps the theme for its variant in that appearance on load (#817), so a
+  // dark theme would open as its light variant. Without one, the app takes
+  // the stored theme's own appearance.
+  await page.evaluate((t) => {
+    localStorage.setItem("meguri.theme", t);
+    localStorage.removeItem("meguri.appearance");
+  }, themeId);
   await page.reload();
   await waitReady(page);
 }
