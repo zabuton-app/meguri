@@ -24,6 +24,32 @@ A partir de ahí, las nuevas versiones llegan con
 clave de firma y cómo quitar el repositorio. Una nueva versión puede tardar
 hasta una hora en llegar al repositorio después de publicarse.
 
+## Fedora y openSUSE: instalar con dnf o zypper {#rpm}
+
+En Fedora y openSUSE (x86-64), también puedes instalar Meguri desde su
+repositorio RPM. En Fedora, añade el repositorio una sola vez:
+
+```bash
+sudo curl -fsSL -o /etc/yum.repos.d/zabuton.repo https://raw.githubusercontent.com/zabuton-app/packages/main/zabuton.repo
+sudo dnf install meguri
+```
+
+En openSUSE:
+
+```bash
+sudo zypper addrepo https://raw.githubusercontent.com/zabuton-app/packages/main/zabuton.repo
+sudo zypper install meguri
+```
+
+dnf y zypper piden una sola vez que confíes en la clave de firma. Después, las
+nuevas versiones llegan con `sudo dnf upgrade` o `sudo zypper update`. Al añadir
+el repositorio, zypper avisa de que la comprobación GPG está desactivada: los
+paquetes en sí no están firmados, pero los metadatos del repositorio sí, y
+contienen la suma de comprobación de cada paquete. Consulta
+[zabuton-app/packages](https://github.com/zabuton-app/packages) para ver la huella
+de la clave de firma y cómo quitar el repositorio. Una nueva versión puede tardar
+hasta una hora desde su publicación en llegar al repositorio.
+
 ## macOS: permitir el primer inicio {#macos-first-launch}
 
 Meguri no está notarizado por Apple (para eso hace falta una cuenta de

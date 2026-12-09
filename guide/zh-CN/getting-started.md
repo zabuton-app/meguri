@@ -17,6 +17,24 @@ sudo apt install meguri
 
 之后，新版本会通过 `sudo apt update && sudo apt upgrade` 更新。签名密钥的指纹以及移除软件源的方法，请见 [zabuton-app/packages](https://github.com/zabuton-app/packages)。新版本发布后，最多可能需要一小时才会进入软件源。
 
+## Fedora 和 openSUSE：用 dnf 或 zypper 安装 {#rpm}
+
+在 Fedora 和 openSUSE（x86-64）上，也可以从 RPM 软件源安装 Meguri。在 Fedora 上，只需添加一次软件源：
+
+```bash
+sudo curl -fsSL -o /etc/yum.repos.d/zabuton.repo https://raw.githubusercontent.com/zabuton-app/packages/main/zabuton.repo
+sudo dnf install meguri
+```
+
+在 openSUSE 上：
+
+```bash
+sudo zypper addrepo https://raw.githubusercontent.com/zabuton-app/packages/main/zabuton.repo
+sudo zypper install meguri
+```
+
+dnf 和 zypper 只会在第一次询问是否信任签名密钥。之后，新版本会通过 `sudo dnf upgrade` 或 `sudo zypper update` 更新。添加软件源时，zypper 会提示 GPG 检查已禁用：软件包本身没有签名，但软件源的元数据有签名，其中包含每个软件包的校验和。签名密钥的指纹以及移除软件源的方法，请见 [zabuton-app/packages](https://github.com/zabuton-app/packages)。新版本发布后，最多可能需要一小时才会进入软件源。
+
 ## macOS：允许首次启动 {#macos-first-launch}
 
 Meguri 没有经过 Apple 的公证（公证需要付费的开发者账号），因此 macOS 会在首次启动时弹出“Apple 无法验证……”的对话框并阻止启动。关闭对话框后，打开 **系统设置 → 隐私与安全性**，向下滚动，点击 Meguri 条目旁边的 **仍要打开**。这一步只需要做一次。如果 macOS 提示的是“已损坏，无法打开”，说明你使用的是 v0.1.0 或更早的版本——请下载最新版本后重试。

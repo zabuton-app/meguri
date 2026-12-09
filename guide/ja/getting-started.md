@@ -17,6 +17,24 @@ sudo apt install meguri
 
 以降は、`sudo apt update && sudo apt upgrade`で新しいバージョンに更新されます。署名鍵のフィンガープリントとリポジトリの削除方法は、[zabuton-app/packages](https://github.com/zabuton-app/packages)を見てください。新しいバージョンがリポジトリに届くまで、リリースから最大1時間かかることがあります。
 
+## FedoraとopenSUSE：dnfかzypperでインストールする {#rpm}
+
+FedoraとopenSUSE（x86-64）では、RPMのリポジトリからもインストールできます。Fedoraでは、最初に1回だけリポジトリを追加します。
+
+```bash
+sudo curl -fsSL -o /etc/yum.repos.d/zabuton.repo https://raw.githubusercontent.com/zabuton-app/packages/main/zabuton.repo
+sudo dnf install meguri
+```
+
+openSUSEでは次のとおりです。
+
+```bash
+sudo zypper addrepo https://raw.githubusercontent.com/zabuton-app/packages/main/zabuton.repo
+sudo zypper install meguri
+```
+
+dnfとzypperは、署名鍵を信頼するか最初に1回だけ確認します。以降は、`sudo dnf upgrade`または`sudo zypper update`で新しいバージョンに更新されます。リポジトリを追加するとき、zypperは「GPGのチェックが無効になっている」という警告を表示します。パッケージそのものには署名していませんが、リポジトリのメタデータには署名があり、そこに各パッケージのチェックサムが入っています。署名鍵のフィンガープリントとリポジトリの削除方法は、[zabuton-app/packages](https://github.com/zabuton-app/packages)を見てください。新しいバージョンがリポジトリに届くまで、リリースから最大1時間かかることがあります。
+
 ## macOS：初回起動を許可する {#macos-first-launch}
 
 MeguriはAppleの公証を受けていない（公証には有料の開発者アカウントが必要です）ため、macOSは初回起動を「Appleは…を検証できませんでした」というダイアログで止めます。ダイアログを閉じてから**システム設定 → プライバシーとセキュリティ**を開き、下までスクロールして、Meguriの項目の横にある**このまま開く**をクリックしてください。これが必要なのは最初の1回だけです。macOSが代わりに _「壊れているため開けません」_ と表示する場合は、v0.1.0以前のビルドを使っています。最新のリリースをダウンロードして、もう一度試してください。
