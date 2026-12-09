@@ -309,6 +309,11 @@ subscription, no in-app purchase, no license key, and no ads — and none will
 ever be added. Every feature, present and future, is available to everyone
 under the [MIT License](./LICENSE).
 
+Meguri stands on the shoulders of open source. Nearly everything it does comes
+from libraries few people ever see; Meguri simply weaves them into one app.
+Free is the only fair way to pass that on — so thank you, to every developer
+whose free software made this possible.
+
 The Buy Me a Coffee link above is purely optional. Supporting the project
 unlocks nothing and changes nothing about the app; it just helps keep it going.
 
