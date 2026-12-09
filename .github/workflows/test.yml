@@ -34,8 +34,54 @@ concurrency:
 # build.yml builds Windows on windows-latest, which windows-2025 is today;
 # pinned here so a runner rollover cannot change what the tests ran on.
 jobs:
+  # Tells whether a pull request changes anything beyond documentation, so
+  # the slow jobs (the core suite on three systems and E2E) can be skipped
+  # when it does not (#939). A job skipped by `if:` reports as skipped, which
+  # satisfies a required check; a workflow-level `paths` filter would not run
+  # at all and leave the required checks pending.
+  #
+  # Everything but a pull request (a push to main, a manual run, build.yml
+  # before a release) runs everything. The slow jobs run unless this job says
+  # "false", so they still run when it fails.
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-24.04
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      # The pull request's merge commit, with its first parent (the base) for
+      # the diff.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 2
+
+      # Documentation is docs/, guide/ and Markdown files, but for the files
+      # the skipped jobs read: guide/commands.md (commandExamples.test.ts) and
+      # docs/themes/cyberpunk.css (e2e/custom-css.spec.ts). --no-renames lists
+      # both sides of a rename, so moving code into docs/ still counts.
+      - name: Check for changes beyond documentation
+        id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+          echo "$files"
+          if echo "$files" | grep -qvE '^(docs|guide)/|\.md$' ||
+            echo "$files" | grep -qxE 'guide/commands\.md|docs/themes/cyberpunk\.css'; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
   core:
     name: Type check and core tests
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -63,6 +109,8 @@ jobs:
   # has such tests, so the other checks stay on Ubuntu only.
   core-macos:
     name: Core tests (macOS)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: macos-15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -85,6 +133,8 @@ jobs:
   # symlink cases CAN_SYMLINK skips on an ordinary local machine run here.
   core-windows:
     name: Core tests (Windows)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -172,6 +222,8 @@ jobs:
 
   e2e:
     name: E2E tests
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

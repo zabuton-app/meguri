@@ -221,11 +221,16 @@ build's fuses, run `npx @electron/fuses read --app <path to the executable or
 
 GitHub Actions workflows live in `.github/workflows/`:
 
-- `test.yml` runs five parallel jobs: type check and `test:core`,
-  `test:core` again on macOS, `test:renderer`, the E2E tests
+- `test.yml` runs six parallel jobs: type check and `test:core`,
+  `test:core` again on macOS and on Windows, `test:renderer`, the E2E tests
   (`test:e2e:headless`), and `lint` with `format:check`. Everything but the
-  macOS job runs on Ubuntu; the macOS job is there for the core tests that are
-  skipped on other platforms. The hand-written Pages HTML (`docs/*.html`) is
+  macOS and Windows jobs runs on Ubuntu; those two are there for the core tests
+  that differ by platform. On a pull request that changes only documentation
+  (`docs/`, `guide/` and Markdown files), the `Detect changes` job skips the
+  core suite on all three systems and E2E; a skipped job satisfies a required
+  check. `guide/commands.md` and `docs/themes/cyberpunk.css` are read by those
+  tests, so a change to them runs everything, as does a push to `main`, a
+  manual run and the run before a release. The hand-written Pages HTML (`docs/*.html`) is
   left out of Prettier. Another job, `Guide build`, builds the user guide
   (`guide/`, a package of its own) and runs its two checks: every language has
   the pages English has (`scripts/check-locales.mjs`), and every link that
