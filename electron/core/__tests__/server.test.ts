@@ -2192,6 +2192,21 @@ describe("a peer's media", () => {
         res.end("T");
         return;
       }
+      const typed = /\/thumb\/1(5|6)$/.exec(req.url ?? "");
+      if (typed) {
+        const type = typed[1] === "5" ? "image/svg+xml" : "text/html";
+        res.writeHead(200, { "content-type": type }).end("<x/>");
+        return;
+      }
+      if (req.url?.endsWith("/download/17") || req.url?.endsWith("/media/17")) {
+        res
+          .writeHead(200, {
+            "content-type": "video/mp4",
+            "content-disposition": 'inline; filename="a.mp4"',
+          })
+          .end("V");
+        return;
+      }
       if (req.url?.includes("/thumb/14")) {
         res.writeHead(304, { etag: '"e1"' }).end();
         return;
@@ -2218,7 +2233,7 @@ describe("a peer's media", () => {
           return Promise.resolve(
             Object.assign(Readable.from(["T"]), {
               statusCode: 200,
-              headers: { "content-type": "image/webp\u0007" },
+              headers: { "content-type": "image/webp", etag: '"e\u0007"' },
             }),
           );
         return new Promise<http.IncomingMessage>((resolve, reject) =>
@@ -2330,6 +2345,33 @@ describe("a peer's media", () => {
     expect(r.headers.get("set-cookie")).toBeNull();
     expect(r.headers.get("x-host-secret")).toBeNull();
     expect(r.headers.get("access-control-allow-origin")).toBe("*");
+  });
+
+  it("sends a type the media server would not send as application/octet-stream", async () => {
+    reset();
+    for (const id of [15, 16]) {
+      const r = await fetch(
+        `${relayBase}/ws/${REMOTE}/thumb/${id}`,
+        authHeaders(),
+      );
+      expect(r.status).toBe(200);
+      expect(r.headers.get("content-type")).toBe("application/octet-stream");
+    }
+  });
+
+  it("sends a download as an attachment and no disposition on other kinds", async () => {
+    reset();
+    const download = await fetch(
+      `${relayBase}/ws/${REMOTE}/download/17`,
+      authHeaders(),
+    );
+    expect(download.headers.get("content-type")).toBe("video/mp4");
+    expect(download.headers.get("content-disposition")).toBe("attachment");
+    const media = await fetch(
+      `${relayBase}/ws/${REMOTE}/media/17`,
+      authHeaders(),
+    );
+    expect(media.headers.get("content-disposition")).toBeNull();
   });
 
   it("answers 502 to a redirect from the host, without reporting it", async () => {

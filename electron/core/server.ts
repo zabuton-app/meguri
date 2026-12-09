@@ -127,35 +127,42 @@ function storedMeta(core: Core, id: number): string | null | undefined {
   return row?.meta;
 }
 
+const CONTENT_TYPES: Record<string, string> = {
+  mp4: "video/mp4",
+  m4v: "video/mp4",
+  webm: "video/webm",
+  mkv: "video/x-matroska",
+  mov: "video/quicktime",
+  avi: "video/x-msvideo",
+  ts: "video/mp2t",
+  wmv: "video/x-ms-wmv",
+  flv: "video/x-flv",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  gif: "image/gif",
+  webp: "image/webp",
+  bmp: "image/bmp",
+  tiff: "image/tiff",
+  avif: "image/avif",
+  mp3: "audio/mpeg",
+  m4a: "audio/mp4",
+  aac: "audio/aac",
+  flac: "audio/flac",
+  ogg: "audio/ogg",
+  // Opus is effectively always Ogg-contained, and audio/opus is not reliably recognized.
+  opus: "audio/ogg",
+  wav: "audio/wav",
+};
+const MEDIA_TYPES = new Set(Object.values(CONTENT_TYPES));
+
 function contentType(p: string): string {
-  const map: Record<string, string> = {
-    mp4: "video/mp4",
-    m4v: "video/mp4",
-    webm: "video/webm",
-    mkv: "video/x-matroska",
-    mov: "video/quicktime",
-    avi: "video/x-msvideo",
-    ts: "video/mp2t",
-    wmv: "video/x-ms-wmv",
-    flv: "video/x-flv",
-    jpg: "image/jpeg",
-    jpeg: "image/jpeg",
-    png: "image/png",
-    gif: "image/gif",
-    webp: "image/webp",
-    bmp: "image/bmp",
-    tiff: "image/tiff",
-    avif: "image/avif",
-    mp3: "audio/mpeg",
-    m4a: "audio/mp4",
-    aac: "audio/aac",
-    flac: "audio/flac",
-    ogg: "audio/ogg",
-    // Opus is effectively always Ogg-contained, and audio/opus is not reliably recognized.
-    opus: "audio/ogg",
-    wav: "audio/wav",
-  };
-  return map[ext(p)] ?? "application/octet-stream";
+  return CONTENT_TYPES[ext(p)] ?? "application/octet-stream";
+}
+
+/** Whether this server can answer with `type`: none of them runs script. */
+export function isMediaContentType(type: string | undefined): boolean {
+  return type !== undefined && MEDIA_TYPES.has(type);
 }
 
 type ParsedRange = [number, number] | "invalid" | null;
