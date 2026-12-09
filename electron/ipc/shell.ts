@@ -88,14 +88,21 @@ export function registerShellHandlers(ctx: IpcContext): void {
   });
 
   // A folder of the folder view, in the default file manager. Opened detached
-  // like a media file (see openDetached): xdg-open/open/Explorer all hand a
-  // directory to the file manager. Windows' openPath reports failure as a
-  // string rather than rejecting, so it is checked here for the renderer to
-  // show; the detached spawn elsewhere cannot report back and only logs.
+  // like a media file (see openDetached): xdg-open and Explorer hand a
+  // directory to the file manager. macOS does not for a package: `open` on an
+  // app bundle (or another directory LaunchServices treats as a document)
+  // launches it, and the scan walks into bundles, so the folder is revealed in
+  // Finder instead. Windows' openPath reports failure as a string rather than
+  // rejecting, so it is checked here for the renderer to show; the detached
+  // spawn elsewhere cannot report back and only logs.
   handle("folder_open_in_file_manager", async ({ workspaceId, path }) => {
     const c = coreById(ws, workspaceId);
     const dir = await folderDirInsideRoot(c.root, path);
     if (!dir) throw new Error("folder not found");
+    if (process.platform === "darwin") {
+      shell.showItemInFolder(dir);
+      return;
+    }
     if (process.platform === "win32") {
       const error = await shell.openPath(dir);
       if (error) throw new Error(error);
