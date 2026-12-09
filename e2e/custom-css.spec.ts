@@ -81,6 +81,8 @@ test.describe("Custom CSS", () => {
     ready,
   }) => {
     const userData = await app.evaluate(({ app }) => app.getPath("userData"));
+    // test.yml runs E2E when this file changes, though it skips it for other
+    // changes under docs/.
     fs.copyFileSync(
       path.join(process.cwd(), "docs/themes/cyberpunk.css"),
       path.join(userData, "custom.css"),

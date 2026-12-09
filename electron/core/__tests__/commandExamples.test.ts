@@ -1,7 +1,8 @@
 // The example commands in the user guide (guide/commands.md, "Examples"):
 // each is a valid command, and each one running the bundled ffmpeg writes its
 // file, so an example that stops working fails here rather than for the user
-// who pasted it.
+// who pasted it. test.yml runs the core suite when guide/commands.md changes,
+// though it skips it for other guide pages.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
