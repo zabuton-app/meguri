@@ -70,6 +70,7 @@ export function remoteAccessState(deps: RemoteIpcDeps): RemoteAccessState {
       name: d.name,
       createdAt: d.createdAt,
       lastSeenAt: d.lastSeenAt,
+      lastAddress: d.lastAddress,
       address: d.address,
       kind: d.kind,
     })),
