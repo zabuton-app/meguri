@@ -144,3 +144,16 @@ export function seeded(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+/**
+ * A DASH manifest naming one media file, `url`, relative to the manifest.
+ * Saved under a media extension, it is what FFmpeg must not open as a
+ * playlist: its content would make FFmpeg read `url` in its place.
+ */
+export function dashManifest(url: string): string {
+  return `<?xml version="1.0"?>
+<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" type="static" mediaPresentationDuration="PT1S" minBufferTime="PT1S" profiles="urn:mpeg:dash:profile:isoff-on-demand:2011">
+<Period><AdaptationSet mimeType="video/mp4"><Representation id="1" bandwidth="1000"><BaseURL>${url}</BaseURL></Representation></AdaptationSet></Period>
+</MPD>
+`;
+}

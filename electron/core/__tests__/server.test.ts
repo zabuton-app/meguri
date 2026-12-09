@@ -29,7 +29,8 @@ import {
   type PeerFailure,
 } from "../../peers/client.js";
 import { relayPeerMedia } from "../../peers/media.js";
-import { CAN_SYMLINK } from "./symlink.js";
+import { dashManifest } from "./helpers.js";
+import { CAN_SYMLINK, linkDirSync } from "./symlink.js";
 import type { Core } from "../index.js";
 
 // Shorten any wall-clock limit passed to spawn for the backpressure test.
@@ -67,6 +68,8 @@ let symlinkMediaId: number;
 let remuxId: number;
 let brokenRemuxId: number;
 let fifoSrc: string;
+/** Where the server's reads come from: files are streamed from an open handle. */
+let fileHandleProto: fs.promises.FileHandle;
 /** One row per supported audio extension, so contentType() is covered for all of them. */
 let audioIds: Record<string, number>;
 
@@ -130,6 +133,9 @@ beforeAll(async () => {
 
   const mediaFile = path.join(root, "a.mp4");
   fs.writeFileSync(mediaFile, "0123456789");
+  const probe = await fs.promises.open(mediaFile, "r");
+  fileHandleProto = Object.getPrototypeOf(probe) as fs.promises.FileHandle;
+  await probe.close();
   const thumbFile = path.join(dataDir, "thumbs", "a.webp");
   fs.writeFileSync(thumbFile, "THUMBDATA");
   const outsideThumb = path.join(outside, "evil.webp");
@@ -206,7 +212,12 @@ beforeAll(async () => {
     audioIds[ext] = insert(rel, abs, null, "done", "audio", ext);
   }
 
-  const core = { db, dataDir, root } as unknown as Core;
+  const core = {
+    db,
+    dataDir,
+    root,
+    thumbsDir: () => path.join(dataDir, "thumbs"),
+  } as unknown as Core;
   ({ server } = await startServer((id) => (id === WS ? core : null), TOKEN));
   const addr = server.address();
   const port = typeof addr === "object" && addr ? addr.port : 0;
@@ -291,6 +302,49 @@ describe("thumb serving", () => {
       (await fetch(`${base}/ws/${WS}/thumb/${badThumbId}`, authHeaders()))
         .status,
     ).toBe(404);
+  });
+
+  it("refuses a thumb_path in the data dir but outside the thumbnails", async () => {
+    const stray = path.join(dataDir, "stray.webp");
+    fs.writeFileSync(stray, "STRAY");
+    const id = insert("stray.mp4", path.join(root, "stray.mp4"), stray, "done");
+    expect(
+      (await fetch(`${base}/ws/${WS}/thumb/${id}`, authHeaders())).status,
+    ).toBe(404);
+  });
+
+  describe("of files no longer listed", () => {
+    /** A thumbnailed file with `set` applied, as each case leaves the row. */
+    function thumbnailed(name: string, set: string): number {
+      const thumb = path.join(dataDir, "thumbs", `${name}.webp`);
+      fs.writeFileSync(thumb, "THUMB");
+      const id = insert(
+        `${name}.mp4`,
+        path.join(root, `${name}.mp4`),
+        thumb,
+        "done",
+      );
+      db.prepare(`UPDATE files SET ${set} WHERE id = ?`).run(id);
+      return id;
+    }
+
+    const status = async (id: number) =>
+      (await fetch(`${base}/ws/${WS}/thumb/${id}`, authHeaders())).status;
+
+    it("refuses a file hidden by a scan exclusion", async () => {
+      const id = thumbnailed("hidden", "deleted_at = 1, scan_excluded_at = 1");
+      expect(await status(id)).toBe(404);
+    });
+
+    it("refuses a file removed from the library", async () => {
+      const id = thumbnailed("removed", "deleted_at = 1, excluded_at = 1");
+      expect(await status(id)).toBe(404);
+    });
+
+    it("still serves a missing file, which the Missing view shows", async () => {
+      const id = thumbnailed("missing", "deleted_at = 1");
+      expect(await status(id)).toBe(200);
+    });
   });
 
   it("serves thumbnails with Cache-Control and an ETag", async () => {
@@ -378,12 +432,15 @@ describe("media serving and Range", () => {
     // A short body that ends cleanly would leave a keep-alive client waiting
     // for the missing bytes; the client must see the failure instead.
     const { Readable } = await import("node:stream");
-    const spy = vi.spyOn(fs, "createReadStream").mockImplementation(() => {
-      const s = new Readable({ read() {} });
-      s.push("01234");
-      setImmediate(() => s.destroy(new Error("EIO")));
-      return s as unknown as fs.ReadStream;
-    });
+    const spy = vi
+      .spyOn(fileHandleProto, "createReadStream")
+      .mockImplementation(function (this: fs.promises.FileHandle) {
+        void this.close();
+        const s = new Readable({ read() {} });
+        s.push("01234");
+        setImmediate(() => s.destroy(new Error("EIO")));
+        return s as unknown as fs.ReadStream;
+      });
     try {
       const res = await fetch(
         `${base}/ws/${WS}/media/${mediaId}`,
@@ -409,12 +466,15 @@ describe("media serving and Range", () => {
 
   it("aborts the response when the file shrinks mid-read (clean end, short body)", async () => {
     const { Readable } = await import("node:stream");
-    const spy = vi.spyOn(fs, "createReadStream").mockImplementation(() => {
-      const s = new Readable({ read() {} });
-      s.push("01234");
-      s.push(null);
-      return s as unknown as fs.ReadStream;
-    });
+    const spy = vi
+      .spyOn(fileHandleProto, "createReadStream")
+      .mockImplementation(function (this: fs.promises.FileHandle) {
+        void this.close();
+        const s = new Readable({ read() {} });
+        s.push("01234");
+        s.push(null);
+        return s as unknown as fs.ReadStream;
+      });
     try {
       // The abort may surface as a rejected fetch (headers never arrive) or as a
       // failed body read; either way the client must not see a clean 10-byte body.
@@ -437,12 +497,15 @@ describe("media serving and Range", () => {
 
   it("aborts a ranged (206) response when the read fails after Content-Length was sent", async () => {
     const { Readable } = await import("node:stream");
-    const spy = vi.spyOn(fs, "createReadStream").mockImplementation(() => {
-      const s = new Readable({ read() {} });
-      s.push("01234");
-      setImmediate(() => s.destroy(new Error("EIO")));
-      return s as unknown as fs.ReadStream;
-    });
+    const spy = vi
+      .spyOn(fileHandleProto, "createReadStream")
+      .mockImplementation(function (this: fs.promises.FileHandle) {
+        void this.close();
+        const s = new Readable({ read() {} });
+        s.push("01234");
+        setImmediate(() => s.destroy(new Error("EIO")));
+        return s as unknown as fs.ReadStream;
+      });
     try {
       const res = await fetch(`${base}/ws/${WS}/media/${mediaId}`, {
         headers: { ...authHeader(), Range: "bytes=0-9" },
@@ -480,6 +543,46 @@ describe("media serving and Range", () => {
       ).toBe(403);
     },
   );
+
+  // The file opened must be the file checked. A folder on the way turned into
+  // a link after the check would otherwise have the open land outside (a
+  // directory link, so no symlink privilege is needed; see linkDirSync).
+  it("refuses a file whose folder became a link between the check and the open", async () => {
+    const folder = path.join(root, "swap");
+    fs.mkdirSync(folder);
+    fs.writeFileSync(path.join(folder, "clip.mp4"), "INSIDE");
+    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-srv-out-"));
+    fs.writeFileSync(path.join(elsewhere, "clip.mp4"), "EVIL");
+    const id = insert(
+      "swap/clip.mp4",
+      path.join(folder, "clip.mp4"),
+      null,
+      "done",
+    );
+    const url = `${base}/ws/${WS}/media/${id}`;
+    const before = await fetch(url, authHeaders());
+    expect(await before.text()).toBe("INSIDE");
+
+    const open = fs.promises.open;
+    const spy = vi
+      .spyOn(fs.promises, "open")
+      .mockImplementation((file, ...rest) => {
+        if (String(file).endsWith(path.join("swap", "clip.mp4"))) {
+          fs.renameSync(folder, `${folder}-old`);
+          linkDirSync(elsewhere, folder);
+        }
+        return open(file, ...rest);
+      });
+    try {
+      const res = await fetch(url, authHeaders());
+      expect(spy).toHaveBeenCalled();
+      expect(await res.text()).not.toContain("EVIL");
+      expect(res.status).toBe(404);
+    } finally {
+      spy.mockRestore();
+      fs.rmSync(elsewhere, { recursive: true, force: true });
+    }
+  });
 
   // A synchronous realpath on a root on a network share would block the main
   // process on every thumbnail, media and frame request (#275).
@@ -664,6 +767,84 @@ describe("still image transcoding (ffmpeg path)", () => {
     );
     // One 512x512 tile would come out square.
     expect(size.trim()).toBe("1024,512");
+  });
+});
+
+describe("a playlist manifest saved as a media file", () => {
+  // Each row is a manifest in the scan root naming a clip outside it. FFmpeg
+  // must fail on it rather than serve the clip.
+  let manifestUrl: string;
+  beforeAll(() => {
+    const clip = path.join(outside, "named.mp4");
+    execFileSync(FFMPEG, [
+      "-v",
+      "error",
+      "-f",
+      "lavfi",
+      "-i",
+      "testsrc=size=32x32:rate=10:duration=0.3",
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=duration=0.3",
+      "-c:v",
+      "libx264",
+      "-pix_fmt",
+      "yuv420p",
+      clip,
+    ]);
+    manifestUrl = path.relative(root, clip).split(path.sep).join("/");
+  });
+
+  function manifestRow(name: string, kind: string, ext: string): number {
+    const abs = path.join(root, name);
+    fs.writeFileSync(abs, dashManifest(manifestUrl));
+    return insert(name, abs, null, "pending", kind, ext);
+  }
+
+  it("is read as the clip it names when FFmpeg chooses the format", () => {
+    // So the 500s below come from the restriction, not from a manifest
+    // FFmpeg would ignore anyway.
+    const abs = path.join(root, "manifest-probe.mp4");
+    fs.writeFileSync(abs, dashManifest(manifestUrl));
+    const out = execFileSync(
+      FFPROBE,
+      [
+        "-v",
+        "error",
+        "-show_entries",
+        "stream=codec_type",
+        "-of",
+        "csv=p=0",
+        abs,
+      ],
+      { encoding: "utf8" },
+    );
+    expect(probeLines(out)).toContain("video");
+  });
+
+  it("serves no frame of the clip it names", async () => {
+    const id = manifestRow("manifest-frame.mkv", "video", "mkv");
+    const res = await fetch(`${base}/ws/${WS}/frame/${id}?t=0`, authHeaders());
+    expect(res.status).toBe(500);
+  });
+
+  it("does not remux the clip it names", async () => {
+    const id = manifestRow("manifest-remux.mkv", "video", "mkv");
+    const res = await fetch(`${base}/ws/${WS}/media/${id}`, authHeaders());
+    expect(res.status).toBe(500);
+  });
+
+  it("draws no waveform of the clip it names", async () => {
+    const id = manifestRow("manifest.wav", "audio", "wav");
+    const res = await fetch(`${base}/ws/${WS}/waveform/${id}`, authHeaders());
+    expect(res.status).toBe(500);
+  });
+
+  it("transcodes no picture of the clip it names", async () => {
+    const id = manifestRow("manifest.heic", "image", "heic");
+    const res = await fetch(`${base}/ws/${WS}/media/${id}`, authHeaders());
+    expect(res.status).toBe(500);
   });
 });
 
@@ -2011,6 +2192,21 @@ describe("a peer's media", () => {
         res.end("T");
         return;
       }
+      const typed = /\/thumb\/1(5|6)$/.exec(req.url ?? "");
+      if (typed) {
+        const type = typed[1] === "5" ? "image/svg+xml" : "text/html";
+        res.writeHead(200, { "content-type": type }).end("<x/>");
+        return;
+      }
+      if (req.url?.endsWith("/download/17") || req.url?.endsWith("/media/17")) {
+        res
+          .writeHead(200, {
+            "content-type": "video/mp4",
+            "content-disposition": 'inline; filename="a.mp4"',
+          })
+          .end("V");
+        return;
+      }
       if (req.url?.includes("/thumb/14")) {
         res.writeHead(304, { etag: '"e1"' }).end();
         return;
@@ -2037,7 +2233,7 @@ describe("a peer's media", () => {
           return Promise.resolve(
             Object.assign(Readable.from(["T"]), {
               statusCode: 200,
-              headers: { "content-type": "image/webp\u0007" },
+              headers: { "content-type": "image/webp", etag: '"e\u0007"' },
             }),
           );
         return new Promise<http.IncomingMessage>((resolve, reject) =>
@@ -2149,6 +2345,33 @@ describe("a peer's media", () => {
     expect(r.headers.get("set-cookie")).toBeNull();
     expect(r.headers.get("x-host-secret")).toBeNull();
     expect(r.headers.get("access-control-allow-origin")).toBe("*");
+  });
+
+  it("sends a type the media server would not send as application/octet-stream", async () => {
+    reset();
+    for (const id of [15, 16]) {
+      const r = await fetch(
+        `${relayBase}/ws/${REMOTE}/thumb/${id}`,
+        authHeaders(),
+      );
+      expect(r.status).toBe(200);
+      expect(r.headers.get("content-type")).toBe("application/octet-stream");
+    }
+  });
+
+  it("sends a download as an attachment and no disposition on other kinds", async () => {
+    reset();
+    const download = await fetch(
+      `${relayBase}/ws/${REMOTE}/download/17`,
+      authHeaders(),
+    );
+    expect(download.headers.get("content-type")).toBe("video/mp4");
+    expect(download.headers.get("content-disposition")).toBe("attachment");
+    const media = await fetch(
+      `${relayBase}/ws/${REMOTE}/media/17`,
+      authHeaders(),
+    );
+    expect(media.headers.get("content-disposition")).toBeNull();
   });
 
   it("answers 502 to a redirect from the host, without reporting it", async () => {

@@ -6,7 +6,8 @@ import { describe, expect, it, vi } from "vitest";
 
 const warn = vi.hoisted(() => vi.fn());
 vi.mock("../logger.js", () => ({ default: { warn, error: vi.fn() } }));
-vi.mock("../ffmpeg-paths.js", () => ({
+vi.mock("../ffmpeg-paths.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../ffmpeg-paths.js")>()),
   FFMPEG: "ffmpeg",
   FFPROBE: "/nonexistent/meguri-test/ffprobe",
 }));

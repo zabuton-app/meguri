@@ -340,8 +340,10 @@ export class CommandJobs {
         return;
       }
       if (ext) {
-        const dir = outputFolder(files[0], command.outputDir);
-        await prepareOutputFolder(dir, command.outputDir);
+        const dir = await prepareOutputFolder(
+          outputFolder(files[0], command.outputDir),
+          command.outputDir,
+        );
         await removeLeftovers(dir);
         output = pendingOutput(files[0], ext, dir);
         this.currentTmp = output.tmp;

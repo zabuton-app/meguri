@@ -204,7 +204,9 @@ The event channels are listed in `EVENT_CHANNELS` in `shared/ipc/channelNames.ts
    Shared helpers (`coreById`, `queryTargets`, `scopedCores`,
    `ensureFileInsideRoot`) are in `electron/ipc/helpers.ts`; a handler that
    hands a file path to the OS must resolve it through `ensureFileInsideRoot`
-   so the path is checked against the workspace root. The output type is
+   so the path is checked against the workspace root, and hand on the
+   canonical path it returns rather than the stored one, which the OS would
+   resolve again. The output type is
    checked against the channel definition automatically.
 5. Add `api.<method>` to `src/ipc/client.ts`. Its input and output types are
    inferred from the channel name.
@@ -787,11 +789,13 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   `REMOTE_CHANNELS`, or a workspace that is not shared, is `404`. Settings are
   read on every request (a call reads them again once its body has arrived), so
   a revoke, an unshare or turning the feature off takes effect at once;
-  revoking also destroys the device's open sockets. Each accepted request
-  records the client address and time on the device (`lastAddress`,
-  `lastSeenAt`), written at once when the address changes and otherwise at
-  most once a minute per device, so the settings can show where each device
-  last connected from.
+  revoking also destroys the device's open sockets. A library put back from a
+  copy, which may predate a revoke, comes with remote access off and no
+  paired devices (`libraryBackup.ts`). Each accepted request records the
+  client address and time on the device (`lastAddress`, `lastSeenAt`),
+  written at once when the address changes and otherwise at most once a
+  minute per device, so the settings can show where each device last
+  connected from.
 - **Pairing and tokens.** `POST /api/pair` redeems the one-time secret from
   the QR code ([pairing.ts](../electron/remote/pairing.ts): one live secret,
   five minutes, no cap on wrong secrets) and answers with a device token in an
@@ -841,7 +845,8 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   which stays on loopback. The relay adds the media token itself, forwards the
   query string (so `/media` takes what the media server takes) and the
   `Range` and revalidation headers, and drops hop-by-hop and CORS headers.
-  It ends the upstream request when the phone goes away. The route serves only
+  It adds `Content-Security-Policy: sandbox; default-src 'none'`, so media
+  opened as a page runs nothing on this origin. It ends the upstream request when the phone goes away. The route serves only
   the workspaces in the shared set from `sharedIds`
   ([shared.ts](../electron/remote/shared.ts)) and answers `404` for any other
   ID, including `ALL_ID`; a peer's workspace for a phone is the exception

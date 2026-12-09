@@ -14,6 +14,7 @@ import {
 import { addManualTag, fileTags, syncFts } from "../tags.js";
 import { AUTO_META_SOURCE } from "../autoMetaTags.js";
 import { insertFile, newDb } from "./helpers.js";
+import { CAN_SYMLINK, linkDirSync } from "./symlink.js";
 import {
   contentHash,
   isMountpoint,
@@ -1231,6 +1232,74 @@ describe("walk", () => {
 
     expect(found).toEqual(["keep.mp4"]);
     expect(unreadable).toEqual([]);
+  });
+
+  // What the walk lists is what it checked: a folder (or a folder on its
+  // path) replaced by a link after its parent was listed must not bring
+  // files from outside the root into the index. Directory links, so no
+  // symlink privilege is needed (linkDirSync).
+  describe("a link swapped in during the walk", () => {
+    let outside: string;
+    beforeEach(async () => {
+      outside = await fsp.mkdtemp(path.join(os.tmpdir(), "meguri-walk-out-"));
+      await fsp.mkdir(path.join(outside, "b"));
+      await fsp.writeFile(path.join(outside, "evil.mp4"), "x");
+      await fsp.writeFile(path.join(outside, "b", "evil.mp4"), "x");
+    });
+    afterEach(async () => {
+      await fsp.rm(outside, { recursive: true, force: true });
+    });
+
+    /** Replace `rel` under the root with a link to `target`, once `level` levels are listed. */
+    const swapAfterLevel = (level: number, rel: string, target: string) => {
+      let levels = 0;
+      return () => {
+        if (++levels !== level) return;
+        const at = path.join(root, rel);
+        fs.renameSync(at, path.join(path.dirname(at), ".old"));
+        linkDirSync(target, at);
+      };
+    };
+
+    it("does not list a folder that became a link after its parent was listed", async () => {
+      await fsp.mkdir(path.join(root, "a"));
+      await fsp.writeFile(path.join(root, "a", "in.mp4"), "x");
+      const found = await walk(root, swapAfterLevel(1, "a", outside));
+      expect(found.map((d) => d.relPath)).toEqual([]);
+    });
+
+    it("does not list a folder whose parent became a link after it was found", async () => {
+      await fsp.mkdir(path.join(root, "a", "b"), { recursive: true });
+      await fsp.writeFile(path.join(root, "a", "b", "in.mp4"), "x");
+      const found = await walk(root, swapAfterLevel(2, "a", outside));
+      expect(found.map((d) => d.relPath)).toEqual([]);
+    });
+
+    it.skipIf(!CAN_SYMLINK)(
+      "does not index a file that became a link after its folder was listed",
+      async () => {
+        const file = path.join(root, "a.mp4");
+        await fsp.writeFile(file, "x");
+        const readdir = fsp.readdir;
+        const spy = vi
+          .spyOn(fsp, "readdir")
+          .mockImplementation(async (...args: unknown[]) => {
+            const entries = await (
+              readdir as (...a: unknown[]) => Promise<unknown>
+            )(...args);
+            if (fs.existsSync(file) && !fs.lstatSync(file).isSymbolicLink()) {
+              fs.rmSync(file);
+              fs.symlinkSync(path.join(outside, "evil.mp4"), file);
+            }
+            return entries as never;
+          });
+        try {
+          expect(await walk(root)).toEqual([]);
+        } finally {
+          spy.mockRestore();
+        }
+      },
+    );
   });
 
   it("tells a mountpoint by its device, unlike its parent's", async () => {

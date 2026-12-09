@@ -28,6 +28,7 @@ import {
   type DeriveAutoTags,
 } from "./autoTagDeriver.js";
 import { pool } from "./concurrency.js";
+import { realPathInsideRoot } from "./paths.js";
 import { backfillExif } from "./exifBackfill.js";
 import {
   LARGE_IMAGE_PIXELS,
@@ -519,9 +520,14 @@ export async function runScan(
     const kind = f.kind as Kind;
     const dest = path.join(thumbs, `${f.id}.webp`);
     try {
+      // FFmpeg reads the canonical path checked to be inside the root, not
+      // the stored one, which it would resolve again: a link put in its place
+      // since the walk would have it thumbnail a file from elsewhere.
+      const abs = await realPathInsideRoot(f.abs_path, core.root);
+      if (!abs) throw new Error("path is outside scan root");
       // ffprobe runs outside the decode slot: it doesn't decode, but it can be
       // slow on network shares and must not hold a decoder up meanwhile.
-      const meta = await extractMeta(f.abs_path, kind, signal);
+      const meta = await extractMeta(abs, kind, signal);
 
       // Audio always needs its metadata (duration), and gets a thumbnail only
       // when the file embeds cover art.
@@ -558,15 +564,7 @@ export async function runScan(
         // common), so it takes a decode slot like any other expensive decode
         // instead of adding a pool's worth of ffmpeg processes on top.
         const coverOk = await withScanDecodeSlot(
-          () =>
-            generateThumb(
-              f.abs_path,
-              kind,
-              dest,
-              signal,
-              undefined,
-              coverIndex,
-            ),
+          () => generateThumb(abs, kind, dest, signal, undefined, coverIndex),
           signal,
         );
         if (signal?.aborted) return;
@@ -581,8 +579,7 @@ export async function runScan(
       // Honour a user-chosen thumbnail frame if one was set previously. Ignored for images.
       const offsetSec =
         kind === "video" ? (q.thumbOffsetOf(db, f.id) ?? undefined) : undefined;
-      const thumb = () =>
-        generateThumb(f.abs_path, kind, dest, signal, offsetSec);
+      const thumb = () => generateThumb(abs, kind, dest, signal, offsetSec);
       // Only the expensive decodes take a slot: every video, and images big
       // enough to cost hundreds of MB — or of unknown size (ffprobe failed, or
       // a tiled HEIF/AVIF that extractMeta leaves unsized), which are treated

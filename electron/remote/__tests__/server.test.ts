@@ -719,6 +719,9 @@ describe("RemoteServer", () => {
     expect(r.body).toBe("2345");
     expect(r.headers["cache-control"]).not.toBe("no-store");
     expect(r.headers["x-content-type-options"]).toBe("nosniff");
+    expect(r.headers["content-security-policy"]).toBe(
+      "sandbox; default-src 'none'",
+    );
     expect(r.headers["access-control-allow-origin"]).toBeUndefined();
 
     const noToken = await request("GET", `/ws/${WS}/media/${fileId}`);

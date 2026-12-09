@@ -13,6 +13,8 @@ import {
   extractMeta,
   generateThumb,
 } from "../media.js";
+import type { Kind } from "../types.js";
+import { dashManifest } from "./helpers.js";
 
 /** "width,height" of the first stream, as ffprobe reports it. */
 function sizeOf(file: string): string {
@@ -461,5 +463,111 @@ describe("generateThumb (audio cover art)", () => {
     const dest = path.join(dir, "no-cover.webp");
     await expect(generateThumb(audio, "audio", dest)).resolves.toBe(false);
     expect(fs.existsSync(dest)).toBe(false);
+  });
+});
+
+describe("a playlist manifest saved as a media file", () => {
+  // The manifest sits in a folder of its own and names `video`, outside it.
+  let manifest: string;
+  beforeAll(() => {
+    fs.mkdirSync(path.join(dir, "library"));
+    manifest = path.join(dir, "library", "clip.mp4");
+    fs.writeFileSync(manifest, dashManifest("../src.mp4"));
+  });
+
+  it("is not probed as the file it names", async () => {
+    // FFmpeg left to choose reads the manifest as the file it names, so the
+    // checks below fail for the restriction, not for a manifest it ignores.
+    expect(sizeOf(manifest)).toContain("64,48");
+    const meta = await extractMeta(manifest, "video");
+    expect(meta.width).toBeNull();
+    expect(meta.codec).toBeNull();
+  });
+
+  it("gets no thumbnail from the file it names", async () => {
+    const dest = path.join(dir, "manifest-thumb.webp");
+    await expect(generateThumb(manifest, "video", dest)).resolves.toBe(false);
+    await expect(
+      generateThumb(manifest, "video", dest, undefined, 0.3),
+    ).resolves.toBe(false);
+    expect(fs.existsSync(dest)).toBe(false);
+  });
+
+  it("exports no frame of the file it names", async () => {
+    const dest = path.join(dir, "manifest-frame.png");
+    await expect(exportFrame(manifest, dest, 0, "png")).resolves.toBe(false);
+    expect(fs.existsSync(dest)).toBe(false);
+  });
+});
+
+describe("the containers FFmpeg may open", () => {
+  // One file per extension the scanner lists, so a container left out of the
+  // input formats FFmpeg is limited to shows up as a file it cannot read.
+  const lavfiVideo = [
+    "-f",
+    "lavfi",
+    "-i",
+    "testsrc=size=32x24:rate=5:duration=0.4",
+  ];
+  const lavfiAudio = ["-f", "lavfi", "-i", "sine=duration=0.4"];
+  const still = [...lavfiVideo, "-frames:v", "1"];
+  const cases: [string, Kind, string[]][] = [
+    ["mp4", "video", [...lavfiVideo, "-c:v", "libx264"]],
+    ["m4v", "video", [...lavfiVideo, "-c:v", "libx264", "-f", "mp4"]],
+    ["mov", "video", [...lavfiVideo, "-c:v", "libx264"]],
+    ["mkv", "video", lavfiVideo],
+    ["webm", "video", [...lavfiVideo, "-c:v", "libvpx-vp9"]],
+    ["avi", "video", lavfiVideo],
+    ["wmv", "video", lavfiVideo],
+    ["flv", "video", lavfiVideo],
+    ["ts", "video", lavfiVideo],
+    ["jpg", "image", still],
+    ["jpeg", "image", still],
+    ["png", "image", still],
+    ["gif", "image", still],
+    ["webp", "image", still],
+    ["bmp", "image", still],
+    ["tiff", "image", still],
+    ["avif", "image", [...still, "-c:v", "libaom-av1"]],
+    ["mp3", "audio", lavfiAudio],
+    ["m4a", "audio", [...lavfiAudio, "-c:a", "aac"]],
+    ["aac", "audio", lavfiAudio],
+    ["flac", "audio", lavfiAudio],
+    ["ogg", "audio", lavfiAudio],
+    ["opus", "audio", lavfiAudio],
+    ["wav", "audio", lavfiAudio],
+  ];
+
+  it.each(cases)("reads a .%s file", async (ext, kind, args) => {
+    const file = path.join(dir, `container.${ext}`);
+    execFileSync(FFMPEG, ["-v", "error", "-y", ...args, file]);
+    const meta = await extractMeta(file, kind);
+    expect(meta.codec).not.toBeNull();
+  });
+
+  it("reads an animated WebP", async () => {
+    const file = path.join(dir, "container-anim.webp");
+    execFileSync(FFMPEG, [
+      "-v",
+      "error",
+      ...lavfiVideo,
+      "-c:v",
+      "libwebp_anim",
+      "-loop",
+      "0",
+      file,
+    ]);
+    const meta = await extractMeta(file, "image");
+    expect(meta.codec).not.toBeNull();
+  });
+
+  it("reads a HEIF", async () => {
+    const heif = path.join(dir, "container.heif");
+    fs.copyFileSync(
+      fileURLToPath(new URL("./fixtures/grid-1024x512.heic", import.meta.url)),
+      heif,
+    );
+    const meta = await extractMeta(heif, "image");
+    expect(meta.codec).toBe("hevc");
   });
 });
