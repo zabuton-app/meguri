@@ -45,6 +45,7 @@ import { peerTargetShared } from "./peerShare.js";
 import {
   FileDetailSchema,
   FileRowSchema,
+  MAX_PAGE_SIZE,
   PhotoDetailsResultSchema,
   SubtitleCueSchema,
   TagListSchema,
@@ -210,7 +211,7 @@ export const REMOTE_CHANNELS = {
   },
   files_random: {
     input: ChannelInputs.files_random,
-    output: z.array(FileRowSchema),
+    output: z.array(FileRowSchema).max(MAX_PAGE_SIZE),
     all: true,
     run: (
       core: Core | null,

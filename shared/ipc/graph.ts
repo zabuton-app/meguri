@@ -52,16 +52,25 @@ export interface GraphPayload {
   truncated: boolean;
 }
 
+/** Files one graph shows by default; past it the view says it was cut. */
+export const GRAPH_MAX_FILES = 5_000;
+/** The most a caller may ask for at the IPC boundary. */
+export const GRAPH_MAX_FILES_HARD = 20_000;
+
+const fileColumn = <T extends z.ZodType>(item: T) =>
+  z.array(item).max(GRAPH_MAX_FILES_HARD);
+
 export const GraphPayloadSchema = z.object({
   workspaces: z.array(z.string()),
+  // One column per field, each at most the cap a caller may ask for.
   files: z.object({
-    ws: z.array(z.number()),
-    id: z.array(z.number()),
-    metaKey: z.array(z.string()),
-    relPath: z.array(z.string()),
-    kind: z.array(z.string()),
-    hasThumb: z.array(z.boolean()),
-    plays: z.array(z.number()),
+    ws: fileColumn(z.number()),
+    id: fileColumn(z.number()),
+    metaKey: fileColumn(z.string()),
+    relPath: fileColumn(z.string()),
+    kind: fileColumn(z.string()),
+    hasThumb: fileColumn(z.boolean()),
+    plays: fileColumn(z.number()),
   }),
   tags: z.object({
     namespace: z.array(z.string()),
@@ -80,10 +89,6 @@ export const GraphPayloadSchema = z.object({
   truncated: z.boolean(),
 }) satisfies z.ZodType<GraphPayload>;
 
-/** Files one graph shows by default; past it the view says it was cut. */
-export const GRAPH_MAX_FILES = 5_000;
-/** The most a caller may ask for at the IPC boundary. */
-export const GRAPH_MAX_FILES_HARD = 20_000;
 /** Dimensions a graph layout has: the flat view, or the 3D one. */
 export type GraphDims = 2 | 3;
 

@@ -1011,6 +1011,170 @@ describe("ProRes preview capacity", () => {
   }, 15_000);
 });
 
+describe("copy remux readers that stop reading", () => {
+  let clip: string;
+  let route: string;
+
+  beforeAll(() => {
+    clip = path.join(root, "remux-capacity.mkv");
+    execFileSync(FFMPEG, [
+      "-v",
+      "error",
+      "-f",
+      "lavfi",
+      "-i",
+      "testsrc2=size=640x360:rate=24:duration=25",
+      "-c:v",
+      "libx264",
+      "-preset",
+      "ultrafast",
+      "-g",
+      "24",
+      clip,
+    ]);
+    const id = insert(
+      "remux-capacity.mkv",
+      clip,
+      null,
+      "pending",
+      "video",
+      "mkv",
+    );
+    route = `/ws/${WS}/media/${id}`;
+  });
+
+  afterAll(() => removeClip(clip));
+
+  // Report every write to the chosen responses as backed up, as a socket that
+  // stopped draining would; the kernel's socket buffers could otherwise take
+  // the whole stream before the server sees backpressure.
+  function stallResponses(stall: (t: string, nth: number) => boolean) {
+    const responses: http.ServerResponse[] = [];
+    const stalledWrites = new Set<http.ServerResponse>();
+    let nth = 0;
+    const observe = (req: http.IncomingMessage, res: http.ServerResponse) => {
+      const url = new URL(req.url ?? "/", base);
+      if (url.pathname !== route) return;
+      if (!stall(url.searchParams.get("t") ?? "", nth++)) return;
+      responses.push(res);
+      const write = res.write.bind(res) as (...args: unknown[]) => boolean;
+      res.write = ((...args: unknown[]) => {
+        write(...args);
+        stalledWrites.add(res);
+        return false;
+      }) as typeof res.write;
+    };
+    server.on("request", observe);
+    return {
+      responses,
+      stalledWrites,
+      stop: () => server.off("request", observe),
+    };
+  }
+
+  function openStalled(t: number): http.ClientRequest {
+    const request = http.get(`${base}${route}?t=${t}`, {
+      headers: authHeader(),
+    });
+    request.on("error", () => undefined);
+    request.on("response", (response) => {
+      response.on("error", () => undefined);
+      response.pause();
+    });
+    return request;
+  }
+
+  it("keeps paused remuxes when idle and reclaims a slot for a waiting request", async () => {
+    const watch = stallResponses((t) => t !== "24");
+    const stalled: http.ClientRequest[] = [];
+    vi.useFakeTimers({
+      toFake: ["performance", "setInterval", "clearInterval"],
+    });
+    try {
+      // Every remux slot (REMUX_MAX_CONCURRENT) is held by a reader that has
+      // stopped reading.
+      for (let t = 0; t < 8; t++) stalled.push(openStalled(t));
+      await expect
+        .poll(() => watch.stalledWrites.size, { timeout: 6_000 })
+        .toBe(8);
+      vi.advanceTimersByTime(130_000);
+      expect(watch.responses.some((res) => res.destroyed)).toBe(false);
+
+      const queued = fetch(`${base}${route}?t=24`, authHeaders());
+      const reclaimed = () =>
+        watch.responses.filter((res) => res.destroyed).length;
+      await expect
+        .poll(
+          () => {
+            vi.advanceTimersByTime(5_000);
+            return reclaimed();
+          },
+          { timeout: 10_000 },
+        )
+        .toBe(1);
+      const response = await queued;
+      expect(response.status).toBe(200);
+      expect((await response.arrayBuffer()).byteLength).toBeGreaterThan(0);
+      expect(reclaimed()).toBe(1);
+    } finally {
+      vi.useRealTimers();
+      watch.stop();
+      for (const request of stalled) request.destroy();
+    }
+  }, 20_000);
+
+  it("detaches a stalled reader so the other readers of its remux keep receiving", async () => {
+    // Only the first request of the shared session stops reading.
+    const watch = stallResponses((_t, nth) => nth === 0);
+    let stalled: http.ClientRequest | undefined;
+    vi.useFakeTimers({
+      toFake: ["performance", "setInterval", "clearInterval"],
+    });
+    try {
+      stalled = openStalled(10);
+      await expect
+        .poll(() => watch.stalledWrites.size, { timeout: 6_000 })
+        .toBe(1);
+      const response = await fetch(`${base}${route}?t=10`, authHeaders());
+      expect(response.status).toBe(200);
+      const body = response.arrayBuffer();
+      await expect
+        .poll(
+          () => {
+            vi.advanceTimersByTime(5_000);
+            return watch.responses[0].destroyed;
+          },
+          { timeout: 10_000 },
+        )
+        .toBe(true);
+      const bytes = Buffer.from(await body);
+      expect(bytes.subarray(4, 8).toString("latin1")).toBe("ftyp");
+      const packets = execFileSync(
+        FFPROBE,
+        [
+          "-v",
+          "error",
+          "-select_streams",
+          "v:0",
+          "-count_packets",
+          "-show_entries",
+          "stream=nb_read_packets",
+          "-of",
+          "csv=p=0",
+          "pipe:0",
+        ],
+        { input: bytes, encoding: "utf8" },
+      );
+      // The remux runs to the end of the clip from the 10 s seek.
+      expect(Number(packets.trim())).toBeGreaterThanOrEqual(15 * 24);
+    } finally {
+      vi.useRealTimers();
+      watch.stop();
+      stalled?.destroy();
+    }
+  }, 20_000);
+});
+
 describe("media remux (ffmpeg path)", () => {
   it.each([
     { container: "mp4", codec: "eac3", indexed: true },

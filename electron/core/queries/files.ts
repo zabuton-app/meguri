@@ -22,6 +22,7 @@ import {
   searchTokenTerms,
   splitSearchTokens,
   BARE_SEARCH_NAMESPACES,
+  MAX_SEARCH_TOKENS,
   tagIdentityKey,
 } from "../../../shared/tags.js";
 import { noteSearchKey } from "../../../shared/noteSearch.js";
@@ -349,6 +350,11 @@ export function appendSearchConditions(
   return appendFilterConditions(db, sql, args, query, sep);
 }
 
+/** The tokens of the search box's text that the query reads; see MAX_SEARCH_TOKENS. */
+function searchTokens(q: string | undefined): string[] {
+  return q ? splitSearchTokens(q).slice(0, MAX_SEARCH_TOKENS) : [];
+}
+
 /** The conditions of the search box's text (`q`). */
 function appendTextConditions(
   db: DB,
@@ -358,7 +364,7 @@ function appendTextConditions(
 ): string {
   // Plain tokens long enough for the index, sent as one ANDed MATCH.
   const matchTokens: string[] = [];
-  for (const raw of q ? splitSearchTokens(q) : []) {
+  for (const raw of searchTokens(q)) {
     const { negated, body } = parseNegatedSearchToken(raw);
     if (negated) {
       // A leading `-` (#523): NOT of what the token matches, whatever it is.
@@ -668,7 +674,7 @@ function pinnedSortIndex(sort?: string, dir?: string): string | null {
  * fills a page at once (#670).
  */
 function isExclusionOnly(q: string | undefined): boolean {
-  const tokens = q ? splitSearchTokens(q) : [];
+  const tokens = searchTokens(q);
   return (
     tokens.length > 0 &&
     tokens.every((token) => parseNegatedSearchToken(token).negated)

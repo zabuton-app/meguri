@@ -70,8 +70,9 @@ const remuxSlots = new Semaphore(REMUX_MAX_CONCURRENT);
 // Playback can stay open for a long time. Keep its decoders separate from the
 // thumbnail and scrub pool, and cap concurrent previews and FFmpeg threads.
 const videoPreviewSlots = new Semaphore(2);
-// Reclaim a preview only under contention, after sustained socket backpressure.
-const PREVIEW_READER_TIMEOUT_MS = 120_000;
+// How long a remux or preview reader may drain nothing before it can be cut
+// off (see the watchdog in startRemuxSession).
+const REMUX_READER_TIMEOUT_MS = 120_000;
 // Requests queued for a slot are bounded too, so a burst of frame grabs (or
 // a renderer gone haywire) cannot pile up sockets and waiters without limit;
 // beyond this the request is shed with 503. A client that disconnects while
@@ -841,6 +842,7 @@ function startRemuxSession(
   encoder?: PreviewEncoder,
 ) {
   const videoPreview = mode === "preview" || mode === "preview-hdr";
+  const slots = videoPreview ? videoPreviewSlots : remuxSlots;
   const args = ["-v", "error"];
   if (videoPreview)
     args.push(
@@ -926,19 +928,18 @@ function startRemuxSession(
       return;
     }
     lastOutputAt = now;
-    if (!videoPreview) return;
     for (const [client, blocked] of session.blocked) {
       const pending = client.writableLength;
       if (pending < blocked.pending) blocked.since = now;
       blocked.pending = pending;
-      // Pauses and slow readers can hold a preview slot while capacity is free;
-      // only a reader that has drained nothing for a while yields it, and only
-      // when another preview is waiting for the slot.
-      // Ending one of several readers would not free the slot.
+      // A player paused in the browser stops reading too, so a reader that
+      // has drained nothing for a while is cut off only when it holds others
+      // back: a reader of this session that FFmpeg is paused for, or a
+      // request waiting for a slot. In the second case every reader is
+      // stalled, and the slot frees once each has been cut off in turn.
       if (
-        videoPreviewSlots.waiting > 0 &&
-        session.blocked.size === session.clients.size &&
-        now - blocked.since >= PREVIEW_READER_TIMEOUT_MS
+        now - blocked.since >= REMUX_READER_TIMEOUT_MS &&
+        (session.blocked.size < session.clients.size || slots.waiting > 0)
       ) {
         client.destroy();
         detachRemuxClient(key, session, client);

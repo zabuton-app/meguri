@@ -1,17 +1,17 @@
 import crypto from "node:crypto";
 
 const TTL_MS = 5 * 60 * 1000;
-const MAX_FAILURES = 10;
 
 /**
  * The one-time secret in the pairing QR code. Only one is live at a time; it
- * is dropped when redeemed, after ten wrong guesses, or when it expires.
+ * is dropped when redeemed or when it expires. Wrong secrets do not drop it:
+ * any device on the network could send them and cancel the code for everyone,
+ * while 128 random bits that live for five minutes need no cap on tries.
  */
 export class PairingCodes {
   private current: {
     secret: string;
     expiresAt: number;
-    failures: number;
   } | null = null;
 
   constructor(private readonly now: () => number = Date.now) {}
@@ -19,7 +19,7 @@ export class PairingCodes {
   start(): { secret: string; expiresAt: number } {
     const secret = crypto.randomBytes(16).toString("base64url");
     const expiresAt = this.now() + TTL_MS;
-    this.current = { secret, expiresAt, failures: 0 };
+    this.current = { secret, expiresAt };
     return { secret, expiresAt };
   }
 
@@ -36,7 +36,6 @@ export class PairingCodes {
       this.current = null;
       return true;
     }
-    if (++cur.failures >= MAX_FAILURES) this.current = null;
     return false;
   }
 

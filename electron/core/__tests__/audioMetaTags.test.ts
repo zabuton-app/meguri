@@ -8,6 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { audioMetaTagsFor, bpmBand } from "../audioMetaTags.js";
 import {
+  audioInfo,
   genreNames,
   parseBpm,
   parseKey,
@@ -104,6 +105,32 @@ describe("parseKey", () => {
   it("gives nothing for what it cannot read", () => {
     for (const raw of ["", "H", "13A", "0B", "A minor/C", "o", "Amaj7"])
       expect(parseKey(raw)).toBeNull();
+  });
+
+  it("reads spaces around the parts as before", () => {
+    expect(parseKey("A  #  m")).toEqual({ name: "Bb minor", camelot: "3A" });
+    expect(parseKey(" 8A  -  Am ")).toEqual({ name: "A minor", camelot: "8A" });
+  });
+
+  it("gives up on a long value in linear time (#918)", () => {
+    const spaces = " ".repeat(200_000);
+    const start = performance.now();
+    for (const raw of [
+      `a${spaces}x`,
+      `A${spaces}#${spaces}x`,
+      `8A${spaces}-${spaces}Am`,
+    ])
+      expect(parseKey(raw)).toBeNull();
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+});
+
+describe("audioInfo", () => {
+  it("reads a tag value only up to its first 1024 characters (#918)", () => {
+    const info = audioInfo(
+      probe({}, { genre: `Rock;${"x".repeat(200_000)};Jazz` }),
+    );
+    expect(info?.genres).toEqual(["rock", "x".repeat(64)]);
   });
 });
 

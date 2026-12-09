@@ -351,9 +351,11 @@ export function createPeerRouter(o: {
           ? { ...input, workspaceId: t.hostId }
           : input,
       );
-      const parsed = REMOTE_CHANNELS[channel].output.safeParse(raw);
-      if (!parsed.success) throw new PeerError("bad_response");
-      return mapWorkspaceIds(parsed.data, (id) => {
+      const schema = REMOTE_CHANNELS[channel].output;
+      // validate() stops at the first problem, where a parse would record one
+      // for every wrong element of a long list; the parse then only strips.
+      if (!schema.validate(raw)) throw new PeerError("bad_response");
+      return mapWorkspaceIds(schema.parse(raw), (id) => {
         if (!known.has(id)) {
           o.onForeignWorkspace?.(t.peerId);
           throw new PeerError("bad_response");

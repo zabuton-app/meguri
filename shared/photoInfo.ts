@@ -69,17 +69,16 @@ function tidy(s: string | undefined): string | null {
   return t.trim() || null;
 }
 
-/** Company suffixes some makers write in `Make` (`NIKON CORPORATION`). */
-const MAKE_SUFFIX =
-  /\s+(?:corporation|corp\.?|co\.,?\s*ltd\.?|company|imaging|inc\.?|ltd\.?)$/i;
+/**
+ * Company suffixes some makers write in `Make` (`NIKON CORPORATION`), up to
+ * three of them (`OLYMPUS IMAGING CORP.` has two), after tidy has left single
+ * spaces. Bounded, so one pass over a long value takes linear time.
+ */
+const MAKE_SUFFIXES =
+  /(?: (?:corporation|corp\.?|co\.,? ?ltd\.?|company|imaging|inc\.?|ltd\.?)){1,3}$/i;
 
 function shortMake(make: string): string {
-  let m = make;
-  for (;;) {
-    const next = m.replace(MAKE_SUFFIX, "");
-    if (next === m) return m;
-    m = next;
-  }
+  return make.replace(MAKE_SUFFIXES, "");
 }
 
 /**
