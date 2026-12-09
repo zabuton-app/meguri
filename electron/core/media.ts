@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { promises as fsPromises } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
-import { FFMPEG, FFPROBE } from "./ffmpeg-paths.js";
+import { FFMPEG, FFPROBE, LIBRARY_INPUT_ARGS } from "./ffmpeg-paths.js";
 import { DECODE_FFMPEG_THREADS } from "./mediaConcurrency.js";
 import { readExif, type ExifResult } from "./exif.js";
 import type { PhotoExif } from "../../shared/photoInfo.js";
@@ -130,6 +130,7 @@ async function probe(
         "json",
         "-show_format",
         "-show_streams",
+        ...LIBRARY_INPUT_ARGS,
         file,
       ],
       // timeout guards against a corrupt/huge/network-FS file hanging ffprobe and
@@ -348,6 +349,7 @@ async function runFfmpegFrameExport(
     "-y",
     "-threads",
     String(DECODE_FFMPEG_THREADS),
+    ...LIBRARY_INPUT_ARGS,
   ];
   if (keyframeOnly) {
     args.push("-ss", offsetSec.toFixed(3), "-i", src);
@@ -431,6 +433,7 @@ async function runFfmpegThumb(
     // A tiled HEIF/AVIF gets one decoder per tile (192 for a 48MP phone
     // photo), each with this many threads. A still decodes as fast with one.
     kind === "image" ? "1" : String(DECODE_FFMPEG_THREADS),
+    ...LIBRARY_INPUT_ARGS,
   ];
   if (useOffset) {
     if (keyframeOnly) {

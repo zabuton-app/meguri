@@ -29,6 +29,7 @@ import {
   type PeerFailure,
 } from "../../peers/client.js";
 import { relayPeerMedia } from "../../peers/media.js";
+import { dashManifest } from "./helpers.js";
 import { CAN_SYMLINK, linkDirSync } from "./symlink.js";
 import type { Core } from "../index.js";
 
@@ -718,6 +719,84 @@ describe("still image transcoding (ffmpeg path)", () => {
     );
     // One 512x512 tile would come out square.
     expect(size.trim()).toBe("1024,512");
+  });
+});
+
+describe("a playlist manifest saved as a media file", () => {
+  // Each row is a manifest in the scan root naming a clip outside it. FFmpeg
+  // must fail on it rather than serve the clip.
+  let manifestUrl: string;
+  beforeAll(() => {
+    const clip = path.join(outside, "named.mp4");
+    execFileSync(FFMPEG, [
+      "-v",
+      "error",
+      "-f",
+      "lavfi",
+      "-i",
+      "testsrc=size=32x32:rate=10:duration=0.3",
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=duration=0.3",
+      "-c:v",
+      "libx264",
+      "-pix_fmt",
+      "yuv420p",
+      clip,
+    ]);
+    manifestUrl = path.relative(root, clip).split(path.sep).join("/");
+  });
+
+  function manifestRow(name: string, kind: string, ext: string): number {
+    const abs = path.join(root, name);
+    fs.writeFileSync(abs, dashManifest(manifestUrl));
+    return insert(name, abs, null, "pending", kind, ext);
+  }
+
+  it("is read as the clip it names when FFmpeg chooses the format", () => {
+    // So the 500s below come from the restriction, not from a manifest
+    // FFmpeg would ignore anyway.
+    const abs = path.join(root, "manifest-probe.mp4");
+    fs.writeFileSync(abs, dashManifest(manifestUrl));
+    const out = execFileSync(
+      FFPROBE,
+      [
+        "-v",
+        "error",
+        "-show_entries",
+        "stream=codec_type",
+        "-of",
+        "csv=p=0",
+        abs,
+      ],
+      { encoding: "utf8" },
+    );
+    expect(probeLines(out)).toContain("video");
+  });
+
+  it("serves no frame of the clip it names", async () => {
+    const id = manifestRow("manifest-frame.mkv", "video", "mkv");
+    const res = await fetch(`${base}/ws/${WS}/frame/${id}?t=0`, authHeaders());
+    expect(res.status).toBe(500);
+  });
+
+  it("does not remux the clip it names", async () => {
+    const id = manifestRow("manifest-remux.mkv", "video", "mkv");
+    const res = await fetch(`${base}/ws/${WS}/media/${id}`, authHeaders());
+    expect(res.status).toBe(500);
+  });
+
+  it("draws no waveform of the clip it names", async () => {
+    const id = manifestRow("manifest.wav", "audio", "wav");
+    const res = await fetch(`${base}/ws/${WS}/waveform/${id}`, authHeaders());
+    expect(res.status).toBe(500);
+  });
+
+  it("transcodes no picture of the clip it names", async () => {
+    const id = manifestRow("manifest.heic", "image", "heic");
+    const res = await fetch(`${base}/ws/${WS}/media/${id}`, authHeaders());
+    expect(res.status).toBe(500);
   });
 });
 

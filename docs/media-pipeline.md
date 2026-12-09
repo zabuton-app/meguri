@@ -393,3 +393,14 @@ distribution package that depends on the system FFmpeg sets it in its launcher
 fallback when the bundled file is missing: a build that lost its bundled FFmpeg
 by mistake still fails with the one-time "ffprobe could not be started"
 warning in `main.log`, and ffmpeg and ffprobe always come from one place.
+
+### Input formats
+
+Every ffmpeg and ffprobe run that reads a library file passes
+`LIBRARY_INPUT_ARGS` (`electron/core/ffmpeg-paths.ts`) before the input: a
+`-format_whitelist` of the container demuxers for the extensions the scanner
+lists. FFmpeg chooses a demuxer from a file's content, not its extension, and
+playlist or manifest demuxers (dash, hls, concat, imf) read the files the
+content names. With the list, a library file is read as itself or fails. A new
+scanner extension whose container is not on the list needs its demuxer added
+there; `media.test.ts` reads one file of each extension.

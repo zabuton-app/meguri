@@ -39,6 +39,8 @@ function yieldToLoop(): Promise<void> {
   return new Promise((resolve) => setImmediate(resolve));
 }
 
+// FFmpeg opens only the containers in LIBRARY_INPUT_ARGS (ffmpeg-paths.ts): an
+// extension added here needs its demuxer there.
 const VIDEO_EXTS = new Set([
   "mp4",
   "mkv",
