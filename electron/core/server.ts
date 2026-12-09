@@ -341,7 +341,7 @@ async function handle(
     if (kind === "thumb") {
       const tp = thumbPathIfDone(core.db, id);
       const thumb =
-        tp != null ? await realInsideRoot(core, tp, core.dataDir) : null;
+        tp != null ? await realInsideRoot(core, tp, core.thumbsDir()) : null;
       if (res.destroyed || res.writableEnded) return;
       if (!thumb) {
         res.writeHead(404).end();
