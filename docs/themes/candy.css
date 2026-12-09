@@ -106,6 +106,13 @@ html[data-appearance] body {
     sans-serif;
 }
 
+/* The content panel, set into the frame: outlined in ink. Its background
+   and box-shadow are left alone (see docs/theming.md), so it gets no hard
+   shadow; a filter over the whole panel would cost every repaint. */
+[data-slot="content-panel"] {
+  border: 3px solid var(--cd-ink);
+}
+
 /* Files and folders: stickers. A thicker outline and a hard shadow, drawn
    with a filter because the focus ring is a box-shadow. The outline turns
    ink only on cards that are not selected, peeked or focused: those show
