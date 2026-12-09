@@ -54,5 +54,7 @@ export interface ActivityDays {
 }
 
 export const ActivityDaysSchema = z.object({
-  days: z.array(z.object({ date: z.string(), count: z.number() })),
+  days: z
+    .array(z.object({ date: z.string(), count: z.number() }))
+    .max(ACTIVITY_MAX_DAYS),
 }) satisfies z.ZodType<ActivityDays>;

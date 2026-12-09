@@ -5,7 +5,15 @@
 // inferred types satisfy the prior hand-written interfaces.
 import { z } from "zod";
 import { REMOTE_THEME_TOKENS, isThemeColor } from "../remoteTheme.js";
-import { MAX_TAG_NAME, MAX_TAG_REF_NAME } from "../tags.js";
+import {
+  MAX_BULK_FILES,
+  MAX_SEARCH_TEXT,
+  MAX_SEARCH_TOKENS,
+  MAX_TAG_LIST,
+  MAX_TAG_NAME,
+  MAX_TAG_REF_NAME,
+} from "../tags.js";
+import { MAX_DUPLICATE_GROUPS } from "../duplicates.js";
 import {
   CASE_MODES,
   KEYWORD_MODES,
@@ -191,6 +199,12 @@ export const DaySchema = z
   .max(10)
   .refine((v) => parseDay(v) !== null, { message: "not a calendar day" });
 
+/**
+ * Rows one page of a search or of the play history holds at most: what a
+ * query may ask for, so also what a list in an answer may carry.
+ */
+export const MAX_PAGE_SIZE = 500;
+
 export const SearchCursorSchema = z.object({
   offset: z.number().int().min(0),
   key: SearchSeekKeySchema.optional(),
@@ -216,9 +230,13 @@ function liftLegacyKind(value: unknown): unknown {
 export const SearchQuerySchema = z.preprocess(
   liftLegacyKind,
   z.object({
-    q: z.string().optional(),
-    tags: z.array(z.string()).optional(),
-    tagSource: z.string().optional(),
+    q: z.string().max(MAX_SEARCH_TEXT).optional(),
+    // Names of existing tags, as TagRefSchema's.
+    tags: z
+      .array(z.string().max(MAX_TAG_REF_NAME))
+      .max(MAX_SEARCH_TOKENS)
+      .optional(),
+    tagSource: z.string().max(32).optional(),
     /** Any of these kinds; absent or empty means every kind. */
     // Plain strings, so a kind from a newer build survives; capped because
     // the query binds one placeholder per kind.
@@ -232,7 +250,7 @@ export const SearchQuerySchema = z.preprocess(
     played: z.boolean().optional(),
     /** Only files left part-way through (a resume point is stored). */
     inProgress: z.boolean().optional(),
-    playedVia: z.string().optional(),
+    playedVia: z.string().max(32).optional(),
     capturedFrom: z.number().optional(),
     capturedTo: z.number().optional(),
     /** Filesystem creation date (birthtime) range, Unix seconds. Files with no btime never match. */
@@ -244,17 +262,17 @@ export const SearchQuerySchema = z.preprocess(
     /** Played-at range, Unix seconds: files with a play history row inside it. */
     playedFrom: z.number().optional(),
     playedTo: z.number().optional(),
-    sort: z.string().optional(),
+    sort: z.string().max(32).optional(),
     sortDir: z.enum(["asc", "desc"]).optional(),
     /** Folder view: only files under this folder (see FolderScopeSchema). */
     folder: FolderScopeSchema.optional(),
-    fileIds: z.array(z.number()).optional(),
+    fileIds: z.array(z.number()).max(MAX_BULK_FILES).optional(),
     // Number = plain offset (legacy / backward paging); object = keyset cursor.
     cursor: z.union([z.number().int().min(0), SearchCursorSchema]).optional(),
     // Clamped again to MAX_LIMIT (500) in the query layer; bounding it here rejects
     // absurd values at the IPC boundary and double-guards the multi-core cross-
     // workspace path, where the per-core clamp doesn't bound the merged slice.
-    limit: z.number().int().min(1).max(500).optional(),
+    limit: z.number().int().min(1).max(MAX_PAGE_SIZE).optional(),
   }),
 );
 export type SearchQuery = z.infer<typeof SearchQuerySchema>;
@@ -302,7 +320,7 @@ export const HistoryQuerySchema = z.object({
   via: z.enum(["browser", "external"]).optional(),
   // Number = offset over collapsed rows (the first page is 0); object = keyset.
   cursor: z.union([z.number().int().min(0), HistoryCursorSchema]).optional(),
-  limit: z.number().int().min(1).max(500).optional(),
+  limit: z.number().int().min(1).max(MAX_PAGE_SIZE).optional(),
 });
 export type HistoryQuery = z.infer<typeof HistoryQuerySchema>;
 
@@ -320,7 +338,7 @@ export const HistoryEntrySchema = FileRowSchema.extend({
 export type HistoryEntryRow = z.infer<typeof HistoryEntrySchema>;
 
 export const HistoryPageSchema = z.object({
-  items: z.array(HistoryEntrySchema),
+  items: z.array(HistoryEntrySchema).max(MAX_PAGE_SIZE),
   nextCursor: HistoryCursorSchema.nullable(),
 });
 export type HistoryPage = z.infer<typeof HistoryPageSchema>;
@@ -335,7 +353,7 @@ export type MissingFileRow = z.infer<typeof MissingFileSchema>;
 export const MissingFilesResultSchema = z.object({
   /** The most recently gone first, at most MAX_BULK_FILES of them, so that
    *  selecting all of them is one removal. */
-  items: z.array(MissingFileSchema),
+  items: z.array(MissingFileSchema).max(MAX_BULK_FILES),
   /** All missing files of the workspaces listed. */
   total: z.number(),
   /** Some workspace in scope is being scanned and was left out: mid-scan,
@@ -353,7 +371,7 @@ export const DuplicateGroupSchema = z.object({
 export type DuplicateGroup = z.infer<typeof DuplicateGroupSchema>;
 
 export const DuplicatesResultSchema = z.object({
-  groups: z.array(DuplicateGroupSchema),
+  groups: z.array(DuplicateGroupSchema).max(MAX_DUPLICATE_GROUPS),
   /** Total file count across all returned groups (for the summary line). */
   fileCount: z.number(),
   /** True when the group list was cut off at the server-side cap. */
@@ -443,7 +461,7 @@ export const TagSummarySchema = z.object({
 export type TagSummary = z.infer<typeof TagSummarySchema>;
 
 export const TagListSchema = z.object({
-  tags: z.array(TagSummarySchema),
+  tags: z.array(TagSummarySchema).max(MAX_TAG_LIST),
   /** True when the catalog exceeded MAX_TAG_LIST and was cut short. */
   truncated: z.boolean(),
 });
@@ -466,7 +484,7 @@ export const ExtListSchema = z.object({
 export type ExtList = z.infer<typeof ExtListSchema>;
 
 export const SearchResultSchema = z.object({
-  items: z.array(FileRowSchema),
+  items: z.array(FileRowSchema).max(MAX_PAGE_SIZE),
   // Number when produced by the per-DB offset path; keyset object from the
   // workspace-level search (both are accepted back as SearchQuery.cursor).
   nextCursor: z.union([z.number(), SearchCursorSchema]).nullable(),

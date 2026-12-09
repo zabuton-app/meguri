@@ -791,7 +791,7 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   most once a minute per device.
 - **Pairing and tokens.** `POST /api/pair` redeems the one-time secret from
   the QR code ([pairing.ts](../electron/remote/pairing.ts): one live secret,
-  five minutes, ten wrong guesses) and answers with a device token in an
+  five minutes, no cap on wrong secrets) and answers with a device token in an
   `HttpOnly` cookie. Another Meguri redeems a secret of its own
   (`peerPairing`, a second `PairingCodes`), and which one matched sets the
   device's `kind` (`phone` or `pc`). Only the token's hash is stored
