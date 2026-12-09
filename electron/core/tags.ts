@@ -334,10 +334,18 @@ export function mediaFileOf(db: DB, fileId: number): MediaFile | null {
   return row ?? null;
 }
 
+/**
+ * The thumbnail of a listed or missing file. deleted_at is not checked, since
+ * the Missing view shows the thumbnails of files a scan no longer found; a
+ * file the user removed from the index (excluded_at) or hid with a scan
+ * exclusion (scan_excluded_at) keeps its thumbnail on disk but is not served.
+ */
 export function thumbPathIfDone(db: DB, fileId: number): string | null {
   const row = db
     .prepare(
-      "SELECT thumb_path FROM files WHERE id = ? AND thumb_status = 'done'",
+      `SELECT thumb_path FROM files
+       WHERE id = ? AND thumb_status = 'done'
+         AND excluded_at IS NULL AND scan_excluded_at IS NULL`,
     )
     .get(fileId) as { thumb_path: string | null } | undefined;
   return row?.thumb_path ?? null;
