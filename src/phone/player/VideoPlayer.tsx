@@ -50,6 +50,8 @@ export function VideoPlayer({
   // brings them over the video, as video apps do with their lists.
   const [scenesOpen, setScenesOpen] = useState(false);
   const start = useRef<{ id: number; x: number; y: number } | null>(null);
+  // The video toggles play on click; a swipe is not a tap (as in useSwipe).
+  const swallowClick = useRef(false);
   // Leaving fullscreen, by the button or by the system, closes them.
   const [wasFullscreen, setWasFullscreen] = useState(fs.active);
   if (wasFullscreen !== fs.active) {
@@ -57,6 +59,7 @@ export function VideoPlayer({
     if (!fs.active) setScenesOpen(false);
   }
   const onPointerDown = (e: PointerEvent) => {
+    swallowClick.current = false;
     start.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
   };
   const onPointerUp = (e: PointerEvent) => {
@@ -70,6 +73,7 @@ export function VideoPlayer({
       Math.abs(dy) <= Math.abs(dx) * VERTICAL_RATIO
     )
       return;
+    swallowClick.current = true;
     setScenesOpen(dy < 0);
   };
   const taps = useSideTaps({
@@ -102,6 +106,13 @@ export function VideoPlayer({
           poster={poster}
           playsInline
           preload="metadata"
+          onClickCapture={(e) => {
+            if (!swallowClick.current) return;
+            swallowClick.current = false;
+            // From a key (no pointer), so not the end of a swipe.
+            if (e.detail === 0) return;
+            e.stopPropagation();
+          }}
           onClick={taps.onClick}
           onPointerDown={onPointerDown}
           onPointerUp={onPointerUp}

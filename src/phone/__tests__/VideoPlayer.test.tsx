@@ -332,6 +332,21 @@ describe("video player", () => {
       expect(scenes(video)).toBeNull();
     });
 
+    it("the click that ends a swipe does not toggle play, the next tap does", async () => {
+      const video = await openFullscreen();
+      swipe(video, -80);
+      fireEvent.click(video, { detail: 1 });
+      expect(play).not.toHaveBeenCalled();
+      fireEvent.pointerDown(video, {
+        pointerId: 1,
+        clientX: 100,
+        clientY: 300,
+      });
+      fireEvent.pointerUp(video, { pointerId: 1, clientX: 100, clientY: 300 });
+      fireEvent.click(video, { detail: 1 });
+      expect(play).toHaveBeenCalledTimes(1);
+    });
+
     it("a cancelled swipe does nothing", async () => {
       const video = await openFullscreen();
       fireEvent.pointerDown(video, {
