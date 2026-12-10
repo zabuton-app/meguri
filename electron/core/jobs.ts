@@ -30,6 +30,7 @@ import {
 import { pool } from "./concurrency.js";
 import { realPathInsideRoot } from "./paths.js";
 import { backfillExif } from "./exifBackfill.js";
+import { backfillPerceptualHashes } from "./perceptualHash.js";
 import {
   LARGE_IMAGE_PIXELS,
   SCAN_POOL_WIDTH,
@@ -131,7 +132,7 @@ export async function resetIndex(
     db.prepare(
       `UPDATE files SET deleted_at = COALESCE(deleted_at, ?), excluded_at = NULL,
          width = NULL, height = NULL, duration = NULL, codec = NULL, fps = NULL,
-         captured_at = NULL, meta = NULL, exif = NULL, thumb_path = NULL,
+         captured_at = NULL, meta = NULL, exif = NULL, phash = NULL, thumb_path = NULL,
          thumb_status = 'pending'
        WHERE root_id = ? AND ${notKept}`,
     ).run(now, core.rootId, keptJson);
@@ -639,6 +640,17 @@ export async function runScan(
       signal,
       onProgress: (d, t) =>
         onEvent({ type: "progress", jobId, phase: "exif", done: d, total: t }),
+    });
+  }
+
+  // Photos without a perceptual hash: the ones the pool above just made a
+  // thumbnail for, and those of a library scanned before the hash existed
+  // (#695). Reads only the thumbnails, so no media file is touched.
+  if (!signal?.aborted) {
+    await backfillPerceptualHashes(db, {
+      signal,
+      onProgress: (d, t) =>
+        onEvent({ type: "progress", jobId, phase: "phash", done: d, total: t }),
     });
   }
 

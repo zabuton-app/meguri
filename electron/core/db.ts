@@ -108,6 +108,9 @@ CREATE TABLE IF NOT EXISTS files (
   deleted_at INTEGER, excluded_at INTEGER, created_at INTEGER NOT NULL, meta TEXT,
   -- A photo's EXIF (#701): see backfillColumns, which adds it to older DBs.
   exif TEXT,
+  -- A photo's perceptual hash (#695): see backfillColumns, which adds it to
+  -- older DBs.
+  phash TEXT,
   -- Set with deleted_at when a scan exclusion (#282) covers the file: hidden,
   -- not missing, and back with the same id once no rule covers it.
   scan_excluded_at INTEGER,
@@ -482,6 +485,16 @@ function backfillColumns(db: DB): void {
   }
   db.exec(
     "CREATE INDEX IF NOT EXISTS idx_files_exif_pending ON files(id) WHERE exif IS NULL AND kind = 'image' AND deleted_at IS NULL",
+  );
+  // A photo's perceptual hash (#695): a 64-bit dHash of its thumbnail as 16
+  // hex digits, '' when it could not be computed, NULL until it is (and always
+  // for video and audio). The index finds the photos still to hash, which
+  // every scan looks for (perceptualHash.ts).
+  if (!hasColumn(db, "files", "phash")) {
+    db.exec("ALTER TABLE files ADD COLUMN phash TEXT");
+  }
+  db.exec(
+    "CREATE INDEX IF NOT EXISTS idx_files_phash_pending ON files(id) WHERE phash IS NULL AND kind = 'image' AND deleted_at IS NULL",
   );
   backfillNameKeys(db);
 }

@@ -671,6 +671,7 @@ export const zhCN: Catalog = {
   "scan.phaseThumbnail": "正在生成缩略图",
   "scan.phaseTags": "正在添加标签",
   "scan.phaseExif": "正在读取照片信息",
+  "scan.phasePhash": "正在比对照片",
   "scan.cancel": "取消扫描",
 
   // tag editor
@@ -962,6 +963,16 @@ export const zhCN: Catalog = {
   "duplicates.added": "添加于 {date}",
   "duplicates.lastViewed": "上次查看 {date}",
   "duplicates.open": "打开",
+  "duplicates.mode": "视图",
+  "duplicates.mode.exact": "完全相同",
+  "duplicates.mode.similar": "相似图片",
+  "duplicates.similar.loadFailed": "无法加载相似图片，请重试。",
+  "duplicates.similar.empty": "未找到相似图片。",
+  "duplicates.similar.emptyHint":
+    "看起来几乎相同的照片（例如缩放或重新保存的副本）会在扫描检查后显示在这里。",
+  "duplicates.similar.pickHint": "选择两张图片进行对比。",
+  "duplicates.similar.compare": "对比",
+  "duplicates.similar.pick": "选择 {name} 进行对比",
 
   // 标签管理界面
   // auto tagging

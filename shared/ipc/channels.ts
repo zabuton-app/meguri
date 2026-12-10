@@ -21,6 +21,7 @@ import type {
   MissingFilesResult,
   SceneBookmark,
   SearchResult,
+  SimilarImagesResult,
   StoredSmartCollections,
   TagList,
   ExtList,
@@ -503,6 +504,7 @@ export const ChannelInputs = {
   }),
   history_list: z.object({ query: HistoryQuerySchema.optional() }).default({}),
   duplicates_list: z.void(),
+  similar_images_list: z.void(),
   missing_files_list: z.void(),
   missing_files_purge: z.object({ targets: BulkTargets }),
   history_clear: z.void(),
@@ -873,6 +875,7 @@ export interface ChannelOutputs {
   file_save_position: void;
   history_list: HistoryPage;
   duplicates_list: DuplicatesResult;
+  similar_images_list: SimilarImagesResult;
   missing_files_list: MissingFilesResult;
   /** How many files were removed: ones that came back, and every file of a
    *  workspace being scanned, are skipped. */

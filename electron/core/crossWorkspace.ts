@@ -2,11 +2,15 @@
 // merges/sorts/paginates in memory so the virtual "All" workspace can list every root.
 // A single-element set is the fast path (no merge), so callers use this uniformly.
 import { naturalNameKey } from "./nameKey.js";
-import { MAX_DUPLICATE_GROUPS } from "../../shared/duplicates.js";
+import {
+  MAX_DUPLICATE_GROUPS,
+  MAX_SIMILAR_GROUPS,
+} from "../../shared/duplicates.js";
 import { MAX_TAG_LIST, qualifiedTagName } from "../../shared/tags.js";
 import { resolveSortDir } from "../../shared/sortDir.js";
 import type { DiscoverOrder } from "../../shared/discover.js";
 import { usesOwnMetadata } from "./db.js";
+import { groupSimilarHashes } from "./similarImages.js";
 import type { Core } from "./index.js";
 import {
   attachBookmarkSecs,
@@ -15,6 +19,7 @@ import {
   duplicateFiles,
   duplicateHashCounts,
   fileIdsByContentHashes,
+  hashedImages,
   filesByContentHashes,
   filesByIds,
   folderFiles,
@@ -47,6 +52,8 @@ import type {
   SearchQuery,
   SearchResult,
   SearchSeekKey,
+  SimilarImageGroup,
+  SimilarImagesResult,
   TagList,
   ExtList,
   ExtSummary,
@@ -988,6 +995,76 @@ export function listDuplicatesWorkspaces(
     }
   }
 
+  return { groups, fileCount, truncated };
+}
+
+/**
+ * Groups of photos that look almost the same (#695), across a set of
+ * workspaces, the largest first. Grouped on the hashes alone, so only the
+ * photos in a group are read in full. A group whose photos are all copies of
+ * one file is left out: the duplicates view lists it already.
+ */
+export function listSimilarImagesWorkspaces(
+  cores: CoreTarget[],
+): SimilarImagesResult {
+  const items: { ws: string; id: number; key: string | null }[] = [];
+  const hashes: string[] = [];
+  for (const { id: ws, core } of cores) {
+    for (const row of hashedImages(core.db)) {
+      items.push({
+        ws,
+        id: row.id,
+        key:
+          row.contentHash != null && row.size != null
+            ? dupKey(row.contentHash, row.size)
+            : null,
+      });
+      hashes.push(row.phash);
+    }
+  }
+
+  const found = groupSimilarHashes(hashes)
+    .map((group) => group.map((i) => items[i]))
+    .filter((group) =>
+      group.some((it) => it.key == null || it.key !== group[0].key),
+    );
+  // Stable: ties keep the order of their first photo (workspace, then id),
+  // so the cut-off does not move between calls.
+  found.sort((a, b) => b.length - a.length);
+  const truncated = found.length > MAX_SIMILAR_GROUPS;
+  if (truncated) found.length = MAX_SIMILAR_GROUPS;
+
+  const rowsByRef = new Map<string, FileRow>();
+  for (const { id: ws, core } of cores) {
+    const ids = found
+      .flat()
+      .filter((it) => it.ws === ws)
+      .map((it) => it.id);
+    if (ids.length === 0) continue;
+    const rows = inject(filesByIds(core.db, ids), ws);
+    attachTags(core.db, rows);
+    attachBookmarkSecs(core.db, rows);
+    for (const row of rows) rowsByRef.set(`${ws}:${row.id}`, row);
+  }
+
+  const groups: SimilarImageGroup[] = [];
+  let fileCount = 0;
+  for (const group of found) {
+    // A photo gone since the hashes were read is left out, and with it a
+    // group it leaves with one photo.
+    const files = group.flatMap(
+      (it) => rowsByRef.get(`${it.ws}:${it.id}`) ?? [],
+    );
+    if (files.length < 2) continue;
+    files.sort(
+      (a, b) =>
+        cmpStr(a.workspaceId, b.workspaceId) ||
+        cmpStr(a.relPath, b.relPath) ||
+        a.id - b.id,
+    );
+    groups.push({ files });
+    fileCount += files.length;
+  }
   return { groups, fileCount, truncated };
 }
 

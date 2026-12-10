@@ -199,6 +199,31 @@ clock showed and the day the timeline buckets by. A file that cannot be opened
 leaves `exif` NULL for a later scan; one that opens but has no EXIF stores
 `'{}'` (see [Data Model](data-model.md#schema)).
 
+### Similar images
+
+The duplicates view's "Similar images" mode (#695) groups photos that look
+almost the same: resized, re-saved in another format or quality, or lightly
+edited. Each photo gets a 64-bit dHash (`electron/core/perceptualHash.ts`):
+FFmpeg scales its thumbnail to 9×8 grayscale (`flags=area`), and each bit says
+whether a pixel is brighter than its right neighbour. The thumbnail rather than
+the original, so a large photo costs no more than a small one and the original
+is not read again. After the thumbnail pool, `runScan()` hashes every photo
+whose `files.phash` is NULL and whose thumbnail is no longer pending, by id in
+chunks (progress phase `phash`), which also fills in a library scanned before
+the hash existed. Videos are not hashed.
+
+`similar_images_list` (`listSimilarImagesWorkspaces()` in
+`electron/core/crossWorkspace.ts`) reads the hashes of the workspaces in scope
+and groups them in `electron/core/similarImages.ts`: hashes within a Hamming
+distance of 6 (`SIMILAR_MAX_DISTANCE`, fixed) are similar, and the groups are
+their connected pieces. Rather than compare every pair, the hash is split into
+four 16-bit bands and only hashes that share a band are compared, so a pair
+whose differences touch all four bands is missed. A group made only of exact
+copies (one `(content_hash, size)`) is left out, as the exact mode lists it.
+The largest groups come first, at most `MAX_SIMILAR_GROUPS` (500). A paired
+PC's workspace answers with no groups. Any two photos of a group open in the
+image comparison.
+
 The detail view's photo details (#725: exposure bias, metering, flash, white
 balance, exposure program, size, software, author and copyright, besides what
 `files.exif` keeps) are not stored. `file_photo_details` reads them with the
