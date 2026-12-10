@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   ChevronDown,
   Contrast,
@@ -8,6 +9,7 @@ import {
   FolderPlus,
   FolderSearch,
   ImageDown,
+  LayoutGrid,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -25,6 +27,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
+import { ContactSheetDialog } from "./ContactSheetDialog";
 import { copyImageToClipboard } from "./utils";
 import type { CollectionRef } from "./useDetailMutations";
 
@@ -51,6 +54,7 @@ export function DetailActions({
   onAddToCollection,
   onRemoveFromCollection,
   onShowFolder,
+  contactSheet,
   readOnly = false,
   t,
 }: {
@@ -70,12 +74,16 @@ export function DetailActions({
   onRemoveFromCollection: (c: CollectionRef) => void;
   /** Browse the file's folder in the library; omitted when that cannot be done. */
   onShowFolder?: () => void;
+  /** Export a video's contact sheet; omitted when that cannot be done (not a
+   *  video, or its duration is not known yet). */
+  contactSheet?: { mediaBase: string; duration: number };
   /** A paired PC's file: Download in place of every action that changes it
    *  or hands it to this PC's shell. */
   readOnly?: boolean;
   t: TFunc;
 }) {
   const shell = useFileShellActions();
+  const [contactSheetOpen, setContactSheetOpen] = useState(false);
   return (
     <div className="flex items-start gap-3">
       <div className="min-w-0 flex-1">
@@ -187,6 +195,25 @@ export function DetailActions({
                     {t("media.copyFilePath")}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="mx-0 my-0 bg-muted/35" />
+                  {contactSheet && (
+                    <>
+                      <DropdownMenuItem
+                        className="rounded-none px-3 py-2 text-xs"
+                        // After the menu has closed, as SmartCollectionsMenu
+                        // does, so the menu's focus handling does not fight
+                        // the dialog's.
+                        onSelect={() =>
+                          window.requestAnimationFrame(() =>
+                            setContactSheetOpen(true),
+                          )
+                        }
+                      >
+                        <LayoutGrid />
+                        {t("media.contactSheet.title")}
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator className="mx-0 my-0 bg-muted/35" />
+                    </>
+                  )}
                   <DropdownMenuItem
                     className="rounded-none px-3 py-2 text-xs text-error data-[highlighted]:text-error"
                     onSelect={onDeleteFromIndex}
@@ -200,6 +227,19 @@ export function DetailActions({
           </>
         )}
       </ButtonGroup>
+      {!readOnly && contactSheet && (
+        <ContactSheetDialog
+          open={contactSheetOpen}
+          onOpenChange={setContactSheetOpen}
+          fileId={fileId}
+          wsId={wsId}
+          mediaBase={contactSheet.mediaBase}
+          basename={basename}
+          duration={contactSheet.duration}
+          width={detail.width}
+          height={detail.height}
+        />
+      )}
 
       {/* Collection actions: kept as a standalone dropdown, independent of the
           open-external/more-actions button group. */}

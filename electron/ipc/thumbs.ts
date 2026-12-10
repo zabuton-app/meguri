@@ -73,19 +73,9 @@ export function registerThumbHandlers(ctx: IpcContext): void {
       ]
         .map((n) => String(n).padStart(2, "0"))
         .join("-");
-      // Default to the OS pictures folder, not the video's own directory —
-      // that one lives inside the scan root, and an image saved there would be
-      // indexed into the library on the next scan. getPath can throw on Linux
-      // when the XDG pictures dir is undefined; fall back to home.
-      let picturesDir: string;
-      try {
-        picturesDir = app.getPath("pictures");
-      } catch {
-        picturesDir = app.getPath("home");
-      }
       const res = await dialog.showSaveDialog(ctx.mainWindow() ?? undefined!, {
         title: "Export frame",
-        defaultPath: path.join(picturesDir, `${base}_${stamp}.png`),
+        defaultPath: path.join(exportDir(), `${base}_${stamp}.png`),
         filters: [
           { name: "PNG", extensions: ["png"] },
           { name: "JPEG", extensions: ["jpg", "jpeg"] },
@@ -113,4 +103,51 @@ export function registerThumbHandlers(ctx: IpcContext): void {
       frameExportInFlight = false;
     }
   });
+
+  // Save a contact sheet the renderer drew (#699) via a native save dialog.
+  // Re-entry is treated like a cancel, as for frame_export.
+  let contactSheetSaveInFlight = false;
+  handle("contact_sheet_save", async ({ id, workspaceId, data }) => {
+    if (contactSheetSaveInFlight) return { saved: false, path: null };
+    contactSheetSaveInFlight = true;
+    try {
+      const c = coreById(ws, workspaceId);
+      const abs = await ensureFileInsideRoot(c, id);
+      const base = path.parse(abs).name;
+      const res = await dialog.showSaveDialog(ctx.mainWindow() ?? undefined!, {
+        title: "Export contact sheet",
+        defaultPath: path.join(exportDir(), `${base}_contact-sheet.jpg`),
+        filters: [{ name: "JPEG", extensions: ["jpg", "jpeg"] }],
+      });
+      if (res.canceled || !res.filePath) return { saved: false, path: null };
+      // The bytes are a JPEG whatever the name typed, so give it the extension.
+      const ext = path.extname(res.filePath).toLowerCase();
+      let dest = res.filePath;
+      if (ext !== ".jpg" && ext !== ".jpeg") {
+        const stem = ext ? res.filePath.slice(0, -ext.length) : res.filePath;
+        dest = `${stem}.jpg`;
+        // The dialog's overwrite prompt only covered the name as typed.
+        for (let n = 1; fs.existsSync(dest); n++) dest = `${stem} (${n}).jpg`;
+      }
+      await fs.promises.writeFile(dest, data);
+      return { saved: true, path: dest };
+    } finally {
+      contactSheetSaveInFlight = false;
+    }
+  });
+}
+
+/**
+ * Where an exported image is offered by default: the OS pictures folder, not
+ * the video's own directory — that one lives inside the scan root, and an
+ * image saved there would be indexed into the library on the next scan.
+ * getPath can throw on Linux when the XDG pictures dir is undefined; fall
+ * back to home.
+ */
+function exportDir(): string {
+  try {
+    return app.getPath("pictures");
+  } catch {
+    return app.getPath("home");
+  }
 }
