@@ -213,6 +213,14 @@ describe("AutoTag", () => {
     );
   });
 
+  it("moves focus into the view on open", async () => {
+    await renderScreen();
+    const panel = document.querySelector<HTMLElement>(
+      '[data-slot="modal-panel"]',
+    );
+    expect(panel?.contains(document.activeElement)).toBe(true);
+  });
+
   it("lists the rules with how many files each would tag and tests the selected one", async () => {
     await renderScreen();
     expect(

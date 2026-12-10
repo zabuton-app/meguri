@@ -211,6 +211,15 @@ describe("Player keyboard control", () => {
     }
   });
 
+  it("moves focus into the player on open and keeps its keys working", async () => {
+    renderPlayer([row(1, "video"), row(3, "video"), row(5, "video")]);
+    await screen.findByText("1 / 3");
+    const panel = screen.getByTestId("player-panel");
+    expect(panel.contains(document.activeElement)).toBe(true);
+    fireEvent.keyDown(window, { code: "KeyN" });
+    expect(await screen.findByText("2 / 3")).toBeTruthy();
+  });
+
   it("steps forward on N and back on P", async () => {
     renderPlayer([row(1, "video"), row(3, "video"), row(5, "video")]);
     await screen.findByText("1 / 3");

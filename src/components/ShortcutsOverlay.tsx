@@ -1,10 +1,11 @@
 // Keyboard-shortcuts cheat sheet, opened with "?". Rows whose keys come from the
 // active keybinding preset are built from it and marked with a dot; the rest are
 // fixed keys, kept by hand in step with each screen's key handler.
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useModalFocus } from "@/hooks/useModalFocus";
 import { useI18n } from "@/i18n/I18nProvider";
 import { usePreferences } from "@/settings/PreferencesProvider";
 import { isTyping } from "@/lib/keyTarget";
@@ -69,6 +70,8 @@ export function ShortcutsOverlay({
   const { t } = useI18n();
   const { keybindingPreset } = usePreferences();
   const [query, setQuery] = useState("");
+  const panelRef = useRef<HTMLDivElement>(null);
+  useModalFocus(panelRef);
   const b = NAV_BINDINGS[keybindingPreset];
   const g = GRID_BINDINGS[keybindingPreset];
 
@@ -273,8 +276,10 @@ export function ShortcutsOverlay({
       aria-labelledby="shortcuts-title"
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         data-slot="modal-panel"
-        className="relative flex h-[min(720px,85vh)] w-full max-w-[980px] flex-col overflow-hidden rounded-window border border-border bg-bg shadow-2xl"
+        className="relative flex h-[min(720px,85vh)] w-full max-w-[980px] flex-col overflow-hidden rounded-window border border-border bg-bg shadow-2xl outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <header className="flex flex-wrap items-center gap-3 px-5 pt-4 pb-3">

@@ -3,10 +3,11 @@
 // — a tab each, and suggestions: frequent words of the names that no rule or
 // keyword produces yet.
 // Overlays the library as a modal, like /tags and /history.
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router";
 import { Maximize2, Minimize2, X } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { useModalFocus } from "@/hooks/useModalFocus";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { TranslationKey } from "@/i18n/locales/ja";
 import { cn } from "@/lib/utils";
@@ -72,6 +73,8 @@ export default function AutoTag() {
   const [tab, setTab] = useViewState<TabId>("tab", "regex");
   const ConditionTab = CONDITION_TABS[tab];
   const state = useAutoTag();
+  const panelRef = useRef<HTMLDivElement>(null);
+  useModalFocus(panelRef);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -134,9 +137,11 @@ export default function AutoTag() {
       aria-labelledby="auto-tag-title"
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         data-slot="modal-panel"
         className={cn(
-          "relative flex min-h-0 w-full flex-col overflow-hidden rounded-window border border-border bg-bg shadow-2xl",
+          "relative flex min-h-0 w-full flex-col overflow-hidden rounded-window border border-border bg-bg shadow-2xl outline-none",
           isSmall &&
             "h-[min(880px,calc(100vh-48px-var(--meguri-title-bar-height)))] min-h-[min(620px,100%)] max-w-[1160px]",
         )}

@@ -132,4 +132,18 @@ describe("ShortcutsOverlay", () => {
     expect(onOpenSettings).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalled();
   });
+
+  it("moves focus into the overlay on open", () => {
+    renderOverlay();
+    const panel = document.querySelector<HTMLElement>(
+      '[data-slot="modal-panel"]',
+    );
+    expect(panel?.contains(document.activeElement)).toBe(true);
+  });
+
+  it("still closes on Escape with focus trapped in the overlay", () => {
+    const { onClose } = renderOverlay();
+    fireEvent.keyDown(document.activeElement ?? window, { key: "Escape" });
+    expect(onClose).toHaveBeenCalled();
+  });
 });
