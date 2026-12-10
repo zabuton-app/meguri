@@ -483,7 +483,7 @@ export default function Player() {
         // Full screen takes the panel to the screen's edges, whatever its
         // size: no frame there (the UA stylesheet lifts the size limits).
         className={cn(
-          "relative min-w-0 overflow-hidden rounded-window border border-border shadow-2xl [&:fullscreen]:rounded-none [&:fullscreen]:border-0",
+          "relative min-w-0 overflow-hidden rounded-window border border-border shadow-2xl outline-none [&:fullscreen]:rounded-none [&:fullscreen]:border-0",
           // The compact size is Discover's.
           isSmall ? "h-[85vh] max-h-[880px] w-full max-w-4xl" : "flex-1",
           ground,
