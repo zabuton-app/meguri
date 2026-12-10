@@ -5,6 +5,7 @@ import {
   fireEvent,
   render,
   screen,
+  within,
 } from "@testing-library/react";
 import { REMUX_SEEK_DELAY_MS } from "../player/usePlayer";
 import { DOUBLE_TAP_MS } from "../player/useSideTaps";
@@ -264,5 +265,83 @@ describe("video player", () => {
     } finally {
       delete (document as { fullscreenElement?: unknown }).fullscreenElement;
     }
+  });
+
+  describe("scenes in fullscreen", () => {
+    // The wrapper holds the video's own box and the controls row; the file
+    // view below has a scene strip of its own.
+    const wrapperOf = (video: HTMLVideoElement) =>
+      video.parentElement!.parentElement!;
+    const scenes = (video: HTMLVideoElement) =>
+      within(wrapperOf(video)).queryByRole("list", { name: "Scenes" });
+    const swipe = (video: HTMLVideoElement, dy: number, dx = 0) => {
+      fireEvent.pointerDown(video, {
+        pointerId: 1,
+        clientX: 100,
+        clientY: 300,
+      });
+      fireEvent.pointerUp(video, {
+        pointerId: 1,
+        clientX: 100 + dx,
+        clientY: 300 + dy,
+      });
+    };
+    async function openFullscreen() {
+      const video = await open();
+      fireEvent.click(screen.getByRole("button", { name: "Fullscreen" }));
+      return video;
+    }
+
+    it("a swipe up shows the scenes and a swipe down hides them", async () => {
+      const video = await openFullscreen();
+      swipe(video, -80);
+      expect(scenes(video)).toBeTruthy();
+      swipe(video, 80);
+      expect(scenes(video)).toBeNull();
+    });
+
+    it("a short or sideways swipe does nothing", async () => {
+      const video = await openFullscreen();
+      swipe(video, -20);
+      expect(scenes(video)).toBeNull();
+      swipe(video, -80, 100);
+      expect(scenes(video)).toBeNull();
+    });
+
+    it("a scene seeks and the strip stays open", async () => {
+      const video = await openFullscreen();
+      swipe(video, -80);
+      fireEvent.click(
+        within(scenes(video)!).getByRole("button", { name: "Go to 1:15" }),
+      );
+      expect(video.currentTime).toBe(75);
+      expect(scenes(video)).toBeTruthy();
+    });
+
+    it("no scenes outside fullscreen", async () => {
+      const video = await open();
+      swipe(video, -80);
+      expect(scenes(video)).toBeNull();
+    });
+
+    it("leaving fullscreen closes the scenes", async () => {
+      const video = await openFullscreen();
+      swipe(video, -80);
+      fireEvent.click(screen.getByRole("button", { name: "Exit fullscreen" }));
+      fireEvent.click(screen.getByRole("button", { name: "Fullscreen" }));
+      expect(scenes(video)).toBeNull();
+    });
+
+    it("a cancelled swipe does nothing", async () => {
+      const video = await openFullscreen();
+      fireEvent.pointerDown(video, {
+        pointerId: 1,
+        clientX: 100,
+        clientY: 300,
+      });
+      fireEvent.pointerCancel(video, { pointerId: 1 });
+      fireEvent.pointerUp(video, { pointerId: 1, clientX: 100, clientY: 200 });
+      expect(scenes(video)).toBeNull();
+    });
   });
 });

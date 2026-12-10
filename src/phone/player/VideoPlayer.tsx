@@ -1,6 +1,7 @@
-import { useState } from "react";
-import type { CSSProperties } from "react";
+import { useRef, useState } from "react";
+import type { CSSProperties, PointerEvent } from "react";
 import { Controls } from "./Controls";
+import { SceneStrip, sceneTimes } from "./SceneStrip";
 import { SeekBar } from "./SeekBar";
 import { useFullscreen } from "./useFullscreen";
 import { SIDE_STEP, useSideTaps } from "./useSideTaps";
@@ -26,6 +27,11 @@ const SAFE_AREA: CSSProperties = {
 // eslint-disable-next-line no-restricted-syntax -- see above
 const LAYER = "fixed inset-0 z-50";
 
+/** Vertical travel a swipe needs to open or close the scenes in fullscreen. */
+const SWIPE_PX = 40;
+/** How much more vertical than horizontal that swipe must be. */
+const VERTICAL_RATIO = 1.5;
+
 export function VideoPlayer({
   player,
   poster,
@@ -40,6 +46,32 @@ export function VideoPlayer({
   const [el, setEl] = useState<HTMLDivElement | null>(null);
   const fs = useFullscreen(el);
   const { ref, src } = player;
+  // In fullscreen the scenes below the player are out of view; a swipe up
+  // brings them over the video, as video apps do with their lists.
+  const [scenesOpen, setScenesOpen] = useState(false);
+  const start = useRef<{ id: number; x: number; y: number } | null>(null);
+  // Leaving fullscreen, by the button or by the system, closes them.
+  const [wasFullscreen, setWasFullscreen] = useState(fs.active);
+  if (wasFullscreen !== fs.active) {
+    setWasFullscreen(fs.active);
+    if (!fs.active) setScenesOpen(false);
+  }
+  const onPointerDown = (e: PointerEvent) => {
+    start.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  };
+  const onPointerUp = (e: PointerEvent) => {
+    const s = start.current;
+    start.current = null;
+    if (!fs.active || !s || s.id !== e.pointerId) return;
+    const dx = e.clientX - s.x;
+    const dy = e.clientY - s.y;
+    if (
+      Math.abs(dy) < SWIPE_PX ||
+      Math.abs(dy) <= Math.abs(dx) * VERTICAL_RATIO
+    )
+      return;
+    setScenesOpen(dy < 0);
+  };
   const taps = useSideTaps({
     toggle: () => player.toggle(),
     seekBy: (d) => player.seekBy(d),
@@ -71,10 +103,17 @@ export function VideoPlayer({
           playsInline
           preload="metadata"
           onClick={taps.onClick}
+          onPointerDown={onPointerDown}
+          onPointerUp={onPointerUp}
+          onPointerCancel={() => {
+            start.current = null;
+          }}
           // No double-tap zoom on iOS, which would swallow the second tap.
           className={
             fs.active
-              ? "min-h-0 w-full flex-1 touch-manipulation bg-black object-contain"
+              ? // touch-none: the browser would otherwise take the vertical
+                // drag and cancel the pointer before the swipe ends.
+                "min-h-0 w-full flex-1 touch-none bg-black object-contain"
               : "block max-h-[calc(60svh/var(--phone-scale,1))] w-full touch-manipulation bg-black object-contain"
           }
         />
@@ -89,6 +128,16 @@ export function VideoPlayer({
           >
             {taps.hint.side === "back" ? `-${SIDE_STEP}` : `+${SIDE_STEP}`}
           </span>
+        )}
+        {fs.active && scenesOpen && player.duration !== null && (
+          <div className="absolute inset-x-0 bottom-0 bg-black/60 px-2">
+            <SceneStrip
+              scenes={sceneTimes(player.duration, bookmarks)}
+              position={player.position}
+              onSeek={(sec) => player.seek(sec)}
+              frameAt={frameAt}
+            />
+          </div>
         )}
       </div>
       <div className="px-2 pt-1">
