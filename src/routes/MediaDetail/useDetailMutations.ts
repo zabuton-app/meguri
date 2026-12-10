@@ -29,6 +29,7 @@ export interface CollectionRef {
 /** What the detail view can do to its file; see useDetailMutations. */
 export interface DetailActions {
   setRating: (rating: number) => void;
+  setFavorite: (favorite: boolean) => void;
   addTag: (name: string) => void;
   removeTag: (tagId: number) => void;
   addToCollection: (c: CollectionRef) => void;
@@ -125,6 +126,18 @@ export function useDetailMutations({
       api.fileSetRating(target.fileId, target.wsId, rating),
     onSuccess: (_d, { target, rating }) => {
       syncFileRowAcrossCaches(qc, target.wsId, target.fileId, { rating });
+    },
+  });
+
+  // The heart in the rating card runs its own mutation (FavoriteButton); this
+  // one is for the culling keys, which mark the file and move on at once.
+  const setFavorite = useMutation({
+    mutationFn: ({ target, favorite }: { target: Target; favorite: boolean }) =>
+      api.fileSetFavorite(target.fileId, target.wsId, favorite),
+    onSuccess: (_d, { target, favorite }) => {
+      syncFileRowAcrossCaches(qc, target.wsId, target.fileId, {
+        favorite: favorite ? 1 : 0,
+      });
     },
   });
 
@@ -366,6 +379,7 @@ export function useDetailMutations({
   // it would pass the event there.
   return {
     setRating: (rating) => setRating.mutate({ target: here, rating }),
+    setFavorite: (favorite) => setFavorite.mutate({ target: here, favorite }),
     addTag: (name) => addTag.mutate({ target: here, name }),
     removeTag: (tagId) => removeTag.mutate({ target: here, tagId }),
     addToCollection: (c) => addToCollection.mutate({ target: here, c }),

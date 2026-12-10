@@ -259,6 +259,11 @@ export const VideoPlayer = forwardRef<
      */
     zoomable?: boolean;
     /**
+     * The detail view's culling mode is on (#696): `0` clears the rating
+     * there, so it does not also seek to the start. `Home` still does.
+     */
+    culling?: boolean;
+    /**
      * Fired instead of rendering the built-in error panel when playback fails
      * for good. The playlist player uses this to skip to the next item; the
      * panel's "open externally" escape hatch would be a manual affordance the
@@ -305,6 +310,7 @@ export const VideoPlayer = forwardRef<
     onFatalError,
     chromeless = false,
     zoomable = false,
+    culling = false,
     t,
   },
   handleRef,
@@ -1011,9 +1017,11 @@ export const VideoPlayer = forwardRef<
 
   // Keep paging chords fresh for the keydown closure (registered once).
   const navKeysRef = useRef(navKeys);
+  const cullingRef = useRef(culling);
   // Sync the latest navKeys into a ref (written after commit, not during render). Syncing every commit is equivalent to before.
   useEffect(() => {
     navKeysRef.current = navKeys;
+    cullingRef.current = culling;
   });
 
   // Keyboard shortcuts. Disabled while a tag input or similar is focused, or
@@ -1067,6 +1075,7 @@ export const VideoPlayer = forwardRef<
           break;
         case "Home":
         case "Digit0":
+          if (e.code === "Digit0" && cullingRef.current) break;
           e.preventDefault();
           seekRef.current(0);
           break;

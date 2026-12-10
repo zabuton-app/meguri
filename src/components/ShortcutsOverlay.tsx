@@ -168,6 +168,21 @@ export function ShortcutsOverlay({
       ],
     },
     {
+      id: "culling",
+      title: t("shortcuts.sectionCulling"),
+      hint: t("shortcuts.hintCulling"),
+      rows: [
+        { label: t("shortcuts.cullingToggle"), keys: [[["C"]]] },
+        { label: t("shortcuts.cullingKeep"), keys: [[["P"]]] },
+        { label: t("shortcuts.cullingReject"), keys: [[["X"]]] },
+        {
+          label: t("shortcuts.cullingRate"),
+          keys: [[["1"], ["2"], ["3"], ["4"], ["5"]]],
+        },
+        { label: t("shortcuts.cullingClearRating"), keys: [[["0"]]] },
+      ],
+    },
+    {
       id: "playback",
       title: t("shortcuts.sectionPlayback"),
       hint: t("shortcuts.hintPlayback"),

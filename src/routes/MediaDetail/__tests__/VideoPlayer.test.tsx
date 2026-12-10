@@ -957,6 +957,29 @@ describe("VideoPlayer", () => {
     expect(play).not.toHaveBeenCalled();
   });
 
+  describe("0 and culling (#696)", () => {
+    it("seeks to the start on 0 while culling is off", () => {
+      const { video } = renderPlayer();
+      loadVideo(video);
+      video.currentTime = 30;
+
+      expect(fireEvent.keyDown(window, { code: "Digit0" })).toBe(false);
+      expect(video.currentTime).toBe(0);
+    });
+
+    it("leaves 0 to culling while it is on, and Home still seeks", () => {
+      const { video } = renderPlayer({ culling: true });
+      loadVideo(video);
+      video.currentTime = 30;
+
+      expect(fireEvent.keyDown(window, { code: "Digit0" })).toBe(true);
+      expect(video.currentTime).toBe(30);
+
+      fireEvent.keyDown(window, { code: "Home" });
+      expect(video.currentTime).toBe(0);
+    });
+  });
+
   describe("holding a seek key", () => {
     /** Press the key `times` times in a row, as a held key repeats. */
     function press(times: number, code = "ArrowRight") {
