@@ -319,6 +319,9 @@ describe("phone App", () => {
   });
 
   it("a broken image from elsewhere asks the host nothing", async () => {
+    // Start in Library: the picker's auto-selection would mount another
+    // useEntries observer and refetch the stale workspaces_list query.
+    selectedWorkspace.set("a");
     const calls: string[] = [];
     stubApi((channel) => {
       calls.push(channel);
