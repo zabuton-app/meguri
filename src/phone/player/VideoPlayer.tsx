@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import type { CSSProperties, PointerEvent } from "react";
 import { Controls } from "./Controls";
+import { SLIDE_MS } from "../useSwipe";
 import { SceneStrip, sceneTimes } from "./SceneStrip";
 import { SeekBar } from "./SeekBar";
 import { useFullscreen } from "./useFullscreen";
@@ -97,7 +98,10 @@ export function VideoPlayer({
     >
       <div
         className={
-          fs.active ? "relative flex min-h-0 flex-1 flex-col" : "relative"
+          // overflow-hidden: the scenes wait below the video's box.
+          fs.active
+            ? "relative flex min-h-0 flex-1 flex-col overflow-hidden"
+            : "relative"
         }
       >
         <video
@@ -140,8 +144,18 @@ export function VideoPlayer({
             {taps.hint.side === "back" ? `-${SIDE_STEP}` : `+${SIDE_STEP}`}
           </span>
         )}
-        {fs.active && scenesOpen && player.duration !== null && (
-          <div className="absolute inset-x-0 bottom-0 bg-black/60 px-2">
+        {fs.active && player.duration !== null && (
+          // Mounted for the whole of fullscreen, so it can slide up from
+          // below; hidden from focus and screen readers while it waits.
+          <div
+            data-scenes-band
+            aria-hidden={!scenesOpen || undefined}
+            inert={!scenesOpen}
+            className={`absolute inset-x-0 bottom-0 bg-black/60 px-2 transition-transform motion-reduce:transition-none ${
+              scenesOpen ? "translate-y-0" : "translate-y-full"
+            }`}
+            style={{ transitionDuration: `${SLIDE_MS}ms` }}
+          >
             <SceneStrip
               scenes={sceneTimes(player.duration, bookmarks)}
               position={player.position}

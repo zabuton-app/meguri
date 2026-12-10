@@ -300,6 +300,18 @@ describe("video player", () => {
       expect(scenes(video)).toBeNull();
     });
 
+    it("the scenes slide up from below and back down", async () => {
+      const video = await openFullscreen();
+      const band = wrapperOf(video).querySelector("[data-scenes-band]")!;
+      expect(band.className).toContain("translate-y-full");
+      swipe(video, -80);
+      expect(band.className).toContain("translate-y-0");
+      expect(band.className).toContain("transition-transform");
+      swipe(video, 80);
+      expect(band.className).toContain("translate-y-full");
+      expect(band.hasAttribute("inert")).toBe(true);
+    });
+
     it("a short or sideways swipe does nothing", async () => {
       const video = await openFullscreen();
       swipe(video, -20);
