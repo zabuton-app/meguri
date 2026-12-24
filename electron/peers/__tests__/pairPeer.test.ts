@@ -107,6 +107,7 @@ async function startHost(
     isScanning: () => false,
     collections: () => [],
     peers: { shared: () => [], forward: vi.fn() },
+    edits: { setWatchLater: vi.fn(), metaChanged: vi.fn() },
   };
   remote = new RemoteServer({
     cert: async () => hostCert,

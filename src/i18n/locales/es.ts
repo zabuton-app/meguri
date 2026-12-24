@@ -1939,6 +1939,8 @@ export const es: Catalog = {
   "settings.remoteExpires": "Caduca en {time}",
   "settings.remoteFingerprint": "Huella",
   "settings.remoteDevices": "Dispositivos vinculados",
+  "settings.remoteDevicesNote":
+    "Los teléfonos vinculados pueden cambiar Ver más tarde, los favoritos y las valoraciones en los espacios de trabajo compartidos.",
   "settings.remoteNoDevices": "No hay dispositivos vinculados",
   "settings.remotePairedAt": "Vinculado el {date}",
   "settings.remoteLastSeen": "Última conexión: {date}",

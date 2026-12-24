@@ -10,6 +10,7 @@ import { I18nProvider } from "@/i18n/I18nProvider";
 import type { FileRow } from "@/ipc/types";
 import { ResultList } from "../ResultList";
 import { ResultGrid } from "../ResultGrid";
+import { ResultTable } from "../ResultTable";
 
 const file = (id: number, over: Partial<FileRow> = {}): FileRow => ({
   id,
@@ -221,5 +222,55 @@ describe("ResultGrid", () => {
     );
     const tile = screen.getByRole("button", { name: /^file1\.mp4/ });
     expect(tile.parentElement?.style.gridTemplateRows).toBe("minmax(0, 1fr)");
+  });
+});
+
+describe.each([
+  ["list", ResultList],
+  ["grid", ResultGrid],
+  ["table", ResultTable],
+])("the file menu and Watch Later in the %s", (_name, Results) => {
+  const show = (over: Partial<Props>) =>
+    render(
+      <I18nProvider>
+        <Results {...props(over)} />
+      </I18nProvider>,
+    );
+
+  it("a long press asks for the menu and does not open the file", () => {
+    vi.useFakeTimers();
+    try {
+      const onOpen = vi.fn();
+      const onMenu = vi.fn();
+      const files = many(2);
+      show({ files, onOpen, onMenu });
+      const result = screen.getByRole("button", { name: /file2/ });
+      fireEvent.pointerDown(result, { button: 0 });
+      act(() => {
+        vi.advanceTimersByTime(500);
+      });
+      fireEvent.pointerUp(result);
+      fireEvent.click(result);
+      expect(onMenu).toHaveBeenCalledTimes(1);
+      expect(onMenu).toHaveBeenCalledWith(files[1]);
+      expect(onOpen).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("marks only the files in Watch Later", () => {
+    show({
+      files: many(2),
+      watchLater: {
+        id: "watch-later",
+        has: (ws, id) => ws === "a" && id === 1,
+      },
+    });
+    const queued = screen.getByRole("button", { name: /file1.*Watch Later/ });
+    expect(queued.querySelector("[data-watch-later]")).toBeTruthy();
+    const other = screen.getByRole("button", { name: /file2/ });
+    expect(other.getAttribute("aria-label")).not.toContain("Watch Later");
+    expect(other.querySelector("[data-watch-later]")).toBeNull();
   });
 });

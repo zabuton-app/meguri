@@ -1,9 +1,7 @@
 // Rating stars with a self-contained mutation. Like FavoriteButton, it runs the
 // mutation and syncs the affected queries so list cards and the detail view
 // reflect the new rating. Used across the grid/list views.
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/ipc/client";
-import { syncFileRowAcrossCaches } from "@/lib/queryCache";
+import { useSetRating } from "@/hooks/useFileMarks";
 import { RatingStars, RatingStarsView } from "@/components/RatingStars";
 import { isRemoteId } from "@/lib/remote";
 
@@ -14,6 +12,8 @@ interface Props {
   /** Current rating (0..5). */
   rating: number;
   size?: number;
+  /** Added to each star's button, for a larger touch target. */
+  starClassName?: string;
 }
 
 export function RatingButton({
@@ -21,23 +21,14 @@ export function RatingButton({
   workspaceId,
   rating,
   size = 16,
+  starClassName,
 }: Props) {
-  const qc = useQueryClient();
   // A paired PC's file. Read from the ID rather than useReadOnly: a list
   // mounts one of these per card, and the hook would add a query observer
   // to each.
   const readOnly = isRemoteId(workspaceId);
 
-  // The file goes in with the variables, as in FavoriteButton (#258).
-  const setRating = useMutation({
-    mutationFn: (v: { fileId: number; workspaceId: string; rating: number }) =>
-      api.fileSetRating(v.fileId, v.workspaceId, v.rating),
-    onSuccess: (_d, v) => {
-      syncFileRowAcrossCaches(qc, v.workspaceId, v.fileId, {
-        rating: v.rating,
-      });
-    },
-  });
+  const setRating = useSetRating();
 
   // A paired PC's file: its rating is shown, not set.
   if (readOnly)
@@ -63,6 +54,7 @@ export function RatingButton({
         onChange={(r) => setRating.mutate({ fileId, workspaceId, rating: r })}
         size={size}
         disabled={setRating.isPending}
+        starClassName={starClassName}
         file={{ id: fileId, workspaceId }}
       />
     </div>

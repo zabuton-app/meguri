@@ -25,7 +25,7 @@ FAITES-LA VÔTRE
 VOTRE BIBLIOTHÈQUE SUR VOTRE TÉLÉPHONE
 • Activez l'accès à distance, scannez un QR code, puis parcourez, cherchez et lisez votre bibliothèque dans le navigateur de votre téléphone
 • Fonctionne sur le Wi-Fi de la maison ou via Tailscale, et s'installe sur le téléphone comme une app
-• Vous choisissez les espaces de travail partagés ; le téléphone peut regarder, mais ne modifie jamais rien
+• Vous choisissez les espaces de travail partagés ; depuis le téléphone, vous pouvez aussi ajouter à la liste À regarder plus tard, mettre en favori et noter
 • Chaque téléphone associé est listé, et vous pouvez le révoquer à tout moment
 
 VOS FICHIERS RESTENT LES VÔTRES

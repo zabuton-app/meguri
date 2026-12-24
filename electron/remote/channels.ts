@@ -1,5 +1,7 @@
 // The only channels a paired phone can reach, and the scrubbing around them.
-// Each entry is read-only and bound to one shared workspace, or, for a channel
+// Each entry is read-only unless marked `write`: the few edits a phone (never a
+// paired PC) can make to a file in one of this host's shared workspaces.
+// An entry is bound to one shared workspace, or, for a channel
 // marked `all`, to ALL_ID: every shared workspace at once, offered only while
 // two or more are shared, or to `collection:<id>`: a host collection's files
 // inside the shared workspaces. Anything not in REMOTE_CHANNELS is unreachable.
@@ -37,6 +39,7 @@ import {
 import { MAX_BULK_FILES } from "../../shared/tags.js";
 import {
   ALL_ID,
+  WATCH_LATER_ID,
   collectionIdOf,
   parseRemoteWorkspaceId,
 } from "../../shared/workspaceIds.js";
@@ -65,6 +68,7 @@ import {
   SharedPeerSchema,
   type SharedPeer,
   type DuplicatesResult,
+  type FileMetaChanged,
   type HistoryPage,
   type MissingFilesResult,
 } from "../../shared/ipc/schema.js";
@@ -91,6 +95,13 @@ export interface RemoteDeps {
       input: unknown,
     ): Promise<unknown>;
   };
+  /** What a phone's edit does beyond the workspace DB. */
+  edits: {
+    /** Adds the file to Watch Later or takes it off, and tells the window. */
+    setWatchLater: (workspaceId: string, id: number, on: boolean) => void;
+    /** Tells the window that a favorite or rating was changed. */
+    metaChanged: (change: FileMetaChanged) => void;
+  };
 }
 
 /** What kind of paired device makes the call. */
@@ -107,6 +118,8 @@ interface RemoteChannel {
   /** Also accepts ALL_ID and `collection:<id>`, run with no core over every
    *  shared workspace. */
   all?: true;
+  /** Changes the library: for phones only, and never relayed to another PC. */
+  write?: true;
   run(
     core: Core | null,
     workspaceId: string,
@@ -153,6 +166,19 @@ function scopeTargets(
     ? sharedTargets(deps, shared)
     : queryTargets(core ? [{ id, core }] : []);
 }
+
+/** A write named a file the workspace does not have (any more). */
+class NoSuchFileError extends Error {}
+
+/** Checked before every write, so that nothing is stored for a file ID that
+ *  resolves to no file. */
+function assertFile(core: Core, id: number): void {
+  if (!q.fileDetail(core.db, id)) throw new NoSuchFileError();
+}
+
+const WatchLaterInput = ChannelInputs.collection_add_file.extend({
+  collectionId: z.literal(WATCH_LATER_ID),
+});
 
 export const REMOTE_CHANNELS = {
   workspaces_list: {
@@ -387,6 +413,71 @@ export const REMOTE_CHANNELS = {
       return file && { ...scrubMeta(file), workspaceId: id };
     },
   },
+  // The writes. They answer null, since a call's answer is JSON.
+  file_set_favorite: {
+    input: ChannelInputs.file_set_favorite,
+    output: z.null(),
+    write: true,
+    run: (
+      core: Core,
+      workspaceId,
+      { id, favorite }: z.infer<typeof ChannelInputs.file_set_favorite>,
+      deps,
+    ) => {
+      assertFile(core, id);
+      q.setFavorite(core.db, id, favorite);
+      deps.edits.metaChanged({ workspaceId, id, favorite: favorite ? 1 : 0 });
+      return null;
+    },
+  },
+  file_set_rating: {
+    input: ChannelInputs.file_set_rating.extend({
+      rating: z.number().int().min(0).max(5),
+    }),
+    output: z.null(),
+    write: true,
+    run: (
+      core: Core,
+      workspaceId,
+      { id, rating }: z.infer<typeof ChannelInputs.file_set_rating>,
+      deps,
+    ) => {
+      assertFile(core, id);
+      q.setRating(core.db, id, rating);
+      deps.edits.metaChanged({ workspaceId, id, rating });
+      return null;
+    },
+  },
+  collection_add_file: {
+    input: WatchLaterInput,
+    output: z.null(),
+    write: true,
+    run: (
+      core: Core,
+      workspaceId,
+      { id }: z.infer<typeof WatchLaterInput>,
+      deps,
+    ) => {
+      assertFile(core, id);
+      deps.edits.setWatchLater(workspaceId, id, true);
+      return null;
+    },
+  },
+  collection_remove_file: {
+    input: WatchLaterInput,
+    output: z.null(),
+    write: true,
+    run: (
+      core: Core,
+      workspaceId,
+      { id }: z.infer<typeof WatchLaterInput>,
+      deps,
+    ) => {
+      assertFile(core, id);
+      deps.edits.setWatchLater(workspaceId, id, false);
+      return null;
+    },
+  },
 } satisfies Record<string, RemoteChannel>;
 
 type RemoteName = keyof typeof REMOTE_CHANNELS;
@@ -461,6 +552,7 @@ export async function callRemote(
   if (!isRecord(body)) return { status: 400 };
   if (!isChannel(channel)) return { status: 404 };
   const entry: RemoteChannel = REMOTE_CHANNELS[channel];
+  if (entry.write && caller !== "phone") return { status: 404 };
   // Read on every call, never cached: an unshare must show at once.
   const peers = () => (caller === "phone" ? deps.peers.shared() : []);
   let workspaceId = "";
@@ -473,6 +565,7 @@ export async function callRemote(
     const collectionId = collectionIdOf(workspaceId);
     const remote = parseRemoteWorkspaceId(workspaceId);
     if (remote) {
+      if (entry.write) return { status: 404 };
       // A PC's All and collections, as the host's own, only on `all` channels.
       const spans =
         remote.hostId === ALL_ID || collectionIdOf(remote.hostId) !== null;
@@ -537,7 +630,8 @@ export async function callRemote(
       return { status: 500 };
     }
     return { status: 200, body: out };
-  } catch {
+  } catch (e) {
+    if (e instanceof NoSuchFileError) return { status: 404 };
     log.error(`remote: ${channel} failed`);
     return { status: 500 };
   }

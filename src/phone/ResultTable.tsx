@@ -1,4 +1,4 @@
-import { Heart, Star } from "lucide-react";
+import { Clock, Heart, Star } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { FileRow } from "@/ipc/types";
 import { formatDuration, formatSize } from "@/lib/format";
@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { THIN_SCROLL } from "./Frame";
 import { NoResults, type OpenFile, type ResultsProps } from "./ResultList";
 import { Thumb } from "./Thumb";
+import { LONG_PRESS_CLASS, useLongPress } from "./useLongPress";
 import { RESULTS_PANEL, useResultsVirtualizer } from "./useResultsVirtualizer";
 
 export const TABLE_ROW_H = 56;
@@ -55,6 +56,8 @@ export function TableHeader() {
 export function ResultTable({
   files,
   onOpen,
+  onMenu,
+  watchLater,
   onEndReached,
   resetKey,
 }: ResultsProps) {
@@ -88,6 +91,8 @@ export function ResultTable({
                   key={`${f.workspaceId}:${f.id}`}
                   file={f}
                   onOpen={onOpen}
+                  onMenu={onMenu}
+                  queued={watchLater?.has(f.workspaceId, f.id)}
                   top={item.start}
                 />
               );
@@ -102,22 +107,30 @@ export function ResultTable({
 function TableRow({
   file: f,
   onOpen,
+  onMenu,
+  queued,
   top,
 }: {
   file: FileRow;
   onOpen: (file: OpenFile) => void;
+  onMenu?: (file: FileRow) => void;
+  /** In Watch Later. */
+  queued?: boolean;
   top: number;
 }) {
   const { t } = useI18n();
   const name = fileNameOf(f.relPath);
+  const press = useLongPress(onMenu && (() => onMenu(f)));
   const duration = hasTimeline(f.kind) ? formatDuration(f.duration) : "";
   return (
     // The whole row opens the file; the name's button is how a keyboard does.
     <div
       role="row"
+      {...press}
       onClick={() => onOpen({ workspaceId: f.workspaceId, id: f.id })}
       className={cn(
         COLUMNS,
+        LONG_PRESS_CLASS,
         "absolute left-0 w-full cursor-pointer text-sm hover:bg-surface",
       )}
       style={{ top, height: TABLE_ROW_H }}
@@ -125,7 +138,13 @@ function TableRow({
       <span role="cell" className="min-w-0">
         <button
           type="button"
-          aria-label={f.favorite ? `${name}, ${t("phone.favorites")}` : name}
+          aria-label={[
+            name,
+            f.favorite ? t("phone.favorites") : "",
+            queued ? t("watchLater.name") : "",
+          ]
+            .filter(Boolean)
+            .join(", ")}
           className="flex min-h-11 w-full min-w-0 items-center gap-3 text-left"
         >
           <Thumb
@@ -134,6 +153,13 @@ function TableRow({
             iconClassName="h-5 w-5"
           />
           <span className="truncate">{name}</span>
+          {queued && (
+            <Clock
+              data-watch-later
+              className="h-4 w-4 shrink-0 text-primary"
+              aria-hidden
+            />
+          )}
           {f.favorite ? (
             <Heart
               className="h-4 w-4 shrink-0 text-error"

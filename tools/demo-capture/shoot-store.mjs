@@ -153,6 +153,9 @@ async function pairPhone(browser) {
   await name.waitFor();
   await name.fill("Pixel");
   await phone.getByRole("button", { name: "Pair", exact: true }).click();
+  // Watch Later is listed beside the workspace, so the phone asks which to
+  // open first, and keeps the choice.
+  await phone.getByRole("button", { name: /^My Library/ }).click();
   await phone.locator('input[type="search"]').waitFor({ timeout: 30_000 });
   video = await page.evaluate(async () => {
     const { items } = await window.api.invoke("files_search", { query: {} });

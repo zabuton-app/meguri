@@ -11,8 +11,11 @@ import type { SharedPeer } from "@shared/ipc/schema";
 import { MANUAL_SORT } from "@shared/sortDir";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useFilesSearch } from "@/hooks/useFilesSearch";
+import { useWatchLater } from "@/hooks/useWatchLater";
+import type { FileRow } from "@/ipc/types";
 import { remoteCollectionId, statusText } from "@/lib/remote";
 import { ChevronDown, Search } from "lucide-react";
+import { FileMenu } from "./FileMenu";
 import { FilterBar, ViewToggle } from "./FilterBar";
 import { ScaleMenu } from "./ScaleMenu";
 import { StatusBar } from "./StatusBar";
@@ -62,6 +65,23 @@ export function LibraryPage({
   }, [text]);
   const [filters, setFilters] = useState<LibraryFilters>(NO_FILTERS);
   const [view, setView] = useViewMode();
+  const watchLater = useWatchLater();
+  const [menuFile, setMenuFile] = useState<FileRow | null>(null);
+  // The menu has a history entry, so the phone's back button closes it rather
+  // than leaving the page.
+  const openMenu = (file: FileRow) => {
+    history.pushState({ menu: true }, "");
+    setMenuFile(file);
+  };
+  const closeMenu = () => {
+    setMenuFile(null);
+    history.back();
+  };
+  useEffect(() => {
+    const onPop = () => setMenuFile(null);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
   const filter = toSearchQuery(q, filters);
   // The phone has no sort control, so a collection shows in its stored order.
   if (
@@ -199,6 +219,9 @@ export function LibraryPage({
   const resultsProps = {
     files,
     onOpen: open,
+    // Another PC's files can only be viewed.
+    onMenu: peer ? undefined : openMenu,
+    watchLater,
     onEndReached,
     resetKey: JSON.stringify(filter),
   };
@@ -226,6 +249,10 @@ export function LibraryPage({
     </div>
   );
 
+  const fileMenu = menuFile && (
+    <FileMenu file={menuFile} watchLater={watchLater} onClose={closeMenu} />
+  );
+
   // The caller's PhoneFrame holds this, and on a tablet the rail beside it.
   if (wide)
     return (
@@ -250,6 +277,7 @@ export function LibraryPage({
         )}
         {nextFailedBar && <div className="p-3 pt-0">{nextFailedBar}</div>}
         {statusBar("border-t border-border py-1")}
+        {fileMenu}
       </Panel>
     );
 
@@ -294,6 +322,7 @@ export function LibraryPage({
       )}
       {nextFailedBar}
       {statusBar()}
+      {fileMenu}
     </>
   );
 }

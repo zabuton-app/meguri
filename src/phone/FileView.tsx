@@ -1,9 +1,17 @@
-import { useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { ChevronLeft } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/ipc/client";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useMediaSession } from "@/hooks/useMediaSession";
+import { useWatchLater } from "@/hooks/useWatchLater";
+import { invalidateCollectionSearches } from "@/lib/queryCache";
 import { mediaSrcOf } from "@/lib/mediaSrc";
 import { hasThumbFile, thumbUrl } from "@/lib/thumbUrl";
 import { fileNameOf, folderPathOf } from "@/lib/relPath";
@@ -53,6 +61,8 @@ export function FileView({
   autoPlay,
 }: Props) {
   const { t } = useI18n();
+  const watchLater = useWatchLater();
+  const onWatchLaterEdited = useRefreshOnClose();
   const q = useQuery({
     queryKey: ["file_get", workspaceId, fileId],
     queryFn: () => api.fileGet(fileId, workspaceId),
@@ -171,7 +181,11 @@ export function FileView({
           </Panel>
         )
       ) : (
-        <FileInfo file={file}>
+        <FileInfo
+          file={file}
+          watchLater={watchLater}
+          onWatchLaterEdited={onWatchLaterEdited}
+        >
           {playable?.kind === "video" && player.duration !== null && (
             <SceneStrip
               scenes={sceneTimes(
@@ -210,6 +224,28 @@ export function FileView({
       )}
     </div>
   );
+}
+
+/**
+ * Refreshes the collections' lists for a Watch Later edit, but not before the
+ * file closes: a list read again without the open file would leave a swipe
+ * nowhere to go from. An edit that succeeds after that refreshes them at once.
+ */
+function useRefreshOnClose(): () => void {
+  const qc = useQueryClient();
+  const open = useRef(false);
+  const edited = useRef(false);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+      if (edited.current) invalidateCollectionSearches(qc);
+    };
+  }, [qc]);
+  return useCallback(() => {
+    if (open.current) edited.current = true;
+    else invalidateCollectionSearches(qc);
+  }, [qc]);
 }
 
 // The row's thumbnail at the row's shape (16:9 when unknown).

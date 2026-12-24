@@ -18,10 +18,16 @@ import { FileView } from "../FileView";
 import type { StepDir } from "../neighbors";
 
 const state = vi.hoisted(
-  (): { calls: string[]; args: unknown[]; file: unknown } => ({
+  (): {
+    calls: string[];
+    args: unknown[];
+    file: unknown;
+    edit: Promise<null>;
+  } => ({
     calls: [],
     args: [],
     file: null,
+    edit: Promise.resolve(null),
   }),
 );
 vi.hoisted(() => {
@@ -32,8 +38,19 @@ vi.hoisted(() => {
       if (channel === "workspaces_list")
         return {
           workspaces: [{ id: "a", path: "/p", label: "V", active: false }],
-          collections: [],
+          collections: [
+            {
+              id: "watch-later",
+              name: "Watch Later",
+              active: false,
+              locked: true,
+              items: [],
+              createdAt: 0,
+              updatedAt: 0,
+            },
+          ],
         };
+      if (/^(collection_|file_set_)/.test(channel)) return state.edit;
       if (channel === "file_get") {
         if (state.file instanceof Error) throw state.file;
         return state.file;
@@ -75,6 +92,7 @@ beforeEach(() => {
   state.calls = [];
   state.args = [];
   state.file = detail();
+  state.edit = Promise.resolve(null);
 });
 afterEach(cleanup);
 
@@ -179,9 +197,10 @@ describe("FileView", () => {
     expect(screen.queryByRole("img", { name: "Favorites" })).toBeNull();
   });
 
-  it("shows the rating and favorite read-only", async () => {
-    state.file = detail({ favorite: 1, rating: 4 });
-    render(<App />);
+  it("another PC's file has no edit buttons, only its rating and favorite", async () => {
+    const workspaceId = "remote:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:ab01";
+    state.file = detail({ workspaceId, favorite: 1, rating: 4 });
+    renderView({ workspaceId });
     await screen.findByText("clip.mp4");
     expect(screen.getByRole("img", { name: "Favorites" })).toBeTruthy();
     const stars = screen.getByRole("img", { name: "Rated 4 of 5" });
@@ -192,6 +211,84 @@ describe("FileView", () => {
       .map((b) => b.getAttribute("aria-label"))
       .filter((l) => !l?.startsWith("Go to"));
     expect(labels).toEqual(["Back", "Play", "Fullscreen"]);
+  });
+
+  it("adds the open file to Watch Later, favorites and rates it", async () => {
+    state.file = detail({ favorite: 0, rating: 0 });
+    renderView();
+    const tap = async (name: string, channel: string, args: object) => {
+      const button = await screen.findByRole("button", { name });
+      await waitFor(() =>
+        expect((button as HTMLButtonElement).disabled).toBe(false),
+      );
+      fireEvent.click(button);
+      await waitFor(() => expect(state.calls).toContain(channel));
+      expect(state.args[state.calls.indexOf(channel)]).toEqual({
+        workspaceId: "a",
+        id: 5,
+        ...args,
+      });
+    };
+    await tap("Add to Watch Later", "collection_add_file", {
+      collectionId: "watch-later",
+    });
+    await tap("Add to favorites", "file_set_favorite", { favorite: true });
+    await tap("3 stars", "file_set_rating", { rating: 3 });
+  });
+
+  describe("an edit to Watch Later while the file is open from its list", () => {
+    const LIST = ["files_search", "collection:watch-later", {}];
+    const openFromList = () => {
+      const client = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      client.setQueryData(LIST, { pages: [], pageParams: [] });
+      const { unmount } = renderView({}, client);
+      const stale = () => client.getQueryState(LIST)?.isInvalidated;
+      return { unmount, stale };
+    };
+    const edit = async () => {
+      const button = await screen.findByRole("button", {
+        name: "Add to Watch Later",
+      });
+      await waitFor(() =>
+        expect((button as HTMLButtonElement).disabled).toBe(false),
+      );
+      fireEvent.click(button);
+    };
+
+    it("keeps the list, and so the neighbors, until the file closes", async () => {
+      const { unmount, stale } = openFromList();
+      await edit();
+      await waitFor(() =>
+        expect(
+          state.calls.filter((c) => c === "workspaces_list").length,
+        ).toBeGreaterThan(1),
+      );
+      expect(stale()).toBe(false);
+      unmount();
+      expect(stale()).toBe(true);
+    });
+
+    it("refreshes the list when the file closes before the host answers", async () => {
+      let answer = () => {};
+      state.edit = new Promise((resolve) => {
+        answer = () => resolve(null);
+      });
+      const { unmount, stale } = openFromList();
+      await edit();
+      unmount();
+      expect(stale()).toBe(false);
+      answer();
+      await waitFor(() => expect(stale()).toBe(true));
+    });
+
+    it("leaves the list alone when nothing was edited", async () => {
+      const { unmount, stale } = openFromList();
+      await screen.findByText("clip.mp4");
+      unmount();
+      expect(stale()).toBe(false);
+    });
   });
 
   it("renders the media, info and tags panels", async () => {
@@ -285,10 +382,12 @@ const row = (id: number, workspaceId = "a", over: Partial<FileRow> = {}) =>
     ...over,
   }) as FileRow;
 
-function renderView(props: Partial<ComponentProps<typeof FileView>> = {}) {
-  const client = new QueryClient({
+function renderView(
+  props: Partial<ComponentProps<typeof FileView>> = {},
+  client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
-  });
+  }),
+) {
   return render(
     <QueryClientProvider client={client}>
       <I18nProvider>

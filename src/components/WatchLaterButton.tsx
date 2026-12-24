@@ -7,12 +7,9 @@
 // so cache syncs from other views can never fire it (spec 009, FR-005).
 import { useState, type Ref } from "react";
 import { Clock } from "lucide-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { api } from "@/ipc/client";
-import { invalidateCollectionSearches } from "@/lib/queryCache";
 import type { WatchLaterMembership } from "@/hooks/useWatchLater";
 import { BurstEffect } from "@/components/effects/BurstEffect";
+import { useSetWatchLater } from "@/hooks/useFileMarks";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { isRemoteId } from "@/lib/remote";
 import { cn } from "@/lib/utils";
@@ -32,8 +29,10 @@ interface Props {
    * file out of the prev/next order (the same reason the main process stays
    * quiet about its own auto-removal — see `removeFromWatchLater` in
    * electron/core/workspaces.ts). MediaDetail flushes those caches on close.
+   * A function is called in place of the invalidation, for a view that can
+   * close before the edit succeeds (the phone's file view).
    */
-  deferListRefresh?: boolean;
+  deferListRefresh?: boolean | (() => void);
   /**
    * Handle on the underlying button. Discovery uses it to drive the toggle from
    * a keyboard shortcut through this same control, so the mutation, toast,
@@ -52,7 +51,6 @@ export function WatchLaterButton({
   ref,
 }: Props) {
   const { t } = useI18n();
-  const qc = useQueryClient();
   // A paired PC's file. Read from the ID rather than useReadOnly: a list
   // mounts one of these per card, and the hook would add a query observer
   // to each.
@@ -66,29 +64,7 @@ export function WatchLaterButton({
     variant: "add",
   });
 
-  // The file goes in with the variables, as in FavoriteButton (#258).
-  const toggle = useMutation({
-    mutationFn: (v: { fileId: number; workspaceId: string; next: boolean }) => {
-      if (!watchLater.id) return Promise.resolve();
-      return v.next
-        ? api.collectionAddFile(watchLater.id, v.fileId, v.workspaceId)
-        : api.collectionRemoveFile(watchLater.id, v.fileId, v.workspaceId);
-    },
-    onSuccess: (_d, v) => {
-      void qc.invalidateQueries({ queryKey: ["workspaces_list"] });
-      // Membership changes only affect collection-scoped lists, not workspace lists.
-      if (!deferListRefresh) invalidateCollectionSearches(qc);
-      toast.success(
-        v.next ? t("watchLater.addedToast") : t("watchLater.removedToast"),
-      );
-    },
-    meta: { reportsOwnError: true },
-    onError: (error: unknown) => {
-      toast.error(t("watchLater.actionFailed"), {
-        description: error instanceof Error ? error.message : String(error),
-      });
-    },
-  });
+  const toggle = useSetWatchLater({ deferListRefresh });
 
   // A paired PC's file cannot be changed from here: no button at all, which
   // also leaves its keyboard shortcut nothing to press.

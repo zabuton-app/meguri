@@ -241,7 +241,8 @@ no range: both PCs must speak the same version. The phone page always comes
 from the host it talks to, so the version only matters between PCs.
 
 `REMOTE_SCHEMA_HASH` is never sent. It is the SHA-256 of the JSON Schema of
-every `REMOTE_CHANNELS` entry's input and output, and `protocol.test.ts` fails
+every `REMOTE_CHANNELS` entry's input and output, except the `write` ones, which
+only phones call, and `protocol.test.ts` fails
 when the code's hash differs from the recorded one, so the wire contract cannot
 change by accident. When it changes, record the new hash, and raise
 `REMOTE_PROTOCOL` if a release has already shipped the current number.

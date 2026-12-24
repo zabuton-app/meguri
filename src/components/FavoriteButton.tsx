@@ -6,11 +6,9 @@
 // one other trigger is an explicit request from a menu that changed the file
 // (see lib/fileFxStore).
 import { Heart } from "lucide-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/ipc/client";
-import { syncFileRowAcrossCaches } from "@/lib/queryCache";
 import { BurstEffect } from "@/components/effects/BurstEffect";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { useSetFavorite } from "@/hooks/useFileMarks";
 import { useFavoriteFx } from "@/lib/fileFxStore";
 import { isRemoteId } from "@/lib/remote";
 import { cn } from "@/lib/utils";
@@ -34,7 +32,6 @@ export function FavoriteButton({
   className,
 }: Props) {
   const { t } = useI18n();
-  const qc = useQueryClient();
   // A paired PC's file. Read from the ID rather than useReadOnly: a list
   // mounts one of these per card, and the hook would add a query observer
   // to each.
@@ -45,18 +42,7 @@ export function FavoriteButton({
   // wrapper via key so a running effect restarts cleanly (FR-008).
   const [fx, playFx] = useFavoriteFx({ id: fileId, workspaceId });
 
-  // The file goes in with the variables: a button kept mounted while its
-  // fileId prop changes (the detail view's prev/next) would otherwise write,
-  // and patch the caches of, the file shown when the mutation runs (#258).
-  const toggle = useMutation({
-    mutationFn: (v: { fileId: number; workspaceId: string; next: boolean }) =>
-      api.fileSetFavorite(v.fileId, v.workspaceId, v.next),
-    onSuccess: (_d, v) => {
-      syncFileRowAcrossCaches(qc, v.workspaceId, v.fileId, {
-        favorite: v.next ? 1 : 0,
-      });
-    },
-  });
+  const toggle = useSetFavorite();
 
   // A paired PC's file cannot be changed from here: no button at all, which
   // also leaves its keyboard shortcut nothing to press.

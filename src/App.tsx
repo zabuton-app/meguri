@@ -20,6 +20,7 @@ import { useCustomCssStyle } from "@/hooks/useCustomCss";
 import { useSelectAllGuard } from "@/hooks/useSelectAllGuard";
 import { useUpdateNotifier } from "@/hooks/useUpdateNotifier";
 import { useMutationErrorNotifier } from "@/hooks/useMutationErrorNotifier";
+import { useFileMetaSync } from "@/hooks/useFileMetaSync";
 import { useLibraryRestoreNotifier } from "@/hooks/useLibraryRestoreNotifier";
 import { useConfigProblemNotifier } from "@/hooks/useConfigProblemNotifier";
 import type { AppRouter } from "@/appRouter";
@@ -34,6 +35,7 @@ export default function App({ router }: { router: AppRouter }) {
     useCallback((to: string) => void router.navigate(to), [router]),
   );
   useMutationErrorNotifier();
+  useFileMetaSync();
   useLibraryRestoreNotifier();
   useConfigProblemNotifier();
   useAppearanceAttribute();

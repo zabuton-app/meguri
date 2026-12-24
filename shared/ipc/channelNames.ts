@@ -181,6 +181,7 @@ export const PRELOAD_INVOKE_CHANNELS = ["workspace_add_path"] as const;
 export const EVENT_CHANNELS = [
   "scan:progress",
   "thumb:done",
+  "file:meta-changed",
   "scan:done",
   "workspace:changed",
   "update:available",

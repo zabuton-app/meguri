@@ -89,7 +89,10 @@ import { relayPeerMedia } from "./peers/media.js";
 import { PeerMonitor } from "./peers/monitor.js";
 import { createPeerRouter } from "./peers/router.js";
 import { electronTokenCipher } from "./peers/tokenCipher.js";
-import { parseRemoteWorkspaceId } from "../shared/workspaceIds.js";
+import {
+  WATCH_LATER_ID,
+  parseRemoteWorkspaceId,
+} from "../shared/workspaceIds.js";
 import { mediaFileOf } from "./core/tags.js";
 import { isAppUrl, setRendererIndex } from "./core/appUrl.js";
 import { restrictPermissions } from "./core/permissions.js";
@@ -1098,6 +1101,14 @@ export function startApp(options: AppOptions): void {
           },
           forward: (channel, remoteId, input) =>
             peerRouter.forwardTo(channel, remoteId, input),
+        },
+        edits: {
+          setWatchLater: (workspaceId, id, on) => {
+            if (on) ws.addToCollection(WATCH_LATER_ID, workspaceId, id);
+            else ws.removeFromCollection(WATCH_LATER_ID, workspaceId, id);
+            emit("workspace:changed", { activeId: ws.activeId });
+          },
+          metaChanged: (change) => emit("file:meta-changed", change),
         },
       },
       mediaBase: mediaOrigin,

@@ -1693,6 +1693,8 @@ export const ja = {
   "settings.remoteExpires": "あと{time}で失効します",
   "settings.remoteFingerprint": "フィンガープリント",
   "settings.remoteDevices": "ペアリング済みの端末",
+  "settings.remoteDevicesNote":
+    "ペアリングしたスマホからは、共有したワークスペースの後で見る・お気に入り・評価を変更できます。",
   "settings.remoteNoDevices": "ペアリング済みの端末はありません",
   "settings.remotePairedAt": "ペアリング: {date}",
   "settings.remoteLastSeen": "最終接続: {date}",

@@ -164,6 +164,15 @@ describe("RemoteAccessSection", () => {
     expect(remoteOpenCodes).not.toHaveBeenCalled();
   });
 
+  it("names the edits a paired phone can make", async () => {
+    renderWithProviders(<RemoteAccessSection />);
+    expect(
+      await screen.findByText(
+        "Paired phones can edit Watch Later, favorites and ratings in the shared workspaces.",
+      ),
+    ).toBeTruthy();
+  });
+
   it("turning on calls remoteAccessSet({ enabled: true })", async () => {
     remoteAccessSet.mockResolvedValue(ON);
     renderWithProviders(<RemoteAccessSection />);

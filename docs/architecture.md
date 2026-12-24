@@ -733,7 +733,8 @@ reaching the program.
 ## Remote access
 
 An opt-in HTTPS server lets paired devices read the library of shared
-workspaces from another machine. It is **off by default** and read-only. This
+workspaces from another machine. It is **off by default**, and read-only except
+for the few edits a phone can make (below). This
 section covers the host; the phone page is a separate client. It lives in
 `electron/remote/`, started from `electron/app.ts`, with its settings handlers
 in `electron/ipc/remoteAccess.ts` and the Settings tab in
@@ -858,6 +859,16 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   ([peerShare.ts](../electron/remote/peerShare.ts)), separate from `sharedIds`.
   The checks, their order and the status codes are in
   [The phone relay](peers.md#the-phone-relay).
+- **A phone's edits.** A phone can set Watch Later, favorites and ratings, with
+  no setting: pairing grants it. The channels are the desktop's
+  (`file_set_favorite`, `file_set_rating`, `collection_add_file`,
+  `collection_remove_file`), marked `write` in `REMOTE_CHANNELS`. A `write`
+  channel answers `404` to a `pc` caller, for another PC's workspace, and for
+  `ALL_ID` or a collection as the target; its input is narrower than the
+  desktop's (a whole rating from 0 to 5, Watch Later only) and names a file that
+  exists. `RemoteDeps.edits` then tells the window: `workspace:changed` for
+  Watch Later, `file:meta-changed` for a favorite or rating
+  ([useFileMetaSync.ts](../src/hooks/useFileMetaSync.ts)).
 - **Web app manifest.** `GET /manifest.webmanifest` answers
   ([manifest.ts](../electron/remote/manifest.ts)) with the manifest for the
   logo picked on the desktop, so Android Chrome can install the phone app. It
@@ -872,7 +883,8 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   Unknown paths are `404`.
 - **Protocol version.** `GET /api/hello` answers `REMOTE_PROTOCOL`
   ([protocol.ts](../electron/remote/protocol.ts)). A test hashes the JSON
-  Schema of every remote channel's input and output and compares it with
+  Schema of every remote channel's input and output, except the phone-only
+  `write` ones, and compares it with
   `REMOTE_SCHEMA_HASH`, so the wire contract cannot change by accident.
 
 ### Allowing a channel remotely
@@ -896,7 +908,10 @@ What a remote channel must never do:
 
 - open a workspace other than its target (`byId()` for another ID, or
   `list()` followed by opening each);
-- write to a workspace DB, including bookkeeping such as `recordAccess`;
+- write to a workspace DB, including bookkeeping such as `recordAccess`, unless
+  it is marked `write`. Such a channel is an edit the privacy policy and
+  Settings name, takes only the values it needs, and checks that the file
+  exists before it stores anything;
 - return a host path, a file system listing, or anything that lets a device
   name a path (it names a file by ID only).
 

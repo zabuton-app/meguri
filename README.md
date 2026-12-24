@@ -127,7 +127,8 @@ find the next time around.
 **Browse from the couch, or from anywhere.** Turn on remote access, scan a QR
 code with your phone, and the workspaces you share open in your phone's
 browser: the same theme as the desktop, a list or a grid, a touch player that
-previews frames as you seek, and a swipe to the next file. It is off by
+previews frames as you seek, and a swipe to the next file. Long press a file to
+add it to Watch Later, favorite it or rate it. It is off by
 default, it only listens on your private network and Tailscale, and nothing
 goes anywhere but the devices you pair.
 
@@ -382,7 +383,9 @@ a device of your own.
   minutes, single use). It then sees everything about the files in the
   workspaces you chose to share, including notes, play history, tags,
   ratings, and photo locations (EXIF), and nothing else: no absolute paths,
-  no settings, nothing from other workspaces. It cannot change anything.
+  no settings, nothing from other workspaces. It can change three things:
+  Watch Later, favorites and ratings. It cannot change anything else, and it
+  cannot delete, move or rename files.
   Connections are HTTPS. Over a home network address or a Tailscale IP
   address, the phone gets a certificate Meguri made itself: it warns once,
   and it cannot check that the certificate really comes from your computer.
