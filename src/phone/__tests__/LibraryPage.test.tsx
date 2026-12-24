@@ -11,6 +11,7 @@ import type { MutableRefObject } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nProvider } from "@/i18n/I18nProvider";
 import type { SearchQuery } from "@/ipc/types";
+import type { SharedPeer } from "@shared/ipc/schema";
 import { LibraryPage } from "../LibraryPage";
 import type { ResultsHandle } from "../neighbors";
 import { App } from "../App";
@@ -426,5 +427,50 @@ describe("LibraryPage resultsRef", () => {
     release();
     expect((await loading).map((f) => f.id)).toEqual([1, 2]);
     await waitFor(() => expect(ref.current?.hasMore).toBe(false));
+  });
+});
+
+describe("the file menu", () => {
+  const longPress = (el: HTMLElement) => fireEvent.contextMenu(el);
+  const page = (peer?: SharedPeer) => {
+    stub({ 0: { items: [row(1)], nextCursor: null } });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nProvider>
+          <LibraryPage
+            workspaceId="a"
+            label="Videos"
+            peer={peer}
+            onOpen={() => {}}
+          />
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+    return screen.findByRole("button", { name: /file1/ });
+  };
+
+  it("opens on a long press and closes after an edit", async () => {
+    longPress(await page());
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Add to favorites" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(state.calls.some((c) => c.channel === "file_set_favorite")).toBe(
+      true,
+    );
+  });
+
+  it("does not open for another PC's file", async () => {
+    longPress(
+      await page({
+        id: "3f2b8c1e-9a4d-4e6f-8b1a-2c3d4e5f6a7b",
+        name: "study-pc",
+        status: "online",
+        allId: "remote:x",
+        workspaces: [],
+        collections: [],
+      }),
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

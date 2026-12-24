@@ -13,6 +13,7 @@ import {
   type ResultsProps,
 } from "./ResultList";
 import { Thumb } from "./Thumb";
+import { LONG_PRESS_CLASS, useLongPress } from "./useLongPress";
 import { RESULTS_PANEL, useResultsVirtualizer } from "./useResultsVirtualizer";
 
 export const PHONE_COLS = 3;
@@ -62,6 +63,8 @@ function rowHeightFor(columns: number | "auto") {
 export function ResultGrid({
   files,
   onOpen,
+  onMenu,
+  watchLater,
   onEndReached,
   resetKey,
   columns = PHONE_COLS,
@@ -104,6 +107,8 @@ export function ResultGrid({
                   key={`${f.workspaceId}:${f.id}`}
                   file={f}
                   onOpen={onOpen}
+                  onMenu={onMenu}
+                  queued={watchLater?.has(f.workspaceId, f.id)}
                   named={nameH > 0}
                 />
               ))}
@@ -128,16 +133,22 @@ export function ResultGrid({
 function Tile({
   file: f,
   onOpen,
+  onMenu,
+  queued,
   named,
 }: {
   file: FileRow;
   onOpen: (file: OpenFile) => void;
+  onMenu?: (file: FileRow) => void;
+  /** In Watch Later. */
+  queued?: boolean;
   /** The file name under the tile. */
   named: boolean;
 }) {
   const { t } = useI18n();
   const name = fileNameOf(f.relPath);
-  const label = fileLabel(t, f);
+  const label = fileLabel(t, f, queued);
+  const press = useLongPress(onMenu && (() => onMenu(f)));
   const thumb = (className: string) => (
     <Thumb
       file={f}
@@ -146,6 +157,7 @@ function Tile({
     >
       <FileBadges
         favorite={f.favorite === 1}
+        watchLater={queued}
         rating={f.rating}
         duration={hasTimeline(f.kind) ? formatDuration(f.duration) : ""}
       />
@@ -154,9 +166,10 @@ function Tile({
   return named ? (
     <button
       type="button"
+      {...press}
       onClick={() => onOpen({ workspaceId: f.workspaceId, id: f.id })}
       aria-label={label}
-      className="flex min-w-0 flex-col text-left"
+      className={cn(LONG_PRESS_CLASS, "flex min-w-0 flex-col text-left")}
     >
       {thumb("min-h-0 flex-1")}
       <span
@@ -169,9 +182,10 @@ function Tile({
   ) : (
     <button
       type="button"
+      {...press}
       onClick={() => onOpen({ workspaceId: f.workspaceId, id: f.id })}
       aria-label={label}
-      className="flex rounded-md"
+      className={cn(LONG_PRESS_CLASS, "flex rounded-md")}
     >
       {thumb("min-w-0 flex-1")}
     </button>
