@@ -29,8 +29,10 @@ interface Props {
    * file out of the prev/next order (the same reason the main process stays
    * quiet about its own auto-removal — see `removeFromWatchLater` in
    * electron/core/workspaces.ts). MediaDetail flushes those caches on close.
+   * A function is called in place of the invalidation, for a view that can
+   * close before the edit succeeds (the phone's file view).
    */
-  deferListRefresh?: boolean;
+  deferListRefresh?: boolean | (() => void);
   /**
    * Handle on the underlying button. Discovery uses it to drive the toggle from
    * a keyboard shortcut through this same control, so the mutation, toast,

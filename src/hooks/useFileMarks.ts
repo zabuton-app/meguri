@@ -48,8 +48,9 @@ export function useSetRating() {
 export function useSetWatchLater({
   deferListRefresh = false,
 }: {
-  /** Skip the collection-search invalidation; see WatchLaterButton. */
-  deferListRefresh?: boolean;
+  /** Skip the collection-search invalidation, or do this instead of it; see
+   *  WatchLaterButton. */
+  deferListRefresh?: boolean | (() => void);
 } = {}) {
   const { t } = useI18n();
   const qc = useQueryClient();
@@ -61,7 +62,8 @@ export function useSetWatchLater({
     onSuccess: (_d, v) => {
       void qc.invalidateQueries({ queryKey: ["workspaces_list"] });
       // Membership changes only affect collection-scoped lists, not workspace lists.
-      if (!deferListRefresh) invalidateCollectionSearches(qc);
+      if (typeof deferListRefresh === "function") deferListRefresh();
+      else if (!deferListRefresh) invalidateCollectionSearches(qc);
       toast.success(
         v.next ? t("watchLater.addedToast") : t("watchLater.removedToast"),
       );
