@@ -172,27 +172,27 @@
   "phone": {
     "en": [
       "Browse and play from the couch.",
-      "Search, play and seek on your phone. It can look, but never changes a thing."
+      "Search, play and seek on your phone. Add to Watch Later, favorite and rate, too."
     ],
     "ja": [
       "ソファから、眺めて再生。",
-      "スマホで検索も再生もシークも。見るだけで、何も書き換えません。"
+      "スマホで検索も再生もシークも。後で見る・お気に入り・評価もつけられます。"
     ],
     "ko": [
       "소파에서 둘러보고 재생하세요.",
-      "휴대폰에서 검색, 재생, 탐색까지. 보기만 할 뿐 아무것도 바꾸지 않습니다."
+      "휴대폰에서 검색, 재생, 탐색까지. 나중에 보기, 즐겨찾기, 별점도 남길 수 있습니다."
     ],
     "zh-CN": [
       "窝在沙发上，浏览和播放。",
-      "在手机上搜索、播放和拖动进度。只能查看，不会更改任何内容。"
+      "在手机上搜索、播放和拖动进度。还可以添加到稍后观看、收藏和评分。"
     ],
     "es": [
       "Explora y reproduce desde el sofá.",
-      "Busca, reproduce y avanza en el móvil. Puede mirar, pero nunca cambia nada."
+      "Busca, reproduce y avanza en el móvil. También añade a Ver más tarde, marca favoritos y valora."
     ],
     "fr": [
       "Parcourez et lisez depuis le canapé.",
-      "Cherchez, lisez et avancez dans vos vidéos sur votre téléphone. Il regarde, sans jamais rien modifier."
+      "Cherchez, lisez et avancez dans vos vidéos sur votre téléphone. Notez, mettez en favori, gardez pour plus tard."
     ]
   }
 }

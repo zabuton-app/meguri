@@ -25,7 +25,7 @@ HAZLA TUYA
 TU BIBLIOTECA EN EL MÓVIL
 • Activa el acceso remoto, escanea un código QR y explora, busca y reproduce tu biblioteca desde el navegador del móvil
 • Funciona en el Wi-Fi de casa o a través de Tailscale, y el móvil puede instalarlo como una app
-• Tú eliges qué espacios de trabajo compartes; el móvil puede mirar, pero nunca cambia nada
+• Tú eliges qué espacios de trabajo compartes; desde el móvil también puedes añadir a Ver más tarde, marcar favoritos y valorar
 • Cada móvil vinculado aparece en la lista, y puedes revocar cualquiera en cualquier momento
 
 TUS ARCHIVOS SIGUEN SIENDO TUYOS

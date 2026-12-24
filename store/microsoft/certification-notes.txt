@@ -39,8 +39,9 @@ Remote access (optional, new in 0.16.0):
 12. To connect, a phone on the same network scans the QR code under
     "Connect a phone", accepts the certificate warning once (the
     certificate is created by Meguri on this PC), names the device and
-    taps "Pair". The phone's browser then shows the shared workspaces,
-    read-only.
+    taps "Pair". The phone's browser then shows the shared workspaces.
+    From there it can only change Watch Later, favorites and ratings
+    (long press a file).
 13. The paired phone appears under "Paired devices" and can be revoked
     there. Turning remote access off stops listening at once.
 

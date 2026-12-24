@@ -25,7 +25,7 @@ MAKE IT YOURS
 YOUR LIBRARY ON YOUR PHONE
 • Turn on remote access, scan a QR code, and browse, search, and play your library from your phone's browser
 • Works on your home Wi-Fi or over Tailscale, and the phone can install it like an app
-• You choose which workspaces are shared; the phone can look but never change anything
+• You choose which workspaces are shared; from the phone you can also add to Watch Later, favorite and rate
 • Every paired phone is listed, and you can revoke any of them at any time
 
 YOUR FILES STAY YOURS

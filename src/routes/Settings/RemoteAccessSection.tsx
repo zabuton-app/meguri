@@ -261,6 +261,9 @@ export function RemoteAccessSection() {
         <span className="text-sm font-semibold text-bright-fg">
           {t("settings.remoteDevices")}
         </span>
+        <span className="text-xs text-muted">
+          {t("settings.remoteDevicesNote")}
+        </span>
         {data?.devices.length === 0 && (
           <span className="text-xs text-muted">
             {t("settings.remoteNoDevices")}

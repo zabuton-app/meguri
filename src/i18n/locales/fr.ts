@@ -1949,6 +1949,8 @@ export const fr: Catalog = {
   "settings.remoteExpires": "Expire dans {time}",
   "settings.remoteFingerprint": "Empreinte",
   "settings.remoteDevices": "Appareils associés",
+  "settings.remoteDevicesNote":
+    "Les téléphones associés peuvent modifier À regarder plus tard, les favoris et les notes dans les espaces de travail partagés.",
   "settings.remoteNoDevices": "Aucun appareil associé",
   "settings.remotePairedAt": "Associé le {date}",
   "settings.remoteLastSeen": "Dernière connexion : {date}",

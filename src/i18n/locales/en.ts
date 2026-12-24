@@ -1849,6 +1849,8 @@ export const en: Catalog = {
   "settings.remoteExpires": "Expires in {time}",
   "settings.remoteFingerprint": "Fingerprint",
   "settings.remoteDevices": "Paired devices",
+  "settings.remoteDevicesNote":
+    "Paired phones can edit Watch Later, favorites and ratings in the shared workspaces.",
   "settings.remoteNoDevices": "No paired devices",
   "settings.remotePairedAt": "Paired {date}",
   "settings.remoteLastSeen": "Last connected: {date}",
