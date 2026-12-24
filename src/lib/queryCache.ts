@@ -391,6 +391,46 @@ export function invalidateCollectionSearches(qc: QueryClient): void {
   });
 }
 
+/** Whether a list's filter or sort reads the favorite or rating in `patch`. */
+function filterReads(
+  queryKey: readonly unknown[],
+  patch: Partial<FileRow>,
+): boolean {
+  const filter = searchFilterOf(queryKey);
+  // The box's `is:fav` and `rating:` filter as the controls do (#525),
+  // excluded (`-is:fav`) or not.
+  const kinds = new Set(
+    splitSearchTokens(filter?.q ?? "").map(
+      (token) =>
+        parseSearchDirective(parseNegatedSearchToken(token).body)?.kind,
+    ),
+  );
+  return (
+    ("favorite" in patch &&
+      (filter?.favorite != null || kinds.has("favorite"))) ||
+    ("rating" in patch &&
+      (filter?.ratingMin != null ||
+        filter?.sort === "rating" ||
+        kinds.has("rating")))
+  );
+}
+
+/**
+ * Reads again the lists a favorite or rating edit can add a file to, with the
+ * heatmap and timeline counts over them. For an edit made elsewhere (a phone):
+ * the file may not be loaded here, so there is no row to patch.
+ */
+export function invalidateSearchesReading(
+  qc: QueryClient,
+  patch: Partial<FileRow>,
+): void {
+  for (const name of ["files_search", "activity_days", "timeline_counts"])
+    void qc.invalidateQueries({
+      queryKey: [name],
+      predicate: (q) => filterReads(q.queryKey, patch),
+    });
+}
+
 /** Sync favorite/rating (and other FileRow fields) across all file caches. */
 export function syncFileRowAcrossCaches(
   qc: QueryClient,
@@ -403,25 +443,7 @@ export function syncFileRowAcrossCaches(
   // The graph has no rows to patch: rebuild one this change can reshape.
   void qc.invalidateQueries({
     queryKey: ["graph_build"],
-    predicate: (q) => {
-      const filter = searchFilterOf(q.queryKey);
-      // The box's `is:fav` and `rating:` filter as the controls do (#525),
-      // excluded (`-is:fav`) or not.
-      const kinds = new Set(
-        splitSearchTokens(filter?.q ?? "").map(
-          (token) =>
-            parseSearchDirective(parseNegatedSearchToken(token).body)?.kind,
-        ),
-      );
-      return (
-        ("favorite" in patch &&
-          (filter?.favorite != null || kinds.has("favorite"))) ||
-        ("rating" in patch &&
-          (filter?.ratingMin != null ||
-            filter?.sort === "rating" ||
-            kinds.has("rating")))
-      );
-    },
+    predicate: (q) => filterReads(q.queryKey, patch),
   });
   // The heatmap is left as it is, like the list under it: a row that no
   // longer matches a favorite or rating filter stays until the list is read

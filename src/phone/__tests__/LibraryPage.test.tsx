@@ -460,6 +460,27 @@ describe("the file menu", () => {
     );
   });
 
+  it("closes on the phone's back button", async () => {
+    const push = vi.spyOn(history, "pushState");
+    longPress(await page());
+    await screen.findByRole("dialog");
+    expect(push).toHaveBeenCalledTimes(1);
+    fireEvent.popState(window);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    push.mockRestore();
+  });
+
+  it("takes its history entry with it when closed another way", async () => {
+    const back = vi.spyOn(history, "back").mockImplementation(() => {});
+    longPress(await page());
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Add to favorites" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(back).toHaveBeenCalledTimes(1);
+    back.mockRestore();
+  });
+
   it("does not open for another PC's file", async () => {
     longPress(
       await page({

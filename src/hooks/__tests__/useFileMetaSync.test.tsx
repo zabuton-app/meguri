@@ -1,5 +1,5 @@
 // A favorite or rating changed from a phone reaches what this window already
-// shows, without a refetch.
+// shows, and the lists it can now belong to.
 import { expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -57,4 +57,34 @@ it("patches the cached row and detail when a phone edits a file", () => {
 
   unmount();
   expect(sent.cb).toBeNull();
+});
+
+it.each([
+  [{ favorite: 1 }, ["favorites", "typed", "days", "counts"]],
+  [{ rating: 4 }, ["rated", "byRating"]],
+])("reads again the lists %o can bring a file into", (patch, lists) => {
+  const qc = new QueryClient();
+  const keys = {
+    plain: ["files_search", "a", {}],
+    favorites: ["files_search", "a", { favorite: true }],
+    typed: ["files_search", "__all__", { q: "is:fav" }],
+    rated: ["files_search", "a", { ratingMin: 3 }],
+    byRating: ["files_search", "a", { sort: "rating" }],
+    days: ["activity_days", "a", { favorite: true }, "added", 0, 1],
+    counts: ["timeline_counts", "a", { favorite: true }, "added"],
+  };
+  for (const key of Object.values(keys))
+    qc.setQueryData(key, { pages: [], pageParams: [] });
+  renderHook(() => useFileMetaSync(), {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+    ),
+  });
+
+  act(() => sent.cb?.({ workspaceId: "a", id: 1, ...patch }));
+
+  const stale = Object.entries(keys)
+    .filter(([, key]) => qc.getQueryState(key)?.isInvalidated)
+    .map(([name]) => name);
+  expect(stale).toEqual(lists);
 });

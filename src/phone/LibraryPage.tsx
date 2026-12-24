@@ -67,6 +67,21 @@ export function LibraryPage({
   const [view, setView] = useViewMode();
   const watchLater = useWatchLater();
   const [menuFile, setMenuFile] = useState<FileRow | null>(null);
+  // The menu has a history entry, so the phone's back button closes it rather
+  // than leaving the page.
+  const openMenu = (file: FileRow) => {
+    history.pushState({ menu: true }, "");
+    setMenuFile(file);
+  };
+  const closeMenu = () => {
+    setMenuFile(null);
+    history.back();
+  };
+  useEffect(() => {
+    const onPop = () => setMenuFile(null);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
   const filter = toSearchQuery(q, filters);
   // The phone has no sort control, so a collection shows in its stored order.
   if (
@@ -205,7 +220,7 @@ export function LibraryPage({
     files,
     onOpen: open,
     // Another PC's files can only be viewed.
-    onMenu: peer ? undefined : setMenuFile,
+    onMenu: peer ? undefined : openMenu,
     watchLater,
     onEndReached,
     resetKey: JSON.stringify(filter),
@@ -235,11 +250,7 @@ export function LibraryPage({
   );
 
   const fileMenu = menuFile && (
-    <FileMenu
-      file={menuFile}
-      watchLater={watchLater}
-      onClose={() => setMenuFile(null)}
-    />
+    <FileMenu file={menuFile} watchLater={watchLater} onClose={closeMenu} />
   );
 
   // The caller's PhoneFrame holds this, and on a tablet the rail beside it.
