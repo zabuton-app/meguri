@@ -11,7 +11,9 @@ export function PhoneToaster() {
         classNames: {
           toast: "meguri-toast",
           title: "text-bright-fg",
-          description: "meguri-toast-description",
+          // An error's own text, which is English and for developers
+          // (./bridge): the title already says what failed.
+          description: "hidden",
         },
       }}
     />

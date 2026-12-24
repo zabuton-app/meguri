@@ -37,7 +37,7 @@ export function FileMenu({
       <DialogContent
         showCloseButton={false}
         aria-describedby={undefined}
-        className="top-auto bottom-0 flex translate-y-0 flex-col rounded-b-none p-3 pb-[max(--spacing(3),env(safe-area-inset-bottom))]"
+        className="top-auto bottom-0 flex translate-y-0 flex-col rounded-b-none p-3 pb-[max(--spacing(3),calc(env(safe-area-inset-bottom)/var(--phone-scale,1)))]"
       >
         <DialogTitle className="truncate px-3 py-2 text-[15px]">
           {fileNameOf(file.relPath)}

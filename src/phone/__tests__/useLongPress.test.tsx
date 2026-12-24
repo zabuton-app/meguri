@@ -116,6 +116,16 @@ describe("useLongPress", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it("leaves the keyboard alone when no click followed the long press", () => {
+    render(<Target />);
+    down();
+    vi.advanceTimersByTime(500);
+    fireEvent.pointerUp(target());
+    fireEvent.keyDown(target(), { key: "Enter" });
+    fireEvent.click(target());
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
   it("does nothing without a callback", () => {
     render(<Target enabled={false} />);
     down();

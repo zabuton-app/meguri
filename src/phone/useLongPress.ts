@@ -22,6 +22,7 @@ interface LongPressHandlers {
   onPointerCancel?: () => void;
   onContextMenu?: (e: MouseEvent) => void;
   onClickCapture?: (e: MouseEvent) => void;
+  onKeyDown?: () => void;
 }
 
 /**
@@ -84,6 +85,11 @@ export function useLongPress(onLongPress?: () => void): LongPressHandlers {
         swallowClick.current = false;
         e.preventDefault();
         e.stopPropagation();
+      },
+      // The long press's click never came (Android sends none), so a key's
+      // click is not it.
+      onKeyDown: () => {
+        swallowClick.current = false;
       },
     };
   }, [enabled, cancel]);

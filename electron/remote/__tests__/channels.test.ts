@@ -637,6 +637,16 @@ describe("a phone's edits", () => {
   );
 
   it.each(WRITES)(
+    "%s is 404 for a file deleted since the phone listed it",
+    async (channel, input) => {
+      fx.db.prepare("UPDATE files SET deleted_at = 1 WHERE id = ?").run(id);
+      expect(await edit(channel, input)).toEqual({ status: 404 });
+      fx.db.prepare("UPDATE files SET deleted_at = NULL WHERE id = ?").run(id);
+      expectUntouched();
+    },
+  );
+
+  it.each(WRITES)(
     "%s is 404 outside one shared workspace of the host",
     async (channel, input) => {
       const remote = remoteWorkspaceId(P, "ab12");

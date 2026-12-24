@@ -20,7 +20,7 @@ function Edit() {
   return <button onClick={() => edit.mutate()}>edit</button>;
 }
 
-it("a failed edit shows a toast", async () => {
+it("a failed edit shows a toast, without the bridge's English message", async () => {
   render(
     <QueryClientProvider client={createPhoneQueryClient(vi.fn())}>
       <I18nProvider>
@@ -33,5 +33,5 @@ it("a failed edit shows a toast", async () => {
   await waitFor(() =>
     expect(screen.getByText("Could not complete the action")).toBeTruthy(),
   );
-  expect(screen.getByText("HTTP 500")).toBeTruthy();
+  expect(screen.getByText("HTTP 500").className).toContain("hidden");
 });
