@@ -839,6 +839,15 @@ export const ThumbDoneSchema = z.object({
 });
 export type ThumbDone = z.infer<typeof ThumbDoneSchema>;
 
+/** A file's favorite or rating was changed from a phone. */
+export const FileMetaChangedSchema = z.object({
+  workspaceId: z.string(),
+  id: z.number(),
+  favorite: z.union([z.literal(0), z.literal(1)]).optional(),
+  rating: z.number().optional(),
+});
+export type FileMetaChanged = z.infer<typeof FileMetaChangedSchema>;
+
 // --- Update check (GitHub Releases) ---
 
 export const UpdateInfoSchema = z.object({

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { REMOTE_THEME_TOKENS } from "../../../shared/remoteTheme.js";
 import {
   ALL_ID,
+  WATCH_LATER_ID,
   collectionTarget,
   remoteWorkspaceId,
 } from "../../../shared/workspaceIds.js";
@@ -20,10 +21,11 @@ import { searchWorkspaces } from "../../core/crossWorkspace.js";
 import { MANUAL_SORT } from "../../../shared/sortDir.js";
 import type { Core } from "../../core/index.js";
 import { openDb, type DB } from "../../core/db.js";
-import { upsertScanRoot } from "../../core/queries.js";
+import { fileDetail, upsertScanRoot } from "../../core/queries.js";
 import { QueryExecutor, type QueryRequest } from "../../core/queryExec.js";
 import { insertFile, newDb } from "../../core/__tests__/helpers.js";
 import {
+  type Caller,
   type CallResult,
   callRemote,
   containsHostPath,
@@ -62,6 +64,7 @@ function setup() {
     logo: () => logoUrl,
     isScanning: (id) => scanning.has(id),
     peers: { shared: () => peerList, forward: peerForward },
+    edits: { setWatchLater: vi.fn(), metaChanged: vi.fn() },
     collections: () => [
       {
         id: "c1",
@@ -166,9 +169,13 @@ describe("callRemote", () => {
   it("exposes exactly these channels", () => {
     expect(Object.keys(REMOTE_CHANNELS).sort()).toEqual([
       "activity_days",
+      "collection_add_file",
+      "collection_remove_file",
       "duplicates_list",
       "file_get",
       "file_photo_details",
+      "file_set_favorite",
+      "file_set_rating",
       "file_subtitles",
       "files_random",
       "files_search",
@@ -541,6 +548,138 @@ describe("callRemote for other PCs", () => {
   });
 });
 
+describe("a phone's edits", () => {
+  const P = "3f2b8c1e-9a4d-4e6f-8b1a-2c3d4e5f6a7b";
+  const WRITES = [
+    ["file_set_favorite", { favorite: true }],
+    ["file_set_rating", { rating: 4 }],
+    ["collection_add_file", { collectionId: WATCH_LATER_ID }],
+    ["collection_remove_file", { collectionId: WATCH_LATER_ID }],
+  ] as const;
+  let id: number;
+  beforeEach(() => {
+    id = insertFile(fx.db, fx.rootId, { relPath: "x.mp4" });
+  });
+
+  const edit = (
+    channel: string,
+    input: object,
+    {
+      caller = "phone",
+      workspaceId = "a",
+    }: { caller?: Caller; workspaceId?: string } = {},
+  ) =>
+    callRemote(
+      fx.deps,
+      channel,
+      { workspaceId, input: { workspaceId, id, ...input } },
+      shared,
+      caller,
+    );
+  const expectUntouched = () => {
+    expect(fx.deps.edits.setWatchLater).not.toHaveBeenCalled();
+    expect(fx.deps.edits.metaChanged).not.toHaveBeenCalled();
+    expect(peerForward).not.toHaveBeenCalled();
+    expect(fileDetail(fx.db, id)).toMatchObject({ favorite: 0, rating: 0 });
+  };
+
+  it("sets the favorite and the rating, and reports each", async () => {
+    const ok = { status: 200, body: null };
+    expect(await edit("file_set_favorite", { favorite: true })).toEqual(ok);
+    expect(await edit("file_set_rating", { rating: 4 })).toEqual(ok);
+    expect(fileDetail(fx.db, id)).toMatchObject({ favorite: 1, rating: 4 });
+    const { metaChanged } = fx.deps.edits;
+    expect(metaChanged).toHaveBeenNthCalledWith(1, {
+      workspaceId: "a",
+      id,
+      favorite: 1,
+    });
+    expect(metaChanged).toHaveBeenNthCalledWith(2, {
+      workspaceId: "a",
+      id,
+      rating: 4,
+    });
+  });
+
+  it("clears the favorite and the rating", async () => {
+    await edit("file_set_favorite", { favorite: true });
+    await edit("file_set_rating", { rating: 4 });
+    await edit("file_set_favorite", { favorite: false });
+    await edit("file_set_rating", { rating: 0 });
+    expect(fileDetail(fx.db, id)).toMatchObject({ favorite: 0, rating: 0 });
+  });
+
+  it("adds to and removes from Watch Later", async () => {
+    const input = { collectionId: WATCH_LATER_ID };
+    const ok = { status: 200, body: null };
+    const { setWatchLater } = fx.deps.edits;
+    expect(await edit("collection_add_file", input)).toEqual(ok);
+    expect(setWatchLater).toHaveBeenLastCalledWith("a", id, true);
+    expect(await edit("collection_remove_file", input)).toEqual(ok);
+    expect(setWatchLater).toHaveBeenLastCalledWith("a", id, false);
+  });
+
+  it.each(WRITES)("%s is 404 for a paired PC", async (channel, input) => {
+    expect(await edit(channel, input, { caller: "pc" })).toEqual({
+      status: 404,
+    });
+    expectUntouched();
+  });
+
+  it.each(WRITES)(
+    "%s is 404 for a file that does not exist",
+    async (channel, input) => {
+      expect(await edit(channel, { ...input, id: 9999 })).toEqual({
+        status: 404,
+      });
+      expectUntouched();
+    },
+  );
+
+  it.each(WRITES)(
+    "%s is 404 outside one shared workspace of the host",
+    async (channel, input) => {
+      const remote = remoteWorkspaceId(P, "ab12");
+      peerList = sharedPeers(
+        { shareAll: true, sharedWorkspaceIds: [] },
+        [
+          {
+            id: P,
+            name: "study-pc",
+            status: "online",
+            lastConnectedAt: 1,
+            collapsed: false,
+            allId: remoteWorkspaceId(P, ALL_ID),
+            workspaces: [{ id: remote, name: "Movies" }],
+            collections: [],
+          },
+        ],
+        true,
+      );
+      shared = ["a", "b"];
+      for (const workspaceId of [ALL_ID, collectionTarget("c1"), remote])
+        expect(await edit(channel, input, { workspaceId })).toEqual({
+          status: 404,
+        });
+      shared = [];
+      expect(await edit(channel, input)).toEqual({ status: 404 });
+      expectUntouched();
+    },
+  );
+
+  it("refuses a rating outside 0 to 5 and any other collection", async () => {
+    for (const rating of [-1, 6, 2.5])
+      expect(await edit("file_set_rating", { rating })).toEqual({
+        status: 400,
+      });
+    for (const channel of ["collection_add_file", "collection_remove_file"])
+      expect(await edit(channel, { collectionId: "c1" })).toEqual({
+        status: 400,
+      });
+    expectUntouched();
+  });
+});
+
 describe("callRemote with ALL_ID", () => {
   type SearchReq = { targets: { id: string }[]; query: SearchQuery };
   let all: ReturnType<typeof setupAll>;
@@ -581,6 +720,7 @@ describe("callRemote with ALL_ID", () => {
       isScanning: () => false,
       collections: () => [],
       peers: { shared: () => [], forward: vi.fn() },
+      edits: { setWatchLater: vi.fn(), metaChanged: vi.fn() },
     };
     return { deps, run };
   }
@@ -723,6 +863,7 @@ describe("callRemote with a collection", () => {
         { id: "c1", name: "Mix", items, createdAt: 1, updatedAt: 2 },
       ],
       peers: { shared: () => [], forward: vi.fn() },
+      edits: { setWatchLater: vi.fn(), metaChanged: vi.fn() },
     };
     return { deps, run, ids };
   }

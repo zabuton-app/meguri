@@ -147,6 +147,7 @@ async function start(
     isScanning: () => false,
     collections: () => [],
     peers: { shared: () => [], forward: vi.fn() },
+    edits: { setWatchLater: vi.fn(), metaChanged: vi.fn() },
   };
   const opts: RemoteServerOptions = {
     cert: vi.fn(async () => hostCert),

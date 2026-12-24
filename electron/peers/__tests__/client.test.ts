@@ -98,6 +98,7 @@ async function start(over: Partial<RemoteServerOptions> = {}) {
     isScanning: () => false,
     collections: () => [],
     peers: { shared: () => [], forward: vi.fn() },
+    edits: { setWatchLater: vi.fn(), metaChanged: vi.fn() },
   };
   const opts: RemoteServerOptions = {
     cert: async () => hostCert,
