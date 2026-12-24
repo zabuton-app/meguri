@@ -87,6 +87,8 @@ interface Props {
   disabled?: boolean;
   /** Whose rating this is; plays the effects a menu asks for on that file. */
   file?: FileKey;
+  /** Added to each star's button, for a larger touch target. */
+  starClassName?: string;
 }
 
 export function RatingStars({
@@ -95,6 +97,7 @@ export function RatingStars({
   size = 16,
   disabled = false,
   file,
+  starClassName,
 }: Props) {
   const { t } = useI18n();
   const editable = !!onChange && !disabled;
@@ -126,6 +129,7 @@ export function RatingStars({
             className={cn(
               "relative transition-colors",
               editable ? "cursor-pointer hover:scale-110" : "cursor-default",
+              starClassName,
             )}
             aria-label={t("rating.star", { n })}
           >

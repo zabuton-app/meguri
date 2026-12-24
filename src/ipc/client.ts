@@ -22,6 +22,7 @@ import type {
   ScanDone,
   ScanProgress,
   TagRef,
+  FileMetaChanged,
   ThumbDone,
   UpdateInfo,
 } from "@shared/ipc/schema";
@@ -402,6 +403,8 @@ export const events = {
     bridge.on("scan:progress", (p) => cb(p as ScanProgress)),
   onThumbDone: (cb: (event: ThumbDone) => void): Unlisten =>
     bridge.on("thumb:done", (p) => cb(p as ThumbDone)),
+  onFileMetaChanged: (cb: (change: FileMetaChanged) => void): Unlisten =>
+    bridge.on("file:meta-changed", (p) => cb(p as FileMetaChanged)),
   onScanDone: (cb: (d: ScanDone) => void): Unlisten =>
     bridge.on("scan:done", (p) => cb(p as ScanDone)),
   onWorkspaceChanged: (cb: (activeId: string | null) => void): Unlisten =>
