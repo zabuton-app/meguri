@@ -1,16 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  QueryCache,
-  QueryClient,
-  QueryClientProvider,
-} from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 // Before ./bridge, which replaces window.api: the tests stub it first.
 import "@/ipc/client";
 import type { FileRow } from "@/ipc/types";
 import { I18nProvider, useI18n } from "@/i18n/I18nProvider";
 import { ThemeProvider } from "@/themes/ThemeProvider";
 import { ALL_ID } from "@shared/workspaceIds";
-import { NotPairedError, NotSharedError, selectedWorkspace } from "./bridge";
+import { selectedWorkspace } from "./bridge";
+import { createPhoneQueryClient } from "./queryClient";
+import { PhoneToaster } from "./PhoneToaster";
 import { PairPage } from "./PairPage";
 import { NotPaired } from "./NotPaired";
 import { LibraryPage } from "./LibraryPage";
@@ -342,36 +340,9 @@ export function App() {
     setWorkspace(id);
   }, []);
 
-  const [queryClient] = useState(() => {
-    const client = new QueryClient({
-      defaultOptions: {
-        queries: {
-          refetchOnWindowFocus: false,
-          retry: (count, error) =>
-            !(
-              error instanceof NotPairedError || error instanceof NotSharedError
-            ) && count < 1,
-        },
-      },
-      queryCache: new QueryCache({
-        onError: (error) => {
-          if (error instanceof NotPairedError) setNotPaired(true);
-          // Recheck the list: Library leaves a workspace that is no longer on
-          // it. One still listed (shared but the host cannot open it, such as
-          // an unplugged drive) keeps its retry instead of bouncing through
-          // the picker and back.
-          else if (error instanceof NotSharedError)
-            void client.invalidateQueries({ queryKey: ["workspaces_list"] });
-        },
-      }),
-    });
-    // The one query worth rechecking on return to the page: it is how an
-    // unshared workspace shows up. Refetching every loaded grid page would not be.
-    client.setQueryDefaults(["workspaces_list"], {
-      refetchOnWindowFocus: true,
-    });
-    return client;
-  });
+  const [queryClient] = useState(() =>
+    createPhoneQueryClient(() => setNotPaired(true)),
+  );
 
   // Thumbnails, frames and media are loaded by the browser itself, so a 401
   // there (the phone was revoked) never reaches the query cache. On such a
@@ -430,7 +401,10 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider initialTheme={initialTheme}>
         <HostTheme enabled={!pairing && !notPaired} />
-        <I18nProvider>{view}</I18nProvider>
+        <I18nProvider>
+          {view}
+          <PhoneToaster />
+        </I18nProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );
