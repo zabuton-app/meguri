@@ -51,6 +51,7 @@ describe("readResolvedThemes", () => {
     expect(asked).toEqual(["gruvbox-light/light", "gruvbox-dark/dark"]);
     expect(out?.light.vars.bg).toBe("#eeeeee");
     expect(out?.dark.vars.bg).toBe("#111111");
+    expect(out?.only).toBeNull();
   });
 
   it("reads a one-appearance theme once, in its own appearance, for both", () => {
@@ -67,6 +68,7 @@ describe("readResolvedThemes", () => {
     expect(asked).toEqual(["solo/dark"]);
     expect(out?.light).toEqual(theme("light", "#111111"));
     expect(out?.dark).toEqual(theme("dark", "#111111"));
+    expect(out?.only).toBe("dark");
   });
 
   it("reports nothing for an unknown theme", () => {

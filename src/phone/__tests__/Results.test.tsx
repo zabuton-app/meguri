@@ -174,7 +174,7 @@ describe("ResultList", () => {
   it("scrolls to the top when resetKey changes", () => {
     const p = props({ files: many(2000) });
     const { container, rerender } = render(list(p));
-    const scroller = container.querySelector<HTMLElement>("[data-panel]")!;
+    const scroller = container.firstElementChild as HTMLElement;
     scroller.scrollTop = 5000;
     rerender(list({ ...p, resetKey: '{"q":"cat"}' }));
     expect(scroller.scrollTop).toBe(0);
@@ -193,6 +193,22 @@ describe("ResultGrid", () => {
     expect(tile.textContent).toContain("★4");
     expect(tile.textContent).toContain("1:05");
     expect(tile.querySelector("svg.lucide-heart")).not.toBeNull();
+  });
+
+  // A theme's drop-shadow on an unpainted card falls from its text as well,
+  // and the name showed twice.
+  it("makes the painted thumbnail the card, without the file name", () => {
+    render(
+      <I18nProvider>
+        <ResultGrid {...props({ files: [file(1)] })} columns="auto" />
+      </I18nProvider>,
+    );
+    const tile = screen.getByRole("button", { name: /^file1\.mp4/ });
+    const card = tile.querySelector<HTMLElement>('[data-slot="media-card"]')!;
+    expect(tile.dataset.slot).toBeUndefined();
+    expect(tile.textContent).toContain("file1.mp4");
+    expect(card.textContent).not.toContain("file1.mp4");
+    expect(card.className).toContain("bg-overlay");
   });
 
   it("renders three tiles per row and a bounded number of rows", () => {

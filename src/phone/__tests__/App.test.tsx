@@ -253,6 +253,63 @@ describe("phone App", () => {
     ).toBeTruthy();
   });
 
+  it("carries the desktop's part names, and hides under an open file", async () => {
+    selectedWorkspace.set("a");
+    stubApi((channel) => {
+      if (channel === "files_search")
+        return {
+          items: [
+            {
+              id: 5,
+              workspaceId: "a",
+              relPath: "pic.jpg",
+              kind: "image",
+              size: 1,
+              thumbStatus: "done",
+              hasThumb: 1,
+            },
+          ],
+          nextCursor: null,
+        };
+      if (channel === "workspaces_list") return list(ws("a", "Alpha"));
+      if (channel === "workspace_stats")
+        return { fileCount: 1, lastScanAt: null };
+      return undefined;
+    });
+    const { container } = render(<App />);
+    const row = await screen.findByRole("button", { name: /pic\.jpg/ });
+    expect(row.dataset.slot).toMatch(/^media-(row|card)$/);
+    for (const slot of [
+      "title-bar",
+      "filter-bar",
+      "search-trigger",
+      "content-panel",
+    ])
+      expect(
+        container.querySelector(`[data-slot="${slot}"]`),
+        slot,
+      ).toBeTruthy();
+    // Inside the panel, whose corners round it: on the frame, a theme's
+    // background for it was a square strip.
+    const panel = container.querySelector('[data-slot="content-panel"]')!;
+    await waitFor(() =>
+      expect(panel.lastElementChild?.getAttribute("data-slot")).toBe(
+        "status-bar",
+      ),
+    );
+    expect(panel.className).toContain("overflow-hidden");
+    // The search's icon is inside the part, so a theme's filter on it cannot
+    // draw the field over the icon.
+    expect(
+      container.querySelector('[data-slot="search-trigger"] svg'),
+    ).toBeTruthy();
+    const library = container.querySelector("[data-library]")!;
+    expect(library.className).not.toContain("invisible");
+    fireEvent.click(row);
+    // A theme may clear the file screen's background (the frame's color).
+    await waitFor(() => expect(library.className).toContain("invisible"));
+  });
+
   it("a file from another workspace names its own workspace", async () => {
     selectedWorkspace.set("a");
     history.replaceState(null, "", "/?w=b&f=5");
@@ -437,7 +494,7 @@ describe("phone App", () => {
   it("another error offers a retry", async () => {
     let calls = 0;
     stubApi((channel) => {
-      if (channel === "theme_get") return null;
+      if (channel === "theme_get" || channel === "theme_css_get") return null;
       if (calls++ < 2) throw new Error("HTTP 503");
       return list(ws("a", "Videos"));
     });

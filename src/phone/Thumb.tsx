@@ -10,6 +10,7 @@ export function Thumb({
   file: f,
   className,
   iconClassName,
+  slot,
   contain = false,
   loading = "lazy",
   children,
@@ -17,6 +18,8 @@ export function Thumb({
   file: FileRow;
   /** The box: its size and corner radius. */
   className?: string;
+  /** The part of the desktop it stands for, which themes style (docs/theming.md). */
+  slot?: "media-card";
   /** The icon's size. */
   iconClassName: string;
   /** Show the whole picture, letterboxed, instead of filling the box. */
@@ -29,7 +32,10 @@ export function Thumb({
     ? thumbUrl(location.origin, f.workspaceId, f.id)
     : null;
   return (
-    <span className={cn("relative flex overflow-hidden bg-overlay", className)}>
+    <span
+      data-slot={slot}
+      className={cn("relative flex overflow-hidden bg-overlay", className)}
+    >
       {src ? (
         <img
           src={src}

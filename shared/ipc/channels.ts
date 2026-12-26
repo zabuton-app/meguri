@@ -47,7 +47,7 @@ import {
   type RemoteOpenCodes,
   type RemotePairing,
   type RemotePeerCode,
-  RemoteThemesSchema,
+  RemoteThemeReportSchema,
   type PeerAddResult,
   type PeerCodeInspection,
   type PeersState,
@@ -737,7 +737,7 @@ export const ChannelInputs = {
   remote_peer_code_start: z.void(),
   remote_open_codes: z.void(),
   remote_device_revoke: z.object({ id: z.string() }),
-  remote_theme_report: RemoteThemesSchema,
+  remote_theme_report: RemoteThemeReportSchema,
   peers_get: z.void(),
   peers_set_enabled: z.object({ enabled: z.boolean() }),
   // A PC code is a few hundred characters; the cap only bounds the payload.

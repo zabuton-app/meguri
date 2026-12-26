@@ -17,7 +17,7 @@ import type { TokenCipher } from "../peers/tokenCipher.js";
 import type { PairingCodes } from "../remote/pairing.js";
 import type { RemoteServer } from "../remote/server.js";
 import type { ScanManager } from "../scanManager.js";
-import type { LogoId, RemoteThemes } from "../../shared/ipc/schema.js";
+import type { LogoId, RemoteThemeReport } from "../../shared/ipc/schema.js";
 import type { LogoImages } from "../app.js";
 import type { CrashIssueForm } from "../core/crashReports.js";
 
@@ -57,7 +57,7 @@ export interface IpcContext {
   /** The remote-access host; apply() after a settings change. */
   remote: RemoteServer;
   /** The theme the renderer last reported, for phones. */
-  remoteTheme: { set(t: RemoteThemes): void };
+  remoteTheme: { set(t: RemoteThemeReport): void };
   /** The pairing secret, shared with the host that redeems it. */
   pairing: PairingCodes;
   /** The same for the codes another PC redeems. */

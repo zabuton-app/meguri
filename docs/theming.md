@@ -118,9 +118,8 @@ A paired phone uses the resolved `--c-*` colors of the desktop: the built-in
 theme, a CSS theme and `custom.css` together. The phone shows the light or
 dark variant its own setting asks for, whichever the desktop shows, so a
 theme meant for phones too should style both `data-appearance` variants. A
-built-in theme with one appearance only is shown in that one. Part styles in `custom.css`
-(the `data-slot` rules) are not applied to the phone yet; that is issue
-[#781](https://github.com/zabuton-app/meguri/issues/781).
+built-in theme with one appearance only is shown in that one. The rest of the
+stylesheets is applied there too; see [On a phone](#on-a-phone).
 Every token must resolve to a color (hex, `rgb()`, `hsl()`, `lab()`,
 `lch()`, `oklab()`, `oklch()`, `color()` or `color-mix()`); if one does not,
 the phone keeps its previous colors and the desktop's developer console says
@@ -240,6 +239,40 @@ To change one of them anyway, leave the selected items out with
 `:not([data-selected])`.
 
 Radius, spacing, `outline` and `filter` are free to change.
+
+## On a phone
+
+A paired phone also applies the CSS theme and `custom.css` themselves, over the
+colors above. It has fewer parts than the desktop:
+
+| `data-slot`        | Part on the phone                                    |
+| ------------------ | ---------------------------------------------------- |
+| `title-bar`        | The panel at the top, and the bar above an open file |
+| `workspace-rail`   | Side rail, on a tablet                               |
+| `content-panel`    | The panel the files are listed in                    |
+| `filter-bar`       | Filters                                              |
+| `search-trigger`   | The search field                                     |
+| `status-bar`       | The counts, at the bottom of the content panel       |
+| `audio-player-bar` | Audio player                                         |
+| `media-card`       | A file's thumbnail in the grid, without its name     |
+| `media-row`        | A file in the list                                   |
+| `modal-panel`      | The open file, on a tablet                           |
+
+- On a tablet the top of the content panel holds the title and the search, and
+  there is no `title-bar` but the rail.
+- The content panel is filled with `--c-bg` at 80%, so a background on `body`
+  shows through it faintly.
+- `data-theme` on the phone is not the desktop's theme. Use `data-appearance`
+  for rules the phone should follow.
+- A change on the desktop reaches the phone when its page is opened again or
+  returned to.
+- A stylesheet that contains the path of one of your workspaces, in a comment
+  for example, is not sent: the host never sends its own paths. The phone still
+  gets the colors.
+
+If a stylesheet makes the phone's page unusable, turn it off on the desktop and
+return to the page, or open the phone's address with `?plain` at the end, which
+leaves the stylesheets out until the page is loaded without it.
 
 ## Contrast
 

@@ -21,6 +21,7 @@ import { FilterBar, ViewToggle } from "./FilterBar";
 import { ScaleMenu } from "./ScaleMenu";
 import { StatusBar } from "./StatusBar";
 import { NO_FILTERS, toSearchQuery, type LibraryFilters } from "./filters";
+import { cn } from "@/lib/utils";
 import { Panel } from "./Frame";
 import type { ResultsHandle } from "./neighbors";
 import { ResultGrid } from "./ResultGrid";
@@ -111,12 +112,11 @@ export function LibraryPage({
     filters.favorite ||
     filters.ratingMin
   );
-  const statusBar = (className?: string) => (
+  const statusBar = (
     <StatusBar
       workspaceId={workspaceId}
       shown={narrowed && search.data ? files.length : null}
       more={narrowed && search.hasNextPage}
-      className={className}
     />
   );
 
@@ -205,7 +205,12 @@ export function LibraryPage({
   };
 
   const searchField = (className: string) => (
-    <div className={`relative ${className}`.trim()}>
+    // The box with the icon in it is the part, not the input: a filter a theme
+    // puts on the input would draw it over the icon.
+    <div
+      data-slot="search-trigger"
+      className={cn("relative rounded-xl bg-surface", className)}
+    >
       <Search
         className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted"
         aria-hidden
@@ -216,7 +221,7 @@ export function LibraryPage({
         onChange={(e) => setText(e.target.value)}
         placeholder={t("phone.searchPlaceholder")}
         aria-label={t("phone.search")}
-        className="min-h-11 w-full rounded-xl bg-surface pr-3 pl-9"
+        className="min-h-11 w-full rounded-xl bg-transparent pr-3 pl-9"
       />
     </div>
   );
@@ -260,7 +265,11 @@ export function LibraryPage({
   // The caller's PhoneFrame holds this, and on a tablet the rail beside it.
   if (wide)
     return (
-      <Panel as="main" className="flex min-w-0 flex-1 flex-col">
+      <Panel
+        as="main"
+        slot="content-panel"
+        className="flex min-w-0 flex-1 flex-col"
+      >
         <div className="flex shrink-0 flex-col gap-3 border-b border-border p-3">
           <header className="flex items-center gap-3">
             <h1 className="truncate text-lg font-semibold">{label}</h1>
@@ -281,7 +290,7 @@ export function LibraryPage({
         )}
         {nextFailedBar && <div className="p-3 pt-0">{nextFailedBar}</div>}
         {nowPlaying}
-        {statusBar("border-t border-border py-1")}
+        {statusBar}
         {fileMenu}
       </Panel>
     );
@@ -289,7 +298,13 @@ export function LibraryPage({
   const Results = view === "grid" ? ResultGrid : ResultList;
   return (
     <>
-      <Panel className="flex shrink-0 flex-col gap-3 p-3" as="div">
+      {/* text-fg here and on the other parts: a theme that redefines the colors
+          on a part recolors the text only where its color is set. */}
+      <Panel
+        as="div"
+        slot="title-bar"
+        className="flex shrink-0 flex-col gap-3 p-3 text-fg"
+      >
         <header className="flex items-center justify-between gap-2">
           {onSwitchWorkspace ? (
             <button
@@ -316,18 +331,24 @@ export function LibraryPage({
         <FilterBar value={filters} onChange={setFilters} />
       </Panel>
 
-      {status ? (
-        <Panel as="main" className={RESULTS_PANEL}>
-          {status}
-        </Panel>
-      ) : pending ? (
-        <ResultsSkeleton view={view} wide={false} />
-      ) : (
-        <Results {...resultsProps} />
-      )}
+      {/* The status bar is inside the panel, as on the tablet and the desktop:
+          themes style it as the panel's last strip, rounded by its corners. */}
+      <Panel
+        as="main"
+        slot="content-panel"
+        className="flex min-h-0 flex-1 flex-col"
+      >
+        {status ? (
+          <div className={RESULTS_PANEL}>{status}</div>
+        ) : pending ? (
+          <ResultsSkeleton view={view} wide={false} />
+        ) : (
+          <Results {...resultsProps} />
+        )}
+        {statusBar}
+      </Panel>
       {nextFailedBar}
       {nowPlaying}
-      {statusBar()}
       {fileMenu}
     </>
   );

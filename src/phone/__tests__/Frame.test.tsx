@@ -33,6 +33,19 @@ describe("Panel", () => {
   });
 });
 
+describe("the content panel", () => {
+  it("is see-through, for a theme to show the page behind it", () => {
+    render(
+      <Panel as="main" slot="content-panel">
+        x
+      </Panel>,
+    );
+    const el = screen.getByText("x");
+    expect(el.dataset.slot).toBe("content-panel");
+    expect(el.className.split(" ")).not.toContain("bg-bg");
+  });
+});
+
 describe("PhoneFrame", () => {
   // Android Chrome can report a 100dvh taller than the screen (after a pull to
   // refresh in the installed app), and the whole page then scrolls.

@@ -809,7 +809,7 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   `{ workspaceId, input }` and runs the entry of that name in
   `REMOTE_CHANNELS` ([channels.ts](../electron/remote/channels.ts)). The
   workspace is the target: the handler opens it by ID, and an input that names
-  a different `workspaceId` is refused. `workspaces_list`, `theme_get` and `logo_image` are the
+  a different `workspaceId` is refused. `workspaces_list`, `theme_get`, `theme_css_get` and `logo_image` are the
   global channels: they take no workspace (a phone cannot know an ID before
   listing them), open none, and `workspaces_list` returns the shared ones.
   The shared set comes from one function, `sharedIds`
@@ -836,7 +836,12 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   read in a hidden iframe that copies the page's CSS text and carries that
   variant's `data-theme` / `data-appearance`, so the window never changes. The
   phone shows the set matching its own `prefers-color-scheme`. The main process only keeps the
-  latest one ([theme.ts](../electron/remote/theme.ts)). The output is parsed through the
+  latest one ([theme.ts](../electron/remote/theme.ts)).
+  `theme_css_get` returns the picked CSS theme and `custom.css` as text, read
+  from disk on each call, for the phone to apply over those colors. It is
+  `phoneOnly`: a paired PC gets `404`, and it is left out of the protocol hash.
+  It is apart from `theme_get` so that a stylesheet the path scan below refuses
+  does not cost the phone its colors. The output is parsed through the
   entry's output schema, which drops fields by omission, and then scanned for
   any workspace root path. A response that still holds one fails closed with
   `500` and is not sent. A channel not in the table is `404`.
@@ -884,7 +889,7 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
 - **Protocol version.** `GET /api/hello` answers `REMOTE_PROTOCOL`
   ([protocol.ts](../electron/remote/protocol.ts)). A test hashes the JSON
   Schema of every remote channel's input and output, except the phone-only
-  `write` ones, and compares it with
+  ones (`write` and `phoneOnly`), and compares it with
   `REMOTE_SCHEMA_HASH`, so the wire contract cannot change by accident.
 
 ### Allowing a channel remotely

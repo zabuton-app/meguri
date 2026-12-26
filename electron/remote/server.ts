@@ -49,7 +49,7 @@ const HOST_ID = /^[0-9a-f]+$/;
 
 // The phone page loads nothing from outside the host and cannot be framed.
 const PAGE_CSP =
-  "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
+  "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
 
 export interface RemoteServerOptions {
   /** The phone build. Without it every static route is 404. */

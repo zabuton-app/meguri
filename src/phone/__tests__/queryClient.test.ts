@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { QueryObserver, focusManager } from "@tanstack/react-query";
 import { NotPairedError, NotSharedError } from "../bridge";
 import { createPhoneQueryClient } from "../queryClient";
 
@@ -27,5 +28,26 @@ describe("createPhoneQueryClient", () => {
     client.setQueryData(["workspaces_list"], {});
     await fail(client, new NotSharedError("Not shared"));
     expect(client.getQueryState(["workspaces_list"])?.isInvalidated).toBe(true);
+  });
+
+  // How a stylesheet that broke the page is taken back: off on the desktop,
+  // then a return to this page.
+  it("rechecks the desktop's look on return to the page", async () => {
+    const client = createPhoneQueryClient(vi.fn());
+    client.mount();
+    const queryFn = vi.fn(async () => null);
+    const stop = new QueryObserver(client, {
+      queryKey: ["theme_css_get"],
+      queryFn,
+      staleTime: Infinity,
+    }).subscribe(() => {});
+    await vi.waitFor(() => expect(queryFn).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(client.isFetching()).toBe(0));
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await vi.waitFor(() => expect(queryFn).toHaveBeenCalledTimes(2));
+    stop();
+    client.unmount();
+    focusManager.setFocused(undefined);
   });
 });

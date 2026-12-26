@@ -63,7 +63,7 @@ import { RemoteServer } from "./remote/server.js";
 import { withBadge } from "./trayBadge.js";
 import { execTailscale, findTailscale } from "./remote/tailscale.js";
 import { TailscaleCert } from "./remote/tailscaleCert.js";
-import { createRemoteThemeStore } from "./remote/theme.js";
+import { createRemoteThemeStore, readRemoteCss } from "./remote/theme.js";
 import { loadStaticFiles } from "./remote/static.js";
 import { registerIpc, type IpcContext } from "./ipc/index.js";
 import { forwardWindowState, titleBarOptions } from "./ipc/window.js";
@@ -1082,6 +1082,8 @@ export function startApp(options: AppOptions): void {
         ws,
         queryClient,
         theme: () => remoteTheme.get(),
+        css: () =>
+          readRemoteCss(baseDataDir(), loadConfig(), remoteTheme.get()),
         logo: () =>
           `data:image/png;base64,${options.logos.app[loadConfig().logo]}`,
         isScanning: (id) => scans.isScanning(id),

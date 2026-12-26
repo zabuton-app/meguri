@@ -1,7 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
-import { Panel } from "./Frame";
 import {
   AUTO_GAP,
   AUTO_MIN_TILE,
@@ -89,12 +88,12 @@ export function ResultsSkeleton({
       </div>
     ) : (
       // ResultGrid's padding on the phone (p-2).
-      <Panel as="main" className={cn(CLIPPED, "p-2")}>
+      <div className={cn(CLIPPED, "p-2")}>
         <div {...busy}>
           {label}
           {grid}
         </div>
-      </Panel>
+      </div>
     );
   }
 
@@ -129,7 +128,7 @@ export function ResultsSkeleton({
 
   return (
     // ResultList's padding (py-1).
-    <Panel as="main" className={cn(CLIPPED, "py-1")}>
+    <div className={cn(CLIPPED, "py-1")}>
       <div {...busy}>
         {label}
         <div aria-hidden>
@@ -150,6 +149,6 @@ export function ResultsSkeleton({
           ))}
         </div>
       </div>
-    </Panel>
+    </div>
   );
 }

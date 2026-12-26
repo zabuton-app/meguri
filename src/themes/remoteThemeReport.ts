@@ -9,7 +9,7 @@ import { api } from "@/ipc/client";
 import {
   RemoteThemeSchema,
   type RemoteTheme,
-  type RemoteThemes,
+  type RemoteThemeReport,
 } from "../../shared/ipc/schema";
 import { SCHEMES } from "./schemes";
 import { REMOTE_THEME_TOKENS, isThemeColor } from "../../shared/remoteTheme";
@@ -124,17 +124,18 @@ export function readResolvedThemes(
   doc: Document,
   readIn: typeof readInVariant = readInVariant,
   schemes: readonly SchemeRef[] = SCHEMES,
-): RemoteThemes | null {
+): RemoteThemeReport | null {
   const shownId = doc.documentElement.dataset.theme ?? "";
   const ids = variantIds(shownId, schemes);
   if (!ids) return null;
   let light: RemoteTheme | null;
   let dark: RemoteTheme | null;
+  let only: Appearance | null = null;
   if (ids.light === ids.dark) {
     // One appearance only: read it as itself (a CSS theme's rules for the
     // other appearance must not apply), and send it under both names.
-    const own = schemes.find((s) => s.id === ids.light)!.appearance;
-    light = dark = readIn(doc, ids.light, own);
+    only = schemes.find((s) => s.id === ids.light)!.appearance;
+    light = dark = readIn(doc, ids.light, only);
   } else {
     light = readIn(doc, ids.light, "light");
     dark = readIn(doc, ids.dark, "dark");
@@ -143,12 +144,13 @@ export function readResolvedThemes(
   return {
     light: { ...light, appearance: "light" },
     dark: { ...dark, appearance: "dark" },
+    only,
   };
 }
 
 export function useRemoteThemeReport(
-  read: (doc: Document) => RemoteThemes | null = readResolvedThemes,
-  send: (theme: RemoteThemes) => Promise<unknown> = api.remoteThemeReport,
+  read: (doc: Document) => RemoteThemeReport | null = readResolvedThemes,
+  send: (theme: RemoteThemeReport) => Promise<unknown> = api.remoteThemeReport,
 ): void {
   useEffect(() => {
     let last = "";

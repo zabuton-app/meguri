@@ -7,7 +7,6 @@ import { hasTimeline } from "@/lib/mediaKind";
 import { dirOf, fileNameOf } from "@/lib/relPath";
 import { cn } from "@/lib/utils";
 import { FileBadges } from "./FileBadges";
-import { Panel } from "./Frame";
 import { Thumb } from "./Thumb";
 import { LONG_PRESS_CLASS, useLongPress } from "./useLongPress";
 import { RESULTS_PANEL, useResultsVirtualizer } from "./useResultsVirtualizer";
@@ -50,7 +49,7 @@ export function ResultList({
   return (
     // The rows have their own sides (px-3); py-1 brings the top and bottom
     // to the same 12 px around the thumbnails.
-    <Panel as="main" ref={scrollRef} className={cn(RESULTS_PANEL, "py-1")}>
+    <div ref={scrollRef} className={cn(RESULTS_PANEL, "py-1")}>
       {files.length === 0 ? (
         <NoResults text={t("phone.noResults")} />
       ) : (
@@ -73,7 +72,7 @@ export function ResultList({
           })}
         </div>
       )}
-    </Panel>
+    </div>
   );
 }
 
@@ -125,12 +124,13 @@ function ListRow({
   return (
     <button
       type="button"
+      data-slot="media-row"
       {...press}
       onClick={() => onOpen({ workspaceId: f.workspaceId, id: f.id })}
       aria-label={label}
       className={cn(
         LONG_PRESS_CLASS,
-        "absolute left-0 flex w-full items-center gap-3 px-3 text-left",
+        "absolute left-0 flex w-full items-center gap-3 px-3 text-left text-fg",
       )}
       style={{ top, height: LIST_ROW_H }}
     >

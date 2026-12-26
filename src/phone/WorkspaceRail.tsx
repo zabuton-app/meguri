@@ -83,7 +83,10 @@ export function WorkspaceRail({
   };
 
   return (
-    <nav className="flex h-full w-16 shrink-0 flex-col items-center gap-2 pb-3 pt-1">
+    <nav
+      data-slot="workspace-rail"
+      className="flex h-full w-16 shrink-0 flex-col items-center gap-2 pb-3 pt-1 text-fg"
+    >
       {logo && logo !== failed ? (
         <img
           src={logo}

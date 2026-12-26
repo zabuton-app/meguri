@@ -56,7 +56,9 @@ import {
   type FileRow,
   type TagList,
   type WorkspaceStats,
+  RemoteCssSchema,
   RemoteThemesSchema,
+  type RemoteCss,
   type RemoteThemes,
   SearchResultSchema,
   UserCollectionSchema,
@@ -78,6 +80,8 @@ export interface RemoteDeps {
   queryClient: Pick<QueryWorkerClient, "run">;
   /** The last theme the desktop reported, or null before any report. */
   theme: () => RemoteThemes | null;
+  /** The desktop's CSS theme and custom.css, or null before any report. */
+  css: () => RemoteCss | null;
   /** The app logo picked on the desktop, as a PNG data URL. */
   logo: () => string;
   /** Whether a scan of the workspace is running or queued. */
@@ -120,6 +124,8 @@ interface RemoteChannel {
   all?: true;
   /** Changes the library: for phones only, and never relayed to another PC. */
   write?: true;
+  /** For phones only, like a write, though it changes nothing. */
+  phoneOnly?: true;
   run(
     core: Core | null,
     workspaceId: string,
@@ -208,6 +214,15 @@ export const REMOTE_CHANNELS = {
     // Colors only; a phone needs them before it has opened a workspace.
     global: true,
     run: (_core, _id, _input, deps) => deps.theme(),
+  },
+  // Apart from theme_get, so that a stylesheet the path scan refuses costs the
+  // phone the part styles and not the colors.
+  theme_css_get: {
+    input: z.void(),
+    output: RemoteCssSchema.nullable(),
+    global: true,
+    phoneOnly: true,
+    run: (_core, _id, _input, deps) => deps.css(),
   },
   logo_image: {
     input: z.void(),
@@ -552,7 +567,8 @@ export async function callRemote(
   if (!isRecord(body)) return { status: 400 };
   if (!isChannel(channel)) return { status: 404 };
   const entry: RemoteChannel = REMOTE_CHANNELS[channel];
-  if (entry.write && caller !== "phone") return { status: 404 };
+  if ((entry.write || entry.phoneOnly) && caller !== "phone")
+    return { status: 404 };
   // Read on every call, never cached: an unshare must show at once.
   const peers = () => (caller === "phone" ? deps.peers.shared() : []);
   let workspaceId = "";

@@ -993,6 +993,24 @@ export const RemoteThemesSchema = z.object({
 });
 export type RemoteThemes = z.infer<typeof RemoteThemesSchema>;
 
+/** What the desktop reports: the colors, and the appearance they were read in
+ *  when the built-in theme has only that one (null when it has both). */
+export const RemoteThemeReportSchema = RemoteThemesSchema.extend({
+  only: z.enum(["light", "dark"]).nullable(),
+});
+export type RemoteThemeReport = z.infer<typeof RemoteThemeReportSchema>;
+
+/** The desktop's stylesheets as a phone applies them over the colors (#781). */
+export const RemoteCssSchema = z.object({
+  /** The one `data-appearance` the rules may match; null follows the phone. */
+  appearance: z.enum(["light", "dark"]).nullable(),
+  /** The picked CSS theme; empty when none is. */
+  theme: z.string(),
+  /** custom.css; empty while it is off. */
+  custom: z.string(),
+});
+export type RemoteCss = z.infer<typeof RemoteCssSchema>;
+
 /** A link and its QR code for one address a phone can reach. */
 const RemoteCodeSchema = z.object({
   address: z.string(),

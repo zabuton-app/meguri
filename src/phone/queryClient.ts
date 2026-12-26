@@ -26,8 +26,13 @@ export function createPhoneQueryClient(onNotPaired: () => void): QueryClient {
     queryCache: new QueryCache({ onError }),
     mutationCache: new MutationCache({ onError }),
   });
-  // The one query worth rechecking on return to the page: it is how an
-  // unshared workspace shows up. Refetching every loaded grid page would not be.
+  // Rechecked on return to the page: the list, which is how an unshared
+  // workspace shows up, and the look, which may have been changed (or a
+  // stylesheet that broke this page turned off) on the desktop. "always", since
+  // the look never goes stale by itself. Refetching every loaded grid page
+  // would not be worth it.
   client.setQueryDefaults(["workspaces_list"], { refetchOnWindowFocus: true });
+  for (const key of ["theme_get", "theme_css_get"])
+    client.setQueryDefaults([key], { refetchOnWindowFocus: "always" });
   return client;
 }

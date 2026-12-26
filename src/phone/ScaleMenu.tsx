@@ -46,7 +46,15 @@ export function ScaleMenu() {
         Aa
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-20 mt-2 flex w-56 flex-col gap-2 rounded-xl border border-border bg-bg p-3 shadow-lg">
+        <div
+          // A theme may make --c-bg see-through in the title bar, and this
+          // panel hangs over the files: the page's own color goes under it.
+          style={{
+            background:
+              "linear-gradient(var(--c-bg), var(--c-bg)), var(--phone-page-bg, var(--c-bg))",
+          }}
+          className="absolute right-0 top-full z-20 mt-2 flex w-56 flex-col gap-2 rounded-xl border border-border p-3 text-fg shadow-lg"
+        >
           <span className="text-xs text-muted">{t("phone.textSize")}</span>
           <div className="flex items-center justify-between gap-2">
             <button

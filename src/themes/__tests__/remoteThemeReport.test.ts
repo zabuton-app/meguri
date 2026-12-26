@@ -2,15 +2,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { readResolvedTheme, useRemoteThemeReport } from "../remoteThemeReport";
 import { REMOTE_THEME_TOKENS } from "../../../shared/remoteTheme";
-import type { RemoteTheme, RemoteThemes } from "../../../shared/ipc/schema";
+import type {
+  RemoteTheme,
+  RemoteThemeReport,
+} from "../../../shared/ipc/schema";
 
-function theme(color: string): RemoteThemes {
+function theme(color: string): RemoteThemeReport {
   const vars = Object.fromEntries(
     REMOTE_THEME_TOKENS.map((t) => [t, color]),
   ) as RemoteTheme["vars"];
   return {
     light: { appearance: "light", vars },
     dark: { appearance: "dark", vars },
+    only: null,
   };
 }
 
