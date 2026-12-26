@@ -179,6 +179,7 @@ export const ja = {
   "settings.updateDesc": "新しいバージョンが公開されていないか確認します。",
   "settings.updateCheckNow": "今すぐ確認",
   "settings.updateAuto": "自動で確認する",
+  "settings.updateReleaseNotes": "最新のリリースノート",
   "update.available": "新しいバージョン {version} が利用可能です",
   "update.availableDesc": "現在のバージョン: {current}",
   "update.view": "リリースを開く",

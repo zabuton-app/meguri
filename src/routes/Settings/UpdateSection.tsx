@@ -1,7 +1,8 @@
 // Settings: update-check controls. Shows the current version, an auto-check
-// toggle, and a manual "check now" button that reports the result inline.
+// toggle, a manual "check now" button that reports the result inline, and a
+// link to the latest release's notes.
 import { useCallback, useEffect, useState } from "react";
-import { Download, Loader2, RefreshCw } from "lucide-react";
+import { Download, ExternalLink, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { api, type UpdateInfo } from "@/ipc/client";
@@ -16,12 +17,15 @@ type CheckState =
 export function UpdateSection() {
   const { t } = useI18n();
   const [autoCheck, setAutoCheck] = useState(true);
+  const [latestReleaseUrl, setLatestReleaseUrl] = useState<string | null>(null);
   const [check, setCheck] = useState<CheckState>({ status: "idle" });
 
   useEffect(() => {
     let active = true;
     void api.updateGetSettings().then((s) => {
-      if (active) setAutoCheck(s.autoCheck);
+      if (!active) return;
+      setAutoCheck(s.autoCheck);
+      setLatestReleaseUrl(s.latestReleaseUrl);
     });
     return () => {
       active = false;
@@ -83,6 +87,20 @@ export function UpdateSection() {
           onCheckedChange={toggleAutoCheck}
         />
       </div>
+
+      {/* Always here, whatever a check found: it is for reading the notes. */}
+      <Button
+        variant="outline"
+        size="sm"
+        className="gap-1.5 self-start"
+        disabled={latestReleaseUrl === null}
+        onClick={() => {
+          if (latestReleaseUrl) void api.openUrl(latestReleaseUrl);
+        }}
+      >
+        <ExternalLink className="size-4" />
+        {t("settings.updateReleaseNotes")}
+      </Button>
 
       {/* Result line */}
       {check.status === "checking" && (

@@ -1063,12 +1063,15 @@ export interface AboutInfo {
   node: string;
 }
 
-/** User-facing update preferences (persisted in main's settings). */
+/** What the settings screen's update section shows: the user's preferences
+ *  (persisted in main's settings) and where to read about the latest release. */
 export interface UpdateSettings {
   /** Whether the app checks for updates on startup. */
   autoCheck: boolean;
   /** Version the user chose to skip ("don't notify me about this one"), if any. */
   ignoredVersion: string | null;
+  /** The latest release's page on GitHub, in the repository the app checks. */
+  latestReleaseUrl: string;
 }
 /** The scan exclusions (#282) the settings screen edits. */
 export interface ScanExclusionsState {
