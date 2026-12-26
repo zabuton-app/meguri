@@ -16,6 +16,8 @@ export interface SeekBarProps {
   onSeek: (sec: number) => void;
   /** Video only: the frame URL for a time; audio passes nothing and gets a time-only bubble. */
   frameAt?: (sec: number) => string;
+  /** The times at the bar's ends instead of under it. */
+  inline?: boolean;
 }
 
 export function SeekBar({
@@ -25,6 +27,7 @@ export function SeekBar({
   bookmarks,
   onSeek,
   frameAt,
+  inline = false,
 }: SeekBarProps) {
   const { t } = useI18n();
   const barRef = useRef<HTMLDivElement>(null);
@@ -97,8 +100,16 @@ export function SeekBar({
   // Half the bubble: the 128 px frame plus 4 px padding on each side.
   const half = frameAt ? 68 : 28;
 
+  const elapsed = <span>{clock(position, hours)}</span>;
+  const length = <span>{inactive ? "" : clock(total, hours)}</span>;
+  const times = "text-[12px] tabular-nums text-muted";
+
   return (
-    <div data-no-swipe className="w-full select-none">
+    <div
+      data-no-swipe
+      className={`w-full select-none ${inline ? `flex items-center gap-4 ${times}` : ""}`}
+    >
+      {inline && elapsed}
       <div
         ref={barRef}
         role="slider"
@@ -118,7 +129,7 @@ export function SeekBar({
         onPointerUp={onUp}
         onPointerCancel={() => setBoth(null)}
         onKeyDown={onKey}
-        className="relative flex h-11 touch-none items-center focus-visible:outline-2 focus-visible:outline-primary"
+        className={`relative flex h-11 touch-none items-center focus-visible:outline-2 focus-visible:outline-primary ${inline ? "flex-1" : ""}`}
       >
         <div className="relative h-1.5 w-full rounded-full bg-border">
           <div
@@ -163,10 +174,14 @@ export function SeekBar({
           </div>
         )}
       </div>
-      <div className="flex justify-between text-[12px] tabular-nums text-muted">
-        <span>{clock(position, hours)}</span>
-        <span>{inactive ? "" : clock(total, hours)}</span>
-      </div>
+      {inline ? (
+        length
+      ) : (
+        <div className={`flex justify-between ${times}`}>
+          {elapsed}
+          {length}
+        </div>
+      )}
     </div>
   );
 }

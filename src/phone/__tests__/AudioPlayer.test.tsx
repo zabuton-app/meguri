@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   act,
@@ -7,7 +8,10 @@ import {
   screen,
 } from "@testing-library/react";
 import { I18nProvider } from "@/i18n/I18nProvider";
+import type { FileRow } from "@/ipc/types";
 import { AudioPlayer } from "../player/AudioPlayer";
+import { AudioProvider } from "../player/AudioProvider";
+import { useAudioActions } from "../player/audioContext";
 import type { Player } from "../player/usePlayer";
 
 const player: Player = {
@@ -53,12 +57,28 @@ class FakeContext {
   }
 }
 
-const show = (cover?: string) =>
-  render(
-    <I18nProvider>
-      <AudioPlayer player={player} cover={cover} bookmarks={[]} />
-    </I18nProvider>,
-  );
+const song = { id: 1, workspaceId: "a", relPath: "song.mp3" } as FileRow;
+let actions: ReturnType<typeof useAudioActions>;
+function Actions() {
+  const current = useAudioActions();
+  useEffect(() => {
+    actions = current;
+  }, [current]);
+  return null;
+}
+const view = (open: boolean, cover?: string) => (
+  <I18nProvider>
+    <AudioProvider>
+      <Actions />
+      {open && <AudioPlayer player={player} cover={cover} bookmarks={[]} />}
+    </AudioProvider>
+  </I18nProvider>
+);
+function show(cover?: string) {
+  const shown = render(view(true, cover));
+  act(() => actions.open(song, false));
+  return shown;
+}
 
 beforeEach(() => {
   closed.mockClear();
@@ -129,11 +149,16 @@ describe("audio player", () => {
     expect(resumed).toHaveBeenCalledTimes(1);
   });
 
-  it("closes its context when it goes away", () => {
-    const { unmount } = show();
+  it("keeps its context, which the sound goes through, until the audio is closed", () => {
+    const { rerender } = show();
     fireEvent.click(screen.getByRole("button", { name: "Show visualizer" }));
+    rerender(view(false));
     expect(closed).not.toHaveBeenCalled();
-    unmount();
+    // Opened again, it takes the same one.
+    rerender(view(true));
+    fireEvent.click(screen.getByRole("button", { name: "Show visualizer" }));
+    expect(created).toHaveBeenCalledTimes(1);
+    act(() => actions.close());
     expect(closed).toHaveBeenCalledTimes(1);
   });
 });

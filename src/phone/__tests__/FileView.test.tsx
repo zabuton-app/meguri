@@ -15,6 +15,7 @@ import { mediaSrcOf } from "@/lib/mediaSrc";
 import { App } from "../App";
 import { selectedWorkspace } from "../bridge";
 import { FileView } from "../FileView";
+import { AudioProvider } from "../player/AudioProvider";
 import type { StepDir } from "../neighbors";
 
 const state = vi.hoisted(
@@ -391,7 +392,9 @@ function renderView(
   return render(
     <QueryClientProvider client={client}>
       <I18nProvider>
-        <FileView workspaceId="a" fileId={5} onBack={() => {}} {...props} />
+        <AudioProvider>
+          <FileView workspaceId="a" fileId={5} onBack={() => {}} {...props} />
+        </AudioProvider>
       </I18nProvider>
     </QueryClientProvider>,
   );

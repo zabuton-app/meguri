@@ -145,13 +145,20 @@ back to the next one when it stops or unmounts. The playlist plays audio
 through the bar's element but owns the session, since only it knows the
 queue, so the bar steps aside while the player is open
 (`src/audio/barSession.ts`). Discovery's previews do not take the session.
-The phone page's file view (`src/phone/FileView.tsx`) takes it too, for audio
-and video; its next and previous step like a swipe, and a step taken while
-playing opens the next file with `autoPlay`.
+The phone page takes it too: `AudioProvider` for audio and the file view
+(`src/phone/FileView.tsx`) for video. While the file that plays is open,
+next and previous step like a swipe, and the file they open plays on if the last
+one was playing; the audio bar has no next or previous.
 The OS runs the clock on from the last position and speed it was given, and a
 video's host does not render as the video plays, so `VideoPlayer` reports a
 landed seek, a speed change and a new source through `onTimingChange`, and the
 host passes it the `refresh` that `useMediaSession` returns.
+
+The **phone page** has a player of its own that follows the same rules: one
+`<audio>` element in `AudioProvider` (`src/phone/player/AudioProvider.tsx`),
+above the library, the file view and the workspace picker, and `AudioBar` over
+the library while no file is open. It does not reuse `AudioPlayerProvider`,
+which records plays and resume points: a phone may not write those on the host.
 
 The **spectrum display** (`src/audio/AudioSpectrum.tsx`) draws a live
 frequency spectrum of that element on a canvas, in one of twelve patterns

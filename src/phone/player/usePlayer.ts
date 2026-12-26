@@ -41,6 +41,18 @@ export interface Player {
   seekBy(delta: number): void;
 }
 
+/** Plays `el`, loading it again first if it failed (the host was away). */
+export function playElement(el: HTMLMediaElement) {
+  if (el.error) {
+    const at = el.currentTime;
+    // Goes back to the start; the time set now is where it begins once loaded.
+    el.load();
+    el.currentTime = at;
+  }
+  // Refused without a tap (a link opened on a fresh page): it stays paused.
+  void el.play().catch(() => {});
+}
+
 export function usePlayer(opts: PlayerOptions): Player {
   const { src: baseSrc, remuxed } = opts;
   const [src, setSrc] = useState(baseSrc);
@@ -178,7 +190,9 @@ export function usePlayer(opts: PlayerOptions): Player {
     }, REMUX_SEEK_DELAY_MS);
   };
 
-  const play = () => void elRef.current?.play().catch(() => {});
+  const play = () => {
+    if (elRef.current) playElement(elRef.current);
+  };
   const pause = () => {
     // A pause while a swapped stream loads must not be undone by the resume.
     resumeRef.current = false;

@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { BarChart3, Image, Music } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { Controls } from "./Controls";
 import { SeekBar } from "./SeekBar";
-import { Visualizer, connectAnalyser, hasWebAudio } from "./Visualizer";
+import { useAudioActions } from "./audioContext";
+import { Visualizer, hasWebAudio } from "./Visualizer";
 import type { Player } from "./usePlayer";
 
+/** The file view's audio controls; the element itself is the AudioProvider's. */
 export function AudioPlayer({
   player,
   cover,
@@ -16,36 +18,14 @@ export function AudioPlayer({
   bookmarks: number[];
 }) {
   const { t } = useI18n();
-  const [media, setMedia] = useState<HTMLMediaElement | null>(null);
+  const { ensureAnalyser } = useAudioActions();
   const [visualizer, setVisualizer] = useState(false);
   const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
-  const ctxRef = useRef<AudioContext | null>(null);
   const webAudio = hasWebAudio();
-  const { ref: playerRef, src } = player;
-  const ref = useCallback(
-    (el: HTMLAudioElement | null) => {
-      setMedia(el);
-      playerRef(el);
-    },
-    [playerRef],
-  );
-  useEffect(
-    () => () => {
-      void ctxRef.current?.close().catch(() => {});
-      ctxRef.current = null;
-    },
-    [],
-  );
   // Plain playback stays native: the element is routed through Web Audio only
   // once the visualizer is first asked for, inside this tap.
   const toggle = () => {
-    if (!visualizer && media && !ctxRef.current) {
-      const graph = connectAnalyser(media);
-      if (graph) {
-        ctxRef.current = graph.ctx;
-        setAnalyser(graph.analyser);
-      }
-    }
+    if (!visualizer) setAnalyser(ensureAnalyser());
     setVisualizer((v) => !v);
   };
   return (
@@ -97,7 +77,6 @@ export function AudioPlayer({
           )}
         </div>
       </div>
-      <audio ref={ref} src={src} preload="metadata" />
       <div className="px-2 pt-1">
         <Controls player={player}>
           <SeekBar

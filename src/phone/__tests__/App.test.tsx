@@ -1061,25 +1061,26 @@ describe("stepping from the OS media controls", () => {
     await openName("song1.mp3");
     return { os, play };
   }
-  const audio = () =>
-    document.querySelector<HTMLAudioElement>("[data-library] ~ * audio")!;
+  const audio = () => document.querySelector<HTMLAudioElement>("audio")!;
 
   it("next while playing opens the next file and plays it", async () => {
     const { os, play } = await openFirst();
     fireEvent.play(audio());
+    play.mockClear();
     os.fire("nexttrack");
     await openName("song2.mp3");
     expect(os.session.metadata?.title).toBe("song2.mp3");
-    play.mockClear();
-    fireEvent.loadedMetadata(audio());
     expect(play).toHaveBeenCalledOnce();
     expect(location.search).toBe("?w=a&f=2");
   });
 
   it("next while paused opens the next file without playing it", async () => {
     const { os, play } = await openFirst();
+    play.mockClear();
+    await waitFor(() => expect(os.has("nexttrack")).toBe(true));
     os.fire("nexttrack");
     await openName("song2.mp3");
+    expect(audio().getAttribute("src")).toContain("/media/2");
     fireEvent.loadedMetadata(audio());
     expect(play).not.toHaveBeenCalled();
   });
