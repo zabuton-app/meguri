@@ -14,6 +14,9 @@ import { NotPaired } from "./NotPaired";
 import { LibraryPage } from "./LibraryPage";
 import type { OpenFile } from "./ResultList";
 import { FileView } from "./FileView";
+import { AudioBar } from "./player/AudioBar";
+import { AudioProvider } from "./player/AudioProvider";
+import { useAudioActions } from "./player/audioContext";
 import {
   neighborOf,
   rowOf,
@@ -74,6 +77,7 @@ function Library({
 }) {
   const { t } = useI18n();
   const wide = useWide();
+  const { open: openAudio } = useAudioActions();
   const [openId, setOpenId] = useState(openFromUrl);
   // The open file's result row, for its thumbnail while it loads. Set when the
   // list or a step opens it; a file opened by a link has none.
@@ -85,7 +89,7 @@ function Library({
     openRow.id === openId.id
       ? openRow
       : undefined;
-  // The file a step from the OS media controls opened while playing, which
+  // The video a step from the OS media controls opened while playing, which
   // carries on playing.
   const [playOnOpen, setPlayOnOpen] = useState<OpenFile | null>(null);
   const q = useEntries();
@@ -133,9 +137,10 @@ function Library({
 
   // `origin` is the file a swipe started on: the slide before the step gives
   // a key, back or popstate time to open another, and stepping then would
-  // skip past it.
+  // skip past it. Without `play`, audio plays and a video waits, as when the
+  // list opens them.
   const step = useCallback(
-    async (dir: StepDir, origin?: OpenFile, play = false) => {
+    async (dir: StepDir, origin?: OpenFile, play?: boolean) => {
       const from = openRef.current;
       const results = resultsRef.current;
       if (!from || !results || stepping.current) return false;
@@ -167,6 +172,7 @@ function Library({
         setOpenId(opened);
         setOpenRow(next);
         setPlayOnOpen(play ? opened : null);
+        if (next.kind === "audio") openAudio(next, play);
         // Now, not after the commit: a held key's next press may come first.
         openRef.current = opened;
         if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
@@ -175,7 +181,7 @@ function Library({
         stepping.current = false;
       }
     },
-    [],
+    [openAudio],
   );
 
   // What a swipe would bring in: read when a gesture starts, never in render.
@@ -186,10 +192,28 @@ function Library({
     return neighborOf(results.files, from, dir, results.hasMore);
   }, []);
 
-  const openFromList = useCallback((file: OpenFile) => {
+  const openFromList = useCallback(
+    (file: OpenFile) => {
+      const opened = rowOf(resultsRef.current?.files ?? [], file);
+      setPlayOnOpen(null);
+      setOpenId(file);
+      setOpenRow(opened);
+      // Here, inside the tap, rather than once the file view has loaded it.
+      if (opened?.kind === "audio") openAudio(opened);
+    },
+    [openAudio],
+  );
+
+  const openPlaying = useCallback((file: FileRow) => {
+    const { workspaceId, id } = file;
+    history.pushState(
+      { f: id },
+      "",
+      `?w=${encodeURIComponent(workspaceId)}&f=${id}`,
+    );
     setPlayOnOpen(null);
-    setOpenId(file);
-    setOpenRow(rowOf(resultsRef.current?.files ?? [], file));
+    setOpenId({ workspaceId, id });
+    setOpenRow(file);
   }, []);
 
   const back = useCallback(() => {
@@ -272,6 +296,10 @@ function Library({
             peer={peer}
             onOpen={openFromList}
             resultsRef={resultsRef}
+            // The open file has the controls, as on the desktop.
+            nowPlaying={
+              openId === null && <AudioBar wide={wide} onOpen={openPlaying} />
+            }
             onSwitchWorkspace={
               (entries?.length ?? 0) > 1 ? onSwitch : undefined
             }
@@ -386,15 +414,21 @@ export function App() {
       />
     );
   } else if (notPaired) view = <NotPaired />;
-  else if (!workspace)
-    view = <WorkspacePicker onSelect={choose} pickFirst={wide} />;
   else
+    // Around the picker too, so audio plays on while another workspace is
+    // chosen, but not the screens above: losing the pairing stops it.
     view = (
-      <Library
-        workspace={workspace}
-        onSwitch={() => choose(null)}
-        onSelect={choose}
-      />
+      <AudioProvider>
+        {workspace ? (
+          <Library
+            workspace={workspace}
+            onSwitch={() => choose(null)}
+            onSelect={choose}
+          />
+        ) : (
+          <WorkspacePicker onSelect={choose} pickFirst={wide} />
+        )}
+      </AudioProvider>
     );
 
   return (

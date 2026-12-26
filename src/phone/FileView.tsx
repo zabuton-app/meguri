@@ -21,6 +21,7 @@ import { LoadFailed } from "./WorkspacePicker";
 import { Panel } from "./Frame";
 import { FileInfo } from "./FileInfo";
 import { AudioPlayer } from "./player/AudioPlayer";
+import { useAudioActions, useLoadedAudio } from "./player/audioContext";
 import { SceneStrip, sceneTimes } from "./player/SceneStrip";
 import { VideoPlayer } from "./player/VideoPlayer";
 import { frameUrl } from "./player/framePreview";
@@ -38,15 +39,15 @@ interface Props {
   label?: string;
   /**
    * Opens the next (1) or previous (-1) file from `from`; resolves false when
-   * there is none, or when another file is open by then. With `play`, the
-   * file it opens starts playing once loaded.
+   * there is none, or when another file is open by then. `play` is whether
+   * the file it opens starts playing; without it, only audio does.
    */
   onStep?: (dir: StepDir, from: OpenFile, play?: boolean) => Promise<boolean>;
   /** The open file's result row, when the list or a step opened it. */
   row?: FileRow;
   /** The row a step would open that way, from the library's current results. */
   peek?: (dir: StepDir) => FileRow | "more" | null;
-  /** Start playing once loaded: a step from the OS controls while playing. */
+  /** Start a video once loaded: a step from the OS controls while playing. */
   autoPlay?: boolean;
 }
 
@@ -70,39 +71,68 @@ export function FileView({
   const file = q.data;
   const playable = file && file.kind !== "image" ? file : null;
   const src = mediaSrcOf(location.origin, workspaceId, fileId);
+  const video = playable?.kind === "video" ? playable : null;
   // Here rather than in the player: the scene strip under the file info
   // drives the same player as the media box.
-  const player = usePlayer({
+  const videoPlayer = usePlayer({
     src,
-    remuxed:
-      playable?.kind === "video" &&
-      isRemuxedVideo(playable.codec, playable.ext),
+    remuxed: !!video && isRemuxedVideo(video.codec, video.ext),
     duration: playable?.duration ?? null,
     autoPlay,
   });
 
-  // The lock screen and the media notification (#890). Pictures leave it.
+  // Audio plays in the app's one element, so that it outlives this view. The
+  // list and a step have loaded it by now; a link or the browser's forward
+  // has not.
+  const audio = useLoadedAudio();
+  const { open, pause, setStepper } = useAudioActions();
+  const audioFile = playable?.kind === "audio" ? playable : null;
+  const audioLoaded =
+    audio.file?.id === fileId && audio.file.workspaceId === workspaceId;
+  useEffect(() => {
+    if (audioFile && !audioLoaded) open({ ...audioFile, workspaceId });
+  }, [audioFile, audioLoaded, open, workspaceId]);
+  const stepsAudio = audioFile !== null && onStep !== undefined;
+  useEffect(() => {
+    if (!stepsAudio) return;
+    setStepper(
+      (dir, play) => void onStep?.(dir, { workspaceId, id: fileId }, play),
+    );
+    return () => setStepper(null);
+  }, [stepsAudio, onStep, setStepper, workspaceId, fileId]);
+
+  // One thing sounds at a time, as on the desktop: a video that starts pauses
+  // the audio, which stays loaded.
+  const videoPlaying = videoPlayer.playing;
+  useEffect(() => {
+    if (videoPlaying) pause();
+  }, [videoPlaying, pause]);
+
+  const player = audioFile && audioLoaded ? audio.player : videoPlayer;
+
+  // The lock screen and the media notification (#890). Audio has its own
+  // entry, in the AudioProvider; pictures leave it.
   const stepFromOs =
     onStep &&
     ((dir: StepDir) =>
-      void onStep(dir, { workspaceId, id: fileId }, player.playing));
+      void onStep(dir, { workspaceId, id: fileId }, videoPlayer.playing));
   useMediaSession(
-    playable
+    video
       ? {
-          title: fileNameOf(playable.relPath),
-          artist: folderPathOf(playable.relPath),
-          artwork: hasThumbFile(playable)
-            ? thumbUrl(location.origin, workspaceId, playable.id)
+          title: fileNameOf(video.relPath),
+          artist: folderPathOf(video.relPath),
+          artwork: hasThumbFile(video)
+            ? thumbUrl(location.origin, workspaceId, video.id)
             : null,
-          playing: player.playing,
-          duration: player.duration,
-          position: () => player.position,
+          playing: videoPlayer.playing,
+          duration: videoPlayer.duration,
+          position: () => videoPlayer.position,
         }
       : null,
     {
-      play: () => player.play(),
-      pause: () => player.pause(),
-      seekTo: player.canSeek ? (sec) => player.seek(sec) : undefined,
+      play: () => videoPlayer.play(),
+      pause: () => videoPlayer.pause(),
+      seekTo: videoPlayer.canSeek ? (sec) => videoPlayer.seek(sec) : undefined,
       previous: stepFromOs && (() => stepFromOs(-1)),
       next: stepFromOs && (() => stepFromOs(1)),
     },

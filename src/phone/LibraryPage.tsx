@@ -4,6 +4,7 @@ import {
   useLayoutEffect,
   useState,
   type MutableRefObject,
+  type ReactNode,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { collectionIdOf } from "@shared/workspaceIds";
@@ -41,6 +42,8 @@ interface Props {
   onSwitchWorkspace?: () => void;
   /** Receives the loaded rows, for stepping from one open file to the next. */
   resultsRef?: MutableRefObject<ResultsHandle | null>;
+  /** The audio bar, above the status bar as on the desktop. */
+  nowPlaying?: ReactNode;
 }
 
 const SEARCH_DEBOUNCE_MS = 250;
@@ -52,6 +55,7 @@ export function LibraryPage({
   onOpen,
   onSwitchWorkspace,
   resultsRef,
+  nowPlaying,
 }: Props) {
   const { t } = useI18n();
   const wide = useWide();
@@ -276,6 +280,7 @@ export function LibraryPage({
           <ResultTable {...resultsProps} />
         )}
         {nextFailedBar && <div className="p-3 pt-0">{nextFailedBar}</div>}
+        {nowPlaying}
         {statusBar("border-t border-border py-1")}
         {fileMenu}
       </Panel>
@@ -321,6 +326,7 @@ export function LibraryPage({
         <Results {...resultsProps} />
       )}
       {nextFailedBar}
+      {nowPlaying}
       {statusBar()}
       {fileMenu}
     </>
