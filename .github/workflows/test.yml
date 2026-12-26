@@ -41,7 +41,7 @@ concurrency:
 # pinned here so a runner rollover cannot change what the tests ran on.
 jobs:
   # Tells whether a pull request changes anything beyond documentation, so
-  # the slow jobs (the core suite on three systems and E2E) can be skipped
+  # the slow jobs (the core suite on Ubuntu and Windows, and E2E) can be skipped
   # when it does not (#939). A job skipped by `if:` reports as skipped, which
   # satisfies a required check; a workflow-level `paths` filter would not run
   # at all and leave the required checks pending.
@@ -116,10 +116,14 @@ jobs:
   # Core tests that only make sense on macOS (`skipIf(process.platform !==
   # "darwin")`) are skipped on Ubuntu, so they run here. Only the core suite
   # has such tests, so the other checks stay on Ubuntu only.
+  #
+  # Not on a pull request: GitHub is often short of macOS runners, and the wait
+  # for one held up merges (#975). It runs on a push to main and before a
+  # release build instead. Skipped by `if:`, it still satisfies the required
+  # check.
   core-macos:
     name: Core tests (macOS)
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: github.event_name != 'pull_request'
     runs-on: macos-15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
