@@ -259,7 +259,7 @@ describe("LibraryPage", () => {
     stub({ 0: { items: [row(5)], nextCursor: null } });
     render(<App />);
     const thumb = await screen.findByAltText("file5.mp4");
-    const scroller = thumb.closest<HTMLElement>("main[data-panel]")!;
+    const scroller = thumb.closest<HTMLElement>(".overflow-y-auto")!;
     scroller.scrollTop = 300;
     fireEvent.click(thumb);
     await screen.findByRole("button", { name: "Back" });

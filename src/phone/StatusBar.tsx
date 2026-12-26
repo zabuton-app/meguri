@@ -12,10 +12,9 @@ interface Props {
   shown: number | null;
   /** More files match than are loaded, so `shown` is a lower bound. */
   more: boolean;
-  className?: string;
 }
 
-export function StatusBar({ workspaceId, shown, more, className }: Props) {
+export function StatusBar({ workspaceId, shown, more }: Props) {
   const { t, lang } = useI18n();
   // The bridge sends the selected workspace, which is the page's.
   const stats = useQuery({
@@ -39,7 +38,7 @@ export function StatusBar({ workspaceId, shown, more, className }: Props) {
     <footer
       data-slot="status-bar"
       aria-label={t("statusbar.label")}
-      className={`flex shrink-0 items-center gap-4 overflow-hidden px-3 text-xs text-muted ${className ?? ""}`.trim()}
+      className="flex shrink-0 items-center gap-4 overflow-hidden border-t border-border px-3 py-1 text-xs text-muted"
     >
       {totalLabel && (
         <span className="flex min-w-0 items-center gap-1.5">

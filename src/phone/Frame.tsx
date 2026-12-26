@@ -19,7 +19,11 @@ export function PhoneFrame({
       // pull to refresh in the installed app, and the whole page then
       // scrolls. The bottom keeps clear of the gesture bar, whose inset is
       // scaled by the page's zoom like any length.
-      className={`flex h-full gap-2 overflow-hidden bg-chrome p-2 pb-[max(--spacing(2),calc(env(safe-area-inset-bottom)/var(--phone-scale,1)))] text-fg ${row ? "flex-row pl-0" : "flex-col"}`}
+      // Around a content panel the frame is left unpainted, as the desktop's
+      // is: the panel's shadow paints it, and a theme can show the page's
+      // background (body's) through the panel. isolate keeps the panel, which
+      // is behind its siblings, above the page.
+      className={`isolate flex h-full gap-2 overflow-hidden bg-chrome p-2 has-data-[slot=content-panel]:bg-transparent pb-[max(--spacing(2),calc(env(safe-area-inset-bottom)/var(--phone-scale,1)))] text-fg ${row ? "flex-row pl-0" : "flex-col"}`}
     >
       {children}
     </div>
@@ -29,23 +33,31 @@ export function PhoneFrame({
 /** A panel's own look, for an element that cannot be a Panel. */
 export const PANEL_SURFACE = "rounded-panel border border-border bg-bg";
 
+// The panel the results sit in, the desktop's content panel, with the frame
+// drawn as its shadow, which PhoneFrame clips. Behind its siblings, so that the
+// shadow does not cover them, and clipping its own bars to its corners. The
+// desktop's is unpainted; here the rows' text
+// lies right on it, so a theme's scenery only shows through faintly.
+const CONTENT_SURFACE =
+  "relative -z-10 overflow-hidden rounded-panel border border-border bg-bg/80 shadow-[0_0_0_100vmax_var(--color-chrome)]";
+
 export function Panel({
   children,
   className = "",
   as: Tag = "section",
-  ref,
+  slot,
 }: {
   children: ReactNode;
   className?: string;
   as?: "section" | "main" | "div";
-  /** A callback, so one panel prop fits every tag it can render as. */
-  ref?: (el: HTMLElement | null) => void;
+  /** The part of the desktop it stands for, which themes style (docs/theming.md). */
+  slot?: "content-panel" | "title-bar";
 }) {
   return (
     <Tag
-      ref={ref}
       data-panel
-      className={`${PANEL_SURFACE} ${className}`.trim()}
+      data-slot={slot}
+      className={`${slot === "content-panel" ? CONTENT_SURFACE : PANEL_SURFACE} ${className}`.trim()}
     >
       {children}
     </Tag>

@@ -13,6 +13,7 @@ import { sharedPeers } from "../peerShare.js";
 import type {
   RemoteTheme,
   RemoteThemes,
+  RemoteCss,
   SearchQuery,
   SearchResult,
   SharedPeer,
@@ -42,6 +43,7 @@ vi.mock("../../core/logger.js", () => ({
 const ROOT = "/fake/root";
 let fx: ReturnType<typeof setup>;
 let themeReport: RemoteThemes | null = null;
+let cssReport: RemoteCss | null = null;
 
 function setup() {
   const { db, rootId } = newDb();
@@ -61,6 +63,7 @@ function setup() {
     },
     queryClient: { run } as unknown as RemoteDeps["queryClient"],
     theme: () => themeReport,
+    css: () => cssReport,
     logo: () => logoUrl,
     isScanning: (id) => scanning.has(id),
     peers: { shared: () => peerList, forward: peerForward },
@@ -83,6 +86,7 @@ function setup() {
 
 beforeEach(() => {
   themeReport = null;
+  cssReport = null;
   scanning.clear();
   logoUrl = "data:image/png;base64,AAA";
   fx = setup();
@@ -132,6 +136,17 @@ describe("callRemote", () => {
       status: 200,
       body: themeReport,
     });
+  });
+
+  it("theme_css_get returns the stylesheets, to a phone only", async () => {
+    cssReport = { appearance: null, theme: "a{}", custom: "" };
+    expect(await call("theme_css_get", {})).toEqual({
+      status: 200,
+      body: cssReport,
+    });
+    expect(
+      await callRemote(fx.deps, "theme_css_get", {}, shared, "pc"),
+    ).toEqual({ status: 404 });
   });
 
   it("logo_image returns the picked logo with no workspace", async () => {
@@ -184,6 +199,7 @@ describe("callRemote", () => {
       "logo_image",
       "missing_files_list",
       "tags_list_all",
+      "theme_css_get",
       "theme_get",
       "timeline_counts",
       "workspace_stats",
@@ -726,6 +742,7 @@ describe("callRemote with ALL_ID", () => {
       },
       queryClient: { run } as unknown as RemoteDeps["queryClient"],
       theme: () => null,
+      css: () => null,
       logo: () => "data:image/png;base64,AAA",
       isScanning: () => false,
       collections: () => [],
@@ -867,6 +884,7 @@ describe("callRemote with a collection", () => {
       },
       queryClient: { run } as unknown as RemoteDeps["queryClient"],
       theme: () => null,
+      css: () => null,
       logo: () => "data:image/png;base64,AAA",
       isScanning: () => false,
       collections: () => [

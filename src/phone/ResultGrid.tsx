@@ -5,7 +5,6 @@ import { hasTimeline } from "@/lib/mediaKind";
 import { fileNameOf } from "@/lib/relPath";
 import { cn } from "@/lib/utils";
 import { FileBadges } from "./FileBadges";
-import { Panel } from "./Frame";
 import {
   fileLabel,
   NoResults,
@@ -124,9 +123,9 @@ export function ResultGrid({
     </div>
   ) : (
     // p-2 is PHONE_PAD. The last row's gap adds to the bottom's.
-    <Panel as="main" ref={scrollRef} className={cn(RESULTS_PANEL, "p-2")}>
+    <div ref={scrollRef} className={cn(RESULTS_PANEL, "p-2")}>
       {body}
-    </Panel>
+    </div>
   );
 }
 
@@ -152,6 +151,10 @@ function Tile({
   const thumb = (className: string) => (
     <Thumb
       file={f}
+      // The card is the thumbnail alone, not the tile with the name: themes
+      // take a card for a painted box, and a drop-shadow on an unpainted one
+      // falls from the text too, which then shows twice.
+      slot="media-card"
       className={cn("rounded-md", className)}
       iconClassName="h-8 w-8"
     >
@@ -169,7 +172,10 @@ function Tile({
       {...press}
       onClick={() => onOpen({ workspaceId: f.workspaceId, id: f.id })}
       aria-label={label}
-      className={cn(LONG_PRESS_CLASS, "flex min-w-0 flex-col text-left")}
+      className={cn(
+        LONG_PRESS_CLASS,
+        "flex min-w-0 flex-col text-left text-fg",
+      )}
     >
       {thumb("min-h-0 flex-1")}
       <span

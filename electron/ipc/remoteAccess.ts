@@ -5,7 +5,7 @@ import type {
   RemoteOpenCodes,
   RemotePairing,
   RemotePeerCode,
-  RemoteThemes,
+  RemoteThemeReport,
 } from "../../shared/ipc/schema.js";
 import { encodePeerCode, PEER_NAME_MAX } from "../../shared/peerCode.js";
 import { parseRemoteWorkspaceId } from "../../shared/workspaceIds.js";
@@ -32,7 +32,7 @@ export interface RemoteIpcDeps {
   >;
   pairing: PairingCodes;
   peerPairing: PairingCodes;
-  theme: { set(t: RemoteThemes): void };
+  theme: { set(t: RemoteThemeReport): void };
   scan?: () => { addresses: ListenAddress[]; skipped: number };
 }
 

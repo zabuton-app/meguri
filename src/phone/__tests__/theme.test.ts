@@ -3,11 +3,14 @@ import { createElement, type ReactNode } from "react";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { REMOTE_THEME_TOKENS } from "@shared/remoteTheme";
-import type { RemoteTheme, RemoteThemes } from "@shared/ipc/schema";
+import type { RemoteCss, RemoteTheme, RemoteThemes } from "@shared/ipc/schema";
 import {
   applyRemoteTheme,
+  applyCachedTheme,
   applyRemoteThemes,
+  cacheCss,
   cacheTheme,
+  loadCachedCss,
   loadCachedTheme,
   useHostTheme,
 } from "../theme";
@@ -178,5 +181,90 @@ describe("phone theme", () => {
     renderHook(() => useHostTheme(false), { wrapper });
     await Promise.resolve();
     expect(invoke).not.toHaveBeenCalled();
+  });
+
+  const css = (over: Partial<RemoteCss> = {}): RemoteCss => ({
+    appearance: null,
+    theme: "a{}",
+    custom: "b{}",
+    ...over,
+  });
+  const styles = () =>
+    [...document.head.querySelectorAll("style")].map((s) => [
+      s.id,
+      s.textContent,
+    ]);
+
+  it("layers custom.css over the CSS theme, whichever came first", () => {
+    applyRemoteThemes(themes(), css({ theme: "" }));
+    applyRemoteThemes(themes(), css());
+    expect(styles()).toEqual([
+      ["meguri-css-theme", "a{}"],
+      ["meguri-custom-css", "b{}"],
+    ]);
+    applyRemoteThemes(themes(), css({ theme: "", custom: "" }));
+    expect(styles().map(([, text]) => text)).toEqual(["", ""]);
+  });
+
+  it("leaves the stylesheets out in plain mode, but not the colors", () => {
+    applyRemoteThemes(themes("#eeeeee"), css(), true);
+    expect(styles()).toEqual([]);
+    expect(document.documentElement.style.getPropertyValue("--c-bg")).toBe(
+      "#eeeeee",
+    );
+  });
+
+  it("matches the rules of a one-appearance theme to its colors", () => {
+    applyRemoteThemes(themes(), css({ appearance: "dark" }));
+    expect(document.documentElement.dataset.appearance).toBe("dark");
+  });
+
+  it("starts with the cached stylesheets, never without colors", () => {
+    cacheCss(css());
+    applyCachedTheme();
+    expect(styles()).toEqual([]);
+    cacheTheme(themes());
+    applyCachedTheme();
+    expect(styles()).toHaveLength(2);
+  });
+
+  it("fetches, applies and caches the stylesheets", async () => {
+    invoke.mockImplementation(async (channel: string) =>
+      channel === "theme_css_get" ? css() : themes(),
+    );
+    renderHook(() => useHostTheme(true), { wrapper });
+    await waitFor(() => expect(styles()).toHaveLength(2));
+    expect(loadCachedCss()).toEqual(css());
+  });
+
+  it("keeps the colors when the host refuses the stylesheets", async () => {
+    invoke.mockImplementation(async (channel: string) => {
+      if (channel === "theme_css_get") throw new Error("HTTP 500");
+      return themes("#010203");
+    });
+    renderHook(() => useHostTheme(true), { wrapper });
+    await waitFor(() =>
+      expect(document.documentElement.style.getPropertyValue("--c-bg")).toBe(
+        "#010203",
+      ),
+    );
+    expect(styles()).toEqual([]);
+  });
+
+  it("does not keep the last stylesheets when the new ones do not fit", () => {
+    const stored = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => stored.get(k) ?? null,
+      removeItem: (k: string) => stored.delete(k),
+      setItem: (k: string, v: string) => {
+        if (v.includes("big")) throw new Error("quota");
+        stored.set(k, v);
+      },
+    });
+    cacheCss(css());
+    expect(loadCachedCss()).toEqual(css());
+    cacheCss(css({ theme: "big{}" }));
+    expect(loadCachedCss()).toBeNull();
+    vi.unstubAllGlobals();
   });
 });

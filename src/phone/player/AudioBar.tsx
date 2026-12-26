@@ -29,6 +29,7 @@ export function AudioBar({
   const name = fileNameOf(file.relPath);
   return (
     <div
+      data-slot="audio-player-bar"
       role="region"
       aria-label={t("player.audio.region")}
       className={`flex shrink-0 items-center gap-x-2 text-sm text-fg ${

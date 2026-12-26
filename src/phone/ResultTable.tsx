@@ -126,12 +126,13 @@ function TableRow({
     // The whole row opens the file; the name's button is how a keyboard does.
     <div
       role="row"
+      data-slot="media-row"
       {...press}
       onClick={() => onOpen({ workspaceId: f.workspaceId, id: f.id })}
       className={cn(
         COLUMNS,
         LONG_PRESS_CLASS,
-        "absolute left-0 w-full cursor-pointer text-sm hover:bg-surface",
+        "absolute left-0 w-full cursor-pointer text-sm text-fg hover:bg-surface",
       )}
       style={{ top, height: TABLE_ROW_H }}
     >

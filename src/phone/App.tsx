@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import "@/ipc/client";
 import type { FileRow } from "@/ipc/types";
 import { I18nProvider, useI18n } from "@/i18n/I18nProvider";
+import { cn } from "@/lib/utils";
 import { ThemeProvider } from "@/themes/ThemeProvider";
 import { ALL_ID } from "@shared/workspaceIds";
 import { selectedWorkspace } from "./bridge";
@@ -24,7 +25,7 @@ import {
   type StepDir,
 } from "./neighbors";
 import { PANEL_SURFACE, PhoneFrame, ScreenPanel } from "./Frame";
-import { applyRemoteThemes, loadCachedTheme, useHostTheme } from "./theme";
+import { applyCachedTheme, useHostTheme } from "./theme";
 import { useWide } from "./useWide";
 import { WorkspaceRail } from "./WorkspaceRail";
 import {
@@ -272,7 +273,9 @@ function Library({
       <div
         data-library
         // Passes the page's height down to the frame (see PhoneFrame).
-        className="h-full"
+        // Hidden under the phone's file screen, whose background (the frame's)
+        // a theme may clear. visibility keeps the scroll position.
+        className={cn("h-full", openId !== null && !wide && "invisible")}
         inert={openId !== null}
         aria-hidden={openId !== null || undefined}
       >
@@ -318,6 +321,7 @@ function Library({
           <div
             ref={wide ? scrollerRef : undefined}
             data-panel={wide || undefined}
+            data-slot={wide ? "modal-panel" : undefined}
             // On the phone, passes the screen's background to the file's top bar.
             className={wide ? FILE_PANEL : "bg-inherit"}
           >
@@ -350,8 +354,7 @@ export function App() {
   // ThemeProvider's effect paints <html> with its scheme's bg after ours ran
   // in main.tsx; a parent's effect runs after its children's, so redo it here.
   useEffect(() => {
-    const cached = loadCachedTheme();
-    if (cached) applyRemoteThemes(cached);
+    applyCachedTheme();
   }, []);
 
   const [pairing, setPairing] = useState(location.pathname === "/pair");

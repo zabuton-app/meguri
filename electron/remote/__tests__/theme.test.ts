@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   RemoteThemeSchema,
   RemoteThemesSchema,
@@ -7,7 +10,7 @@ import {
   REMOTE_THEME_TOKENS,
   isThemeColor,
 } from "../../../shared/remoteTheme.js";
-import { createRemoteThemeStore } from "../theme.js";
+import { createRemoteThemeStore, readRemoteCss } from "../theme.js";
 
 const full = Object.fromEntries(
   REMOTE_THEME_TOKENS.map((t) => [t, "rgb(1, 2, 3)"]),
@@ -120,7 +123,44 @@ describe("createRemoteThemeStore", () => {
   it("returns the last report", () => {
     const s = createRemoteThemeStore();
     expect(s.get()).toBeNull();
-    s.set(themes);
-    expect(s.get()).toEqual(themes);
+    s.set({ ...themes, only: null });
+    expect(s.get()).toEqual({ ...themes, only: null });
+  });
+});
+
+describe("readRemoteCss", () => {
+  let dir: string;
+  const report = { ...themes, only: null };
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-remote-css-"));
+    fs.mkdirSync(path.join(dir, "themes"));
+    fs.writeFileSync(path.join(dir, "themes", "a.css"), "theme{}");
+    fs.writeFileSync(path.join(dir, "custom.css"), "custom{}");
+  });
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  it("reads the picked theme, and custom.css while it is on", () => {
+    expect(
+      readRemoteCss(
+        dir,
+        { cssTheme: "a.css", customCss: { enabled: true } },
+        report,
+      ),
+    ).toEqual({ appearance: null, theme: "theme{}", custom: "custom{}" });
+  });
+
+  it("sends nothing of what is off, missing or outside the folder", () => {
+    for (const cssTheme of [null, "gone.css", "../custom.css"])
+      expect(
+        readRemoteCss(dir, { cssTheme, customCss: { enabled: false } }, report),
+      ).toEqual({ appearance: null, theme: "", custom: "" });
+  });
+
+  it("names the one appearance the colors were read in", () => {
+    const off = { cssTheme: null, customCss: { enabled: false } };
+    expect(readRemoteCss(dir, off, { ...report, only: "dark" })).toMatchObject({
+      appearance: "dark",
+    });
+    expect(readRemoteCss(dir, off, null)).toBeNull();
   });
 });

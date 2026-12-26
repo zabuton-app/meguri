@@ -496,6 +496,7 @@ describe("remote access IPC handlers", () => {
     const both = {
       light: { appearance: "light", vars },
       dark: { appearance: "dark", vars },
+      only: null,
     };
     await report(both);
     const stored = store.get();

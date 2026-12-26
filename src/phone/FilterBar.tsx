@@ -17,7 +17,15 @@ export function FilterBar({
 }) {
   const { t } = useI18n();
   return (
-    <div className={cn("flex items-center gap-2 overflow-x-auto", THIN_SCROLL)}>
+    <div
+      data-slot="filter-bar"
+      className={cn(
+        // The padding, taken back by the margin, keeps a shadow a theme gives
+        // the buttons from being cut off by the scroller.
+        "-mb-1 flex items-center gap-2 overflow-x-auto pb-1 text-fg",
+        THIN_SCROLL,
+      )}
+    >
       <div
         role="group"
         aria-label={t("filter.kindFilter")}

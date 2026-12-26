@@ -19,6 +19,7 @@ import type { FileDetail, FileRow } from "@/ipc/types";
 import { isRemuxedVideo } from "@shared/playbackTracks";
 import { LoadFailed } from "./WorkspacePicker";
 import { Panel } from "./Frame";
+import { useWide } from "./useWide";
 import { FileInfo } from "./FileInfo";
 import { AudioPlayer } from "./player/AudioPlayer";
 import { useAudioActions, useLoadedAudio } from "./player/audioContext";
@@ -62,6 +63,7 @@ export function FileView({
   autoPlay,
 }: Props) {
   const { t } = useI18n();
+  const wide = useWide();
   const watchLater = useWatchLater();
   const onWatchLaterEdited = useRefreshOnClose();
   const q = useQuery({
@@ -174,7 +176,12 @@ export function FileView({
     // background is passed down so the bar, held at the top while the rest
     // scrolls under it, covers what passes beneath (#872).
     <div className="flex flex-col gap-2 bg-inherit p-2 text-fg">
-      <div className="sticky top-0 z-10 flex min-h-11 items-center gap-1 bg-inherit text-fg">
+      {/* On the phone the bar is on the frame, whose color a theme may clear:
+          the blur then keeps the label readable over what passes beneath. */}
+      <div
+        data-slot={wide ? undefined : "title-bar"}
+        className="sticky top-0 z-10 flex min-h-11 items-center gap-1 bg-inherit text-fg backdrop-blur-md"
+      >
         <button
           type="button"
           onClick={onBack}

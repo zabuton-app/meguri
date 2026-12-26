@@ -94,6 +94,7 @@ async function start(over: Partial<RemoteServerOptions> = {}) {
       run: vi.fn(async () => ({ items: [], nextCursor: null })) as never,
     },
     theme: () => null,
+    css: () => null,
     logo: () => "data:image/png;base64,AAA",
     isScanning: () => false,
     collections: () => [],

@@ -143,6 +143,7 @@ async function start(
       run: vi.fn(async () => ({ items: [], nextCursor: null })) as never,
     },
     theme: () => null,
+    css: () => null,
     logo: () => "data:image/png;base64,AAA",
     isScanning: () => false,
     collections: () => [],
@@ -619,7 +620,7 @@ describe("RemoteServer", () => {
     expect(page.status).toBe(200);
     expect(page.body).toBe("<html>");
     expect(page.headers["content-security-policy"]).toBe(
-      "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+      "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
     );
     expect(page.headers["x-content-type-options"]).toBe("nosniff");
     expect(page.headers["cache-control"]).toBe("no-cache");
