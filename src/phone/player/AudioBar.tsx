@@ -1,4 +1,6 @@
 import { Pause, Play, X } from "lucide-react";
+import { NowPlayingBars } from "@/audio/NowPlayingBars";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import type { FileRow } from "@/ipc/types";
 import { useI18n } from "@/i18n/I18nProvider";
 import { fileNameOf } from "@/lib/relPath";
@@ -22,6 +24,7 @@ export function AudioBar({
   const { t } = useI18n();
   const { file, player } = useLoadedAudio();
   const { close } = useAudioActions();
+  const reducedMotion = usePrefersReducedMotion();
   if (!file) return null;
   const name = fileNameOf(file.relPath);
   return (
@@ -44,7 +47,13 @@ export function AudioBar({
           file={file}
           className="h-9 w-9 shrink-0 rounded-item"
           iconClassName="h-4 w-4"
-        />
+        >
+          {player.playing && !reducedMotion && (
+            <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-white">
+              <NowPlayingBars playing />
+            </span>
+          )}
+        </Thumb>
         <span className="min-w-0 truncate">{name}</span>
       </button>
       <button

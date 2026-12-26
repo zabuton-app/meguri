@@ -147,6 +147,28 @@ describe("audio on the phone after its file view closes", () => {
     ).toBe("42");
   });
 
+  it("the bar's thumbnail bobs only while the audio plays", async () => {
+    render(<App />);
+    await open("song1.mp3");
+    await close();
+    expect(within(bar()!).getByTestId("now-playing")).toBeTruthy();
+    fireEvent.click(within(bar()!).getByRole("button", { name: "Pause" }));
+    expect(within(bar()!).queryByTestId("now-playing")).toBeNull();
+  });
+
+  it("the bar's thumbnail stays plain under reduce motion", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("prefers-reduced-motion"),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    render(<App />);
+    await open("song1.mp3");
+    await close();
+    expect(within(bar()!).getByRole("button", { name: "Pause" })).toBeTruthy();
+    expect(within(bar()!).queryByTestId("now-playing")).toBeNull();
+  });
+
   it("the bar pauses and resumes", async () => {
     render(<App />);
     await open("song1.mp3");
