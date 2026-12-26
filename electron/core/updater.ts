@@ -74,6 +74,15 @@ function releasesPage(): string {
 }
 
 /**
+ * The latest release's page, for reading its notes: GitHub redirects it to the
+ * newest stable release. Store installs go there too, unlike with
+ * updateDownloadUrl(), since the Store page is for updating.
+ */
+export function latestReleasePage(): string {
+  return `${releasesPage()}/latest`;
+}
+
+/**
  * Where the "View" action for an update should send the user. Store-installed
  * builds (appx, `process.windowsStore`) are updated by the Store itself, so
  * they go to the Store product page; everything else, and a Store install of
@@ -248,7 +257,11 @@ export async function checkForUpdates(
 
 export function getUpdateSettings(): UpdateSettings {
   const { update } = loadConfig();
-  return { autoCheck: update.autoCheck, ignoredVersion: update.ignoredVersion };
+  return {
+    autoCheck: update.autoCheck,
+    ignoredVersion: update.ignoredVersion,
+    latestReleaseUrl: latestReleasePage(),
+  };
 }
 
 export function setAutoCheck(enabled: boolean): void {
