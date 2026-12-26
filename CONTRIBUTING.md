@@ -399,6 +399,15 @@ to the same pull request before it is merged. Words that appear in the app
 (menus, buttons, settings) follow the app's own translations in
 `src/i18n/locales/`.
 
+### Translated READMEs
+
+`docs/readme/README.<lang>.md` are short versions of the [README](README.md) in
+the same five languages. They cover the introduction, the main features, the
+downloads and the key points of privacy, and link to the guide and the English
+README for the rest. A change to one of those parts of the README changes the
+translations too; other changes do not need to. As with the guide, you can send
+it in English only and a maintainer adds the translations.
+
 ## Releases
 
 Releases use **Semantic Versioning** with a `v` prefix and an annotated tag:
