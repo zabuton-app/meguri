@@ -397,7 +397,7 @@ describe("createPeerRouter", () => {
   it("refuses history_clear and missing_files_purge on a remote workspace", async () => {
     const { call, router } = setup();
     await expect(
-      value(router.route("history_clear", undefined as never)),
+      value(router.route("history_clear", undefined)),
     ).rejects.toThrow("Not available on a remote workspace");
     await expect(
       value(
