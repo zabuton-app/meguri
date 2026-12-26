@@ -4,6 +4,8 @@ import type { Catalog } from "../message";
 export const ko: Catalog = {
   // common
   "common.close": "닫기",
+  "common.previousSlide": "이전 슬라이드",
+  "common.nextSlide": "다음 슬라이드",
   "common.retry": "다시 시도",
   "common.cancel": "취소",
   "common.ok": "확인",

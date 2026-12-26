@@ -3,6 +3,8 @@
 export const ja = {
   // 共通
   "common.close": "閉じる",
+  "common.previousSlide": "前のスライド",
+  "common.nextSlide": "次のスライド",
   "common.retry": "もう一度読み込む",
   "common.cancel": "キャンセル",
   "common.ok": "OK",
