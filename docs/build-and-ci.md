@@ -261,6 +261,11 @@ runs; Dependabot updates the SHA and the comment together. A version update
 must be a week old before it is proposed. Security updates are not held back or
 grouped: they arrive as soon as an advisory is published.
 
+Every workflow limits `GITHUB_TOKEN` with a `permissions` block, and checkout
+steps set `persist-credentials: false`, so the install scripts that `npm ci`
+runs find no token on disk. In `build.yml` only the `release` job can write to
+the repository.
+
 `@types/node` follows the major of the Node.js that Electron bundles (check it
 with `ELECTRON_RUN_AS_NODE=1 npx electron -p process.versions.node`), since the
 main process runs there. Dependabot ignores its major updates; when Electron
