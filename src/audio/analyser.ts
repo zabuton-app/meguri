@@ -18,6 +18,7 @@
 // feeds the analyser silence. The server answers with
 // Access-Control-Allow-Origin: * (see electron/core/server.ts).
 import log from "@/lib/logger";
+import { SPECTRUM_FFT_SIZE, SPECTRUM_SMOOTHING } from "./spectrumBands";
 
 interface Tap {
   ctx: AudioContext;
@@ -30,13 +31,6 @@ interface Tap {
 // leak a context) on every play/pause.
 const taps = new WeakMap<HTMLMediaElement, Tap | null>();
 
-// 4096 gives 2048 bins (~11.7 Hz each at 48 kHz): fine enough for the
-// log-spaced bands the display draws to tell the bass bands apart, while the
-// ~85 ms window still follows a beat. The FFT cost at this size is negligible.
-export const SPECTRUM_FFT_SIZE = 4096;
-// Per-frame smoothing inside the analyser itself; the display adds its own
-// decay on top so that a pause falls away rather than freezing.
-const SMOOTHING = 0.75;
 // How long after a pause the context is suspended: longer than the display's
 // decay (about a second), short enough that a track left paused does not keep
 // the audio thread up.
@@ -60,7 +54,7 @@ export function attachAnalyser(el: HTMLMediaElement): AnalyserNode | null {
     // just means no tap. Creating the source is the point of no return.
     const analyser = ctx.createAnalyser();
     analyser.fftSize = SPECTRUM_FFT_SIZE;
-    analyser.smoothingTimeConstant = SMOOTHING;
+    analyser.smoothingTimeConstant = SPECTRUM_SMOOTHING;
     analyser.connect(ctx.destination);
     const source = ctx.createMediaElementSource(el);
     const tap: Tap = { ctx, analyser };

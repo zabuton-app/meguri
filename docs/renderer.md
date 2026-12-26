@@ -189,6 +189,15 @@ The display is off under the "Audio spectrum" preference and under the OS
 reduce-motion setting; where Web Audio is unavailable it draws nothing and
 playback is unaffected.
 
+The canvas itself is `SpectrumCanvas`, which knows no player and no
+preferences, so the phone's audio view (`src/phone/player/AudioPlayer.tsx`)
+draws the same patterns. The rest is the phone's own: the pattern is chosen in
+its audio view and kept on the phone (`spectrumChoice.ts`), and
+`src/phone/player/analyser.ts` builds the graph. A phone's browser may refuse
+to start an `AudioContext` outside a tap, and a routed element is silent until
+its context runs, so the element is routed only once the context is running.
+With the spectrum off, it is not routed at all.
+
 ## Pet
 
 The pet (`src/components/pet/`) is a pixel-art zabuton that lives in the

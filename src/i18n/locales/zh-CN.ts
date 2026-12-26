@@ -1768,6 +1768,5 @@ export const zhCN: Catalog = {
   "phone.sceneAt": "跳转到 {time}",
   "phone.bookmarkAt": "{time} 处的书签",
   "phone.exitFullscreen": "退出全屏",
-  "phone.showVisualizer": "显示可视化效果",
-  "phone.showCover": "显示封面",
+  "phone.spectrumOff": "关闭",
 };

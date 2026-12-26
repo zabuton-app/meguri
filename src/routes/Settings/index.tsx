@@ -63,8 +63,8 @@ import { useExtraSettingsSections } from "@/settings/extraSections";
 import {
   isSpectrumPattern,
   SPECTRUM_PATTERN_OPTIONS,
-  type SpectrumPattern,
 } from "@/audio/spectrumPatterns";
+import { SPECTRUM_PATTERN_LABELS } from "@/audio/spectrumLabels";
 
 const BUY_ME_A_COFFEE_URL = "https://buymeacoffee.com/amgsk";
 
@@ -84,21 +84,6 @@ const LIST_THUMB_SIZE_LABELS: Record<ListThumbSize, TranslationKey> = {
   small: "settings.listThumbSizeSmall",
   medium: "settings.listThumbSizeMedium",
   large: "settings.listThumbSizeLarge",
-};
-
-const SPECTRUM_PATTERN_LABELS: Record<SpectrumPattern, TranslationKey> = {
-  bars: "settings.audioSpectrumPatternBars",
-  ring: "settings.audioSpectrumPatternRing",
-  led: "settings.audioSpectrumPatternLed",
-  mirror: "settings.audioSpectrumPatternMirror",
-  wave: "settings.audioSpectrumPatternWave",
-  area: "settings.audioSpectrumPatternArea",
-  particles: "settings.audioSpectrumPatternParticles",
-  strings: "settings.audioSpectrumPatternStrings",
-  ridge: "settings.audioSpectrumPatternRidge",
-  ripple: "settings.audioSpectrumPatternRipple",
-  orbs: "settings.audioSpectrumPatternOrbs",
-  barcode: "settings.audioSpectrumPatternBarcode",
 };
 
 const WINDOW_BUTTONS_LABELS: Record<WindowButtons, TranslationKey> = {

@@ -1,6 +1,7 @@
 // The phone's audio player, shared by the file view and the bar over the
 // library. Apart from the provider so its file exports only components.
 import { createContext, useContext } from "react";
+import type { SpectrumPattern } from "@/audio/spectrumPatterns";
 import type { FileRow } from "@/ipc/types";
 import type { StepDir } from "../neighbors";
 import type { Player } from "./usePlayer";
@@ -20,11 +21,12 @@ export interface AudioActions {
   /** What next and previous in the OS media controls do; null for nothing. */
   setStepper: (step: Stepper | null) => void;
   /**
-   * The analyser tapping the element, for the visualizer. The first call for
-   * an element routes it through Web Audio, so call it from a tap. Null
-   * without Web Audio.
+   * The analyser tapping the element, for the spectrum. Null without an
+   * element or Web Audio.
    */
   ensureAnalyser: () => AnalyserNode | null;
+  /** Picks the spectrum's pattern (null turns it off), for this phone. */
+  setSpectrum: (pattern: SpectrumPattern | null) => void;
 }
 
 /** Stable, so using it alone does not render on every tick of the clock. */
@@ -34,6 +36,8 @@ export interface LoadedAudio {
   /** Null when nothing is loaded. */
   file: FileRow | null;
   player: Player;
+  /** The spectrum pattern chosen on this phone; null while it is off. */
+  spectrum: SpectrumPattern | null;
 }
 
 export const LoadedAudioContext = createContext<LoadedAudio | null>(null);

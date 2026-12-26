@@ -1,13 +1,20 @@
-import { useState } from "react";
-import { BarChart3, Image, Music } from "lucide-react";
-import { useI18n } from "@/i18n/I18nProvider";
+import { Music } from "lucide-react";
+import { SpectrumCanvas } from "@/audio/SpectrumCanvas";
+import { PATTERN_LAYOUT } from "@/audio/spectrumPatterns";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { cn } from "@/lib/utils";
+import { hasWebAudio } from "./analyser";
+import { useAudioActions, useLoadedAudio } from "./audioContext";
 import { Controls } from "./Controls";
 import { SeekBar } from "./SeekBar";
-import { useAudioActions } from "./audioContext";
-import { Visualizer, hasWebAudio } from "./Visualizer";
+import { SpectrumMenu } from "./SpectrumMenu";
 import type { Player } from "./usePlayer";
 
-/** The file view's audio controls; the element itself is the AudioProvider's. */
+/**
+ * The file view's audio stage and controls; the element itself is the
+ * AudioProvider's. The stage is laid out as the desktop's (AudioStage), but
+ * the controls stay below it: a phone has no hover to bring them back with.
+ */
 export function AudioPlayer({
   player,
   cover,
@@ -17,65 +24,57 @@ export function AudioPlayer({
   cover?: string;
   bookmarks: number[];
 }) {
-  const { t } = useI18n();
-  const { ensureAnalyser } = useAudioActions();
-  const [visualizer, setVisualizer] = useState(false);
-  const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
+  const { ensureAnalyser, setSpectrum } = useAudioActions();
+  const { file, spectrum } = useLoadedAudio();
+  const reducedMotion = usePrefersReducedMotion();
   const webAudio = hasWebAudio();
-  // Plain playback stays native: the element is routed through Web Audio only
-  // once the visualizer is first asked for, inside this tap.
-  const toggle = () => {
-    if (!visualizer) setAnalyser(ensureAnalyser());
-    setVisualizer((v) => !v);
-  };
+  const pattern = webAudio && !reducedMotion ? spectrum : null;
+  const layout = pattern && PATTERN_LAYOUT[pattern];
   return (
     <div>
-      <div className="flex justify-center p-3">
-        <div className="relative h-60 w-60">
-          {!visualizer &&
-            (cover ? (
-              <img
-                src={cover}
-                alt=""
-                className="h-full w-full rounded-panel object-cover"
-              />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center rounded-panel bg-surface text-muted">
-                <Music className="h-16 w-16" aria-hidden />
-              </div>
-            ))}
-          {webAudio && (
-            <div
-              className={
-                visualizer
-                  ? "h-full w-full overflow-hidden rounded-panel bg-surface"
-                  : undefined
-              }
-            >
-              <Visualizer
-                analyser={analyser}
-                active={visualizer}
-                playing={player.playing}
-              />
-            </div>
-          )}
-          {webAudio && (
-            <button
-              type="button"
-              aria-label={t(
-                visualizer ? "phone.showCover" : "phone.showVisualizer",
-              )}
-              onClick={toggle}
-              className="absolute right-1 bottom-1 flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white"
-            >
-              {visualizer ? (
-                <Image className="h-5 w-5" aria-hidden />
-              ) : (
-                <BarChart3 className="h-5 w-5" aria-hidden />
-              )}
-            </button>
-          )}
-        </div>
+      <div
+        className={cn(
+          "relative flex aspect-video max-h-[calc(60svh/var(--phone-scale,1))] w-full items-center justify-center overflow-hidden",
+          cover ? "bg-black" : "bg-overlay text-muted",
+        )}
+      >
+        {cover ? (
+          <img
+            src={cover}
+            alt=""
+            // A mouse drag on it is a swipe, not the browser's image drag.
+            draggable={false}
+            className="h-full w-full object-contain"
+          />
+        ) : (
+          <Music
+            className={cn(
+              !layout && "size-1/3",
+              layout?.glyph === "center" && "size-11",
+              layout?.glyph === "corner" && "absolute top-3.5 left-4 size-5",
+            )}
+            strokeWidth={1.5}
+            aria-hidden
+          />
+        )}
+        {/* Once a file is loaded: until then there is no element to tap. */}
+        {pattern && layout && file && (
+          <SpectrumCanvas
+            pattern={pattern}
+            getAnalyser={ensureAnalyser}
+            active={player.playing}
+            mode={cover ? "overlay" : "full"}
+            className={cover ? layout.overlayBox : "absolute inset-0"}
+          />
+        )}
+        {webAudio && (
+          <SpectrumMenu
+            value={spectrum}
+            onChange={setSpectrum}
+            disabled={reducedMotion}
+            className="absolute right-1 bottom-1"
+          />
+        )}
       </div>
       <div className="px-2 pt-1">
         <Controls player={player}>
