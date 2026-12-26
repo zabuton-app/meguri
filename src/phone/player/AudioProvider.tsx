@@ -13,6 +13,7 @@ import {
 } from "react";
 import type { FileRow } from "@/ipc/types";
 import { useMediaSession } from "@/hooks/useMediaSession";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { mediaSrcOf } from "@/lib/mediaSrc";
 import { fileNameOf, folderPathOf } from "@/lib/relPath";
 import { hasThumbFile, thumbUrl } from "@/lib/thumbUrl";
@@ -22,8 +23,9 @@ import {
   type AudioActions,
   type Stepper,
 } from "./audioContext";
+import { connectAnalyser } from "./analyser";
+import { useSpectrumChoice } from "./spectrumChoice";
 import { playElement, usePlayer } from "./usePlayer";
-import { connectAnalyser } from "./Visualizer";
 
 export function AudioProvider({ children }: { children: ReactNode }) {
   // A new object for every open(), so opening the loaded file again plays it.
@@ -48,12 +50,28 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       playerRef(el);
       if (!el) {
         // A graph belongs to its element.
-        void graphRef.current?.ctx.close().catch(() => {});
+        graphRef.current?.close();
         graphRef.current = null;
       }
     },
     [playerRef],
   );
+
+  const ensureAnalyser = useCallback(() => {
+    if (!graphRef.current && elRef.current)
+      graphRef.current = connectAnalyser(elRef.current);
+    return graphRef.current?.analyser ?? null;
+  }, []);
+
+  // With the spectrum off, the element stays out of Web Audio and plays
+  // natively. A layout effect, so that opening a file or picking a pattern
+  // builds the context within its tap: iOS starts one only from a tap.
+  const [spectrum, setSpectrum] = useSpectrumChoice();
+  const reducedMotion = usePrefersReducedMotion();
+  const drawn = spectrum !== null && !reducedMotion;
+  useLayoutEffect(() => {
+    if (opened && drawn) ensureAnalyser();
+  }, [opened, drawn, ensureAnalyser]);
 
   // Once the element has the file's src. A layout effect, so that it still
   // runs within the tap that opened the file: iOS asks for one.
@@ -68,13 +86,10 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       // Taking the element off the page is what stops it.
       close: () => setOpened(null),
       setStepper: (step) => setStepperState(() => step),
-      ensureAnalyser: () => {
-        if (!graphRef.current && elRef.current)
-          graphRef.current = connectAnalyser(elRef.current);
-        return graphRef.current?.analyser ?? null;
-      },
+      ensureAnalyser,
+      setSpectrum,
     }),
-    [],
+    [ensureAnalyser, setSpectrum],
   );
 
   // The lock screen and the media notification (#890).
@@ -102,7 +117,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
 
   return (
     <AudioActionsContext.Provider value={actions}>
-      <LoadedAudioContext.Provider value={{ file, player }}>
+      <LoadedAudioContext.Provider value={{ file, player, spectrum }}>
         {children}
         {file && <audio ref={ref} src={player.src} preload="metadata" />}
       </LoadedAudioContext.Provider>

@@ -2,11 +2,8 @@
 // speakers, absent (not broken) where Web Audio does not exist, and kept in
 // step with the element's own play/pause from inside.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  attachAnalyser,
-  SPECTRUM_FFT_SIZE,
-  SUSPEND_AFTER_MS,
-} from "@/audio/analyser";
+import { attachAnalyser, SUSPEND_AFTER_MS } from "@/audio/analyser";
+import { SPECTRUM_FFT_SIZE } from "@/audio/spectrumBands";
 
 vi.mock("@/lib/logger", () => ({
   default: { warn: vi.fn(), info: vi.fn(), error: vi.fn() },
