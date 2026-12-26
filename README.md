@@ -4,12 +4,15 @@
 
 # Meguri
 
-**Redefining what a media manager is supposed to be.**
-
-_Stay Simple, Go Deep._
-
 A local-first media library for your videos, photos, and audio — scan,
 browse, search, and play. No cloud, no account.
+
+English |
+[日本語](./docs/readme/README.ja.md) |
+[简体中文](./docs/readme/README.zh-CN.md) |
+[한국어](./docs/readme/README.ko.md) |
+[Français](./docs/readme/README.fr.md) |
+[Español](./docs/readme/README.es.md)
 
 [![Test](https://github.com/zabuton-app/meguri/actions/workflows/test.yml/badge.svg)](https://github.com/zabuton-app/meguri/actions/workflows/test.yml)
 [![Build](https://github.com/zabuton-app/meguri/actions/workflows/build.yml/badge.svg)](https://github.com/zabuton-app/meguri/actions/workflows/build.yml)
