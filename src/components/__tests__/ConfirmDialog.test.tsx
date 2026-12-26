@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { useConfirm } from "@/components/ConfirmDialog";
 import {
@@ -44,6 +44,30 @@ function MenuConfirm() {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/** Asks a little later, like deleting a tag: outside the click's own update,
+ *  React runs effects some time after the prompt is on screen. */
+function LateConfirm() {
+  const confirm = useConfirm();
+  const [answer, setAnswer] = useState("");
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          setTimeout(() => {
+            void confirm({ message: "Late?" }).then((ok) =>
+              setAnswer(String(ok)),
+            );
+          }, 0);
+        }}
+      >
+        ask
+      </button>
+      <output>{answer}</output>
+    </>
   );
 }
 
@@ -124,5 +148,37 @@ describe("ConfirmProvider", () => {
         "first:false,second:true",
       ),
     );
+  });
+
+  it("claims Escape from the moment it is on screen", async () => {
+    // The modal underneath closes on an Escape nobody claimed.
+    const unclaimed = vi.fn();
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.defaultPrevented) unclaimed();
+    };
+    window.addEventListener("keydown", onKey);
+    // Runs right after the DOM changed, before React's passive effects.
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector('[role="alertdialog"]')) return;
+      observer.disconnect();
+      fireEvent.keyDown(document, { key: "Escape" });
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    try {
+      renderWithProviders(<LateConfirm />);
+      const ask = screen.getByRole("button", { name: "ask" });
+      ask.focus();
+      fireEvent.click(ask);
+
+      await waitFor(() =>
+        expect(screen.getByRole("status").textContent).toBe("false"),
+      );
+      expect(unclaimed).not.toHaveBeenCalled();
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(document.activeElement).toBe(ask);
+    } finally {
+      observer.disconnect();
+      window.removeEventListener("keydown", onKey);
+    }
   });
 });

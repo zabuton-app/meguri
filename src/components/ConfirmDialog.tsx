@@ -7,6 +7,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -107,10 +108,16 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   // the effect below so the opener is read before the OK button takes focus.
   useModalFocus(panelRef, { active: state !== null, initialFocus: okRef });
 
-  // Esc cancels / Enter confirms. Focus the confirm button when opened.
+  // Focus the confirm button when opened, and again for each queued prompt.
   useEffect(() => {
+    if (state) okRef.current?.focus();
+  }, [state]);
+
+  // Esc cancels / Enter confirms. A layout effect, so the keys are claimed as
+  // soon as the prompt is on screen: a passive effect may run later, and an
+  // Escape in between would close the modal underneath instead.
+  useLayoutEffect(() => {
     if (!state) return;
-    okRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
