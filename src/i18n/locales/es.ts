@@ -4,6 +4,8 @@ import type { Catalog } from "../message";
 export const es: Catalog = {
   // common
   "common.close": "Cerrar",
+  "common.previousSlide": "Diapositiva anterior",
+  "common.nextSlide": "Diapositiva siguiente",
   "common.retry": "Reintentar",
   "common.cancel": "Cancelar",
   "common.ok": "Aceptar",

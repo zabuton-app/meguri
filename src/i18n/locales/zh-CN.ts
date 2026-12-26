@@ -4,6 +4,8 @@ import type { Catalog } from "../message";
 export const zhCN: Catalog = {
   // common
   "common.close": "关闭",
+  "common.previousSlide": "上一张幻灯片",
+  "common.nextSlide": "下一张幻灯片",
   "common.retry": "重试",
   "common.cancel": "取消",
   "common.ok": "确定",
