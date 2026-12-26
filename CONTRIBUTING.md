@@ -417,6 +417,28 @@ Pushing a `v*` tag triggers the release build workflow
 distributable packages for Linux, Windows, and macOS. Tagging and releasing is
 done by maintainers.
 
+### Testing release candidates
+
+Before some releases, a release candidate (`vX.Y.Z-rc.N`) is published as a
+pre-release on the [releases page](https://github.com/zabuton-app/meguri/releases).
+The app never offers it as an update. To hear about one:
+
+- subscribe to the [releases feed](https://github.com/zabuton-app/meguri/releases.atom),
+  which lists release candidates as well as stable releases, or
+- on GitHub, choose **Watch → Custom → Releases** on the repository to be
+  notified about published releases.
+
+The notes of each release candidate say what to test and where to report what
+you find.
+
+An installed release candidate uses the same data directory as the stable app.
+To keep it away from your own library, start it with
+`--user-data-dir=<an empty folder>` and add a copy of your media.
+
+A release candidate runs under the version number of the release it leads to, so
+the app does not tell you about the next candidate or that stable release.
+Install those by hand from the releases page.
+
 ## License
 
 By contributing, you agree that your contributions will be licensed under the
