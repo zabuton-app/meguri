@@ -225,12 +225,14 @@ GitHub Actions workflows live in `.github/workflows/`:
   `test:core` again on macOS and on Windows, `test:renderer`, the E2E tests
   (`test:e2e:headless`), and `lint` with `format:check`. Everything but the
   macOS and Windows jobs runs on Ubuntu; those two are there for the core tests
-  that differ by platform. On a pull request that changes only documentation
-  (`docs/`, `guide/` and Markdown files), the `Detect changes` job skips the
-  core suite on all three systems and E2E; a skipped job satisfies a required
-  check. `guide/commands.md` is read by the core tests, so a change to it runs
-  everything, as does a push to `main`, a
-  manual run and the run before a release. The hand-written Pages HTML (`docs/*.html`) is
+  that differ by platform. The macOS job is skipped on pull requests, because
+  the wait for a macOS runner held up merges; it runs on a push to `main`, on a
+  manual run and before a release. On a pull request that changes only
+  documentation (`docs/`, `guide/` and Markdown files), the `Detect changes` job
+  also skips the core suite on Ubuntu and Windows, and E2E; a skipped job
+  satisfies a required check. `guide/commands.md` is read by the core tests, so
+  a change to it does not count as documentation. A push to `main`, a manual run
+  and the run before a release run everything. The hand-written Pages HTML (`docs/*.html`) is
   left out of Prettier. Another job, `Guide build`, builds the user guide
   (`guide/`, a package of its own) and runs its two checks: every language has
   the pages English has (`scripts/check-locales.mjs`), and every link that
