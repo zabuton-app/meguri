@@ -24,6 +24,10 @@ updates:
       # sigma 3 until the move is planned (#764). Remove this then.
       - dependency-name: "sigma"
         update-types: ["version-update:semver-major"]
+      # typescript-eslint does not support TypeScript 7 yet, so npm install
+      # fails (#765). Remove this when both are updated together.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
     labels: [dependencies, "area: deps"]
     # chore(deps) / chore(deps-dev), as the history already uses.
     commit-message:
