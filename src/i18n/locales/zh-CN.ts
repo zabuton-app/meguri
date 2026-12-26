@@ -169,6 +169,7 @@ export const zhCN: Catalog = {
   "settings.updateDesc": "检查是否有新版本可用。",
   "settings.updateCheckNow": "立即检查",
   "settings.updateAuto": "自动检查",
+  "settings.updateReleaseNotes": "最新版本的发布说明",
   "update.available": "版本 {version} 可用",
   "update.availableDesc": "当前版本：{current}",
   "update.view": "打开发布页",

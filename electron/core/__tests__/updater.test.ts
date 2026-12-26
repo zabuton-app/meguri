@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   compareVersions,
+  latestReleasePage,
   releasesPage,
   configureUpdater,
   updateDownloadUrl,
@@ -105,6 +106,19 @@ describe("releasesPage", () => {
     });
     expect(releasesPage()).toBe(
       "https://github.com/someone/other-app/releases",
+    );
+  });
+});
+
+describe("latestReleasePage", () => {
+  it("points at the latest release of the repository the app was started with", () => {
+    configureUpdater({
+      repo: { owner: "someone", name: "other-app" },
+      msStoreProductId: "9ABCDEFGHIJK",
+      envPrefix: "OTHER",
+    });
+    expect(latestReleasePage()).toBe(
+      "https://github.com/someone/other-app/releases/latest",
     );
   });
 });

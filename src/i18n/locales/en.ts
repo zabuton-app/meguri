@@ -191,6 +191,7 @@ export const en: Catalog = {
   "settings.updateDesc": "Check whether a newer version is available.",
   "settings.updateCheckNow": "Check now",
   "settings.updateAuto": "Check automatically",
+  "settings.updateReleaseNotes": "Latest release notes",
   "update.available": "Version {version} is available",
   "update.availableDesc": "Current version: {current}",
   "update.view": "Open release",
