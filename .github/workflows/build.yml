@@ -72,17 +72,41 @@ jobs:
       - name: Build (main / preload / renderer)
         run: npm run build
 
+      # The official macOS build has a step of its own below, so that no other
+      # job is given the Apple secrets.
       - name: Package
+        if: matrix.platform != 'mac-arm64' || github.repository != 'zabuton-app/meguri'
         run: npx electron-builder ${{ matrix.args }} --publish never
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # No Apple certificate, so regular macOS signing / notarization is
-          # skipped. Left as-is, electron-builder's repackaging invalidates the
-          # Electron binaries' signatures and Gatekeeper rejects the app as
-          # "damaged" with no way to open it, so the afterPack hook
+          # A fork has no Apple certificate, so regular macOS signing /
+          # notarization is skipped. Left as-is, electron-builder's repackaging
+          # invalidates the Electron binaries' signatures and Gatekeeper rejects
+          # the app as "damaged" with no way to open it, so the afterPack hook
           # (scripts/after-pack.mjs) ad-hoc signs the bundle to restore a
           # valid signature.
           CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      # Fails when a secret is missing, rather than releasing an unsigned app.
+      - name: Package, sign and notarize (macOS)
+        if: matrix.platform == 'mac-arm64' && github.repository == 'zabuton-app/meguri'
+        run: |
+          export APPLE_API_KEY="$RUNNER_TEMP/notarization-key.p8"
+          trap 'rm -f "$APPLE_API_KEY"' EXIT
+          # notarytool takes the path of the key, not its content.
+          (umask 077 && printf %s "$APPLE_API_KEY_BASE64" | base64 --decode > "$APPLE_API_KEY")
+          npx electron-builder ${{ matrix.args }} --publish never -c.mac.forceCodeSigning=true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+
+      - name: Verify the signed app (macOS)
+        if: matrix.platform == 'mac-arm64' && github.repository == 'zabuton-app/meguri'
+        run: scripts/verify-mac-release.sh release/*.dmg
 
       - name: Upload artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
