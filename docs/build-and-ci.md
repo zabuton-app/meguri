@@ -193,16 +193,33 @@ the Node.js version bundled with Electron.
 
 ### macOS code signing
 
-There is no Apple developer certificate, so regular signing / notarization is
-skipped (`CSC_IDENTITY_AUTO_DISCOVERY: false` in CI). Skipping alone is not
-enough: electron-builder's repackaging invalidates the Electron binaries'
-original signatures, and an app with an _invalid_ signature is rejected by
-Gatekeeper on Apple silicon as "damaged" with no way to open it. The
-`afterPack` hook (`scripts/after-pack.mjs`, which calls
-`scripts/mac-adhoc-sign.mjs`) therefore ad-hoc signs the bundle, which restores a valid signature; users then only need the one-time
-"Open Anyway" approval for an un-notarized app. If real certificates are
-configured later (`CSC_LINK` / `CSC_NAME`), the hook steps aside
-automatically.
+The macOS job of `build.yml` signs the official build with a Developer ID
+Application certificate and has Apple notarize it, so it opens without the
+"Apple could not verify…" dialog. electron-builder does both, with its default
+hardened runtime entitlements. The step runs only in `zabuton-app/meguri`, reads
+these repository secrets, and fails if the signing or the notarization does:
+
+| Secret                 | Content                                              |
+| ---------------------- | ---------------------------------------------------- |
+| `MAC_CSC_LINK`         | The certificate and its private key, a base64 `.p12` |
+| `MAC_CSC_KEY_PASSWORD` | The password of the `.p12`                           |
+| `APPLE_API_KEY`        | The App Store Connect API key, a base64 `.p8`        |
+| `APPLE_API_KEY_ID`     | The ID of that key                                   |
+| `APPLE_API_ISSUER`     | The issuer ID of the App Store Connect team          |
+
+`scripts/verify-mac-release.sh` then takes the app out of the dmg, checks that
+Gatekeeper accepts it as notarized, and starts it to see that it makes a
+thumbnail: the hardened runtime could stop the native module or the bundled
+ffmpeg, which a successful build does not show.
+
+Everywhere else (a fork, a local build) there is no certificate, and skipping
+the signing alone is not enough: electron-builder's repackaging invalidates the
+Electron binaries' original signatures, and an app with an _invalid_ signature
+is rejected by Gatekeeper on Apple silicon as "damaged" with no way to open it.
+The `afterPack` hook (`scripts/after-pack.mjs`, which calls
+`scripts/mac-adhoc-sign.mjs`) therefore ad-hoc signs the bundle, which restores
+a valid signature; users then only need the one-time "Open Anyway" approval for
+an un-notarized app. The hook steps aside when `CSC_LINK` or `CSC_NAME` is set.
 
 ### Electron fuses
 
