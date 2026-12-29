@@ -51,15 +51,15 @@ chaque paquet. Consultez
 de la clé de signature et la façon de retirer le dépôt. Une nouvelle version
 peut mettre jusqu'à une heure après sa publication pour arriver dans le dépôt.
 
-## macOS : autoriser le premier lancement {#macos-first-launch}
+## macOS : premier lancement {#macos-first-launch}
 
-Meguri n'est pas notarié par Apple (cela demande un compte développeur payant) :
-macOS bloque donc le premier lancement avec une fenêtre « Apple n'a pas pu
-vérifier… ». Fermez-la, ouvrez **Réglages Système → Confidentialité et
-sécurité**, faites défiler vers le bas et cliquez sur **Ouvrir quand même** à
-côté de l'entrée Meguri. Il suffit de le faire une seule fois. Si macOS indique
-plutôt que l'app _« est endommagée et ne peut pas être ouverte »_, vous avez une
-version 0.1.0 ou antérieure : téléchargez la dernière version et réessayez.
+Meguri est notarié par Apple depuis la version 0.18.0. À la première ouverture,
+macOS demande seulement s'il faut ouvrir une app téléchargée depuis Internet :
+cliquez sur **Ouvrir**.
+
+Les versions 0.17.0 et antérieures ne sont pas notariées : macOS bloque leur
+premier lancement ou indique que l'app _« est endommagée et ne peut pas être
+ouverte »_. Téléchargez la dernière version et réessayez.
 
 ## Ajouter votre premier dossier
 

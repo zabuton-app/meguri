@@ -78,7 +78,7 @@ Y además: temas, comparación de imágenes, ejecución de comandos y más. La i
 | Arch Linux       | [meguri-bin](https://aur.archlinux.org/packages/meguri-bin) en el AUR                                                                                                   |
 | Otros Linux      | AppImage en [GitHub Releases](https://github.com/zabuton-app/meguri/releases) (glibc 2.28 o posterior)                                                                  |
 
-Meguri aún no está notarizada por Apple, así que en macOS hay que [permitir el primer inicio](https://zabuton-app.github.io/meguri/guide/es/getting-started#macos-first-launch).
+Meguri está notarizada por Apple desde la versión v0.18.0. Para versiones anteriores, consulta el [primer inicio en macOS](https://zabuton-app.github.io/meguri/guide/es/getting-started#macos-first-launch).
 
 ## Privacidad
 
