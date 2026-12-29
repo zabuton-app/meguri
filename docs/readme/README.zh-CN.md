@@ -78,7 +78,7 @@
 | Arch Linux       | AUR 中的 [meguri-bin](https://aur.archlinux.org/packages/meguri-bin)                                                                                         |
 | 其他 Linux       | [GitHub Releases](https://github.com/zabuton-app/meguri/releases) 中的 AppImage（glibc 2.28 或更高版本）                                                     |
 
-Meguri 尚未经过 Apple 公证，因此在 macOS 上首次打开时需要[手动允许启动](https://zabuton-app.github.io/meguri/guide/zh-CN/getting-started#macos-first-launch)。
+Meguri 从 v0.18.0 起已通过 Apple 公证。更早的版本请参阅 [macOS 首次启动](https://zabuton-app.github.io/meguri/guide/zh-CN/getting-started#macos-first-launch)。
 
 ## 隐私
 
