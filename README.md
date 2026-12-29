@@ -418,7 +418,7 @@ Scan root paths are hashed for identification and managed centrally under
 Electron's userData.
 
 ```text
-<userData>/                 # e.g. ~/.config/Meguri
+<userData>/                 # e.g. ~/.config/meguri
 ├─ library.sqlite           # settings, workspaces and shared metadata (WAL)
 ├─ config.json              # older versions' settings, imported once
 ├─ library-backups/         # daily copies of library.sqlite (the 5 newest)
