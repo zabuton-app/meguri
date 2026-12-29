@@ -1,6 +1,7 @@
 // Ad-hoc signs macOS builds; called from the afterPack hook (after-pack.mjs).
 //
-// CI has no Apple signing certificate, so regular signing is skipped — but
+// A fork or a local build has no Apple signing certificate, so regular signing
+// is skipped (the official build has one, see build.yml) — but
 // electron-builder's repackaging invalidates the Electron binaries' original
 // signatures. An app with an *invalid* signature is rejected by Gatekeeper on
 // Apple silicon as "damaged", with no way to open it. Ad-hoc signing ("-")

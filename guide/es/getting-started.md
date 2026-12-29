@@ -50,15 +50,15 @@ contienen la suma de comprobación de cada paquete. Consulta
 de la clave de firma y cómo quitar el repositorio. Una nueva versión puede tardar
 hasta una hora desde su publicación en llegar al repositorio.
 
-## macOS: permitir el primer inicio {#macos-first-launch}
+## macOS: primer inicio {#macos-first-launch}
 
-Meguri no está notarizado por Apple (para eso hace falta una cuenta de
-desarrollador de pago), así que macOS bloquea el primer inicio con un diálogo
-«Apple no ha podido verificar…». Ciérralo, abre **Ajustes del Sistema →
-Privacidad y seguridad**, baja hasta el final y haz clic en **Abrir igualmente**
-junto a la entrada de Meguri. Solo hace falta una vez. Si en cambio macOS dice
-que la app _«está dañada y no se puede abrir»_, tienes una versión v0.1.0 o
-anterior: descarga la última versión y vuelve a intentarlo.
+Meguri está notarizado por Apple desde la versión v0.18.0. La primera vez que lo
+abras, macOS solo pregunta si quieres abrir una app descargada de internet: haz
+clic en **Abrir**.
+
+Las versiones v0.17.0 y anteriores no están notarizadas, así que macOS bloquea su
+primer inicio o dice que la app _«está dañada y no se puede abrir»_. Descarga la
+última versión y vuelve a intentarlo.
 
 ## Añadir tu primera carpeta
 

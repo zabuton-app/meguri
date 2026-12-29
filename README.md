@@ -237,24 +237,14 @@ Prebuilt packages for all platforms are also available on
 
 ### macOS: first launch
 
-Meguri is not yet notarized by Apple (that requires a paid developer account;
-proper code signing and notarization are planned), so the first launch is
-blocked with an "Apple could not verify…" dialog. To allow it:
+Since v0.18.0, Meguri is signed with an Apple Developer ID and notarized by
+Apple. macOS only asks once whether to open an app downloaded from the internet:
+click **Open**.
 
-1. Open the app once and dismiss the dialog.
-2. Open **System Settings → Privacy & Security**, scroll down, and click
-   **Open Anyway** next to the Meguri entry.
-
-Alternatively, clear the quarantine flag from the terminal:
-
-```bash
-xattr -d com.apple.quarantine /Applications/Meguri.app
-```
-
-If macOS instead says the app **"is damaged and can't be opened"**, you are
-running a build from v0.1.0 or earlier that shipped with a broken code
-signature — download the latest release, which is ad-hoc signed and only
-needs the one-time approval above.
+v0.17.0 and earlier are not notarized, and macOS blocks their first launch.
+Update to the latest release, or, to open such a version anyway, dismiss the
+dialog, open **System Settings → Privacy & Security**, scroll down, and click
+**Open Anyway** next to the Meguri entry.
 
 ### Debian and Ubuntu (APT)
 

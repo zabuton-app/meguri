@@ -48,14 +48,14 @@ but the repository metadata is, and it holds each package's checksum. See
 key's fingerprint and how to remove the repository. A new version can take up
 to an hour after its release to reach the repository.
 
-## macOS: allow the first launch {#macos-first-launch}
+## macOS: first launch {#macos-first-launch}
 
-Meguri is not notarized by Apple (that requires a paid developer account), so
-macOS blocks the first launch with an "Apple could not verify…" dialog. Dismiss
-it, open **System Settings → Privacy & Security**, scroll down, and click
-**Open Anyway** next to the Meguri entry. This is only needed once. If macOS
-instead says the app _"is damaged and can't be opened"_, you have a build from
-v0.1.0 or earlier — download the latest release and try again.
+Meguri is notarized by Apple since v0.18.0. The first time you open it, macOS
+only asks whether to open an app downloaded from the internet: click **Open**.
+
+v0.17.0 and earlier are not notarized, so macOS blocks their first launch or
+says the app _"is damaged and can't be opened"_. Download the latest release and
+try again.
 
 ## Adding your first folder
 

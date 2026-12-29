@@ -35,9 +35,11 @@ sudo zypper install meguri
 
 dnf 和 zypper 只会在第一次询问是否信任签名密钥。之后，新版本会通过 `sudo dnf upgrade` 或 `sudo zypper update` 更新。添加软件源时，zypper 会提示 GPG 检查已禁用：软件包本身没有签名，但软件源的元数据有签名，其中包含每个软件包的校验和。签名密钥的指纹以及移除软件源的方法，请见 [zabuton-app/packages](https://github.com/zabuton-app/packages)。新版本发布后，最多可能需要一小时才会进入软件源。
 
-## macOS：允许首次启动 {#macos-first-launch}
+## macOS：首次启动 {#macos-first-launch}
 
-Meguri 没有经过 Apple 的公证（公证需要付费的开发者账号），因此 macOS 会在首次启动时弹出“Apple 无法验证……”的对话框并阻止启动。关闭对话框后，打开 **系统设置 → 隐私与安全性**，向下滚动，点击 Meguri 条目旁边的 **仍要打开**。这一步只需要做一次。如果 macOS 提示的是“已损坏，无法打开”，说明你使用的是 v0.1.0 或更早的版本——请下载最新版本后重试。
+Meguri 从 v0.18.0 起已通过 Apple 公证。首次打开时，macOS 只会询问是否打开从互联网下载的应用，点击 **打开** 即可。
+
+v0.17.0 及更早的版本没有经过公证，macOS 会阻止首次启动，或提示“已损坏，无法打开”。请下载最新版本后重试。
 
 ## 添加第一个文件夹
 
