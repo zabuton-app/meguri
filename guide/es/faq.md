@@ -10,7 +10,7 @@ Haz clic en **Escanear** en la cabecera para volver a escanear el espacio de tra
 
 ## He movido o cambiado de nombre archivos. ¿He perdido mis etiquetas?
 
-No. Meguri identifica los archivos por su contenido, así que las etiquetas, las valoraciones, los favoritos y el historial siguen a un archivo aunque le cambies el nombre o lo muevas dentro del mismo espacio de trabajo. Solo tienes que hacer un escaneo después de reorganizar.
+No. Meguri identifica los archivos por su contenido, así que las etiquetas, las valoraciones, los favoritos y el historial siguen a un archivo aunque le cambies el nombre o lo muevas, incluso a otro espacio de trabajo. Solo tienes que hacer un escaneo después de reorganizar.
 
 ## ¿Meguri cambia mis archivos de alguna forma?
 

@@ -7,6 +7,8 @@ Meguri 创建的所有内容都存放在同一个地方，与你的媒体文件�
 - `~/.config/meguri/roots/<id>/db.sqlite`——单个工作区的文件列表，以及扫描时从文件中读取的信息。
 - `~/.config/meguri/roots/<id>/thumbs/`——生成的缩略图。
 
+**Microsoft Store 版本：** Windows 会单独存放 Store 应用的数据，因此 `meguri` 文件夹通常位于 `%LOCALAPPDATA%\Packages\amgsk.meguri_*\LocalCache\Roaming\meguri`（`*` 部分是一串字母和数字）。卸载 Store 版本会删除此文件夹，因此请先[备份媒体库](#backup)。
+
 **隐私：** Meguri 可以离线工作，你的媒体文件和媒体库数据都保留在你的设备上。没有遥测，没有分析，也不需要账号。唯一会访问互联网的请求是更新检查，它会向 GitHub 查询最新版本；要关闭自动检查，请打开 **设置 → 应用 → 更新**，关闭 **自动检查**。你的文件由你自己电脑上的本地服务器传输到应用窗口。如果你开启了[远程访问](./remote)，已配对的手机也可以访问你共享的工作区；任何数据都不会发送给 Meguri 项目或其他任何人。
 
 ## 标签和评分如何保留 {#metadata}

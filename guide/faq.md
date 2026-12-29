@@ -10,7 +10,7 @@ Click **Scan** in the header to re-scan the workspace. New files are also picked
 
 ## I moved/renamed files — did I lose my tags?
 
-No. Meguri identifies files by their content, so tags, ratings, favorites, and history follow a file across renames and moves within the same workspace. Just run a scan after reorganizing.
+No. Meguri identifies files by their content, so tags, ratings, favorites, and history follow a file across renames and moves, even from one workspace to another. Just run a scan after reorganizing.
 
 ## Does Meguri change my files in any way?
 

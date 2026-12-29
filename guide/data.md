@@ -7,6 +7,8 @@ Everything Meguri creates is kept in one place, separate from your media (locati
 - `~/.config/meguri/roots/<id>/db.sqlite` — the list of one workspace's files, and what a scan read from them.
 - `~/.config/meguri/roots/<id>/thumbs/` — generated thumbnails.
 
+**Microsoft Store version:** Windows keeps the data of Store apps apart, so the `meguri` folder is usually `%LOCALAPPDATA%\Packages\amgsk.meguri_*\LocalCache\Roaming\meguri` instead (the part shown as `*` is a string of letters and digits). Uninstalling the Store version deletes this folder, so [back up your library](#backup) first.
+
 **Privacy:** Meguri works offline, and your media and library data stay on your device. There is no telemetry, no analytics, and no account. The only request to the internet is the update check, which asks GitHub for the latest release; to turn off automatic checks, open **Settings → App → Updates** and turn off **Check automatically**. Your files are streamed to the app window by a local server on your own machine. If you turn on [remote access](./remote), your paired phones can also reach the workspaces you share; nothing goes to the Meguri project or anyone else.
 
 ## How your tags and ratings are kept {#metadata}

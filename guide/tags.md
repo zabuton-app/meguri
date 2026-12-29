@@ -4,7 +4,7 @@
 - **Ratings** — rate files from ★ to ★★★★★.
 - **Favorites** — a one-click heart for the files you come back to.
 
-All of these stick to the file's _content_, not its location: if you later rename a file or move it to another folder inside the same workspace, your tags, rating, favorite mark, and history follow it automatically after the next scan.
+All of these stick to the file's _content_, not its location: if you later rename a file or move it to another folder, even in another workspace, your tags, rating, favorite mark, and history follow it automatically after the next scan.
 
 Tags are shared across workspaces by name. Letter case, extra spaces and invisible characters do not matter when you search or tag, so `Trip` and `trip` are one tag. Typing a word in the search lists the tags from every workspace whose names contain it, the ones in the current view first, below a first row that searches for what you typed. That row is highlighted to begin with, so Enter searches as usual; pick a tag with the arrow keys and Enter, or click it, and the word becomes that tag's condition, with the menu still open to type more. Typing `tag:` lists the tags directly. Backspace at the start of the field steps back onto the conditions; press it again to remove one.
 

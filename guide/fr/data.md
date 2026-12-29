@@ -7,6 +7,8 @@ Tout ce que crée Meguri est rangé au même endroit, à l'écart de vos médias
 - `~/.config/meguri/roots/<id>/db.sqlite` — la liste des fichiers d'un espace de travail, et ce qu'une analyse y a lu.
 - `~/.config/meguri/roots/<id>/thumbs/` — les miniatures générées.
 
+**Version du Microsoft Store :** Windows range à part les données des applications du Store ; le dossier `meguri` se trouve donc en général dans `%LOCALAPPDATA%\Packages\amgsk.meguri_*\LocalCache\Roaming\meguri` (la partie notée `*` est une suite de lettres et de chiffres). Désinstaller la version du Store supprime ce dossier : [sauvegardez d'abord votre bibliothèque](#backup).
+
 **Confidentialité :** Meguri fonctionne hors ligne, et vos médias comme les données de votre bibliothèque restent sur votre appareil. Il n'y a ni télémétrie, ni statistiques d'utilisation, ni compte. La seule requête vers Internet est la vérification des mises à jour, qui demande à GitHub la dernière version ; pour désactiver les vérifications automatiques, ouvrez **Paramètres → Application → Mises à jour** et désactivez **Vérifier automatiquement**. Vos fichiers sont envoyés à la fenêtre de l'app par un serveur local, sur votre propre machine. Si vous activez l'[accès à distance](./remote), vos téléphones associés peuvent aussi atteindre les espaces de travail que vous partagez ; rien n'est envoyé au projet Meguri ni à qui que ce soit.
 
 ## Comment vos tags et vos notes sont conservés {#metadata}
