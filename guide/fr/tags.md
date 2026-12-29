@@ -4,7 +4,7 @@
 - **Notes** — notez les fichiers de ★ à ★★★★★.
 - **Favoris** — un cœur, en un clic, pour les fichiers auxquels vous revenez.
 
-Tout cela reste attaché au _contenu_ du fichier, pas à son emplacement : si vous renommez plus tard un fichier ou le déplacez dans un autre dossier du même espace de travail, vos tags, votre note, votre marque de favori et l'historique le suivent automatiquement après la prochaine analyse.
+Tout cela reste attaché au _contenu_ du fichier, pas à son emplacement : si vous renommez plus tard un fichier ou le déplacez dans un autre dossier, même dans un autre espace de travail, vos tags, votre note, votre marque de favori et l'historique le suivent automatiquement après la prochaine analyse.
 
 Les tags sont partagés entre les espaces de travail par leur nom. La casse, les espaces en trop et les caractères invisibles ne comptent pas quand vous recherchez ou ajoutez un tag : `Trip` et `trip` sont un seul et même tag. Taper un mot dans la recherche liste les tags de tous les espaces de travail dont le nom le contient, ceux de la vue actuelle en premier, sous une première ligne qui recherche ce que vous avez tapé. Cette ligne est mise en évidence au départ, si bien qu'Entrée lance la recherche comme d'habitude ; choisissez un tag avec les touches fléchées et Entrée, ou cliquez dessus, et le mot devient la condition de ce tag, le menu restant ouvert pour continuer à taper. Taper `tag:` liste directement les tags. Retour arrière au début du champ revient sur les conditions ; appuyez à nouveau pour en retirer une.
 

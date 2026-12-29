@@ -418,7 +418,7 @@ Scan root paths are hashed for identification and managed centrally under
 Electron's userData.
 
 ```text
-<userData>/                 # e.g. ~/.config/Meguri
+<userData>/                 # e.g. ~/.config/meguri
 ├─ library.sqlite           # settings, workspaces and shared metadata (WAL)
 ├─ config.json              # older versions' settings, imported once
 ├─ library-backups/         # daily copies of library.sqlite (the 5 newest)
@@ -433,10 +433,13 @@ Removing a workspace deletes its `roots/<hash>/` directory. The library keeps
 the metadata of its files, which comes back when the same files are added
 again.
 
-> [!WARNING]
-> Data stored here (tags, ratings, playback history, and other metadata) may
-> be lost when Meguri's internal data structures change between versions.
->
+Tags, ratings, playback history and other metadata are kept when Meguri is
+updated: a new version converts the library the first time it starts. To back
+it up yourself or move it to another PC, see
+[Where your data lives](https://zabuton-app.github.io/meguri/guide/data) in
+the user guide.
+
+> [!NOTE]
 > Your media files themselves are never changed: Meguri only **reads** the
 > directories you register, and all of its own data stays under `userData`
 > above. The one time it writes a file is when you run a command on a file

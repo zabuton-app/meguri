@@ -10,7 +10,7 @@ Cliquez sur **Analyser** dans l'en-tête pour relancer l'analyse de l'espace de 
 
 ## J'ai déplacé ou renommé des fichiers — ai-je perdu mes tags ?
 
-Non. Meguri identifie les fichiers par leur contenu : les tags, les notes, les favoris et l'historique suivent un fichier quand il est renommé ou déplacé au sein du même espace de travail. Lancez simplement une analyse après avoir réorganisé.
+Non. Meguri identifie les fichiers par leur contenu : les tags, les notes, les favoris et l'historique suivent un fichier quand il est renommé ou déplacé, même vers un autre espace de travail. Lancez simplement une analyse après avoir réorganisé.
 
 ## Meguri modifie-t-il mes fichiers d'une façon ou d'une autre ?
 
