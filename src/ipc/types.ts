@@ -19,6 +19,7 @@ export type {
   Kind,
   MissingFileRow,
   MissingFilesResult,
+  PetEntry,
   PlayEntry,
   ScanDone,
   ScanProgress,

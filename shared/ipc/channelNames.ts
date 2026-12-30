@@ -157,6 +157,8 @@ export const INVOKE_CHANNELS = [
   "css_themes_get",
   "css_theme_select",
   "css_themes_open_folder",
+  "pets_list",
+  "pets_open_folder",
   "command_run",
   "command_cancel",
   "command_jobs",

@@ -1046,3 +1046,15 @@ export const RemoteOpenCodesSchema = z.object({
   codes: z.array(RemoteCodeSchema),
 });
 export type RemoteOpenCodes = z.infer<typeof RemoteOpenCodesSchema>;
+
+/** A pet in the Codex format, found in one of the two pets folders. */
+export const PetEntrySchema = z.object({
+  /** `<source>:<folder name>`. The manifest's own id is not used. */
+  id: z.string(),
+  /** Whose folder it is in: <userData>/pets, or Codex's. */
+  source: z.enum(["meguri", "codex"]),
+  name: z.string(),
+  /** Changes whenever the spritesheet file does. */
+  version: z.string(),
+});
+export type PetEntry = z.infer<typeof PetEntrySchema>;
