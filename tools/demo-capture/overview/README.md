@@ -14,7 +14,8 @@ Linux, with:
 - `npx playwright install chromium`, for the phone
 - `xvfb-run`, `ip` (iproute2) and unprivileged user namespaces (no `sudo`)
 - Python 3.10 or later with [Pillow](https://python-pillow.org/), `fc-match`
-  (fontconfig) and the Noto Sans font, in Medium and Bold
+  (fontconfig) and Noto Sans as static fonts, in Medium and Bold (a variable font
+  would draw every weight as Regular)
 - About 5 GB of free disk space
 
 ffmpeg is the one bundled with the app.
@@ -33,6 +34,9 @@ tools/demo-capture/overview/record-all.sh
 # 3. Edit and encode, straight into docs/assets/
 python3 tools/demo-capture/overview/render.py
 ```
+
+The captions are drawn into the video. `render.py` also writes them to
+`.work/overview.en.srt`, for places that take a caption file.
 
 Everything in between goes to `tools/demo-capture/overview/.work/`, which Git
 ignores. Set `OVERVIEW_WORK` to another directory to keep it elsewhere. Delete the

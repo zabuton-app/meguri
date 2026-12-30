@@ -11,6 +11,11 @@ import { capturesDir, workDir } from "./paths.mjs";
 const require = createRequire(path.join(repoRoot, "package.json"));
 const { _electron } = require("@playwright/test");
 
+// Checked before anything else: outside isolate.sh, /mnt is the real one.
+if (!process.env.OVERVIEW_ISOLATED) {
+  throw new Error("Run this through isolate.sh.");
+}
+
 export const VIDEOS = "/mnt/Videos";
 export const TRAVEL = "/mnt/Travel";
 const PROFILES = "/mnt/.meguri";
@@ -49,9 +54,6 @@ export async function launch({
   theme = "github-light",
   prefs = {},
 }) {
-  if (!process.env.OVERVIEW_ISOLATED) {
-    throw new Error("Run this through isolate.sh.");
-  }
   // No startup update check, as in ../lib.mjs.
   const config = path.join(profile, "config.json");
   if (!fs.existsSync(config)) {

@@ -164,7 +164,13 @@ async function fetchSource(id) {
   const file = path.join(downloads, path.basename(url));
   await download(url, file);
   if (file.endsWith(".zip")) {
-    execFileSync("python3", ["-m", "zipfile", "-e", file, downloads]);
+    const unpacked = path.join(downloads, ".partial-unpacked");
+    execFileSync("python3", ["-m", "zipfile", "-e", file, unpacked]);
+    fs.renameSync(
+      path.join(unpacked, path.basename(sourceFile(id))),
+      sourceFile(id),
+    );
+    fs.rmSync(unpacked, { recursive: true });
     fs.rmSync(file);
   }
 }

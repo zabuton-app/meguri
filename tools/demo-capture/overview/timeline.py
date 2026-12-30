@@ -200,15 +200,19 @@ def discovery(t):
     def at(label, index=0):
         return mark("discovery", label, index)
 
+    # One pick may be passed over before the first one worth showing, as a user
+    # would do; any more are cut out.
     s = t.now
+    opened = min(at("discovery") + 5.7, at("pick"))
     t.window(
-        "discovery",
+        "open-discovery",
         "discovery",
         at("discovery") - 0.5,
-        at("pick") + 5.4,
+        opened,
         speed=1.3,
         fade=0.35,
     )
+    t.window("discovery", "discovery", at("pick"), at("pick") + 5.4, speed=1.3)
     t.caption(
         s + 0.1, s + 4.2, "Discovery", "Forgotten files come back, one at a time"
     )

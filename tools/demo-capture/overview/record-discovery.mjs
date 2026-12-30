@@ -10,7 +10,7 @@ import {
 } from "./session.mjs";
 
 // Discovery's picks are random. These read well on camera; others are skipped
-// in the recording, and the edit leaves them out.
+// in the recording, and the edit keeps one skip at most.
 const SHOWN =
   /tree|squirrel|penguin|train|butterfly|coffee|forest|pond|mountain run|above|parade|cafe|bunny|stroller|walk|gang|log|wheel|return|valley\.mp4/;
 
