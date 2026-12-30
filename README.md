@@ -33,7 +33,9 @@ The name **Meguri** comes from the Japanese word _巡り_ — "going around,
 coming back around" — with the sentiment of wandering back through your
 memories and rediscovering them.
 
-![Meguri demo — wandering in Discovery, keeping a find, and coming back to it](./docs/assets/demo.gif)
+[![Watch the two-minute tour of Meguri](./docs/assets/overview-poster.jpg)](https://zabuton-app.github.io/meguri/#overview)
+
+The two-minute tour (no sound). [Sample media credits](./docs/overview-video.md#credits)
 
 ## Why Meguri
 
@@ -54,6 +56,8 @@ memories and rediscovering them.
 Meguri is built around one loop. Point it at a folder, wander through it,
 keep what you find, and the marks you left become the paths you wander next
 time.
+
+![Meguri demo — wandering in Discovery, keeping a find, and coming back to it](./docs/assets/demo.gif)
 
 ### 1. Point at a folder
 

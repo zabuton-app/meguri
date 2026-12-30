@@ -26,7 +26,9 @@
 
 **Meguri** 这个名字来自日语的“巡り”，意思是“四处走走，再绕回来”，寄托着漫步于回忆之中、与它们重逢的心情。
 
-![Meguri 演示——在“发现”中漫游，留下喜欢的内容，再回来重温](../assets/demo.gif)
+[![观看两分钟的 Meguri 介绍视频](../assets/overview-poster.jpg)](https://zabuton-app.github.io/meguri/#overview)
+
+两分钟的介绍视频（英文字幕，无声音）。[素材来源与许可](../overview-video.md#credits)
 
 ## 为什么选择 Meguri
 
@@ -35,6 +37,8 @@
 - **只属于你。** 媒体库始终留在你的硬盘上：没有账号，没有云端，没有订阅，也不会上报使用数据。所有功能永久免费。
 
 ## 如何漫游
+
+![Meguri 演示——在“发现”中漫游，留下喜欢的内容，再回来重温](../assets/demo.gif)
 
 ### 1. 指定文件夹
 

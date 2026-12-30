@@ -53,16 +53,7 @@
       0 3px 8px rgba(88, 110, 117, .15);
     margin: 2rem 0;
   }
-  /* the "desktop" wallpaper visible around the floating app window */
-  .desktop {
-    padding: 6.5% 8%;
-    background: linear-gradient(135deg, #f0cf9a 0%, #dc9a6e 38%, #9a7d94 72%, #4f5f88 100%);
-  }
-  .appwin {
-    border-radius: 10px; overflow: hidden;
-    box-shadow: 0 18px 44px rgba(20, 14, 8, .45), 0 4px 12px rgba(20, 14, 8, .3);
-  }
-  .appwin img { display: block; width: 100%; }
+  .monitor video { display: block; width: 100%; height: auto; }
   h2 { font-size: 1.3rem; margin: 2.5rem 0 1rem; }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 1rem; }
   .card {
@@ -119,16 +110,18 @@
     <p id="version"></p>
   </header>
 
-  <div class="monitor">
-    <div class="desktop">
-      <div class="appwin">
-        <picture>
-          <source media="(prefers-reduced-motion: reduce)" srcset="./assets/theme-solarized-light.png">
-          <img src="./assets/demo.gif" alt="Meguri browsing a local media library">
-        </picture>
-      </div>
+  <section id="overview" aria-label="Overview video">
+    <div class="monitor">
+      <video controls playsinline preload="none" width="1920" height="1080"
+        poster="./assets/overview-poster.jpg" src="./assets/overview.mp4"
+        aria-label="A two-minute tour of Meguri: browsing, tagging and search, Discovery and playlists, other devices, and themes">
+        <a href="./assets/overview.mp4">Watch the two-minute tour of Meguri</a>
+      </video>
     </div>
-  </div>
+    <p class="note">The two-minute tour, without sound. The films in it are Big Buck Bunny,
+    Caminandes 3, Coffee Run, HERO, and SINGULARITY by Blender (CC BY):
+    <a href="https://github.com/zabuton-app/meguri/blob/main/docs/overview-video.md#credits">full credits</a>.</p>
+  </section>
 
   <section aria-labelledby="why-meguri">
     <h2 id="why-meguri">Why Meguri?</h2>
@@ -151,6 +144,10 @@
   <h2>Highlights</h2>
   <div class="cards">
     <div class="card feature">
+      <picture>
+        <source media="(prefers-reduced-motion: reduce)" srcset="./assets/theme-solarized-light.png">
+        <img src="./assets/demo.gif" alt="Wandering in Discovery, keeping a find, and coming back to it" loading="lazy">
+      </picture>
       <h3>Discovery</h3>
       <p>Get a fresh hand of picks from your library and skip or reshuffle whenever you like.
       <a href="./guide/discovery">More</a></p>
