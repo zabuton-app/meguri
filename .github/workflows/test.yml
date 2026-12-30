@@ -47,7 +47,7 @@ jobs:
   # at all and leave the required checks pending.
   #
   # Everything but a pull request (a push to main, a manual run, build.yml
-  # before a release) runs everything. The slow jobs run unless this job says
+  # before a release) runs them all. The slow jobs run unless this job says
   # "false", so they still run when it fails.
   changes:
     name: Detect changes
@@ -117,13 +117,13 @@ jobs:
   # "darwin")`) are skipped on Ubuntu, so they run here. Only the core suite
   # has such tests, so the other checks stay on Ubuntu only.
   #
-  # Not on a pull request: GitHub is often short of macOS runners, and the wait
-  # for one held up merges (#975). It runs on a push to main and before a
-  # release build instead. Skipped by `if:`, it still satisfies the required
-  # check.
+  # Only before a release build (build.yml, on a tag) and on a manual run: GitHub
+  # is often short of macOS runners, and the wait for one held up merges (#975)
+  # and turned main red without running a test. Skipped by `if:`, it still
+  # satisfies the required check.
   core-macos:
     name: Core tests (macOS)
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
     runs-on: macos-15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
