@@ -34,8 +34,7 @@ const robot: PetEntry = {
 const pick = (id: string) =>
   localStorage.setItem("meguri.prefs", JSON.stringify({ petCharacter: id }));
 
-function renderCharacter() {
-  const client = createTestQueryClient();
+function renderCharacter(client = createTestQueryClient()) {
   return renderHook(() => usePetCharacter(), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>
@@ -96,6 +95,33 @@ describe("usePetCharacter", () => {
     petsList.mockRejectedValue(new Error("no"));
     const result = renderCharacter();
     await waitFor(() => expect(result.current).toBe("zabuton"));
+  });
+
+  // A refetch that dropped the failure would take the zabuton away meanwhile.
+  it("keeps the zabuton while a listing that failed is tried again", async () => {
+    pick(robot.id);
+    petsList.mockRejectedValue(new Error("no"));
+    const result = renderCharacter();
+    await waitFor(() => expect(result.current).toBe("zabuton"));
+    petsList.mockReturnValue(new Promise(() => {}));
+    refocus();
+    await waitFor(() => expect(petsList).toHaveBeenCalledTimes(2));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(result.current).toBe("zabuton");
+  });
+
+  it("keeps the zabuton while a sheet that failed is tried again", async () => {
+    pick(robot.id);
+    loadPetSheet.mockRejectedValue(new Error("not a pet sheet"));
+    const client = createTestQueryClient();
+    const result = renderCharacter(client);
+    await waitFor(() => expect(result.current).toBe("zabuton"));
+    loadPetSheet.mockReturnValue(new Promise(() => {}));
+    // As a card in Settings does when it asks for the same sheet.
+    renderCharacter(client);
+    await waitFor(() => expect(loadPetSheet).toHaveBeenCalledTimes(2));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(result.current).toBe("zabuton");
   });
 
   it("looks again when the window gets the focus", async () => {

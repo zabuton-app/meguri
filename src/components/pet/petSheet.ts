@@ -102,13 +102,18 @@ export function petSheetUrl(mediaBase: string, pet: PetEntry): string {
 /** Load a sheet and check its size. Rejects when it cannot be used. */
 export async function loadPetSheet(url: string): Promise<SheetRows> {
   const image = new Image();
-  image.src = url;
-  await image.decode();
+  await new Promise<void>((resolve, reject) => {
+    image.onload = () => resolve();
+    image.onerror = () => reject(new Error("the pet sheet did not load"));
+    image.src = url;
+  });
+  // Before decoding: a small file can hold an image that takes gigabytes.
   const rows = sheetRows(image.naturalWidth, image.naturalHeight);
   if (!rows) {
     throw new Error(
       `not a pet sheet: ${image.naturalWidth}×${image.naturalHeight}`,
     );
   }
+  await image.decode();
   return rows;
 }

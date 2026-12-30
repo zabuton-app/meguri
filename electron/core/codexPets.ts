@@ -103,13 +103,28 @@ interface Pet {
   version: string;
 }
 
+/**
+ * The real path of a file a pet names, which has to be inside its folder. The
+ * path as written is checked before the disk is touched: a pet comes from
+ * anywhere, and on Windows merely looking at \\host\share connects to that
+ * host. Resolving it then catches links.
+ */
+async function fileInside(realDir: string, name: string): Promise<string> {
+  const written = path.resolve(realDir, name);
+  if (isInsideRealRoot(written, realDir)) {
+    const real = await realpathForRootCheck(written);
+    if (isInsideRealRoot(real, realDir)) return real;
+  }
+  throw new Error(`${name} is outside the pet's folder`);
+}
+
 /** One pet's folder, checked; null (and a line in the log) if it is unusable. */
 async function readPet(dir: string): Promise<Pet | null> {
   try {
     // The folder itself may be a link; what counts is where the sheet is
     // relative to the folder it leads to.
     const realDir = await realpathForRootCheck(dir);
-    const manifestPath = path.join(realDir, "pet.json");
+    const manifestPath = await fileInside(realDir, "pet.json");
     await statFile(manifestPath, MAX_MANIFEST_BYTES);
     const text = await fs.promises.readFile(manifestPath, "utf8");
     const manifest: unknown = JSON.parse(text.replace(/^\uFEFF/, ""));
@@ -130,12 +145,7 @@ async function readPet(dir: string): Promise<Pet | null> {
     ) {
       throw new Error("spritesheetPath is not a .webp or .png file");
     }
-    const sheet = await realpathForRootCheck(
-      path.resolve(realDir, spritesheetPath),
-    );
-    if (!isInsideRealRoot(sheet, realDir)) {
-      throw new Error("the spritesheet is outside the pet's folder");
-    }
+    const sheet = await fileInside(realDir, spritesheetPath);
     const stat = await statFile(sheet, MAX_SHEET_BYTES);
     const name =
       typeof displayName === "string"

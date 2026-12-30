@@ -16,6 +16,10 @@ import {
 
 const PETS_KEY = ["pets"] as const;
 
+// Both queries keep a failure as data (null) rather than as an error: React
+// Query puts a query without data back to pending while it tries again, and the
+// zabuton standing in would vanish for that long.
+
 /**
  * The pets found in the two folders. They are read again on mount and whenever
  * the window gets the focus back, which is when one has just been added.
@@ -26,11 +30,14 @@ export function usePets(enabled = true): {
   failed: boolean;
 } {
   const qc = useQueryClient();
-  const { data, isError } = useQuery({
+  const { data } = useQuery({
     queryKey: PETS_KEY,
-    queryFn: () => api.petsList(),
+    queryFn: (): Promise<PetEntry[] | null> =>
+      api
+        .petsList()
+        // A listing that worked before still stands.
+        .catch(() => qc.getQueryData<PetEntry[] | null>(PETS_KEY) ?? null),
     enabled,
-    retry: false,
     refetchOnMount: "always",
   });
 
@@ -43,7 +50,7 @@ export function usePets(enabled = true): {
     return () => window.removeEventListener("focus", refresh);
   }, [enabled, qc]);
 
-  return { pets: data, failed: isError && !data };
+  return { pets: data ?? undefined, failed: data === null };
 }
 
 /** A pet's sheet, loaded and checked. `rows` is undefined until it is. */
@@ -54,15 +61,15 @@ export function usePetSheet(pet: PetEntry | undefined): {
 } {
   const mediaBase = useAppStatus().data?.mediaBase;
   const url = pet && mediaBase ? petSheetUrl(mediaBase, pet) : null;
-  const { data, isError } = useQuery({
+  const { data } = useQuery({
     queryKey: ["petSheet", url],
-    queryFn: () => loadPetSheet(url!),
+    queryFn: (): Promise<SheetRows | null> =>
+      loadPetSheet(url!).catch(() => null),
     enabled: url != null,
-    // The URL carries the sheet's version.
-    staleTime: Infinity,
-    retry: false,
+    // The URL carries the sheet's version, so only a failure is tried again.
+    staleTime: (query) => (query.state.data === null ? 0 : Infinity),
   });
-  return { url, rows: data, failed: isError };
+  return { url, rows: data ?? undefined, failed: data === null };
 }
 
 /** Who the pet is; null while the pick is still being looked up. */

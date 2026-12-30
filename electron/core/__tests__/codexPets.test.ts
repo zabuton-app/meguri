@@ -9,6 +9,7 @@ import { CAN_SYMLINK } from "./symlink.js";
 vi.mock("electron", () => ({ app: { getPath: () => os.tmpdir() } }));
 
 const { findPetSheet, listPets, petRoots } = await import("../codexPets.js");
+const { default: log } = await import("../logger.js");
 
 let base = "";
 let roots = { meguri: "", codex: "" };
@@ -143,6 +144,34 @@ describe("listPets", () => {
     pet(roots.meguri, "bad", { spritesheetPath: outside });
     expect(await ids()).toEqual([]);
   });
+
+  // On Windows merely looking at \\\\host\\share connects to that host. A file
+  // that does not exist tells the two apart: looking first says ENOENT.
+  it("refuses a path that leads outside without looking at it", async () => {
+    const warn = vi.spyOn(log, "warn").mockImplementation(() => {});
+    try {
+      pet(roots.meguri, "bad", {
+        spritesheetPath: path.join(base, "nowhere", "sheet.png"),
+      });
+      expect(await ids()).toEqual([]);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0][2]).toMatch(/outside the pet's folder/);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it.runIf(CAN_SYMLINK)(
+    "refuses a pet.json that links out of the pet's folder",
+    async () => {
+      const outside = path.join(base, "outside.json");
+      fs.writeFileSync(outside, JSON.stringify({ displayName: "Outside" }));
+      const dir = path.dirname(pet(roots.meguri, "bad"));
+      fs.rmSync(path.join(dir, "pet.json"));
+      fs.symlinkSync(outside, path.join(dir, "pet.json"));
+      expect(await ids()).toEqual([]);
+    },
+  );
 
   it.runIf(CAN_SYMLINK)(
     "refuses a sheet that links out of the pet's folder",

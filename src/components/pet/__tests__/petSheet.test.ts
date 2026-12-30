@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
-import { petSheetUrl, sheetAnimation, sheetRows } from "../petSheet";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  loadPetSheet,
+  petSheetUrl,
+  sheetAnimation,
+  sheetRows,
+} from "../petSheet";
 import { PET_ANIMATIONS, PET_STATES } from "../petSprites";
 
 const run = (last: number, ms: number, lastMs: number) => ({
@@ -83,5 +88,43 @@ describe("petSheetUrl", () => {
         version: "1-2",
       }),
     ).toBe("http://127.0.0.1:1/pets/meguri%3Aa%23b%22c/spritesheet?v=1-2");
+  });
+});
+
+describe("loadPetSheet", () => {
+  const decode = vi.fn(() => Promise.resolve());
+  const stubImage = (width: number, height: number, loads = true) =>
+    vi.stubGlobal(
+      "Image",
+      class {
+        naturalWidth = width;
+        naturalHeight = height;
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        decode = decode;
+        set src(_url: string) {
+          queueMicrotask(() => (loads ? this.onload?.() : this.onerror?.()));
+        }
+      },
+    );
+  beforeEach(() => decode.mockClear());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("gives the rows of a sheet once it is decoded", async () => {
+    stubImage(1536, 2288);
+    await expect(loadPetSheet("u")).resolves.toBe(11);
+    expect(decode).toHaveBeenCalledTimes(1);
+  });
+
+  // Decoded, a huge image takes gigabytes however small its file is.
+  it("refuses another size without decoding it", async () => {
+    stubImage(15360, 18720);
+    await expect(loadPetSheet("u")).rejects.toThrow("not a pet sheet");
+    expect(decode).not.toHaveBeenCalled();
+  });
+
+  it("rejects when the image does not load", async () => {
+    stubImage(0, 0, false);
+    await expect(loadPetSheet("u")).rejects.toThrow("did not load");
   });
 });
