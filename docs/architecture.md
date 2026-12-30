@@ -633,9 +633,10 @@ and a spritesheet.
   folder (`$CODEX_HOME/pets`, else `~/.codex/pets`), which is only read and
   never created. An id is `<source>:<folder>`; the manifest's `id` is not used.
 - A folder is skipped, with a line in the log, unless its manifest is a JSON
-  object of at most 64 KB naming a `.webp` or `.png` of at most 20 MB whose real
-  path is inside the folder. The image itself is checked by the renderer, which
-  decodes it anyway.
+  object of at most 64 KB naming a `.webp` or `.png` of at most 20 MB. Both files
+  have to be inside the folder: as written, before the disk is touched (on
+  Windows, looking at a UNC path connects to its host), and once links are
+  resolved. The renderer checks the image's size before it decodes it.
 - `electron/ipc/pets.ts` handles `pets_list` and `pets_open_folder`. The list
   carries no paths. Nothing is watched: the renderer lists again when the window
   gets the focus. Paired devices reach neither the channels nor the sheets.
