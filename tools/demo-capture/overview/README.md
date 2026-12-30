@@ -87,8 +87,26 @@ made-up network of [`fake-network.sh`](../fake-network.sh).
 - Watch it through. Discovery picks at random.
 - Look at the frames of the other PC and the phone one by one: no real address,
   host name, user name or pairing code may be readable.
-- Keep the file near 10 MB (`-crf` in `render.py`): it stays in the Git history,
-  so replace it only when the video has fallen behind the app.
+- Keep the file under 10 MB (`-crf` in `render.py`), the most GitHub takes for
+  the README's copy (below). It also stays in the Git history, so replace it only
+  when the video has fallen behind the app.
 - When the sample media changes, update
   [docs/overview-video.md](../../../docs/overview-video.md) and the credits at the
   end of the video (`CREDITS` in `timeline.py`).
+
+## The README's copy
+
+GitHub does not play an MP4 kept in the repository inside a README, only one
+attached to an issue or a pull request. So the README and its translations play
+an attached copy of the video:
+
+1. Drag `docs/assets/overview.mp4` into a comment on the issue for the new video,
+   and post the comment. Until it is posted, only you can see the file.
+2. Put the `https://github.com/user-attachments/assets/…` address it gives in
+   place of the old one in `README.md` and `docs/readme/README.*.md`, on a line of
+   its own.
+3. Open the README on GitHub signed out, and play it.
+
+Do not delete the comment that holds the video in use. The first copy, on
+[#995](https://github.com/zabuton-app/meguri/issues/995), is the same edit as the
+file in `docs/assets/`, encoded at CRF 31 instead of 30 to fit the limit.

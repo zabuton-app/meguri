@@ -26,9 +26,9 @@
 
 名前は日本語の「巡り」から取りました。思い出の中を巡り歩いて、もう一度出会う、という気持ちを込めています。
 
-[![Meguriの2分間の紹介動画を見る](../assets/overview-poster.jpg)](https://zabuton-app.github.io/meguri/#overview)
+https://github.com/user-attachments/assets/4f8890ff-a869-4a1d-864a-23fb45df1e51
 
-2分間の紹介動画（英語字幕、音声なし）。[素材のクレジット](../overview-video.md#credits)
+[2分間の紹介動画](https://zabuton-app.github.io/meguri/#overview)（英語字幕、音声なし）。[素材のクレジット](../overview-video.md#credits)
 
 ## Meguriの特徴
 

@@ -26,9 +26,9 @@
 
 **Meguri** 这个名字来自日语的“巡り”，意思是“四处走走，再绕回来”，寄托着漫步于回忆之中、与它们重逢的心情。
 
-[![观看两分钟的 Meguri 介绍视频](../assets/overview-poster.jpg)](https://zabuton-app.github.io/meguri/#overview)
+https://github.com/user-attachments/assets/4f8890ff-a869-4a1d-864a-23fb45df1e51
 
-两分钟的介绍视频（英文字幕，无声音）。[素材来源与许可](../overview-video.md#credits)
+[两分钟的介绍视频](https://zabuton-app.github.io/meguri/#overview)（英文字幕，无声音）。[素材来源与许可](../overview-video.md#credits)
 
 ## 为什么选择 Meguri
 

@@ -33,9 +33,9 @@ The name **Meguri** comes from the Japanese word _巡り_ — "going around,
 coming back around" — with the sentiment of wandering back through your
 memories and rediscovering them.
 
-[![Watch the two-minute tour of Meguri](./docs/assets/overview-poster.jpg)](https://zabuton-app.github.io/meguri/#overview)
+https://github.com/user-attachments/assets/4f8890ff-a869-4a1d-864a-23fb45df1e51
 
-The two-minute tour (no sound). [Sample media credits](./docs/overview-video.md#credits)
+[The two-minute tour](https://zabuton-app.github.io/meguri/#overview) (no sound). [Sample media credits](./docs/overview-video.md#credits)
 
 ## Why Meguri
 

@@ -26,9 +26,9 @@ Ya tienes miles de vídeos, fotos y canciones en el disco, y es probable que no 
 
 El nombre **Meguri** viene de la palabra japonesa _巡り_, «dar una vuelta y regresar», con la idea de pasear por tus recuerdos y redescubrirlos.
 
-[![Ver el recorrido por Meguri en dos minutos](../assets/overview-poster.jpg)](https://zabuton-app.github.io/meguri/#overview)
+https://github.com/user-attachments/assets/4f8890ff-a869-4a1d-864a-23fb45df1e51
 
-El recorrido en dos minutos (subtítulos en inglés, sin sonido). [Créditos del material](../overview-video.md#credits)
+[El recorrido en dos minutos](https://zabuton-app.github.io/meguri/#overview) (subtítulos en inglés, sin sonido). [Créditos del material](../overview-video.md#credits)
 
 ## Por qué Meguri
 

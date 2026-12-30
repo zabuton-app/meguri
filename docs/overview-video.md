@@ -2,8 +2,8 @@
 
 [`docs/assets/overview.mp4`](assets/overview.mp4) is the two-minute tour of
 Meguri on the [download page](https://zabuton-app.github.io/meguri/#overview).
-It is a recording of the real app, with captions in English and no sound. To
-make it again, see
+The README plays a copy of it. It is a recording of the real app, with captions
+in English and no sound. To make it again, see
 [tools/demo-capture/overview](../tools/demo-capture/overview/README.md).
 
 ## What is staged
