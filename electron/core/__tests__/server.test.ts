@@ -2437,3 +2437,70 @@ describe("contentDisposition", () => {
       `attachment; filename="a_b_c_.mp4"; filename*=UTF-8''a%22b%5Cc%0A.mp4`,
     ));
 });
+
+describe("pet spritesheets", () => {
+  const ID = "meguri:a#b ねこ";
+  const SHEET = Buffer.from("a pet's sheet");
+  const url = (id: string) =>
+    `${petBase}/pets/${encodeURIComponent(id)}/spritesheet?v=1-2`;
+  const petSheet = vi.fn<(id: string) => Promise<string | null>>();
+  let petBase = "";
+  let petServer: Server;
+  let dir = "";
+
+  beforeAll(async () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-srv-pet-"));
+    const file = path.join(dir, "sheet.png");
+    fs.writeFileSync(file, SHEET);
+    petSheet.mockImplementation((id) =>
+      Promise.resolve(id === ID ? file : null),
+    );
+    ({ server: petServer } = await startServer(
+      () => null,
+      TOKEN,
+      undefined,
+      petSheet,
+    ));
+    petBase = `http://127.0.0.1:${(petServer.address() as { port: number }).port}`;
+  });
+  afterAll(async () => {
+    await new Promise<void>((r) => petServer.close(() => r()));
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("serves a pet's sheet, cached for good under its version", async () => {
+    const res = await fetch(url(ID), authHeaders());
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("image/png");
+    expect(res.headers.get("cache-control")).toBe(
+      "private, max-age=31536000, immutable",
+    );
+    expect(Buffer.from(await res.arrayBuffer())).toEqual(SHEET);
+  });
+
+  it("needs the token before looking anything up", async () => {
+    petSheet.mockClear();
+    expect((await fetch(url(ID))).status).toBe(401);
+    expect(petSheet).not.toHaveBeenCalled();
+  });
+
+  it("answers 404 for an unknown pet", async () => {
+    expect((await fetch(url("meguri:nope"), authHeaders())).status).toBe(404);
+  });
+
+  it("answers 400 for a malformed escape", async () => {
+    const res = await fetch(
+      `${petBase}/pets/%E0%A4%A/spritesheet`,
+      authHeaders(),
+    );
+    expect(res.status).toBe(400);
+  });
+
+  it("answers 404 when the server was given no pets", async () => {
+    const res = await fetch(
+      `${base}/pets/${encodeURIComponent(ID)}/spritesheet`,
+      authHeaders(),
+    );
+    expect(res.status).toBe(404);
+  });
+});
