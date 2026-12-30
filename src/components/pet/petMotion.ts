@@ -21,7 +21,7 @@ export interface PetBody {
 
 /** px/s². Fast enough that a fall from the top of the window stays brief. */
 export const GRAVITY = 2600;
-/** Walking speed in sprite pixels per second (scaled with the pet). */
+/** Walking speed in units (PetBox) per second, so it grows with the pet. */
 export const WALK_SPEED = 9;
 /** Pointer travel (px) that turns a press into a drag instead of a click. */
 export const DRAG_THRESHOLD = 4;
@@ -99,12 +99,12 @@ export function stepFall(
 export function stepWalk(
   x: number,
   dir: -1 | 1,
-  scale: number,
+  unit: number,
   dt: number,
   floor: PetFloor,
   width: number,
 ): { x: number; hitEdge: boolean } {
-  const wanted = x + dir * WALK_SPEED * scale * dt;
+  const wanted = x + dir * WALK_SPEED * unit * dt;
   const next = clampToFloor(floor, width, wanted);
   return { x: next, hitEdge: next !== wanted };
 }
