@@ -1742,13 +1742,20 @@ export const es: Catalog = {
     "La mascota se ha guardado. Puedes volver a sacarla en Ajustes, en General.",
   "settings.pet": "Mascota",
   "settings.petHint":
-    "Muestra la mascota zabuton que camina por la parte inferior de la ventana",
+    "Muestra la mascota que camina por la parte inferior de la ventana",
+  "settings.petCharacter": "Personaje",
+  "settings.petCharacterHint":
+    "Añade personajes en el formato de mascotas de Codex a la carpeta de mascotas. También aparecen los instalados para Codex.",
+  "settings.petZabuton": "Zabuton",
+  "settings.petFromCodex": "Codex",
+  "settings.petUnusable": "No se puede usar su imagen",
+  "settings.petOpenFolder": "Abrir carpeta",
+  "settings.petOpenFolderError": "No se pudo abrir la carpeta de mascotas.",
   "settings.petSize": "Tamaño de la mascota",
-  "settings.petSizeHint":
-    "Tamaño con el que se dibuja cada píxel de la mascota",
-  "settings.petSizeSmall": "Pequeño (×2)",
-  "settings.petSizeMedium": "Mediano (×3)",
-  "settings.petSizeLarge": "Grande (×4)",
+  "settings.petSizeHint": "Tamaño con el que se dibuja la mascota",
+  "settings.petSizeSmall": "Pequeño",
+  "settings.petSizeMedium": "Mediano",
+  "settings.petSizeLarge": "Grande",
 
   // Guided tours
   "tour.languageTitle": "Elige tu idioma",

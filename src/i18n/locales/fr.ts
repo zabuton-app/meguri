@@ -1748,13 +1748,21 @@ export const fr: Catalog = {
     "La mascotte a été rangée. Vous pouvez la ressortir dans les Paramètres, sous Général.",
   "settings.pet": "Mascotte",
   "settings.petHint":
-    "Afficher la mascotte zabuton qui se promène en bas de la fenêtre",
+    "Afficher la mascotte qui se promène en bas de la fenêtre",
+  "settings.petCharacter": "Personnage",
+  "settings.petCharacterHint":
+    "Ajoutez des personnages au format des mascottes de Codex dans le dossier des mascottes. Ceux installés pour Codex apparaissent aussi.",
+  "settings.petZabuton": "Zabuton",
+  "settings.petFromCodex": "Codex",
+  "settings.petUnusable": "Son image est inutilisable",
+  "settings.petOpenFolder": "Ouvrir le dossier",
+  "settings.petOpenFolderError":
+    "Impossible d'ouvrir le dossier des mascottes.",
   "settings.petSize": "Taille de la mascotte",
-  "settings.petSizeHint":
-    "Taille à laquelle chaque pixel de la mascotte est dessiné",
-  "settings.petSizeSmall": "Petite (×2)",
-  "settings.petSizeMedium": "Moyenne (×3)",
-  "settings.petSizeLarge": "Grande (×4)",
+  "settings.petSizeHint": "Taille à laquelle la mascotte est dessinée",
+  "settings.petSizeSmall": "Petite",
+  "settings.petSizeMedium": "Moyenne",
+  "settings.petSizeLarge": "Grande",
 
   // Guided tours
   "tour.languageTitle": "Choisis ta langue",
