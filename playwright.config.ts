@@ -1,4 +1,11 @@
 import { defineConfig } from "@playwright/test";
+import os from "node:os";
+import path from "node:path";
+
+// No test reads the pets installed for Codex on this machine: point every app
+// a spec launches at a folder that does not exist (e2e/fixtures/app.ts gives
+// each of its own a place in the profile).
+process.env.CODEX_HOME = path.join(os.tmpdir(), "meguri-e2e-no-codex");
 
 export default defineConfig({
   testDir: "./e2e",
