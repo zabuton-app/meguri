@@ -26,7 +26,9 @@ Vous avez déjà des milliers de vidéos, de photos et de morceaux sur votre dis
 
 Le nom **Meguri** vient du mot japonais _巡り_, « faire le tour, puis revenir », avec l'idée de flâner dans ses souvenirs et de les redécouvrir.
 
-![Démo de Meguri : flâner dans Découverte, garder une trouvaille et y revenir](../assets/demo.gif)
+[![Voir la présentation de Meguri en deux minutes](../assets/overview-poster.jpg)](https://zabuton-app.github.io/meguri/#overview)
+
+La présentation en deux minutes (sous-titres en anglais, sans son). [Crédits des médias](../overview-video.md#credits)
 
 ## Pourquoi Meguri
 
@@ -35,6 +37,8 @@ Le nom **Meguri** vient du mot japonais _巡り_, « faire le tour, puis revenir
 - **À vous, et à vous seul.** Votre bibliothèque reste sur votre disque : pas de compte, pas de cloud, pas d'abonnement, aucune donnée d'utilisation envoyée. Toutes les fonctions sont gratuites, pour toujours.
 
 ## Comment ça marche
+
+![Démo de Meguri : flâner dans Découverte, garder une trouvaille et y revenir](../assets/demo.gif)
 
 ### 1. Indiquer un dossier
 

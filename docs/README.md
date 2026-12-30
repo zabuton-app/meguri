@@ -28,6 +28,8 @@ For what the app is, how to install it, and how to use it, see the top-level
   two-project test setup, packaging, CI, and Docker-based development.
 - [Crash Reports](crash-reports.md) — locating dumps and symbolizing native
   crashes from summaries or privately shared minidumps.
+- [Overview Video](overview-video.md) — the tour on the download page: what is
+  staged, and the credits of its sample media.
 
 For people writing stylesheets rather than code:
 

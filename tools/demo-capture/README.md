@@ -117,6 +117,9 @@ path you are happy to publish (the sample fetcher's default is
 `tools/demo-capture/.media`, which shows your local repo path — pass a neutral
 directory like `/tmp/Videos` to `fetch-media.mjs` if you prefer).
 
+The overview video on the download page has its own sample library, recorders and
+edit: see [overview/](overview/README.md).
+
 ## Linux: run under Xvfb
 
 Tiling window managers resize the app window and fractional display scaling

@@ -35,6 +35,10 @@ dist-ssr
 # demo-capture sample media
 tools/demo-capture/.media/
 
+# demo-capture: the overview video's media, profiles and captures
+tools/demo-capture/overview/.work/
+__pycache__/
+
 # Claude Code: share the path-scoped rules only. Personal instructions go in
 # CLAUDE.local.md; the rest of .claude/ is local state (worktrees, settings).
 CLAUDE.local.md
