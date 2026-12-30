@@ -75,7 +75,7 @@ def write_video(pool, path):
             "-vf",
             "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
             *["-c:v", "libx264", "-preset", "veryslow", "-tune", "animation"],
-            *["-crf", "30", "-colorspace", "bt709", "-color_primaries", "bt709"],
+            *["-crf", "31", "-colorspace", "bt709", "-color_primaries", "bt709"],
             *["-color_trc", "bt709", "-movflags", "+faststart", str(path)],
         ],
         stdin=subprocess.PIPE,
@@ -89,7 +89,7 @@ def write_video(pool, path):
 
 
 def write_poster():
-    """A frame with a play button, for the page and as the README's link.
+    """A frame with a play button, shown on the page before it plays.
 
     The button is centered, where some browsers draw their own over it. The
     caption is left out, since the player's controls would cover it.

@@ -26,9 +26,9 @@
 
 **Meguri**라는 이름은 ‘돌아다니다가 다시 돌아옴’을 뜻하는 일본어 ‘巡り(메구리)’에서 왔습니다. 추억 속을 거닐며 다시 만난다는 마음을 담았습니다.
 
-[![2분짜리 Meguri 소개 영상 보기](../assets/overview-poster.jpg)](https://zabuton-app.github.io/meguri/#overview)
+https://github.com/user-attachments/assets/4f8890ff-a869-4a1d-864a-23fb45df1e51
 
-2분짜리 소개 영상(영어 자막, 소리 없음). [샘플 미디어 출처](../overview-video.md#credits)
+[2분짜리 소개 영상](https://zabuton-app.github.io/meguri/#overview)(영어 자막, 소리 없음). [샘플 미디어 출처](../overview-video.md#credits)
 
 ## Meguri의 특징
 
