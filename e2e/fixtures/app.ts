@@ -20,7 +20,14 @@ import {
 
 const mediaRoot = path.join(process.cwd(), "e2e/fixtures/media");
 
+/** Where the app under test looks for Codex's files, its pets among them. */
+export function codexHome(userDataDir: string): string {
+  return path.join(userDataDir, "codex-home");
+}
+
 export interface MeguriFixtures {
+  /** The launched app's profile (<userData>). */
+  userDataDir: string;
   app: ElectronApplication;
   /** The window as a brand-new user sees it, first-launch tour included. */
   firstLaunchWindow: Page;
@@ -31,29 +38,33 @@ export interface MeguriFixtures {
 }
 
 export const test = base.extend<MeguriFixtures>({
-  app: async ({}, use) => {
+  userDataDir: async ({}, use) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-e2e-"));
+    await use(dir);
+    fs.rmSync(dir, { recursive: true, force: true });
+  },
+  app: async ({ userDataDir }, use) => {
     if (!fs.existsSync(mainScript)) {
       throw new Error(
         "Built main script not found. Run `npm run build` before E2E tests.",
       );
     }
 
-    const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-e2e-"));
     const app = await _electron.launch(
       electronLaunchOptions({
         args: [profileArg(userDataDir)],
-        env: { MEGURI_DISABLE_TRAY: "1", MEGURI_ROOT: mediaRoot },
+        env: {
+          MEGURI_DISABLE_TRAY: "1",
+          MEGURI_ROOT: mediaRoot,
+          CODEX_HOME: codexHome(userDataDir),
+        },
       }),
     );
 
     try {
       await use(app);
     } finally {
-      try {
-        await app.close();
-      } finally {
-        fs.rmSync(userDataDir, { recursive: true, force: true });
-      }
+      await app.close();
     }
   },
   firstLaunchWindow: async ({ app }, use) => {

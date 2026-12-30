@@ -18,6 +18,7 @@ import {
   isSpectrumPattern,
   type SpectrumPattern,
 } from "@/audio/spectrumPatterns";
+import { ZABUTON } from "@/components/pet/petCharacter";
 import {
   DEFAULT_PET_SIZE,
   isPetSize,
@@ -145,8 +146,13 @@ interface Prefs {
    * the "In progress" filter keep working.
    */
   resumePlayback: boolean;
-  /** Whether the zabuton pet is out in the window ("Put away" turns it off). */
+  /** Whether the pet is out in the window ("Put away" turns it off). */
   petVisible: boolean;
+  /**
+   * Who the pet is: the zabuton, or the id of a pet found in the pets folders.
+   * Kept while that pet is missing (see src/hooks/usePets.ts).
+   */
+  petCharacter: string;
   /** How large the pet is drawn (see src/components/pet/petSize.ts). */
   petSize: PetSize;
   /** Which end of the title bar holds the window buttons. */
@@ -173,6 +179,7 @@ const DEFAULTS: Prefs = {
   listThumbSize: DEFAULT_LIST_THUMB_SIZE,
   resumePlayback: true,
   petVisible: true,
+  petCharacter: ZABUTON,
   petSize: DEFAULT_PET_SIZE,
   windowButtons: defaultWindowButtons(),
 };
@@ -276,6 +283,10 @@ export function loadPrefs(): Prefs {
           typeof parsed.petVisible === "boolean"
             ? parsed.petVisible
             : DEFAULTS.petVisible,
+        petCharacter:
+          typeof parsed.petCharacter === "string" && parsed.petCharacter
+            ? parsed.petCharacter
+            : DEFAULTS.petCharacter,
         petSize: isPetSize(parsed.petSize) ? parsed.petSize : DEFAULT_PET_SIZE,
         windowButtons: isWindowButtons(parsed.windowButtons)
           ? parsed.windowButtons
@@ -308,6 +319,7 @@ interface PrefsCtx extends Prefs {
   setListThumbSize: (s: ListThumbSize) => void;
   setResumePlayback: (enabled: boolean) => void;
   setPetVisible: (visible: boolean) => void;
+  setPetCharacter: (id: string) => void;
   setPetSize: (size: PetSize) => void;
   setWindowButtons: (side: WindowButtons) => void;
 }
@@ -375,6 +387,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         setPrefs((p) => ({ ...p, resumePlayback: enabled })),
       setPetVisible: (visible) =>
         setPrefs((p) => ({ ...p, petVisible: visible })),
+      setPetCharacter: (id) => setPrefs((p) => ({ ...p, petCharacter: id })),
       setPetSize: (size) => setPrefs((p) => ({ ...p, petSize: size })),
       setWindowButtons: (side) =>
         setPrefs((p) => ({ ...p, windowButtons: side })),

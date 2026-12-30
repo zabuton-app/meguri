@@ -1,4 +1,5 @@
-// The pet: a pixel-art zabuton that lives in the window. It wanders along the
+// The pet: a pixel-art zabuton, or a character of the user's own choosing
+// (petCharacter.ts), that lives in the window. It wanders along the
 // floor (the bottom edge of the list), can be dragged and dropped, reacts to
 // clicks, file drags and scans, and doubles as an entry point to Discover,
 // the playlist and Watch Later.
@@ -44,6 +45,7 @@ import type { TranslationKey } from "@/i18n/locales/ja";
 import { usePreferences } from "@/settings/PreferencesProvider";
 import { useAddFilesToCollection } from "@/hooks/useAddFilesToCollection";
 import { useFileDropTarget } from "@/hooks/useFileDropTarget";
+import { usePetCharacter } from "@/hooks/usePets";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useScanning } from "@/hooks/useScanning";
 import { isFileDrag, type DraggedFile } from "@/lib/fileDrag";
@@ -57,8 +59,10 @@ import { peekPass } from "@/routes/Player/detour";
 import { TourBubble } from "@/tour/TourBubble";
 import { useTour } from "@/tour/TourProvider";
 import { BUBBLE_REACH, PetBubble } from "./PetBubble";
+import { PetSheetSprite } from "./PetSheetSprite";
 import { PetSprite } from "./PetSprite";
 import { bringSomething, type BringCategory } from "./petBring";
+import { petBox, ZABUTON, type PetCharacter } from "./petCharacter";
 import { displayState, INITIAL_PET_MODEL, reducePet } from "./petMachine";
 import {
   clampToFloor,
@@ -71,8 +75,7 @@ import {
   type PetBody as Body,
   type PetFloor,
 } from "./petMotion";
-import { PET_SIZE_SCALE } from "./petSize";
-import { PET_HEIGHT, PET_WIDTH } from "./petSprites";
+import { sheetAnimation } from "./petSheet";
 
 const POSITION_KEY = "meguri.pet.x";
 /** Where the pet stands until it has been moved: towards the left end. */
@@ -83,9 +86,14 @@ const IDLE_MS = [3000, 8000] as const;
 const WALK_MS = [2000, 5000] as const;
 /** Left alone this long (ms), the pet falls asleep instead of walking on. */
 const SLEEP_AFTER_MS = 90_000;
-/** The jump of a hop: its height in sprite pixels and its length (ms). */
+/** The jump of a hop: its height in units (PetBox) and its length (ms). */
 const HOP_HEIGHT = 5;
 const HOP_MS = 380;
+/** On a sheet the jump lasts as long as the row that is drawn with it. */
+const SHEET_HOP_MS = sheetAnimation("hop", 1).durations.reduce(
+  (sum, ms) => sum + ms,
+  0,
+);
 /** Longest frame step (s): a throttled tab must not teleport the pet. */
 const MAX_STEP = 0.05;
 
@@ -151,8 +159,23 @@ export interface PetProps {
 // only cares about its three props.
 export const Pet = memo(function Pet(props: PetProps) {
   const { petVisible } = usePreferences();
-  return petVisible ? <VisiblePet {...props} /> : null;
+  return petVisible ? <PetWithCharacter {...props} /> : null;
 });
+
+/** Apart from Pet, so that a pet put away looks nothing up. */
+function PetWithCharacter(props: PetProps) {
+  const character = usePetCharacter();
+  // Not even the zabuton while the pick is looked up: it would flash by on
+  // every start.
+  if (!character) return null;
+  return (
+    <VisiblePet
+      key={character === ZABUTON ? ZABUTON : character.id}
+      character={character}
+      {...props}
+    />
+  );
+}
 
 function subscribeToVisibility(onChange: () => void): () => void {
   document.addEventListener("visibilitychange", onChange);
@@ -167,7 +190,12 @@ function usePageVisible(): boolean {
   );
 }
 
-function VisiblePet({ active: foreground, hasPool, onDiscover }: PetProps) {
+function VisiblePet({
+  character,
+  active: foreground,
+  hasPool,
+  onDiscover,
+}: PetProps & { character: PetCharacter }) {
   // Covered by a modal or out of sight, the pet rests: no timers, no frames.
   const pageVisible = usePageVisible();
   const active = foreground && pageVisible;
@@ -177,9 +205,9 @@ function VisiblePet({ active: foreground, hasPool, onDiscover }: PetProps) {
   const { petSize, setPetVisible } = usePreferences();
   const reducedMotion = usePrefersReducedMotion();
   const scanning = useScanning();
-  const scale = PET_SIZE_SCALE[petSize];
-  const width = PET_WIDTH * scale;
-  const height = PET_HEIGHT * scale;
+  const box = petBox(character, petSize);
+  const { width, height, unit } = box;
+  const hopMs = character === ZABUTON ? HOP_MS : SHEET_HOP_MS;
 
   const [model, dispatch] = useReducer(reducePet, INITIAL_PET_MODEL);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -339,7 +367,7 @@ function VisiblePet({ active: foreground, hasPool, onDiscover }: PetProps) {
         const next = stepWalk(
           body.current.x,
           dir,
-          scale,
+          unit,
           dt,
           floor.current,
           width,
@@ -358,7 +386,7 @@ function VisiblePet({ active: foreground, hasPool, onDiscover }: PetProps) {
       cancelAnimationFrame(frame);
       if (moving === "walk") settle();
     };
-  }, [moving, dir, scale, width, place, settle]);
+  }, [moving, dir, unit, width, place, settle]);
 
   // Standing around, the pet wanders off after a while — or dozes off once
   // nobody has touched it for long enough.
@@ -477,15 +505,15 @@ function VisiblePet({ active: foreground, hasPool, onDiscover }: PetProps) {
         { transform: "translateY(0)" },
         { transform: "translateY(0)", offset: 0.3, easing: "ease-out" },
         {
-          transform: `translateY(${-HOP_HEIGHT * scale}px)`,
+          transform: `translateY(${-HOP_HEIGHT * unit}px)`,
           offset: 0.65,
           easing: "ease-in",
         },
         { transform: "translateY(0)" },
       ],
-      { duration: HOP_MS },
+      { duration: hopMs },
     );
-  }, [display, seq, reducedMotion, scale]);
+  }, [display, seq, reducedMotion, unit, hopMs]);
   // The jump outlasts the hop's frames, so it is not tied to the state: it
   // is called off only when the pet is picked up or motion is turned off,
   // and it waits while the pet is covered.
@@ -703,7 +731,7 @@ function VisiblePet({ active: foreground, hasPool, onDiscover }: PetProps) {
             // makes its target and everything in it unclickable, and the
             // tour's bubble is drawn in here too.
             data-tour="pet"
-            aria-label={t("pet.label")}
+            aria-label={character === ZABUTON ? t("pet.label") : character.name}
             title={t("pet.hint")}
             // No ring around the character: keyboard focus is marked by the
             // line under its feet instead (see keyboardFocus).
@@ -728,14 +756,27 @@ function VisiblePet({ active: foreground, hasPool, onDiscover }: PetProps) {
                 the event — a drop ends the file drag, which swaps the sprite
                 before the drop itself reaches the handler here. */}
             <span ref={spriteRef} className="pointer-events-none block">
-              <PetSprite
-                key={`${display}:${seq}`}
-                state={display}
-                scale={scale}
-                paused={!active}
-                still={reducedMotion}
-                onDone={onSpriteDone}
-              />
+              {character === ZABUTON ? (
+                <PetSprite
+                  key={`${display}:${seq}`}
+                  state={display}
+                  scale={unit}
+                  paused={!active}
+                  still={reducedMotion}
+                  onDone={onSpriteDone}
+                />
+              ) : (
+                <PetSheetSprite
+                  key={`${display}:${seq}`}
+                  character={character}
+                  box={box}
+                  state={display}
+                  dir={dir}
+                  paused={!active}
+                  still={reducedMotion}
+                  onDone={onSpriteDone}
+                />
+              )}
             </span>
           </button>
         </ContextMenuTrigger>

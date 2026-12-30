@@ -15,6 +15,7 @@ import { registerGraphHandlers } from "./graph.js";
 import { registerLogoHandlers } from "./logo.js";
 import { registerNoteTemplateHandlers } from "./noteTemplate.js";
 import { registerPeerHandlers } from "./peers.js";
+import { registerPetHandlers } from "./pets.js";
 import { registerRemoteAccessHandlers } from "./remoteAccess.js";
 import { registerScanHandlers } from "./scan.js";
 import { registerShellHandlers } from "./shell.js";
@@ -51,6 +52,7 @@ export function registerIpc(ctx: IpcContext): void {
   registerNoteTemplateHandlers();
   registerCustomCssHandlers(ctx);
   registerCssThemeHandlers(ctx);
+  registerPetHandlers();
   registerRemoteAccessHandlers(ctx);
   registerPeerHandlers(ctx);
   registerSmartCollectionHandlers();

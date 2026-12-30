@@ -374,6 +374,8 @@ export const api = {
   cssThemesGet: () => invoke("css_themes_get"),
   cssThemeSelect: (file: string | null) => invoke("css_theme_select", { file }),
   cssThemesOpenFolder: () => invoke("css_themes_open_folder"),
+  petsList: () => invoke("pets_list"),
+  petsOpenFolder: () => invoke("pets_open_folder"),
 };
 
 export {

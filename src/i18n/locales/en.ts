@@ -1659,13 +1659,20 @@ export const en: Catalog = {
   "pet.putAwayToast":
     "The pet was put away. Bring it back under General in Settings.",
   "settings.pet": "Pet",
-  "settings.petHint":
-    "Show the zabuton mascot that walks along the bottom of the window",
+  "settings.petHint": "Shows the pet that walks along the bottom of the window",
+  "settings.petCharacter": "Character",
+  "settings.petCharacterHint":
+    "Add characters in the Codex pet format to the pets folder. Those installed for Codex are listed too.",
+  "settings.petZabuton": "Zabuton",
+  "settings.petFromCodex": "Codex",
+  "settings.petUnusable": "Its image cannot be used",
+  "settings.petOpenFolder": "Open folder",
+  "settings.petOpenFolderError": "Could not open the pets folder.",
   "settings.petSize": "Pet size",
-  "settings.petSizeHint": "How large each pixel of the pet is drawn",
-  "settings.petSizeSmall": "Small (×2)",
-  "settings.petSizeMedium": "Medium (×3)",
-  "settings.petSizeLarge": "Large (×4)",
+  "settings.petSizeHint": "How large the pet is drawn",
+  "settings.petSizeSmall": "Small",
+  "settings.petSizeMedium": "Medium",
+  "settings.petSizeLarge": "Large",
 
   // Guided tours
   "tour.languageTitle": "Choose your language",

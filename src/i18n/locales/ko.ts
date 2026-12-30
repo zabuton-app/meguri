@@ -1518,12 +1518,20 @@ export const ko: Catalog = {
   "pet.putAwayToast":
     "펫을 넣어 두었습니다. 설정의 일반에서 다시 꺼낼 수 있습니다.",
   "settings.pet": "펫",
-  "settings.petHint": "창 아래쪽을 걸어 다니는 방석 마스코트를 표시합니다",
+  "settings.petHint": "창 아래쪽을 걸어 다니는 펫을 표시합니다",
+  "settings.petCharacter": "캐릭터",
+  "settings.petCharacterHint":
+    "Codex 펫 형식의 캐릭터를 펫 폴더에 추가할 수 있습니다. Codex에 설치한 캐릭터도 표시됩니다.",
+  "settings.petZabuton": "방석",
+  "settings.petFromCodex": "Codex",
+  "settings.petUnusable": "이미지를 사용할 수 없습니다",
+  "settings.petOpenFolder": "폴더 열기",
+  "settings.petOpenFolderError": "펫 폴더를 열 수 없습니다.",
   "settings.petSize": "펫 크기",
-  "settings.petSizeHint": "펫의 픽셀 하나를 그리는 배율입니다",
-  "settings.petSizeSmall": "작게 (×2)",
-  "settings.petSizeMedium": "보통 (×3)",
-  "settings.petSizeLarge": "크게 (×4)",
+  "settings.petSizeHint": "펫을 표시하는 크기입니다",
+  "settings.petSizeSmall": "작게",
+  "settings.petSizeMedium": "보통",
+  "settings.petSizeLarge": "크게",
 
   // Guided tours
   "tour.languageTitle": "언어를 골라 줘",

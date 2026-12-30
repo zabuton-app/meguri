@@ -19,6 +19,7 @@ import type {
   HistoryPage,
   LogoId,
   MissingFilesResult,
+  PetEntry,
   SceneBookmark,
   SearchResult,
   StoredSmartCollections,
@@ -773,6 +774,8 @@ export const ChannelInputs = {
       .nullable(),
   }),
   css_themes_open_folder: z.void(),
+  pets_list: z.void(),
+  pets_open_folder: z.void(),
 } as const satisfies Record<InvokeChannel, z.ZodTypeAny>;
 
 type ChannelInputKeys = keyof typeof ChannelInputs;
@@ -1037,6 +1040,9 @@ export interface ChannelOutputs {
   css_theme_select: CssThemesState;
   // Creates the folder when it does not exist, then opens it.
   css_themes_open_folder: void;
+  pets_list: PetEntry[];
+  // Creates <userData>/pets when it does not exist, then opens it.
+  pets_open_folder: void;
 }
 
 type ChannelOutputKeys = keyof ChannelOutputs;

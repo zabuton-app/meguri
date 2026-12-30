@@ -183,6 +183,8 @@ export const PEER_ROUTES: { [C in ChannelName]: Route<C> } = {
   css_themes_get: "local",
   css_theme_select: "local",
   css_themes_open_folder: "local",
+  pets_list: "local",
+  pets_open_folder: "local",
   command_run: "refuse",
   command_cancel: "local",
   command_jobs: "local",

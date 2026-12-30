@@ -31,6 +31,7 @@ import {
   DISPOSE_TIMEOUT_MS,
   QueryWorkerClient,
 } from "./core/queryWorkerClient.js";
+import { findPetSheet, petRoots } from "./core/codexPets.js";
 import { startServer } from "./core/server.js";
 import {
   checkForUpdates,
@@ -1067,6 +1068,7 @@ export function startApp(options: AppOptions): void {
         );
         return true;
       },
+      (petId) => findPetSheet(petRoots(baseDataDir()), petId),
     ));
     installMediaAuthHeader();
     log.info(`media server on http://127.0.0.1:${mediaPort}`);

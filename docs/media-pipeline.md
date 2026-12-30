@@ -267,6 +267,11 @@ and root checks as `media`. The server resolves the workspace
 by ID (not the active selection), so playback is independent of which workspace
 is currently focused.
 
+One more route, `/pets/<petId>/spritesheet`, serves the image of a pet in the
+Codex format ([architecture.md](architecture.md#pets)) with the same token. The
+renderer's `?v=` is made from the file's size and modification time, so the
+response is cached for good.
+
 ### Thumbnails
 
 Thumbnails are served with `Cache-Control: no-cache` and an ETag from the

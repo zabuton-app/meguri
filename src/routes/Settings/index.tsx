@@ -50,6 +50,7 @@ import { SettingsModal, SETTINGS_MODAL_TITLE_ID } from "./SettingsModal";
 import { UpdateSection } from "./UpdateSection";
 import { AboutSection } from "./AboutSection";
 import { CssThemeSection } from "./CssThemeSection";
+import { PetCharacterSection } from "./PetCharacterSection";
 import { ThemeSection } from "./ThemeSection";
 import { CustomCssSection } from "./CustomCssSection";
 import { CommandsSection } from "./CommandsSection";
@@ -488,7 +489,7 @@ export default function Settings() {
                 </div>
               </section>
 
-              {/* The zabuton pet: out in the window or put away */}
+              {/* The pet: out in the window or put away */}
               <section className="flex items-center justify-between gap-3 border-b border-border py-3">
                 <div className="flex flex-col">
                   <span className="text-sm font-semibold text-bright-fg">
@@ -504,6 +505,8 @@ export default function Settings() {
                   aria-label={t("settings.pet")}
                 />
               </section>
+
+              <PetCharacterSection />
 
               <section className="flex items-center justify-between gap-3 border-b border-border py-3">
                 <div className="flex flex-col">

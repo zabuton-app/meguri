@@ -1,6 +1,6 @@
 // Draws one pet state: steps through its frames and renders the current one
 // as SVG rects (the same grid → rect conversion the preview page uses).
-import { useEffect, useEffectEvent, useState } from "react";
+import { useMemo } from "react";
 import { useTheme } from "@/themes/ThemeProvider";
 import { frameToRects, petRoleColor, type PetRect } from "./petRender";
 import {
@@ -10,6 +10,7 @@ import {
   type PetFrame,
   type PetState,
 } from "./petSprites";
+import { usePetFrames } from "./usePetFrames";
 
 // The frames are module constants, so each one is converted once.
 const rectCache = new WeakMap<PetFrame, PetRect[]>();
@@ -51,30 +52,17 @@ export function PetSprite({
 }: PetSpriteProps) {
   const { mode } = useTheme();
   const anim = PET_ANIMATIONS[state];
-  const count = anim.frames.length;
-  const [index, setIndex] = useState(0);
-  const done = useEffectEvent(onDone);
-
-  useEffect(() => {
-    if (paused) return;
-    if (anim.loop) {
-      if (still) return;
-      const id = setTimeout(() => setIndex((index + 1) % count), anim.frameMs);
-      return () => clearTimeout(id);
-    }
-    if (still) {
-      const id = setTimeout(done, count * anim.frameMs);
-      return () => clearTimeout(id);
-    }
-    const id = setTimeout(
-      () => (index === count - 1 ? done() : setIndex(index + 1)),
-      anim.frameMs,
-    );
-    return () => clearTimeout(id);
-  }, [anim, count, index, paused, still]);
-
-  // Standing still, a one-shot shows where it ends up; a loop its first frame.
-  const shown = still ? (anim.loop ? 0 : count - 1) : index;
+  const timing = useMemo(
+    () => ({ durations: anim.frames.map(() => anim.frameMs), loop: anim.loop }),
+    [anim],
+  );
+  const shown = usePetFrames(timing, {
+    paused,
+    still,
+    // Standing still, a one-shot shows where it ends up; a loop its first frame.
+    stillFrame: anim.loop ? 0 : anim.frames.length - 1,
+    onDone,
+  });
   return (
     <svg
       viewBox={`0 0 ${PET_WIDTH} ${PET_HEIGHT}`}

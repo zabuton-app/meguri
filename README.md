@@ -106,7 +106,9 @@ There is more than one way to wander:
 - **Contribution graph** — a year of days as a heatmap of what you played,
   captured, or added; click a day to see it
 - **The pet** — a pixel-art zabuton that walks along the bottom of the window
-  and, when asked, brings you something worth another look
+  and, when asked, brings you something worth another look; any
+  [character in the Codex pet format](https://zabuton-app.github.io/meguri/guide/pet#character)
+  can take its place
 
 ### 3. Remember
 

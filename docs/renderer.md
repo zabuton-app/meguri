@@ -200,16 +200,30 @@ With the spectrum off, it is not routed at all.
 
 ## Pet
 
-The pet (`src/components/pet/`) is a pixel-art zabuton that lives in the
-window. `Pet.tsx` is mounted in Home, below the routed modals in the stacking
-order, so a modal's backdrop covers it; it rests (no timers, no frame loop,
-`inert`) until the list is back in the foreground.
+The pet (`src/components/pet/`) is a pixel-art zabuton, or a character the user
+picked, that lives in the window. `Pet.tsx` is mounted in Home, below the routed
+modals in the stacking order, so a modal's backdrop covers it; it rests (no
+timers, no frame loop, `inert`) until the list is back in the foreground.
 
 - **Art**: `petSprites.ts` holds every frame as a text grid, one character per
   pixel naming a color role. `petRender.ts` turns a grid into rects and maps
   roles to colors; only the outline follows the theme's appearance.
   `npm run pet:preview` serves `tools/pet-preview`, which draws every state
   through the same conversion.
+- **Other characters** come as spritesheets in the Codex pet format.
+  `petSheet.ts` holds the format's table (rows, frame counts, times) and which
+  row stands in for each state, since it has nine animations for the sixteen
+  states. `PetSheetSprite.tsx` shows a cell as a CSS background;
+  `usePetFrames.ts` steps the frames of both kinds. `petBox()` in
+  `petCharacter.ts` gives each kind its size, and the `unit` its movement is
+  measured in. Nothing else in the pet knows which kind it is.
+- **Which character** is the `petCharacter` preference. `usePetCharacter()`
+  (`src/hooks/usePets.ts`) resolves it: the zabuton when the pick is not
+  listed or its sheet does not load at the right size, with the preference
+  left alone so the pick comes back with its files; null (nothing drawn) while
+  it is still loading. Main lists the pets and serves the sheets
+  ([architecture.md](architecture.md#pets)). They are listed again when the
+  window gets the focus.
 - **Behaviour**: `petMachine.ts` is a pure reducer. Held or falling comes
   first, then a queue of one-shot reactions, then the app-driven poses (a file
   drag in progress, a scan running), then idle / walk / sleep.
@@ -223,9 +237,9 @@ order, so a modal's backdrop covers it; it rests (no timers, no frame loop,
   same write as the rail's Watch Later entry. "Bring me something"
   (`petBring.ts`) draws a category, then a file through `files_random`.
 
-Whether the pet is out and its size are preferences (`petVisible`,
-`petSize`). With reduced motion preferred it neither walks nor bounces and
-shows one frame per state.
+Whether the pet is out, who it is and its size are preferences (`petVisible`,
+`petCharacter`, `petSize`). With reduced motion preferred it neither walks nor
+bounces and shows one frame per state.
 
 ## Tours
 

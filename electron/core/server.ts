@@ -16,6 +16,8 @@
 // frame returns a single JPEG frame at ?t=<seconds> (for seek preview).
 // waveform returns a PNG of an audio file's whole waveform (for the filmstrip).
 // download returns the original file as an attachment: no remux or preview, Range kept.
+//
+// /pets/<petId>/spritesheet serves the sheet of a pet in the Codex format (codexPets.ts).
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -200,11 +202,12 @@ export function startServer(
   resolveWorkspace: (id: string) => Core | null,
   authToken: string,
   peerMedia?: PeerMedia,
+  petSheet?: PetSheet,
 ): Promise<{ port: number; server: http.Server }> {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
       // handle() catches its own errors; nothing to await here.
-      void handle(req, res, resolveWorkspace, authToken, peerMedia);
+      void handle(req, res, resolveWorkspace, authToken, peerMedia, petSheet);
     });
     server.on("error", () => resolve({ port: 0, server }));
     server.listen(0, "127.0.0.1", () => {
@@ -231,6 +234,14 @@ export type PeerMedia = (
   req: http.IncomingMessage,
   res: http.ServerResponse,
 ) => boolean;
+
+/** The canonical path of a pet's spritesheet, checked; null if unknown. */
+export type PetSheet = (petId: string) => Promise<string | null>;
+
+const PET_ROUTE = /^\/pets\/([^/]+)\/spritesheet$/;
+// The renderer's URL carries the sheet's version, so what it names never
+// changes.
+const PET_CACHE_CONTROL = "private, max-age=31536000, immutable";
 
 // URLs have the form /ws/<workspaceId>/<kind>/<fileId>. A peer's workspace ID
 // has colons, which the renderer may or may not have percent-encoded.
@@ -289,6 +300,7 @@ async function handle(
   resolveWorkspace: (id: string) => Core | null,
   authToken: string,
   peerMedia: PeerMedia | undefined,
+  petSheet: PetSheet | undefined,
 ) {
   try {
     // The renderer origin (localhost:5173 in dev, file:// in prod) differs from
@@ -311,15 +323,18 @@ async function handle(
       return;
     }
     const url = new URL(req.url ?? "", "http://127.0.0.1");
+    const pet = url.pathname.match(PET_ROUTE);
     const m = url.pathname.match(ROUTE);
+    let petId = "";
     let wsId = "";
     try {
+      petId = pet ? decodeURIComponent(pet[1]) : "";
       wsId = m ? decodeURIComponent(m[1]) : "";
     } catch {
       // malformed escape: falls through to 400
     }
     const remote = parseRemoteWorkspaceId(wsId);
-    if (!m || (!remote && !LOCAL_ID.test(wsId))) {
+    if (!petId && (!m || (!remote && !LOCAL_ID.test(wsId)))) {
       res.writeHead(400).end();
       return;
     }
@@ -327,6 +342,16 @@ async function handle(
     const token = Array.isArray(header) ? header[0] : header;
     if (token !== authToken) {
       res.writeHead(401).end();
+      return;
+    }
+    if (!m) {
+      const sheet = (await petSheet?.(petId)) ?? null;
+      if (res.destroyed || res.writableEnded) return;
+      if (!sheet) {
+        res.writeHead(404).end();
+        return;
+      }
+      await serveFile(req, res, sheet, PET_CACHE_CONTROL);
       return;
     }
     const [, , kind, idStr] = m;
