@@ -561,8 +561,13 @@ The **`note:` and `has:note` directives** look at a file's note
   Alternatives work as in free text (`note:pexels|pixabay`), a value with
   spaces is quoted (`note:"cc0 licence"`), and separate `note:` tokens are
   ANDed.
-- `has:note` — the file has a note. `note` is the only value `has:` takes;
-  any other is ordinary text, as with `is:`.
+- `has:note` — the file has a note.
+
+`has:` takes `note` or `bookmark`; any other value is ordinary text, as with
+`is:`. **`has:bookmark`** finds the files with at least one scene bookmark
+(`scene_bookmarks`, by `meta_key`), in the same form as `has:note`. Adding or
+removing a bookmark reloads the views filtered by `has:bookmark` or
+`-has:bookmark`.
 
 The note lives in the library, not in a workspace's `files_fts`, so neither
 goes through the index. Each becomes
