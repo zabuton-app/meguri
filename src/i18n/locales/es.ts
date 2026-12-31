@@ -362,6 +362,8 @@ export const es: Catalog = {
   "filter.searchHint":
     'Busca en los nombres de archivo y en las etiquetas. Usa tag:playa o tag:4k para coincidir de forma exacta, tanto con las tuyas como con las automáticas. Entrecomilla los valores con espacios: tag:"casa de playa". note:pexels busca archivos cuya nota contiene el texto, y has:note los que tienen una nota.',
   "filter.hasNote": "Con nota",
+  "filter.hasBookmark": "Con marcador de escena",
+  "filter.hasPrefix": "Con nota o marcador de escena",
   "filter.openSearch": "Buscar o ejecutar un comando",
   "filter.clearSearch": "Borrar la búsqueda",
   "filter.searchPlaceholder": "Buscar nombre de archivo o etiquetas",

@@ -24,11 +24,13 @@ describe("DIRECTIVE_COMPLETIONS", () => {
 });
 
 describe("valueSuggestions", () => {
-  it("offers has:note once has: is typed, in any case and negated", () => {
-    expect(valueSuggestions("has:")).toEqual(["has:note"]);
+  it("offers has:note and has:bookmark once has: is typed, in any case and negated", () => {
+    expect(valueSuggestions("has:")).toEqual(["has:note", "has:bookmark"]);
     expect(valueSuggestions("sunset HAS:N")).toEqual(["has:note"]);
+    expect(valueSuggestions("sunset HAS:B")).toEqual(["has:bookmark"]);
     expect(valueSuggestions("has:note")).toEqual(["has:note"]);
-    expect(valueSuggestions("-has:")).toEqual(["-has:note"]);
+    expect(valueSuggestions("has:bookmark")).toEqual(["has:bookmark"]);
+    expect(valueSuggestions("-has:")).toEqual(["-has:note", "-has:bookmark"]);
   });
 
   it("offers is:fav once is: is typed (#730)", () => {

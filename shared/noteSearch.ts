@@ -9,9 +9,10 @@
 
 export const NOTE_SEARCH_PREFIX = "note";
 
-/** `has:note`: the one value `has:` takes. Any other `has:` value is free text. */
+/** `has:note` and `has:bookmark`: the values `has:` takes. Any other `has:` value is free text. */
 export const HAS_SEARCH_PREFIX = "has";
 export const HAS_NOTE_VALUE = "note";
+export const HAS_BOOKMARK_VALUE = "bookmark";
 
 /**
  * The text of a `note:` token, or null when the token is something else.
@@ -29,6 +30,13 @@ export function isHasNoteToken(token: string): boolean {
   const head = `${HAS_SEARCH_PREFIX}:`;
   if (!token.toLowerCase().startsWith(head)) return false;
   return token.slice(head.length).trim().toLowerCase() === HAS_NOTE_VALUE;
+}
+
+/** True for a `has:bookmark` token, read as `has:note` is. */
+export function isHasBookmarkToken(token: string): boolean {
+  const head = `${HAS_SEARCH_PREFIX}:`;
+  if (!token.toLowerCase().startsWith(head)) return false;
+  return token.slice(head.length).trim().toLowerCase() === HAS_BOOKMARK_VALUE;
 }
 
 /**

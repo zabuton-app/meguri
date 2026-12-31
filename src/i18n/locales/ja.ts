@@ -332,6 +332,8 @@ export const ja = {
   "filter.searchHint":
     'ファイル名とタグを検索します。tag:旅行 や tag:4k で、手動タグも自動タグも完全一致で絞り込めます。空白を含むタグは tag:"夏 旅行" のように引用符で囲みます。note:pexels でメモにその文字を含むファイルを、has:note でメモのあるファイルを絞り込めます。',
   "filter.hasNote": "メモあり",
+  "filter.hasBookmark": "シーンブックマークあり",
+  "filter.hasPrefix": "メモまたはシーンブックマークあり",
   "filter.openSearch": "検索、またはコマンドを実行",
   "filter.clearSearch": "検索をクリア",
   "filter.searchPlaceholder": "ファイル名・タグを検索",

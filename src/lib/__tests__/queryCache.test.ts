@@ -14,6 +14,7 @@ import {
   invalidateCollectionSearches,
   GRAPH_SIZED_BY_PLAYS,
   invalidateInProgressSearches,
+  invalidateBookmarkSearches,
   invalidateNoteSearches,
   invalidatePlayedSearches,
   invalidateTagSearches,
@@ -431,6 +432,19 @@ describe("targeted files_search invalidation", () => {
     });
     invalidateNoteSearches(qc);
     expect(invalidated().sort()).toEqual(["excluded", "hasNote", "noteText"]);
+  });
+
+  it("invalidateBookmarkSearches hits bookmark-filtered queries only", () => {
+    const { qc, invalidated } = seed({
+      plain: { ws: "ws", filter: {} },
+      text: { ws: "ws", filter: { q: "beach" } },
+      hasNote: { ws: "ws", filter: { q: "has:note" } },
+      hasBookmark: { ws: "ws", filter: { q: "HAS:BOOKMARK rating:>=4" } },
+      excluded: { ws: "ws", filter: { q: "-has:bookmark" } },
+      otherHas: { ws: "ws", filter: { q: "has:tags" } },
+    });
+    invalidateBookmarkSearches(qc);
+    expect(invalidated().sort()).toEqual(["excluded", "hasBookmark"]);
   });
 
   it("invalidateCollectionSearches hits collection-scoped workspaces only", () => {

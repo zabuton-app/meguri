@@ -312,6 +312,30 @@ export function invalidateNoteSearches(qc: QueryClient): void {
 }
 
 /**
+ * Invalidate only the views filtered by `has:bookmark`, after a bookmark is
+ * added or removed: a file enters such a list with its first bookmark and
+ * leaves it with its last.
+ */
+export function invalidateBookmarkSearches(qc: QueryClient): void {
+  // Negated ones too: `-has:bookmark` must gain the file whose last bookmark was removed.
+  const byBookmark = (q: { queryKey: readonly unknown[] }) =>
+    splitSearchTokens(searchFilterOf(q.queryKey)?.q ?? "").some((token) => {
+      const kind = parseSearchDirective(
+        parseNegatedSearchToken(token).body,
+      )?.kind;
+      return kind === "hasBookmark";
+    });
+  for (const key of [
+    "files_search",
+    "graph_build",
+    "activity_days",
+    "timeline_counts",
+  ]) {
+    void qc.invalidateQueries({ queryKey: [key], predicate: byBookmark });
+  }
+}
+
+/**
  * Invalidate everything that embeds tag names, after a catalog-level edit
  * (rename / merge / delete) or a bulk edit over a selection.
  *

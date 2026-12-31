@@ -12,9 +12,11 @@
  * `beach` for a manual tag, `res:4k` for a namespaced one.
  */
 import {
+  HAS_BOOKMARK_VALUE,
   HAS_NOTE_VALUE,
   HAS_SEARCH_PREFIX,
   NOTE_SEARCH_PREFIX,
+  isHasBookmarkToken,
   isHasNoteToken,
   noteSearchKey,
   parseNoteSearchToken,
@@ -531,7 +533,8 @@ export type SearchDirective =
   | ({ kind: "rating"; rating: RatingSearch } & DirectiveText)
   | ({ kind: "favorite" } & DirectiveText)
   | ({ kind: "note" } & DirectiveText)
-  | ({ kind: "hasNote" } & DirectiveText);
+  | ({ kind: "hasNote" } & DirectiveText)
+  | ({ kind: "hasBookmark" } & DirectiveText);
 
 interface DirectiveText {
   /** What the chip shows before the colon. */
@@ -554,14 +557,17 @@ const DIRECTIVE_PREFIXES: Record<SearchDirective["kind"], readonly string[]> = {
   favorite: [IS_SEARCH_PREFIX],
   note: [NOTE_SEARCH_PREFIX],
   hasNote: [HAS_SEARCH_PREFIX],
+  hasBookmark: [HAS_SEARCH_PREFIX],
 };
 
 /** The prefixes, with their colon, a space after the colon is folded for. */
-export const SEARCH_DIRECTIVE_PREFIXES: readonly string[] = Object.values(
-  DIRECTIVE_PREFIXES,
-)
-  .flat()
-  .map((prefix) => `${prefix}:`);
+export const SEARCH_DIRECTIVE_PREFIXES: readonly string[] = [
+  ...new Set(
+    Object.values(DIRECTIVE_PREFIXES)
+      .flat()
+      .map((prefix) => `${prefix}:`),
+  ),
+];
 
 /**
  * The directive a token (without a leading `-`) is, or null for free text.
@@ -607,6 +613,15 @@ export function parseSearchDirective(token: string): SearchDirective | null {
       kind: "hasNote",
       prefix: HAS_SEARCH_PREFIX,
       value: HAS_NOTE_VALUE,
+      key,
+    };
+  }
+  if (isHasBookmarkToken(token)) {
+    const key = `${HAS_SEARCH_PREFIX}:${HAS_BOOKMARK_VALUE}`;
+    return {
+      kind: "hasBookmark",
+      prefix: HAS_SEARCH_PREFIX,
+      value: HAS_BOOKMARK_VALUE,
       key,
     };
   }

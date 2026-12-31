@@ -196,6 +196,24 @@ describe("bookmark edits reach the list rows", () => {
     await waitFor(() => expect(rowSecs()).toEqual([5]));
   });
 
+  it("reads a has:bookmark list again after adding and removing", async () => {
+    const t = setup();
+    const key = ["files_search", WS, { q: "has:bookmark" }];
+    const seed = () => t.qc.setQueryData(key, { pages: [], pageParams: [] });
+    const stale = () => t.qc.getQueryState(key)?.isInvalidated;
+
+    seed();
+    mocks.bookmarkAdd.mockResolvedValue({ id: 10, sec: 5, createdAt: 0 });
+    act(() => t.actions().addBookmark(5));
+    await waitFor(() => expect(stale()).toBe(true));
+
+    seed();
+    expect(stale()).toBe(false);
+    mocks.bookmarkRemove.mockResolvedValue(undefined);
+    act(() => t.actions().removeBookmark(10));
+    await waitFor(() => expect(stale()).toBe(true));
+  });
+
   it("reaches the other copies of the same content too", async () => {
     const t = setup();
     t.qc.setQueryData(["file_get", WS, 1], {

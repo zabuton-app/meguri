@@ -316,6 +316,8 @@ function directiveCondition(
       return `f.id IN (SELECT id FROM files WHERE meta_key IN (${NOTED_KEYS} AND note_match(note, ?)))`;
     case "hasNote":
       return `f.id IN (SELECT id FROM files WHERE meta_key IN (${NOTED_KEYS}))`;
+    case "hasBookmark":
+      return "f.id IN (SELECT id FROM files WHERE meta_key IN (SELECT meta_key FROM scene_bookmarks))";
     case "tag": {
       const ids = resolveSearchTagIds(db, d.value);
       // No tag by that name: no file carries it.
