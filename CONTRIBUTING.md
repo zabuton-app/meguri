@@ -256,11 +256,10 @@ A few notes:
 
 ## Development
 
-Requirements: Node.js 22.22+. `npm install` runs
-`electron-builder install-app-deps` to prepare native dependencies for Electron.
-better-sqlite3 ships prebuilt Node-API binaries for supported platforms and
-architectures, so a C/C++ toolchain is only needed if no matching binary is
-available and it has to build from source.
+Requirements: Node.js 22.22+, Python 3 and a C/C++ toolchain (`make` and a
+compiler; on Windows, the Visual Studio C++ build tools). `npm install` runs
+`electron-builder install-app-deps`, which always runs node-gyp for
+better-sqlite3, even though the package ships prebuilt binaries.
 
 ```bash
 npm install        # postinstall prepares native dependencies for Electron

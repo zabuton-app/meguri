@@ -565,11 +565,8 @@ start a conversation — an idea in
 or an issue — so the scope and direction can be agreed first. See
 [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow.
 
-For development, use Node.js 22.22+. `npm install` runs
-`electron-builder install-app-deps` to prepare native dependencies for Electron.
-better-sqlite3 ships prebuilt Node-API binaries for supported platforms and
-architectures, so a C/C++ toolchain is only needed if no matching binary is
-available and it has to build from source.
+For development, you need Node.js 22.22+, Python 3 and a C/C++ toolchain (see
+[Development](CONTRIBUTING.md#development) for details).
 
 ```bash
 npm install
