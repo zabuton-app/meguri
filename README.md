@@ -137,7 +137,9 @@ find the next time around.
 code with your phone, and the workspaces you share open in your phone's
 browser: the same theme as the desktop, a list or a grid, a touch player that
 previews frames as you seek, and a swipe to the next file. Long press a file to
-add it to Watch Later, favorite it or rate it. It is off by
+add it to Watch Later, favorite it or rate it. Turn on one more switch, and the
+phone is also a remote for what plays on the PC: play a file there, pause,
+seek and turn it down from the couch. It is off by
 default, it only listens on your private network and Tailscale, and nothing
 goes anywhere but the devices you pair.
 
@@ -384,7 +386,10 @@ a device of your own.
   ratings, and photo locations (EXIF), and nothing else: no absolute paths,
   no settings, nothing from other workspaces. It can change three things:
   Watch Later, favorites and ratings. It cannot change anything else, and it
-  cannot delete, move or rename files.
+  cannot delete, move or rename files. Only if you also turn on **Let phones
+  control playback** (off by default) can a paired phone play a file of a
+  shared workspace on this PC, and play, pause, seek and change Meguri's
+  volume here; each command shows a notice on the PC naming the phone.
   Connections are HTTPS. Over a home network address or a Tailscale IP
   address, the phone gets a certificate Meguri made itself: it warns once,
   and it cannot check that the certificate really comes from your computer.

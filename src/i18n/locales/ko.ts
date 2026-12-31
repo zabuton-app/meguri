@@ -1663,6 +1663,9 @@ export const ko: Catalog = {
     "여기에서 선택한 워크스페이스만 페어링한 기기에 표시됩니다.",
   "settings.remoteShareAll": "모든 워크스페이스 공유",
   "settings.remoteShareAllDesc": "나중에 추가하는 워크스페이스도 포함됩니다.",
+  "settings.remotePlayback": "휴대폰에서 재생 조작 허용",
+  "settings.remotePlaybackDesc":
+    "연결된 휴대폰에서 이 PC로 파일을 재생하고, 재생·일시 정지·탐색·볼륨을 조작할 수 있습니다.",
   "settings.remoteCollectionsNote":
     "컬렉션과 나중에 보기에는 공유한 워크스페이스의 파일만 표시됩니다.",
   "settings.remotePcsNote":
@@ -1844,6 +1847,16 @@ export const ko: Catalog = {
   "phone.remote.mute": "음소거",
   "phone.remote.unmute": "음소거 해제",
   "phone.remote.volume": "볼륨",
+  "remote.controlledBy": "{device}에서 조작",
+  "remote.didPlayFile": "재생을 시작했습니다",
+  "remote.didPlay": "재생했습니다",
+  "remote.didPause": "일시 정지했습니다",
+  "remote.didSeek": "{time}(으)로 이동했습니다",
+  "remote.didVolume": "볼륨을 {n}%로 설정했습니다",
+  "remote.didMute": "음소거했습니다",
+  "remote.didUnmute": "음소거를 해제했습니다",
+  "remote.didPrevious": "이전 항목으로 이동했습니다",
+  "remote.didNext": "다음 항목으로 이동했습니다",
   "phone.chooseWorkspace": "워크스페이스 선택",
   "phone.switchWorkspace": "워크스페이스 전환",
   "phone.search": "검색",

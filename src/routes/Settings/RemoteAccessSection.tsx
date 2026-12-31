@@ -1,6 +1,7 @@
 // Settings: remote access. The switch starts the host server; below it, in
-// the order people need them: connecting a phone, what is shared, the paired
-// devices, and the rarely touched settings folded under "Advanced". The state
+// the order people need them: connecting a phone, what is shared, whether
+// phones may control this PC's playback, the paired devices, and the rarely
+// touched settings folded under "Advanced". The state
 // comes from main and is polled, since an address can come or go (a Tailscale
 // link, a cable) while the tab is open.
 import { useCallback, useMemo } from "react";
@@ -255,6 +256,26 @@ export function RemoteAccessSection() {
             {t("settings.remotePcsNote")}
           </span>
         )}
+      </section>
+
+      <section className="flex items-center justify-between gap-3 border-b border-border py-3">
+        <div className="flex flex-col">
+          <label
+            htmlFor="remote-playback-control"
+            className="cursor-pointer text-sm font-semibold text-bright-fg"
+          >
+            {t("settings.remotePlayback")}
+          </label>
+          <span className="text-xs text-muted">
+            {t("settings.remotePlaybackDesc")}
+          </span>
+        </div>
+        <Switch
+          id="remote-playback-control"
+          checked={data?.playbackControl ?? false}
+          onCheckedChange={(next) => save.mutate({ playbackControl: next })}
+          disabled={disabled || save.isPending}
+        />
       </section>
 
       <section className="flex flex-col gap-2 border-b border-border py-3">

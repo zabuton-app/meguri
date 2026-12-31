@@ -63,7 +63,7 @@ https://github.com/user-attachments/assets/4f8890ff-a869-4a1d-864a-23fb45df1e51
 
 ### 4. 随处访问
 
-开启[远程访问](https://zabuton-app.github.io/meguri/guide/zh-CN/remote)并用手机扫描二维码，就能在手机浏览器中打开你共享的工作区。在同一个 Wi-Fi 下可以使用，外出时也可以通过 [Tailscale](https://tailscale.com/download) 连接。你还可以在这台电脑的 Meguri 中打开[另一台电脑的媒体库](https://zabuton-app.github.io/meguri/guide/zh-CN/other-pcs)。
+开启[远程访问](https://zabuton-app.github.io/meguri/guide/zh-CN/remote)并用手机扫描二维码，就能在手机浏览器中打开你共享的工作区。在同一个 Wi-Fi 下可以使用，外出时也可以通过 [Tailscale](https://tailscale.com/download) 连接。你还可以在这台电脑的 Meguri 中打开[另一台电脑的媒体库](https://zabuton-app.github.io/meguri/guide/zh-CN/other-pcs)。在设置中开启后，手机还可以成为[这台电脑播放的遥控器](https://zabuton-app.github.io/meguri/guide/zh-CN/remote#remote-playback)。
 
 <p align="center">
   <img src="../assets/phone.gif" alt="手机远程访问——打开视频，拖动进度时预览画面，滑动切换到下一个文件" width="260">

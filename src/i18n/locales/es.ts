@@ -1911,6 +1911,10 @@ export const es: Catalog = {
   "settings.remoteShareAll": "Compartir todos los espacios de trabajo",
   "settings.remoteShareAllDesc":
     "Incluye los espacios que añadas más adelante.",
+  "settings.remotePlayback":
+    "Permitir que los teléfonos controlen la reproducción",
+  "settings.remotePlaybackDesc":
+    "Los teléfonos vinculados pueden reproducir archivos en este PC, y reproducir, pausar, buscar y cambiar el volumen aquí.",
   "settings.remoteCollectionsNote":
     "Las colecciones y Ver más tarde solo muestran sus archivos de los espacios de trabajo compartidos.",
   "settings.remotePcsNote":
@@ -2106,6 +2110,16 @@ export const es: Catalog = {
   "phone.remote.mute": "Silenciar",
   "phone.remote.unmute": "Activar sonido",
   "phone.remote.volume": "Volumen",
+  "remote.controlledBy": "Controlado desde {device}",
+  "remote.didPlayFile": "Reproducción iniciada",
+  "remote.didPlay": "Reproduciendo",
+  "remote.didPause": "En pausa",
+  "remote.didSeek": "Movido a {time}",
+  "remote.didVolume": "Volumen al {n} %",
+  "remote.didMute": "Silenciado",
+  "remote.didUnmute": "Sonido activado",
+  "remote.didPrevious": "Se pasó al anterior",
+  "remote.didNext": "Se pasó al siguiente",
   "phone.chooseWorkspace": "Elige un espacio de trabajo",
   "phone.switchWorkspace": "Cambiar de espacio de trabajo",
   "phone.search": "Buscar",

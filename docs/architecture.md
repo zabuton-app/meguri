@@ -897,7 +897,8 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
 - **A phone's control of playback** (#851). `playback_get` and
   `playback_command` are global channels marked `control` (and `phoneOnly`):
   a `pc` caller gets `404`, and so does every phone while the
-  `remoteAccess.playbackControl` setting is off (the default), read on each
+  `remoteAccess.playbackControl` setting (Settings → Remote access → "Let
+  phones control playback") is off (the default), read on each
   call. What they drive is the owner of the OS media session
   ([useMediaSession.ts](../src/hooks/useMediaSession.ts)), the player the
   media keys reach, and the app's volume
@@ -911,7 +912,8 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   shared workspaces comes back with no name or file and `hidden: true`.
   `playback_command` checks the command (a `play_file` names a file of a shared
   workspace of this host, a video or audio; `404` otherwise) and hands it to
-  the window as the `remote:playback-command` event with the device's name
+  the window as the `remote:playback-command` event with the device's name,
+  which the window shows in a toast
   ([playbackCommand.ts](../src/remote/playbackCommand.ts)). A video opens in
   the file's detail view at the time asked for, and main shows and focuses the
   window first; audio plays in the bar and leaves the window as it is. The
