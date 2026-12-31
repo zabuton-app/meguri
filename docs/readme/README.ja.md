@@ -63,7 +63,7 @@ https://github.com/user-attachments/assets/4f8890ff-a869-4a1d-864a-23fb45df1e51
 
 ### 4. どこからでも
 
-[リモートアクセス](https://zabuton-app.github.io/meguri/guide/ja/remote)をオンにしてQRコードを読み取ると、共有したワークスペースをスマホのブラウザーで見られます。同じWi-Fiでも、[Tailscale](https://tailscale.com/download)を使って外出先からでもつながります。[ほかのPCのライブラリ](https://zabuton-app.github.io/meguri/guide/ja/other-pcs)を、このPCのMeguriから開くこともできます。
+[リモートアクセス](https://zabuton-app.github.io/meguri/guide/ja/remote)をオンにしてQRコードを読み取ると、共有したワークスペースをスマホのブラウザーで見られます。同じWi-Fiでも、[Tailscale](https://tailscale.com/download)を使って外出先からでもつながります。[ほかのPCのライブラリ](https://zabuton-app.github.io/meguri/guide/ja/other-pcs)を、このPCのMeguriから開くこともできます。設定でオンにすれば、スマホを[このPCの再生のリモコン](https://zabuton-app.github.io/meguri/guide/ja/remote#remote-playback)にもできます。
 
 <p align="center">
   <img src="../assets/phone.gif" alt="スマホからのリモートアクセス。動画を開き、フレームを見ながらシークし、スワイプで次のファイルへ" width="260">

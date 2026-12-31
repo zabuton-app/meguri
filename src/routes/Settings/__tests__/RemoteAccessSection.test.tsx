@@ -281,6 +281,33 @@ describe("RemoteAccessSection", () => {
     );
   });
 
+  it("the playback switch is off by default and saves playbackControl", async () => {
+    remoteAccessGet.mockResolvedValue(ON);
+    remoteAccessSet.mockResolvedValue({ ...ON, playbackControl: true });
+    renderWithProviders(<RemoteAccessSection />);
+    const toggle = await screen.findByRole("switch", {
+      name: "Let phones control playback",
+    });
+    await waitFor(() => expect(toggle.hasAttribute("disabled")).toBe(false));
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(toggle);
+    await waitFor(() =>
+      expect(remoteAccessSet).toHaveBeenCalledWith({ playbackControl: true }),
+    );
+    await waitFor(() =>
+      expect(toggle.getAttribute("aria-checked")).toBe("true"),
+    );
+  });
+
+  it("the playback switch waits for remote access to be on", async () => {
+    remoteAccessGet.mockResolvedValue(OFF);
+    renderWithProviders(<RemoteAccessSection />);
+    const toggle = await screen.findByRole("switch", {
+      name: "Let phones control playback",
+    });
+    expect(toggle.hasAttribute("disabled")).toBe(true);
+  });
+
   it("share all shows every workspace checked and disabled", async () => {
     remoteAccessGet.mockResolvedValue({ ...ON, shareAll: true });
     renderWithProviders(<RemoteAccessSection />);

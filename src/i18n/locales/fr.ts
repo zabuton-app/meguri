@@ -1921,6 +1921,9 @@ export const fr: Catalog = {
   "settings.remoteShareAll": "Partager tous les espaces de travail",
   "settings.remoteShareAllDesc":
     "Inclut les espaces que vous ajouterez plus tard.",
+  "settings.remotePlayback": "Autoriser les téléphones à contrôler la lecture",
+  "settings.remotePlaybackDesc":
+    "Les téléphones associés peuvent lire des fichiers sur ce PC, et lire, mettre en pause, se déplacer et régler le volume ici.",
   "settings.remoteCollectionsNote":
     "Les collections et À regarder plus tard n'affichent que leurs fichiers des espaces de travail partagés.",
   "settings.remotePcsNote":
@@ -2106,7 +2109,7 @@ export const fr: Catalog = {
   "phone.remote.notAllowed":
     "{name} n'autorise pas le contrôle depuis un téléphone",
   "phone.remote.notAllowedHint":
-    "Vous pouvez l'autoriser sur le PC dans Réglages › Accès à distance.",
+    "Vous pouvez l'autoriser sur le PC dans Paramètres › Accès à distance.",
   "phone.remote.notReady": "{name} n'est pas encore prêt",
   "phone.remote.nothing": "Rien n'est en lecture sur {name}",
   "phone.remote.nothingHint":
@@ -2119,6 +2122,16 @@ export const fr: Catalog = {
   "phone.remote.mute": "Couper le son",
   "phone.remote.unmute": "Rétablir le son",
   "phone.remote.volume": "Volume",
+  "remote.controlledBy": "Contrôlé depuis {device}",
+  "remote.didPlayFile": "Lecture lancée",
+  "remote.didPlay": "Lecture",
+  "remote.didPause": "En pause",
+  "remote.didSeek": "Déplacé à {time}",
+  "remote.didVolume": "Volume réglé à {n} %",
+  "remote.didMute": "Son coupé",
+  "remote.didUnmute": "Son rétabli",
+  "remote.didPrevious": "Passé au précédent",
+  "remote.didNext": "Passé au suivant",
   "phone.chooseWorkspace": "Choisir un espace de travail",
   "phone.switchWorkspace": "Changer d'espace de travail",
   "phone.search": "Rechercher",

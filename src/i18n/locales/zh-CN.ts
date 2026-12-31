@@ -1597,6 +1597,9 @@ export const zhCN: Catalog = {
   "settings.remoteSharedDesc": "只有在此勾选的工作区才对配对的设备可见。",
   "settings.remoteShareAll": "共享所有工作区",
   "settings.remoteShareAllDesc": "包括之后添加的工作区。",
+  "settings.remotePlayback": "允许手机控制播放",
+  "settings.remotePlaybackDesc":
+    "已配对的手机可以在这台电脑上播放文件，并控制播放、暂停、跳转和音量。",
   "settings.remoteCollectionsNote":
     "收藏集和稍后观看只显示来自已共享工作区的文件。",
   "settings.remotePcsNote":
@@ -1764,6 +1767,16 @@ export const zhCN: Catalog = {
   "phone.remote.mute": "静音",
   "phone.remote.unmute": "取消静音",
   "phone.remote.volume": "音量",
+  "remote.controlledBy": "来自 {device} 的操作",
+  "remote.didPlayFile": "已开始播放",
+  "remote.didPlay": "已播放",
+  "remote.didPause": "已暂停",
+  "remote.didSeek": "已跳转到 {time}",
+  "remote.didVolume": "音量已设为 {n}%",
+  "remote.didMute": "已静音",
+  "remote.didUnmute": "已取消静音",
+  "remote.didPrevious": "已切换到上一个",
+  "remote.didNext": "已切换到下一个",
   "phone.chooseWorkspace": "选择工作区",
   "phone.switchWorkspace": "切换工作区",
   "phone.search": "搜索",

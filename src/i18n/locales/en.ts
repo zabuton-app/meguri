@@ -1824,6 +1824,9 @@ export const en: Catalog = {
     "Only the workspaces checked here are visible to paired devices.",
   "settings.remoteShareAll": "Share all workspaces",
   "settings.remoteShareAllDesc": "Includes workspaces you add later.",
+  "settings.remotePlayback": "Let phones control playback",
+  "settings.remotePlaybackDesc":
+    "Paired phones can play files on this PC, and play, pause, seek and change the volume here.",
   "settings.remoteCollectionsNote":
     "Collections and Watch Later show only their files from shared workspaces.",
   "settings.remotePcsNote":
@@ -2015,6 +2018,16 @@ export const en: Catalog = {
   "phone.remote.mute": "Mute",
   "phone.remote.unmute": "Unmute",
   "phone.remote.volume": "Volume",
+  "remote.controlledBy": "Controlled from {device}",
+  "remote.didPlayFile": "Started playing",
+  "remote.didPlay": "Playing",
+  "remote.didPause": "Paused",
+  "remote.didSeek": "Moved to {time}",
+  "remote.didVolume": "Volume set to {n}%",
+  "remote.didMute": "Muted",
+  "remote.didUnmute": "Unmuted",
+  "remote.didPrevious": "Went to the previous one",
+  "remote.didNext": "Went to the next one",
   "phone.chooseWorkspace": "Choose a workspace",
   "phone.switchWorkspace": "Switch workspace",
   "phone.search": "Search",

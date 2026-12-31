@@ -63,7 +63,7 @@ https://github.com/user-attachments/assets/4f8890ff-a869-4a1d-864a-23fb45df1e51
 
 ### 4. 어디서나
 
-[원격 접속](https://zabuton-app.github.io/meguri/guide/ko/remote)을 켜고 휴대폰으로 QR 코드를 스캔하면, 공유한 워크스페이스가 휴대폰 브라우저에서 열립니다. 같은 Wi-Fi에서도, [Tailscale](https://tailscale.com/download)을 통해 집 밖에서도 연결할 수 있습니다. [다른 PC의 라이브러리](https://zabuton-app.github.io/meguri/guide/ko/other-pcs)를 이 PC의 Meguri에서 열 수도 있습니다.
+[원격 접속](https://zabuton-app.github.io/meguri/guide/ko/remote)을 켜고 휴대폰으로 QR 코드를 스캔하면, 공유한 워크스페이스가 휴대폰 브라우저에서 열립니다. 같은 Wi-Fi에서도, [Tailscale](https://tailscale.com/download)을 통해 집 밖에서도 연결할 수 있습니다. [다른 PC의 라이브러리](https://zabuton-app.github.io/meguri/guide/ko/other-pcs)를 이 PC의 Meguri에서 열 수도 있습니다. 설정에서 켜면 휴대폰을 [이 PC 재생의 리모컨](https://zabuton-app.github.io/meguri/guide/ko/remote#remote-playback)으로도 쓸 수 있습니다.
 
 <p align="center">
   <img src="../assets/phone.gif" alt="휴대폰 원격 접속 — 동영상을 열고, 프레임을 미리 보며 탐색하고, 밀어서 다음 파일로 이동" width="260">

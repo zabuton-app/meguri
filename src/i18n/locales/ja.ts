@@ -1669,6 +1669,9 @@ export const ja = {
     "チェックしたワークスペースだけが端末から見えます。",
   "settings.remoteShareAll": "すべてのワークスペースを共有",
   "settings.remoteShareAllDesc": "あとから追加したワークスペースも含みます。",
+  "settings.remotePlayback": "スマホからの再生操作を許可",
+  "settings.remotePlaybackDesc":
+    "ペアリングしたスマホから、このPCでファイルを再生し、再生・一時停止・シーク・音量を操作できます。",
   "settings.remoteCollectionsNote":
     "コレクションと「後で見る」には、共有しているワークスペースのファイルだけが表示されます。",
   "settings.remotePcsNote":
@@ -1849,6 +1852,16 @@ export const ja = {
   "phone.remote.mute": "ミュート",
   "phone.remote.unmute": "ミュートを解除",
   "phone.remote.volume": "音量",
+  "remote.controlledBy": "{device}から操作",
+  "remote.didPlayFile": "再生を始めました",
+  "remote.didPlay": "再生しました",
+  "remote.didPause": "一時停止しました",
+  "remote.didSeek": "{time}へ移動しました",
+  "remote.didVolume": "音量を{n}%にしました",
+  "remote.didMute": "ミュートしました",
+  "remote.didUnmute": "ミュートを解除しました",
+  "remote.didPrevious": "前へ移動しました",
+  "remote.didNext": "次へ移動しました",
   "phone.chooseWorkspace": "ワークスペースを選択",
   "phone.switchWorkspace": "ワークスペースを切り替え",
   "phone.search": "検索",

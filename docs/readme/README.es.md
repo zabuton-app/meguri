@@ -63,7 +63,7 @@ Cuando algo te llame la atención, déjale una marca y te será fácil encontrar
 
 ### 4. Desde cualquier lugar
 
-Activa el [acceso remoto](https://zabuton-app.github.io/meguri/guide/es/remote), escanea un código QR con el teléfono y los espacios de trabajo que compartas se abrirán en su navegador, en la misma Wi-Fi o fuera de casa con [Tailscale](https://tailscale.com/download). Meguri también puede abrir las [bibliotecas de otro PC](https://zabuton-app.github.io/meguri/guide/es/other-pcs).
+Activa el [acceso remoto](https://zabuton-app.github.io/meguri/guide/es/remote), escanea un código QR con el teléfono y los espacios de trabajo que compartas se abrirán en su navegador, en la misma Wi-Fi o fuera de casa con [Tailscale](https://tailscale.com/download). Meguri también puede abrir las [bibliotecas de otro PC](https://zabuton-app.github.io/meguri/guide/es/other-pcs). Si lo activas en los ajustes, el teléfono también puede ser un [mando para la reproducción de este PC](https://zabuton-app.github.io/meguri/guide/es/remote#remote-playback).
 
 <p align="center">
   <img src="../assets/phone.gif" alt="Acceso remoto en un teléfono: abrir un vídeo, avanzar con vista previa de los fotogramas y deslizar al siguiente archivo" width="260">
