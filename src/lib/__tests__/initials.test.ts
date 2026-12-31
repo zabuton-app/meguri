@@ -11,6 +11,11 @@ describe("initials", () => {
     expect(initials("写真")).toBe("写真");
   });
 
+  it("keeps emoji graphemes intact in the fallback", () => {
+    expect(initials("旅🎥館")).toBe("旅🎥");
+    expect(initials("A👨‍👩‍👧‍👦!")).toBe("A👨‍👩‍👧‍👦");
+  });
+
   it("falls back to the first characters when fewer than two alphanumerics", () => {
     expect(initials("a")).toBe("a");
   });
