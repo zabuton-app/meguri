@@ -2348,7 +2348,10 @@ describe("Home on a host's collection", () => {
     renderWithProviders(<AppRoutes />);
     await pickManual();
     expect(lastSearch()).toMatchObject({ sort: "manual" });
-    const name = screen.getByText("sample.mp4");
+    // A new sort starts the list from loading, and the rows arrive only once
+    // the search has answered: that the search was asked does not mean they
+    // are on screen yet (#334).
+    const name = await screen.findByText("sample.mp4");
     expect(
       document.querySelector('[aria-roledescription="sortable"]'),
     ).toBeNull();
