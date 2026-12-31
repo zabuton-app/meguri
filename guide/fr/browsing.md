@@ -19,5 +19,5 @@ Pour passer des fichiers à une autre app — une messagerie, un éditeur, un ge
 Le défilement est infini : les éléments se chargent au fur et à mesure, même dans de très grandes bibliothèques. Utilisez <kbd>Ctrl</kbd> + molette de la souris (ou <kbd>Ctrl</kbd> + <kbd>+</kbd>/<kbd>-</kbd>) pour tout agrandir ou réduire à tout moment.
 
 ::: tip Survolez pour jeter un œil dans une vidéo
-Déplacez la souris sur la miniature d'une vidéo et elle affiche la scène sous le curseur — le bord gauche est le début, le bord droit la fin, comme quand on fait glisser une barre de lecture. Cela marche dans les deux dispositions : vous voyez ce que contient une vidéo sans l'ouvrir. Si vous préférez des miniatures fixes, désactivez **Paramètres → Aperçu au survol**.
+Déplacez la souris sur la miniature d'une vidéo et elle affiche la scène sous le curseur — le bord gauche est le début, le bord droit la fin, comme quand on fait glisser une barre de lecture. Cela marche dans la grille, la liste et la chronologie : vous voyez ce que contient une vidéo sans l'ouvrir. Si vous préférez des miniatures fixes, désactivez **Paramètres → Aperçu au survol**.
 :::

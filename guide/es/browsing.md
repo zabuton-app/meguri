@@ -19,5 +19,5 @@ Para pasar archivos a otra aplicación (un chat, un editor, un gestor de archivo
 El desplazamiento es infinito: los elementos se cargan a medida que avanzas, incluso en bibliotecas muy grandes. Usa <kbd>Ctrl</kbd> + rueda del ratón (o <kbd>Ctrl</kbd> + <kbd>+</kbd>/<kbd>-</kbd>) para agrandar o reducir todo en cualquier momento.
 
 ::: tip Pasa el cursor para ver el interior de un vídeo
-Mueve el ratón sobre la miniatura de un vídeo y verás la escena que queda bajo el cursor: el borde izquierdo es el principio y el derecho el final, como si arrastraras por una barra de reproducción. Funciona en las dos disposiciones, así que puedes ver qué contiene un vídeo sin abrirlo. Si prefieres miniaturas fijas, desactívalo en **Ajustes → Vista previa al pasar el cursor**.
+Mueve el ratón sobre la miniatura de un vídeo y verás la escena que queda bajo el cursor: el borde izquierdo es el principio y el derecho el final, como si arrastraras por una barra de reproducción. Funciona en la cuadrícula, la lista y la cronología, así que puedes ver qué contiene un vídeo sin abrirlo. Si prefieres miniaturas fijas, desactívalo en **Ajustes → Vista previa al pasar el cursor**.
 :::

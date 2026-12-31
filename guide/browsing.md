@@ -19,5 +19,5 @@ To hand files to another app — a chat, an editor, a file manager — hover a f
 Scrolling is infinite — items load as you go, even in very large libraries. Use <kbd>Ctrl</kbd> + mouse wheel (or <kbd>Ctrl</kbd> + <kbd>+</kbd>/<kbd>-</kbd>) to make everything larger or smaller at any time.
 
 ::: tip Hover to peek inside a video
-Move the mouse across a video thumbnail and it previews the scene under the cursor — left edge is the start, right edge is the end, like scrubbing a seek bar. It works in both layouts, so you can check what a video contains without opening it. If you prefer static thumbnails, turn it off in **Settings → Hover preview**.
+Move the mouse across a video thumbnail and it previews the scene under the cursor — left edge is the start, right edge is the end, like scrubbing a seek bar. It works in the grid, the list and the timeline, so you can check what a video contains without opening it. If you prefer static thumbnails, turn it off in **Settings → Hover preview**.
 :::
