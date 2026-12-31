@@ -58,7 +58,7 @@ const NUMERIC_COMPLETIONS: Record<
   size: {
     label: "filter.sizeChip",
     values: [">1gb", ">100mb", "<1mb"],
-    units: ["mb", "gb", "kb"],
+    units: ["mb", "gb", "kb", "tb"],
   },
   duration: {
     label: "filter.durationChip",

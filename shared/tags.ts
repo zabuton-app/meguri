@@ -443,6 +443,7 @@ const SIZE_UNITS: Record<string, number> = {
   kb: 1024,
   mb: 1024 ** 2,
   gb: 1024 ** 3,
+  tb: 1024 ** 4,
 };
 const DURATION_UNITS: Record<string, number> = { s: 1, m: 60, h: 3600 };
 

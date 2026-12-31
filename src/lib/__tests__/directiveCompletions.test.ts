@@ -176,11 +176,13 @@ describe("valueSuggestions", () => {
       "size:>500mb",
       "size:>500gb",
       "size:>500kb",
+      "size:>500tb",
     ]);
     expect(valueSuggestions("size:1.5")).toEqual([
       "size:1.5mb",
       "size:1.5gb",
       "size:1.5kb",
+      "size:1.5tb",
     ]);
     expect(valueSuggestions("duration:>=90")).toEqual([
       "duration:>=90s",
@@ -191,6 +193,7 @@ describe("valueSuggestions", () => {
       "-size:<5mb",
       "-size:<5gb",
       "-size:<5kb",
+      "-size:<5tb",
     ]);
   });
 
