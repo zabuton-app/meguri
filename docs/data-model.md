@@ -522,7 +522,7 @@ other directives, so `ext:mp4 ext:mkv` matches nothing.
 The **numeric directives** compare a column (#524): `size:` (bytes), `duration:`
 (seconds), `width:` and `height:` (pixels), each followed by `>`, `>=`, `<`,
 `<=` or no operator for equality (`size:>1gb`, `duration:<30s`,
-`width:>=3840`). `size:` takes `b`, `kb`, `mb` or `gb`, binary as `formatSize`
+`width:>=3840`). `size:` takes `b`, `kb`, `mb`, `gb` or `tb`, binary as `formatSize`
 shows sizes (1 kb = 1024 bytes); `duration:` takes `s`, `m`, `h` or a clock time
 (`1:30`, `1:02:03`), and is compared in whole seconds, as the list shows it.
 No unit is the column's own. Equality is exact on the stored value:
@@ -647,10 +647,10 @@ condition row (`directiveLabel`).
 which also show how each is written (`size:>1gb`, `duration:<30s`,
 `width:>=1920`), narrowed by what is typed (#733). Once a number is typed,
 `size:` and `duration:` offer it with each unit (`size:>500` offers `>500mb`,
-`>500gb`, `>500kb`; MB first since Enter takes the first), narrowed by a partly
-typed unit, so a picked value always parses. `width:` and `height:` compare one
-edge each, unlike the resolution tags. Each reads in words by its comparison
-with the value as typed ("Size over 1gb", "Width 1920 or more").
+`>500gb`, `>500kb`, `>500tb`; MB first since Enter takes the first), narrowed by
+a partly typed unit, so a picked value always parses. `width:` and `height:`
+compare one edge each, unlike the resolution tags. Each reads in words by its
+comparison with the value as typed ("Size over 1gb", "Width 1920 or more").
 
 Focus never leaves the input — the chips are a rendering of the query, not
 widgets of their own. Once the caret runs out of text to its left, Left and

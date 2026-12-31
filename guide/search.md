@@ -27,7 +27,7 @@ Besides words, the search box takes **directives**: a name, a colon and a value,
 | `ext:mp4`                       | Files with that extension, with or without the dot.                                                                                                          |
 | `rating:>=4`                    | Files by rating: `>=`, `>`, `<=`, `<`, or a number alone for exactly that rating. A file without a rating counts as 0, so `rating:0` finds the unrated ones. |
 | `is:fav`                        | Favorites.                                                                                                                                                   |
-| `size:>1gb`                     | Files by size, in `b`, `kb`, `mb` or `gb`.                                                                                                                   |
+| `size:>1gb`                     | Files by size, in `b`, `kb`, `mb`, `gb` or `tb`.                                                                                                             |
 | `duration:<30s`                 | Videos and audio by length, in `s`, `m` or `h`, or as a time (`duration:>1:30`).                                                                             |
 | `width:>=1920`, `height:>=1080` | Files by their width or height in pixels.                                                                                                                    |
 | `note:pexels`                   | Files whose [note](./notes) contains the text. Quote it when it has spaces: `note:"cc0 licence"`.                                                            |

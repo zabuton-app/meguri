@@ -520,6 +520,8 @@ describe("parseNumericSearchToken (#524)", () => {
   });
 
   it("reads size units as binary, in any case, and no unit as bytes", () => {
+    expect(read("size:1tb")).toEqual(["size", "=", 1024 ** 4]);
+    expect(read("size:<1.5TB")).toEqual(["size", "<", 1.5 * 1024 ** 4]);
     expect(read("size:>1gb")).toEqual(["size", ">", 1024 ** 3]);
     expect(read("size:<1.5MB")).toEqual(["size", "<", 1.5 * 1024 ** 2]);
     expect(read("size:>=2kb")).toEqual(["size", ">=", 2048]);
@@ -542,7 +544,7 @@ describe("parseNumericSearchToken (#524)", () => {
       "size:",
       "size:>",
       "size:big",
-      "size:1tb",
+      "size:1pb",
       "size:1constructor",
       "size:-1mb",
       "size:=1mb",
