@@ -7,6 +7,7 @@ export interface FileSpec {
   ws?: string;
   path: string;
   kind?: string;
+  duration?: number | null;
   /** Qualified tag names ("sea", "res:4k"). */
   tags?: string[];
   plays?: number;
@@ -23,6 +24,7 @@ export function payloadOf(files: FileSpec[]): GraphPayload {
       metaKey: [],
       relPath: [],
       kind: [],
+      duration: [],
       hasThumb: [],
       plays: [],
     },
@@ -43,6 +45,9 @@ export function payloadOf(files: FileSpec[]): GraphPayload {
     p.files.metaKey.push(`h-${f.path}`);
     p.files.relPath.push(f.path);
     p.files.kind.push(f.kind ?? "video");
+    p.files.duration.push(
+      f.duration === undefined ? (f.kind === "image" ? null : 100) : f.duration,
+    );
     p.files.hasThumb.push(f.thumb ?? false);
     p.files.plays.push(f.plays ?? 0);
     for (const tag of f.tags ?? []) {

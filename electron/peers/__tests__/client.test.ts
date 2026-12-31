@@ -17,6 +17,7 @@ import type { RemoteAccessConfig, RemoteDevice } from "../../core/appConfig.js";
 import { loadOrCreateCert, type HostCert } from "../../remote/cert.js";
 import type { RemoteDeps } from "../../remote/channels.js";
 import { PairingCodes } from "../../remote/pairing.js";
+import { REMOTE_PROTOCOL } from "../../remote/protocol.js";
 import type { ListenAddress } from "../../remote/ranges.js";
 import { RemoteServer, type RemoteServerOptions } from "../../remote/server.js";
 import {
@@ -205,7 +206,7 @@ describe("PeerClient", () => {
   it("hello answers with the host's protocol and the address that answered", async () => {
     await start();
     expect(await client().hello()).toEqual({
-      protocol: 2,
+      protocol: REMOTE_PROTOCOL,
       address: "127.0.0.1",
     });
   });
@@ -214,7 +215,7 @@ describe("PeerClient", () => {
     await start();
     const token = await pairedToken();
     expect(await client({ token }).hello()).toEqual({
-      protocol: 2,
+      protocol: REMOTE_PROTOCOL,
       addresses: ["192.0.2.7"],
       port: cfg.port,
       address: "127.0.0.1",
@@ -302,8 +303,8 @@ describe("PeerClient", () => {
   });
 
   it.each([
-    [1, "host_old"],
-    [3, "client_old"],
+    [REMOTE_PROTOCOL - 1, "host_old"],
+    [REMOTE_PROTOCOL + 1, "client_old"],
   ] as const)("a host speaking protocol %i is %s", async (protocol, want) => {
     const port = await fakeHost((_req, res) => {
       res.writeHead(200, { "Content-Type": "application/json" });
@@ -324,7 +325,7 @@ describe("PeerClient", () => {
     const port = await fakeHost((req, res) => {
       host = req.headers.host;
       res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ protocol: 2 }));
+      res.end(JSON.stringify({ protocol: REMOTE_PROTOCOL }));
     }, "::1");
     const c = new PeerClient({
       addresses: ["::1"],

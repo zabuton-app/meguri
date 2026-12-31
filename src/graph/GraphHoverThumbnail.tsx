@@ -3,8 +3,8 @@
 // either canvas, so it tracks the pointer on the box around them rather than
 // asking the canvas where the node is drawn.
 //
-// Not the `hoverPreview` preference's business: that one is the scrub
-// preview over a video's thumbnail in the lists.
+// Video scenes follow the `hoverPreview` preference; the poster stays put
+// when reduced motion is requested.
 import {
   useEffect,
   useLayoutEffect,
@@ -18,8 +18,20 @@ import {
   fitThumbnail,
   thumbnailPosition,
 } from "./model/hoverThumbnail";
+import { frameTimes } from "@/filmstrip/frames";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import {
+  usePreferences,
+  type FrameQuality,
+} from "@/settings/PreferencesProvider";
 import type { FileNodeAttrs } from "./model/types";
 import { useThumbVersions } from "./useThumbVersions";
+
+const SCENE_COUNT = 8;
+const START_DELAY_MS = 300;
+const FRAME_HOLD_MS = 700;
+/** Load failures in a row before giving up until the next hover. */
+const MAX_FAILURES = 5;
 
 function moveCard(
   box: HTMLElement | null,
@@ -53,10 +65,24 @@ export function GraphHoverThumbnail({ node, box }: Props) {
   // the card appears in place rather than jumping there on the next move.
   const pointer = useRef<{ x: number; y: number } | null>(null);
 
-  const { thumbOf } = useThumbVersions();
+  const { thumbOf, mediaBase } = useThumbVersions();
+  const { hoverPreview, frameQuality } = usePreferences();
+  const prefersReducedMotion = usePrefersReducedMotion();
   // Should the thumbnail be gone again by the hover, the picture fails to
   // load and nothing shows.
   const src = (node && thumbOf(node)?.url) ?? null;
+  const frameBase =
+    node?.type === "file" && node.fileKind === "video" && mediaBase
+      ? `${mediaBase}/ws/${node.workspaceId}/frame/${node.fileId}`
+      : null;
+  const animate = Boolean(
+    hoverPreview &&
+    !prefersReducedMotion &&
+    frameBase &&
+    node?.duration != null &&
+    Number.isFinite(node.duration) &&
+    node.duration > 0,
+  );
 
   useEffect(() => {
     const el = box.current;
@@ -92,9 +118,13 @@ export function GraphHoverThumbnail({ node, box }: Props) {
   // failed) is not taken for the next's, and a failure gets another try.
   return src ? (
     <Card
-      key={src}
+      key={`${node?.workspaceId}:${node?.fileId}:${src}`}
       ref={card}
       src={src}
+      frameBase={frameBase}
+      duration={node?.duration ?? null}
+      animate={animate}
+      frameQuality={frameQuality}
       onResize={() => moveCard(box.current, card.current, pointer.current)}
     />
   ) : null;
@@ -102,10 +132,18 @@ export function GraphHoverThumbnail({ node, box }: Props) {
 
 function Card({
   src,
+  frameBase,
+  duration,
+  animate,
+  frameQuality,
   ref,
   onResize,
 }: {
   src: string;
+  frameBase: string | null;
+  duration: number | null;
+  animate: boolean;
+  frameQuality: FrameQuality;
   ref: RefObject<HTMLDivElement | null>;
   /** The card took the thumbnail's shape, so where it goes changed. */
   onResize: () => void;
@@ -123,6 +161,7 @@ function Card({
   useLayoutEffect(() => {
     if (size) resized.current();
   }, [size]);
+
   if (failed) return null;
   return (
     <div
@@ -154,6 +193,88 @@ function Card({
         onError={() => setFailed(true)}
         className="h-full w-full object-cover"
       />
+      {animate &&
+        size &&
+        frameBase &&
+        duration != null &&
+        Number.isFinite(duration) &&
+        duration > 0 && (
+          <SceneSequence
+            key={`${frameBase}:${duration}:${frameQuality}`}
+            frameBase={frameBase}
+            duration={duration}
+            frameQuality={frameQuality}
+          />
+        )}
     </div>
   );
+}
+
+function SceneSequence({
+  frameBase,
+  duration,
+  frameQuality,
+}: {
+  frameBase: string;
+  duration: number;
+  frameQuality: FrameQuality;
+}) {
+  const [frameSrc, setFrameSrc] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Whole seconds, so a short video repeats some.
+    const times = [...new Set(frameTimes(duration, SCENE_COUNT))];
+    if (times.length < 2) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let loading: HTMLImageElement | null = null;
+    let index = 0;
+    let failures = 0;
+
+    const schedule = (delay: number) => {
+      timer = setTimeout(request, delay);
+    };
+    const request = () => {
+      const image = new Image();
+      loading = image;
+      image.onload = () => {
+        if (stopped || loading !== image) return;
+        loading = null;
+        failures = 0;
+        setFrameSrc(image.src);
+        index = (index + 1) % times.length;
+        schedule(FRAME_HOLD_MS);
+      };
+      image.onerror = () => {
+        if (stopped || loading !== image) return;
+        loading = null;
+        failures += 1;
+        if (failures >= MAX_FAILURES) return;
+        index = (index + 1) % times.length;
+        schedule(FRAME_HOLD_MS);
+      };
+      image.src = `${frameBase}?t=${times[index]}&q=${frameQuality}`;
+    };
+
+    schedule(START_DELAY_MS);
+    return () => {
+      stopped = true;
+      if (timer !== null) clearTimeout(timer);
+      if (loading) {
+        loading.onload = null;
+        loading.onerror = null;
+        loading.src = "data:,";
+      }
+    };
+  }, [duration, frameBase, frameQuality]);
+
+  return frameSrc ? (
+    <img
+      data-slot="graph-hover-scene-frame"
+      src={frameSrc}
+      alt=""
+      draggable={false}
+      className="absolute inset-0 h-full w-full object-cover"
+    />
+  ) : null;
 }

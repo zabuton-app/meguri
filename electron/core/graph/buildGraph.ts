@@ -43,6 +43,7 @@ function emptyPayload(): GraphPayload {
       metaKey: [],
       relPath: [],
       kind: [],
+      duration: [],
       hasThumb: [],
       plays: [],
     },
@@ -229,6 +230,7 @@ export function buildGraph(
     f.metaKey.push(row.metaKey);
     f.relPath.push(row.relPath);
     f.kind.push(row.kind);
+    f.duration.push(row.duration);
     f.hasThumb.push(row.thumbStatus === "done" && Number(row.hasThumb) === 1);
     f.plays.push(0);
   }

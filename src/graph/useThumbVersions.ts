@@ -24,6 +24,8 @@ function nextVersion(): number {
 }
 
 export interface ThumbVersions {
+  /** Base URL of the local media server, or an empty string while unknown. */
+  mediaBase: string;
   /** The file's thumbnail URL and the cache buster in it, or null while it
    *  has none (or the media server is not known yet). */
   thumbOf: (
@@ -89,6 +91,7 @@ export function useThumbVersions(): ThumbVersions {
         regenerated.get(String(fileId)) ?? 0,
       );
     return {
+      mediaBase,
       thumbOf: ({ workspaceId, fileId, hasThumb }) => {
         const regen = since(workspaceId, fileId);
         // `thumb:done` is only sent once a thumbnail file was written.

@@ -50,6 +50,7 @@ export function buildGraphology(
         ...position(key),
         size: 1,
         fileKind: files.kind[i],
+        duration: files.duration[i],
         relPath: files.relPath[i],
         workspaceId,
         fileId: id,
