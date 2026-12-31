@@ -33,7 +33,7 @@ export default function App({ router }: { router: AppRouter }) {
   useSelectAllGuard();
   useUpdateNotifier();
   const navigate = useCallback(
-    (to: string) => void router.navigate(to),
+    (to: string, opts?: { state: unknown }) => void router.navigate(to, opts),
     [router],
   );
   useSettingsOpener(navigate);

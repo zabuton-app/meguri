@@ -8,7 +8,10 @@ import { useAudioActions } from "@/audio/useAudioPlayer";
 import { useI18n } from "@/i18n/I18nProvider";
 import { api, events } from "@/ipc/client";
 import { commandToastText } from "./commandToast";
-import { runPlaybackCommand } from "./playbackCommand";
+import {
+  runPlaybackCommand,
+  type PlaybackCommandTargets,
+} from "./playbackCommand";
 import { startPlaybackReport } from "./playbackReport";
 
 const TOAST_ID = "remote-playback";
@@ -17,7 +20,7 @@ export function RemotePlayback({
   navigate,
 }: {
   /** Stable; a new one subscribes again. */
-  navigate: (to: string) => void;
+  navigate: PlaybackCommandTargets["navigate"];
 }) {
   const { t } = useI18n();
   const audio = useAudioActions();

@@ -762,6 +762,10 @@ export function startApp(options: AppOptions): void {
     mainWindow.webContents.on("did-start-navigation", (e) => {
       if (e.isMainFrame && !e.isSameDocument) remotePlayback.reset();
     });
+    // Nor has a crashed one, until it is loaded again.
+    mainWindow.webContents.on("render-process-gone", () =>
+      remotePlayback.reset(),
+    );
     forwardWindowState(mainWindow, emit);
     mainWindow.on("close", (e) => {
       if (isTrayEnabled() && !isQuitting()) {

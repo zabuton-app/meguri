@@ -4,11 +4,12 @@ import type { AudioActions } from "@/audio/context";
 import { controlMediaSession } from "@/hooks/useMediaSession";
 import { setMuted, setVolume } from "@/hooks/useVolume";
 import type { api } from "@/ipc/client";
-import { fileHref } from "@/lib/fileHref";
+import { barSessionHeld } from "@/audio/barSession";
+import { fileHref, PLAY_NOW } from "@/lib/fileHref";
 
 export interface PlaybackCommandTargets {
   /** Opens a route; a video plays in the file's detail view. */
-  navigate: (to: string) => void;
+  navigate: (to: string, opts: { state: unknown }) => void;
   audio: Pick<AudioActions, "play">;
   fileGet: typeof api.fileGet;
 }
@@ -20,12 +21,16 @@ export async function runPlaybackCommand(
   switch (command.type) {
     case "play_file": {
       const { workspaceId, fileId } = command.file;
-      if (command.kind === "video") {
-        // The detail view starts a video it opens, from `t` when given.
-        navigate(fileHref(fileId, workspaceId, { t: command.position }));
+      // The detail view starts what it opens, from `t` when given. Audio goes
+      // there too while the playlist player is open: that covers the bar and
+      // keeps the media session, so nothing could pause the audio.
+      if (command.kind === "video" || barSessionHeld()) {
+        navigate(fileHref(fileId, workspaceId, { t: command.position }), {
+          state: PLAY_NOW,
+        });
         return;
       }
-      // Audio plays in the bar, over whatever is on screen.
+      // Otherwise audio plays in the bar, over whatever is on screen.
       const file = await fileGet(fileId, workspaceId);
       if (file)
         audio.play({ ...file, workspaceId }, workspaceId, {

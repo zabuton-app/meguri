@@ -6,6 +6,8 @@ import type {
 } from "@shared/ipc/schema";
 import { useMediaSession } from "@/hooks/useMediaSession";
 import { getVolume, setMuted, setVolume } from "@/hooks/useVolume";
+import { holdBarSession } from "@/audio/barSession";
+import { PLAY_NOW } from "@/lib/fileHref";
 import { runPlaybackCommand } from "../playbackCommand";
 
 function targets(file: FileDetail | null = null) {
@@ -40,7 +42,9 @@ describe("runPlaybackCommand", () => {
       },
       t,
     );
-    expect(t.navigate).toHaveBeenCalledWith("/file/4?ws=a+b&t=12.5");
+    expect(t.navigate).toHaveBeenCalledWith("/file/4?ws=a+b&t=12.5", {
+      state: PLAY_NOW,
+    });
     await run(
       {
         type: "play_file",
@@ -49,7 +53,9 @@ describe("runPlaybackCommand", () => {
       },
       t,
     );
-    expect(t.navigate).toHaveBeenLastCalledWith("/file/4?ws=a");
+    expect(t.navigate).toHaveBeenLastCalledWith("/file/4?ws=a", {
+      state: PLAY_NOW,
+    });
   });
 
   it("plays audio in the bar from the time asked for", async () => {
@@ -71,6 +77,25 @@ describe("runPlaybackCommand", () => {
       { startAt: 30 },
     );
     expect(t.navigate).not.toHaveBeenCalled();
+  });
+
+  it("opens audio's detail view while the playlist player hides the bar", async () => {
+    const release = holdBarSession();
+    const t = targets();
+    await run(
+      {
+        type: "play_file",
+        file: { workspaceId: "a", fileId: 9 },
+        position: 30,
+        kind: "audio",
+      },
+      t,
+    );
+    release();
+    expect(t.navigate).toHaveBeenCalledWith("/file/9?ws=a&t=30", {
+      state: PLAY_NOW,
+    });
+    expect(t.audio.play).not.toHaveBeenCalled();
   });
 
   it("plays nothing for a file that is gone", async () => {
