@@ -13,6 +13,7 @@ import { I18nProvider } from "@/i18n/I18nProvider";
 import type { SearchQuery } from "@/ipc/types";
 import type { SharedPeer } from "@shared/ipc/schema";
 import { LibraryPage } from "../LibraryPage";
+import { RemoteProvider } from "../remote/RemoteProvider";
 import type { ResultsHandle } from "../neighbors";
 import { App } from "../App";
 import { selectedWorkspace } from "../bridge";
@@ -437,12 +438,14 @@ describe("the file menu", () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <I18nProvider>
-          <LibraryPage
-            workspaceId="a"
-            label="Videos"
-            peer={peer}
-            onOpen={() => {}}
-          />
+          <RemoteProvider>
+            <LibraryPage
+              workspaceId="a"
+              label="Videos"
+              peer={peer}
+              onOpen={() => {}}
+            />
+          </RemoteProvider>
         </I18nProvider>
       </QueryClientProvider>,
     );

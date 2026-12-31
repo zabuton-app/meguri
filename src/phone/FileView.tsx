@@ -5,7 +5,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, MonitorPlay } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/ipc/client";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -31,6 +31,8 @@ import type { StepDir } from "./neighbors";
 import type { OpenFile } from "./ResultList";
 import { MediaStage } from "./MediaStage";
 import { Thumb } from "./Thumb";
+import { canPlayOnPc } from "./remote/canPlayOnPc";
+import { useRemote } from "./remote/remoteContext";
 
 interface Props {
   workspaceId: string;
@@ -111,6 +113,16 @@ export function FileView({
   }, [videoPlaying, pause]);
 
   const player = audioFile && audioLoaded ? audio.player : videoPlayer;
+
+  // Carries on on the host from where it is here, and stops here.
+  const remote = useRemote();
+  const playOnPc = () => {
+    player.pause();
+    remote.playOnPc(
+      { workspaceId, fileId },
+      player.position > 0 ? player.position : undefined,
+    );
+  };
 
   // The lock screen and the media notification (#890). Audio has its own
   // entry, in the AudioProvider; pictures leave it.
@@ -222,6 +234,18 @@ export function FileView({
           file={file}
           watchLater={watchLater}
           onWatchLaterEdited={onWatchLaterEdited}
+          actions={
+            canPlayOnPc(remote.host, { workspaceId, kind: file.kind }) && (
+              <button
+                type="button"
+                onClick={playOnPc}
+                className="flex min-h-11 items-center gap-2 self-start rounded-[10px] bg-surface px-3 text-[15px]"
+              >
+                <MonitorPlay className="h-5 w-5 text-primary" aria-hidden />
+                {t("phone.remote.playOnPc")}
+              </button>
+            )
+          }
         >
           {playable?.kind === "video" && player.duration !== null && (
             <SceneStrip

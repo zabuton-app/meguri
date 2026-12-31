@@ -5,6 +5,12 @@ import type { Bridge } from "@/ipc/client";
 
 export class NotPairedError extends Error {}
 export class NotSharedError extends Error {}
+/** Any other answer that is not a success, with its status. */
+export class HttpError extends Error {
+  constructor(readonly status: number) {
+    super(`HTTP ${status}`);
+  }
+}
 
 export interface RemoteBridgeDeps {
   fetch: typeof fetch;
@@ -55,7 +61,7 @@ export function createRemoteBridge(
       if (res.status === 401) throw new NotPairedError("Not paired");
       if (res.status === 404) throw new NotSharedError("Not shared");
       // Status only: a response body could carry paths from the host.
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw new HttpError(res.status);
       return (await res.json()) as T;
     },
     on: () => () => {},

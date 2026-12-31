@@ -495,6 +495,7 @@ describe("phone App", () => {
     let calls = 0;
     stubApi((channel) => {
       if (channel === "theme_get" || channel === "theme_css_get") return null;
+      if (channel === "host_get") throw new NotSharedError("Not shared");
       if (calls++ < 2) throw new Error("HTTP 503");
       return list(ws("a", "Videos"));
     });

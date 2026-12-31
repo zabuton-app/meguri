@@ -17,6 +17,8 @@ import type { OpenFile } from "./ResultList";
 import { FileView } from "./FileView";
 import { AudioBar } from "./player/AudioBar";
 import { AudioProvider } from "./player/AudioProvider";
+import { RemoteMiniBar } from "./remote/RemoteMiniBar";
+import { RemoteProvider } from "./remote/RemoteProvider";
 import { useAudioActions } from "./player/audioContext";
 import {
   neighborOf,
@@ -301,7 +303,12 @@ function Library({
             resultsRef={resultsRef}
             // The open file has the controls, as on the desktop.
             nowPlaying={
-              openId === null && <AudioBar wide={wide} onOpen={openPlaying} />
+              openId === null && (
+                <>
+                  <RemoteMiniBar />
+                  <AudioBar wide={wide} onOpen={openPlaying} />
+                </>
+              )
             }
             onSwitchWorkspace={
               (entries?.length ?? 0) > 1 ? onSwitch : undefined
@@ -422,15 +429,17 @@ export function App() {
     // chosen, but not the screens above: losing the pairing stops it.
     view = (
       <AudioProvider>
-        {workspace ? (
-          <Library
-            workspace={workspace}
-            onSwitch={() => choose(null)}
-            onSelect={choose}
-          />
-        ) : (
-          <WorkspacePicker onSelect={choose} pickFirst={wide} />
-        )}
+        <RemoteProvider>
+          {workspace ? (
+            <Library
+              workspace={workspace}
+              onSwitch={() => choose(null)}
+              onSelect={choose}
+            />
+          ) : (
+            <WorkspacePicker onSelect={choose} pickFirst={wide} />
+          )}
+        </RemoteProvider>
       </AudioProvider>
     );
 
