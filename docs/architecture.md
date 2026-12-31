@@ -760,7 +760,7 @@ section covers the host; the phone page is a separate client. It lives in
 in `electron/ipc/remoteAccess.ts` and the Settings tab in
 `src/routes/Settings/RemoteAccessSection.tsx`. Settings are the `remoteAccess`
 part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
-`devices`), written only through `electron/remote/config.ts`.
+`playbackControl`, `devices`), written only through `electron/remote/config.ts`.
 
 - **Listening.** `RemoteServer` ([server.ts](../electron/remote/server.ts))
   binds one server per private or Tailscale address the host has, never a

@@ -384,7 +384,8 @@ a device of your own.
   minutes, single use). It then sees everything about the files in the
   workspaces you chose to share, including notes, play history, tags,
   ratings, and photo locations (EXIF), and nothing else: no absolute paths,
-  no settings, nothing from other workspaces. It can change three things:
+  nothing from other workspaces, and of your settings only this PC's name and
+  whether phones may control playback. It can change three things:
   Watch Later, favorites and ratings. It cannot change anything else, and it
   cannot delete, move or rename files. Only if you also turn on **Let phones
   control playback** (off by default) can a paired phone play a file of a
