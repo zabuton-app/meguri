@@ -158,13 +158,15 @@ describe("Duplicates", () => {
     );
     expect(screen.getByText("No groups match the filter.")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Group details" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Clear all filters" }));
+    const clear = screen.getByRole("button", { name: "Clear all filters" });
+    clear.focus();
+    fireEvent.click(clear, { detail: 0 });
 
-    expect(
-      screen.getByPlaceholderText<HTMLInputElement>(
-        "Filter by file name or path",
-      ).value,
-    ).toBe("");
+    const search = screen.getByPlaceholderText<HTMLInputElement>(
+      "Filter by file name or path",
+    );
+    expect(search.value).toBe("");
+    expect(document.activeElement).toBe(search);
     expect(
       screen.getByRole("radio", { name: "All" }).getAttribute("aria-checked"),
     ).toBe("true");

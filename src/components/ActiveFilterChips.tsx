@@ -1,6 +1,7 @@
 // Read-back row for the filter bar: one chip per active condition, each undoing
 // only itself. Rendered inside the filter block, so it appears only when there
 // is something to report.
+import type { MouseEventHandler } from "react";
 import { X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { ConditionDescriptor } from "@/lib/searchConditions";
@@ -14,7 +15,7 @@ export function ActiveFilterChips({
 }: {
   chips: ConditionDescriptor[];
   onRemove: (chip: ConditionDescriptor) => void;
-  onClearAll: () => void;
+  onClearAll: MouseEventHandler<HTMLButtonElement>;
   t: TFunc;
 }) {
   if (chips.length === 0) return null;

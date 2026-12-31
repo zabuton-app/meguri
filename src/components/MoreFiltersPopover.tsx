@@ -2,7 +2,7 @@
 // range, duplicates and subtitles. They live behind one trigger so the primary
 // row stays short, and the trigger carries a count of how many of them are
 // active — a condition folded out of sight still has to announce itself.
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type Ref } from "react";
 import {
   ChevronDown,
   Captions,
@@ -124,6 +124,7 @@ function DateRangeSection({
 }
 
 interface Props {
+  triggerRef?: Ref<HTMLButtonElement>;
   value: SearchQuery;
   onChange: (query: SearchQuery) => void;
   /** How many conditions inside this panel are active. 0 hides the badge. */
@@ -139,6 +140,7 @@ interface Props {
 }
 
 export function MoreFiltersPopover({
+  triggerRef,
   value,
   onChange,
   collapsedCount,
@@ -167,6 +169,7 @@ export function MoreFiltersPopover({
     <Popover>
       <PopoverTrigger asChild>
         <button
+          ref={triggerRef}
           type="button"
           data-slot="more-filters-trigger"
           // Marks the "on" state for CSS themes: unlike the filter bar's
