@@ -170,7 +170,7 @@ export function VideoPlayer({
           player={{ ...player, toggle }}
           onFullscreen={() => fs.toggle()}
           fullscreen={fs.active}
-          portalTarget={() => el}
+          sheetContainer={fs.active ? el : null}
         >
           <SeekBar
             position={player.position}

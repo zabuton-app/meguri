@@ -250,7 +250,12 @@ describe("FileView", () => {
       .getAllByRole("button")
       .map((b) => b.getAttribute("aria-label"))
       .filter((l) => !l?.startsWith("Go to"));
-    expect(labels).toEqual(["Back", "Play", "Fullscreen"]);
+    expect(labels).toEqual([
+      "Back",
+      "Play",
+      "Playback speed: 1×",
+      "Fullscreen",
+    ]);
   });
 
   it("adds the open file to Watch Later, favorites and rates it", async () => {
@@ -652,7 +657,7 @@ function stubMediaSession() {
       if (h) handlers.set(action, h);
       else handlers.delete(action);
     },
-    setPositionState: () => {},
+    setPositionState: vi.fn(),
   };
   Object.defineProperty(navigator, "mediaSession", {
     value: session,
@@ -721,6 +726,20 @@ describe("FileView's OS media controls", () => {
     expect(pause).toHaveBeenCalled();
     os.fire("seekto", { seekTime: 30 });
     expect(video.currentTime).toBe(30);
+  });
+
+  it.each([
+    ["video", "clip.mp4"],
+    ["audio", "clip.mp3"],
+  ])("tells the OS the speed chosen for %s", async (kind, relPath) => {
+    state.file = detail({ kind, relPath });
+    renderView();
+    await screen.findByText(relPath);
+    fireEvent.click(screen.getByRole("button", { name: "Playback speed: 1×" }));
+    fireEvent.click(screen.getByRole("radio", { name: "1.5×" }));
+    expect(os.session.setPositionState).toHaveBeenLastCalledWith(
+      expect.objectContaining({ playbackRate: 1.5 }),
+    );
   });
 
   it("next and previous step like a swipe, carrying on playing when it was", async () => {

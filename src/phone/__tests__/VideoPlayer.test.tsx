@@ -251,8 +251,13 @@ describe("video player", () => {
     HTMLElement.prototype.requestFullscreen = request;
     const video = await open();
     fireEvent.click(screen.getByRole("button", { name: "Playback speed: 1×" }));
+    // Outside the player, whose surroundings listen for swipes.
+    expect(
+      video.parentElement!.parentElement!.contains(screen.getByRole("dialog")),
+    ).toBe(false);
     fireEvent.click(screen.getByRole("radio", { name: "1.5×" }));
     expect(video.playbackRate).toBe(1.5);
+    expect(screen.queryByRole("dialog")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Fullscreen" }));
     const wrapper = request.mock.contexts[0] as HTMLElement;
