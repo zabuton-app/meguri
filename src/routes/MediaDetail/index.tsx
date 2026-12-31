@@ -638,6 +638,8 @@ export default function MediaDetail() {
               <Scenes
                 id={fileId}
                 total={total}
+                width={d.width}
+                height={d.height}
                 currentSceneIndex={currentSceneIndex}
                 mediaBase={mediaBase}
                 wsId={wsId}

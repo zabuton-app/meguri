@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ComponentProps } from "react";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { Scenes } from "@/routes/MediaDetail/Scenes";
 import { sceneIndexAtPosition } from "@/routes/MediaDetail/scenePosition";
@@ -15,11 +16,19 @@ const frameImages = (container: HTMLElement) =>
 const placeholders = (container: HTMLElement) =>
   container.querySelectorAll('[data-testid="scene-placeholder"]');
 
-function scenes(id: number, currentSceneIndex: number | null = null) {
+function scenes(
+  id: number,
+  currentSceneIndex: number | null = null,
+  size: Pick<ComponentProps<typeof Scenes>, "width" | "height"> = {
+    width: 1920,
+    height: 1080,
+  },
+) {
   return (
     <Scenes
       id={id}
       total={600}
+      {...size}
       currentSceneIndex={currentSceneIndex}
       mediaBase="http://media"
       wsId="ws"
@@ -89,6 +98,64 @@ describe("Scenes frame requests", () => {
     });
     expect(frameImages(container).length).toBe(3);
     expect(placeholders(container).length).toBe(0);
+  });
+
+  /** The widths of the scenes' boxes, waiting for their frames or not. */
+  const boxWidths = (container: HTMLElement) =>
+    [
+      ...container.querySelectorAll<HTMLElement>(
+        '[data-testid="scene-placeholder"] > *, img[src*="/frame/"]',
+      ),
+    ].map((el) => el.style.width);
+  const loadFrame = (img: Element, width: number, height: number) => {
+    Object.defineProperty(img, "naturalWidth", { value: width });
+    Object.defineProperty(img, "naturalHeight", { value: height });
+    fireEvent.load(img);
+  };
+
+  it.each([
+    ["wide", { width: 2400, height: 1000 }, "14.4rem"],
+    ["portrait", { width: 1080, height: 1920 }, "3.375rem"],
+    ["unknown", { width: null, height: null }, "10rem"],
+  ])(
+    "keeps the boxes of a video of %s size as its frames load",
+    (_name, size, width) => {
+      const { container } = render(scenes(1, 0, size));
+      const boxes = [width, width, width];
+      expect(boxWidths(container)).toEqual(boxes);
+      act(() => {
+        vi.advanceTimersByTime(400);
+      });
+      expect(boxWidths(container)).toEqual(boxes);
+      // As the media server scales them: an even height.
+      if (size.width)
+        loadFrame(
+          frameImages(container)[1],
+          320,
+          2 * Math.round((160 * size.height) / size.width),
+        );
+      expect(boxWidths(container)).toEqual(boxes);
+    },
+  );
+
+  it("fits the boxes to the frames, and centers again, when the file's size is not theirs", () => {
+    // Rotated by its metadata: stored as landscape, shown as portrait.
+    const { container } = render(scenes(1, 2));
+    const scrollTo = vi.fn();
+    Object.defineProperty(
+      container.querySelector('[data-slot="scroll-area-viewport"]'),
+      "scrollTo",
+      { value: scrollTo },
+    );
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    loadFrame(frameImages(container)[0], 1080, 1920);
+    expect(boxWidths(container)).toEqual(["3.375rem", "3.375rem", "3.375rem"]);
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+    loadFrame(frameImages(container)[1], 1080, 1920);
+    expect(scrollTo).toHaveBeenCalledTimes(2);
   });
 
   it("marks the current scene for assistive technology", () => {

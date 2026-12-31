@@ -57,6 +57,8 @@ beforeEach(() => {
     ...sampleFileDetail,
     id,
     duration: 1200,
+    width: 2400,
+    height: 1000,
   }));
 });
 
@@ -75,6 +77,11 @@ it("marks the scene being played, and the first one of the next file", async () 
     () => expect(currentScene()).toMatch(/\/frame\/1\?t=50\b/),
     SLOW,
   );
+
+  // Each box has the video's shape from the start.
+  expect(
+    document.querySelector<HTMLElement>('img[src*="/frame/"]')!.style.width,
+  ).toBe("14.4rem");
 
   const video = document.querySelector("video")!;
   video.currentTime = 460;
