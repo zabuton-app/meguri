@@ -1,5 +1,6 @@
 // Left pane of the duplicates view: the filter controls and the group list.
 // Picking a row shows that group's copies in the detail pane.
+import { useRef } from "react";
 import { Search } from "lucide-react";
 import type { DuplicateGroup } from "@/ipc/types";
 import { formatSize } from "@/lib/format";
@@ -57,6 +58,7 @@ export function GroupList({
   className,
 }: Props) {
   const { t } = useI18n();
+  const searchRef = useRef<HTMLInputElement>(null);
   const kinds: Segment<DuplicateKindFilter>[] = [
     { value: "all", label: t("filter.all") },
     { value: "video", label: t("kind.video") },
@@ -77,6 +79,7 @@ export function GroupList({
             className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted"
           />
           <Input
+            ref={searchRef}
             type="search"
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
@@ -119,9 +122,10 @@ export function GroupList({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => {
+            onClick={(event) => {
               onQueryChange("");
               onKindChange("all");
+              if (event.detail === 0) searchRef.current?.focus();
             }}
           >
             {t("command.clearFilters")}

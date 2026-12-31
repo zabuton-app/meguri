@@ -349,11 +349,14 @@ describe("the chip row", () => {
 
   it("clears everything at once, search text included", () => {
     const { latest } = setup({ q: "sunset", kinds: ["video"], played: false });
-    fireEvent.click(screen.getByText("Clear all"));
+    const clear = screen.getByRole("button", { name: "Clear all" });
+    clear.focus();
+    fireEvent.click(clear, { detail: 0 });
 
     expect(latest()).toEqual({});
     expect(chips()).toHaveLength(0);
     expect(badge()).toBeNull();
+    expect(document.activeElement).toBe(trigger());
   });
 });
 

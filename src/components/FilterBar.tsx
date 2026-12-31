@@ -1,7 +1,7 @@
 // Cross-search filter controls. The primary row holds what gets reached for
 // constantly — text, kind, rating, favorites — and everything rarer collapses
 // into MoreFiltersPopover, which reports how many of its conditions are on.
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { CalendarDays, Heart } from "lucide-react";
 import type { SearchQuery } from "@/ipc/types";
 import { cn } from "@/lib/utils";
@@ -53,6 +53,7 @@ export function FilterBar({
   heatmapOpen = false,
 }: Props) {
   const { t, lang } = useI18n();
+  const moreFiltersRef = useRef<HTMLButtonElement>(null);
   const patch = (p: Partial<SearchQuery>) => onChange({ ...value, ...p });
 
   const smart = useSmartCollections();
@@ -123,6 +124,7 @@ export function FilterBar({
         )}
 
         <MoreFiltersPopover
+          triggerRef={moreFiltersRef}
           value={value}
           onChange={onChange}
           collapsedCount={collapsedCount}
@@ -147,7 +149,11 @@ export function FilterBar({
       <ActiveFilterChips
         chips={descriptors.filter((d) => d.chip)}
         onRemove={(chip) => onChange(chip.clear(value))}
-        onClearAll={clearAll}
+        onClearAll={(event) => {
+          clearAll();
+          // The chip row disappears. Keep keyboard focus in the filter bar.
+          if (event.detail === 0) moreFiltersRef.current?.focus();
+        }}
         t={t}
       />
     </div>
