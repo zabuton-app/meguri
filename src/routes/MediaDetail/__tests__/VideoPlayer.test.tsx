@@ -246,6 +246,31 @@ describe("embedded subtitles", () => {
   });
 });
 
+describe("playback position reporting", () => {
+  it("reports loaded, playback and seek positions", () => {
+    const onPositionChange = vi.fn();
+    const { video } = renderPlayer({ onPositionChange });
+    loadVideo(video);
+    expect(onPositionChange).toHaveBeenLastCalledWith(0);
+
+    onPositionChange.mockClear();
+    Object.defineProperty(video, "currentTime", {
+      configurable: true,
+      value: 31,
+    });
+    fireEvent.timeUpdate(video);
+    expect(onPositionChange).toHaveBeenLastCalledWith(31);
+
+    onPositionChange.mockClear();
+    Object.defineProperty(video, "currentTime", {
+      configurable: true,
+      value: 47,
+    });
+    fireEvent.seeked(video);
+    expect(onPositionChange).toHaveBeenLastCalledWith(47);
+  });
+});
+
 // The captions can be dragged out of the way and put back (#377).
 describe("dragging subtitles", () => {
   beforeEach(() => {

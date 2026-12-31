@@ -246,6 +246,8 @@ export const VideoPlayer = forwardRef<
      * which run the clock on from the last position they were given.
      */
     onTimingChange?: () => void;
+    /** Reports playback position without requiring the caller to poll the player. */
+    onPositionChange?: (position: number) => void;
     /**
      * Draw the video only. The playlist player supplies its own control bar, so
      * this suppresses both of this player's own surfaces — the paused-state
@@ -303,6 +305,7 @@ export const VideoPlayer = forwardRef<
     onEnded,
     onPlayingChange,
     onTimingChange,
+    onPositionChange,
     onFatalError,
     chromeless = false,
     zoomable = false,
@@ -322,6 +325,10 @@ export const VideoPlayer = forwardRef<
   const [offset, setOffset] = useState(0);
   // Current playback position for display (seconds).
   const [position, setPosition] = useState(0);
+  const reportPosition = (next: number) => {
+    setPosition(next);
+    onPositionChange?.(next);
+  };
   const [playing, setPlaying] = useState(false);
   const [audioTrack, setAudioTrack] = useState(DEFAULT_AUDIO_TRACK);
   const [trackUnavailable, setTrackUnavailable] = useState(false);
@@ -543,7 +550,7 @@ export const VideoPlayer = forwardRef<
     setSubtitle(readSubtitlePreference(subtitleKey));
     setError(null);
     setOffset(0);
-    setPosition(0);
+    reportPosition(0);
     setPlaying(false);
     setLoaded(false);
     zoom.reset();
@@ -582,7 +589,7 @@ export const VideoPlayer = forwardRef<
     appliedStartRef.current = true;
     setLoaded(false);
     setOffset(streamOffsetOf(next));
-    setPosition(streamOffsetOf(next));
+    reportPosition(streamOffsetOf(next));
     v.autoplay = resume;
     v.src = next;
     v.load();
@@ -741,7 +748,7 @@ export const VideoPlayer = forwardRef<
     setAudioTrack(previewAudioTrackOf(v.getAttribute("src")));
     pendingAudio.current = null;
     setOffset(streamOffset);
-    setPosition(streamOffset + v.currentTime);
+    reportPosition(streamOffset + v.currentTime);
     setLoaded(true);
     if (isFinite(v.duration)) {
       setNativeDur(v.duration);
@@ -843,7 +850,7 @@ export const VideoPlayer = forwardRef<
       v.autoplay = resume;
       lastStreamSeekRef.current = Date.now();
       setOffset(t);
-      setPosition(t);
+      reportPosition(t);
       v.src = withStreamSeek(source, t);
       v.load();
       if (resume) void v.play().catch(() => {});
@@ -1337,7 +1344,7 @@ export const VideoPlayer = forwardRef<
             const source = v.getAttribute("src");
             const streamOffset = streamOffsetOf(source);
             setOffset(streamOffset);
-            setPosition(streamOffset + v.currentTime);
+            reportPosition(streamOffset + v.currentTime);
             // Apply the initial seek (a resume point, a scene, a bookmark) once,
             // unless the file was loaded from there already (`openedAtStart`).
             if (startAt > 0 && !appliedStartRef.current) {
@@ -1367,7 +1374,7 @@ export const VideoPlayer = forwardRef<
           onTimeUpdate={() => {
             const v = ref.current;
             if (!v) return;
-            setPosition(offset + v.currentTime);
+            reportPosition(offset + v.currentTime);
             const sample = v.paused ? null : sampleOf(v);
             if (sample) playbackPosition.tick(sample);
           }}
@@ -1379,7 +1386,7 @@ export const VideoPlayer = forwardRef<
             if (sample)
               playbackPosition.tick(sample, POSITION_SEEK_INTERVAL_MS);
             if (v) {
-              setPosition(
+              reportPosition(
                 streamOffsetOf(v.getAttribute("src")) + v.currentTime,
               );
               setTimingTick((n) => n + 1);
