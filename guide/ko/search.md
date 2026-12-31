@@ -32,6 +32,7 @@
 | `width:>=1920`, `height:>=1080` | 픽셀 단위의 너비나 높이로 찾은 파일.                                                                                                                 |
 | `note:pexels`                   | [메모](./notes)에 그 텍스트가 들어 있는 파일. 공백이 있으면 따옴표로 감쌉니다: `note:"cc0 licence"`.                                                 |
 | `has:note`                      | 메모가 있는 파일.                                                                                                                                    |
+| `has:bookmark`                  | 장면 북마크가 하나 이상 있는 파일.                                                                                                                   |
 | `hash:3fa9c1d2`                 | 콘텐츠 해시가 그 문자들(4자 이상)로 시작하는 파일. 예를 들어 중복 파일의 사본들을 찾을 때 씁니다.                                                    |
 
 `size:`, `duration:`, `width:`, `height:`는 `rating:`처럼 `>`, `>=`, `<`, `<=`로 비교하며, 두 개를 쓰면 범위가 됩니다: `size:>100mb size:<1gb`. 지시어나 단어 앞에 `-`를 붙이면 일치하는 것을 제외합니다: `-tag:screenshot`, `-ext:gif`, `-has:note`, `-draft`.

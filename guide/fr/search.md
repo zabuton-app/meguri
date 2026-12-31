@@ -32,6 +32,7 @@ En plus des mots, le champ de recherche accepte des **directives** : un nom, deu
 | `width:>=1920`, `height:>=1080` | Les fichiers selon leur largeur ou leur hauteur en pixels.                                                                                                                                  |
 | `note:pexels`                   | Les fichiers dont le [mémo](./notes) contient le texte. Mettez-le entre guillemets s'il contient des espaces : `note:"cc0 licence"`.                                                        |
 | `has:note`                      | Les fichiers qui ont un mémo.                                                                                                                                                               |
+| `has:bookmark`                  | Les fichiers qui ont au moins un marque-page de scène.                                                                                                                                      |
 | `hash:3fa9c1d2`                 | Les fichiers dont le hachage du contenu commence par ces caractères (au moins quatre), comme les copies d'un doublon.                                                                       |
 
 `size:`, `duration:`, `width:` et `height:` comparent avec `>`, `>=`, `<` et `<=` comme le fait `rating:`, et deux d'entre elles forment un intervalle : `size:>100mb size:<1gb`. Placez un `-` devant une directive ou un mot pour exclure ce qui y correspond : `-tag:screenshot`, `-ext:gif`, `-has:note`, `-draft`.

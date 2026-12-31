@@ -32,6 +32,7 @@
 | `width:>=1920`, `height:>=1080` | 按宽度或高度（像素）查找文件。                                                                                                   |
 | `note:pexels`                   | [备注](./notes)中包含该文本的文件。文本中有空格时请加引号：`note:"cc0 licence"`。                                                |
 | `has:note`                      | 带有备注的文件。                                                                                                                 |
+| `has:bookmark`                  | 至少有一个场景书签的文件。                                                                                                       |
 | `hash:3fa9c1d2`                 | 内容哈希以这些字符（至少四个）开头的文件，例如某个重复文件的各个副本。                                                           |
 
 `size:`、`duration:`、`width:` 和 `height:` 与 `rating:` 一样可以用 `>`、`>=`、`<` 和 `<=` 进行比较，同时使用两条即可构成一个范围：`size:>100mb size:<1gb`。在指令或词语前加上 `-`，可以排除它匹配的内容：`-tag:screenshot`、`-ext:gif`、`-has:note`、`-draft`。
