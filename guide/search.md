@@ -32,6 +32,7 @@ Besides words, the search box takes **directives**: a name, a colon and a value,
 | `width:>=1920`, `height:>=1080` | Files by their width or height in pixels.                                                                                                                    |
 | `note:pexels`                   | Files whose [note](./notes) contains the text. Quote it when it has spaces: `note:"cc0 licence"`.                                                            |
 | `has:note`                      | Files that have a note.                                                                                                                                      |
+| `has:bookmark`                  | Files with at least one scene bookmark.                                                                                                                      |
 | `hash:3fa9c1d2`                 | Files whose content hash starts with those characters (at least four), such as the copies of a duplicate.                                                    |
 
 `size:`, `duration:`, `width:` and `height:` compare with `>`, `>=`, `<` and `<=` as `rating:` does, and two of them make a range: `size:>100mb size:<1gb`. Put a `-` in front of a directive or a word to leave out what it matches: `-tag:screenshot`, `-ext:gif`, `-has:note`, `-draft`.
