@@ -219,7 +219,7 @@ export const ja = {
   "about.appLicense": "{name}は MIT License の下で公開されています。",
   "about.share": "共有",
   "about.shareText":
-    "{name}は、動画、写真、音声を管理するローカルファーストのライブラリです。",
+    "{app}は、動画、写真、音声を管理するローカルファーストのライブラリです。",
   "about.shareX": "Xで共有",
   "about.shareBluesky": "Blueskyで共有",
   "about.shareReddit": "Redditで共有",

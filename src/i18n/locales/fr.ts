@@ -239,7 +239,7 @@ export const fr: Catalog = {
   "about.appLicense": "{name} est publié sous licence MIT.",
   "about.share": "Partager",
   "about.shareText":
-    "{name} est une bibliothèque locale pour les vidéos, les photos et l’audio.",
+    "{app} est une médiathèque locale pour les vidéos, les photos et l’audio.",
   "about.shareX": "Partager sur X",
   "about.shareBluesky": "Partager sur Bluesky",
   "about.shareReddit": "Partager sur Reddit",

@@ -217,7 +217,7 @@ export const ko: Catalog = {
   "about.appLicense": "{name}는 MIT License로 공개되어 있습니다.",
   "about.share": "공유",
   "about.shareText":
-    "{name}는 동영상, 사진, 오디오를 위한 로컬 우선 라이브러리입니다.",
+    "{app}는 동영상, 사진, 오디오를 위한 로컬 우선 라이브러리입니다.",
   "about.shareX": "X에 공유",
   "about.shareBluesky": "Bluesky에 공유",
   "about.shareReddit": "Reddit에 공유",

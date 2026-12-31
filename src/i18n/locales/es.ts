@@ -238,7 +238,7 @@ export const es: Catalog = {
   "about.appLicense": "{name} se publica bajo la licencia MIT.",
   "about.share": "Compartir",
   "about.shareText":
-    "{name} es una biblioteca local para vídeos, fotos y audio.",
+    "{app} es una biblioteca multimedia local para vídeos, fotos y audio.",
   "about.shareX": "Compartir en X",
   "about.shareBluesky": "Compartir en Bluesky",
   "about.shareReddit": "Compartir en Reddit",

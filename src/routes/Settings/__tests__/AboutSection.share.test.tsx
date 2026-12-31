@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { I18nProvider } from "@/i18n/I18nProvider";
-import { appGlyph } from "@/lib/appName";
 import { buildShareUrl, SHARE_SITE_URL } from "../shareLinks";
 
 const mocks = vi.hoisted(() => ({
@@ -28,7 +27,7 @@ vi.mock("../CrashReportsSection", () => ({ CrashReportsSection: () => null }));
 
 const { AboutSection } = await import("@/routes/Settings/AboutSection");
 
-const TEXT = `${appGlyph()} is a local-first library for videos, photos, and audio.`;
+const TEXT = "Meguri is a local-first library for videos, photos, and audio.";
 
 function renderSection() {
   render(

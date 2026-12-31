@@ -231,7 +231,7 @@ export const en: Catalog = {
   "about.appLicense": "{name} is released under the MIT License.",
   "about.share": "Share",
   "about.shareText":
-    "{name} is a local-first library for videos, photos, and audio.",
+    "{app} is a local-first library for videos, photos, and audio.",
   "about.shareX": "Share on X",
   "about.shareBluesky": "Share on Bluesky",
   "about.shareReddit": "Share on Reddit",

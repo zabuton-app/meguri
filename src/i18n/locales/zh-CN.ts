@@ -204,7 +204,7 @@ export const zhCN: Catalog = {
   "about.version": "{name} 版本 {version}",
   "about.appLicense": "{name} 基于 MIT License 发布。",
   "about.share": "分享",
-  "about.shareText": "{name} 是一个本地优先的视频、照片和音频库。",
+  "about.shareText": "{app} 是一个本地优先的视频、照片和音频库。",
   "about.shareX": "分享到 X",
   "about.shareBluesky": "分享到 Bluesky",
   "about.shareReddit": "分享到 Reddit",

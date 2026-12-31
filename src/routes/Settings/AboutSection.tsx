@@ -123,9 +123,7 @@ export function AboutSection() {
 
   const openShare = (service: ShareService) => {
     void api
-      .openUrl(
-        buildShareUrl(service, t("about.shareText", { name: appGlyph() })),
-      )
+      .openUrl(buildShareUrl(service, t("about.shareText")))
       .catch(() => toast.error(t("about.shareOpenFailed")));
   };
 
