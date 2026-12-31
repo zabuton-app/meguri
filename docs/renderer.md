@@ -160,6 +160,18 @@ above the library, the file view and the workspace picker, and `AudioBar` over
 the library while no file is open. It does not reuse `AudioPlayerProvider`,
 which records plays and resume points: a phone may not write those on the host.
 
+The phone can also drive the **host's own playback** (#851), through the
+channels in [Remote access](architecture.md#remote-access).
+`RemoteProvider` (`src/phone/remote/`) asks the host for its name and whether
+it allows control (`host_get`), and only then do the file view and the
+long-press menu offer "Play on PC". Playing a file there pauses it on the phone,
+sends where it was, and opens `RemoteScreen`, which asks for the host's state
+every second while it is open (`usePlaybackView`; react-query stops while the
+page is hidden). Between answers the position runs on from the time the answer
+came, and a command shows at once until the host's next state answers it.
+After a play on the host, `RemoteMiniBar` sits over the library, as
+`AudioBar` does, asking every five seconds.
+
 The **spectrum display** (`src/audio/AudioSpectrum.tsx`) draws a live
 frequency spectrum of that element on a canvas, in one of twelve patterns
 (`src/audio/spectrumPatterns.ts`: bars, a ring, an LED meter, mirrored bars,

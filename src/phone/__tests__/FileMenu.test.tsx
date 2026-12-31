@@ -22,6 +22,8 @@ vi.hoisted(() => {
   };
 });
 const { FileMenu } = await import("../FileMenu");
+const { RemoteProvider } = await import("../remote/RemoteProvider");
+const { AudioProvider } = await import("../player/AudioProvider");
 
 const onClose = vi.fn();
 function open(over: Partial<FileRow> = {}, queued = false) {
@@ -37,11 +39,15 @@ function open(over: Partial<FileRow> = {}, queued = false) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <I18nProvider>
-        <FileMenu
-          file={file}
-          watchLater={{ id: WATCH_LATER_ID, has: () => queued }}
-          onClose={onClose}
-        />
+        <AudioProvider>
+          <RemoteProvider>
+            <FileMenu
+              file={file}
+              watchLater={{ id: WATCH_LATER_ID, has: () => queued }}
+              onClose={onClose}
+            />
+          </RemoteProvider>
+        </AudioProvider>
       </I18nProvider>
     </QueryClientProvider>,
   );

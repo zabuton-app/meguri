@@ -16,6 +16,7 @@ import { App } from "../App";
 import { selectedWorkspace } from "../bridge";
 import { FileView } from "../FileView";
 import { AudioProvider } from "../player/AudioProvider";
+import { RemoteProvider } from "../remote/RemoteProvider";
 import type { StepDir } from "../neighbors";
 
 const state = vi.hoisted(
@@ -24,15 +25,19 @@ const state = vi.hoisted(
     args: unknown[];
     file: unknown;
     edit: Promise<null>;
+    host: unknown;
+    playback: unknown;
   } => ({
     calls: [],
     args: [],
     file: null,
     edit: Promise.resolve(null),
+    host: null,
+    playback: null,
   }),
 );
-vi.hoisted(() => {
-  (globalThis as unknown as { api: unknown }).api = {
+const stubApi = vi.hoisted(() => {
+  const api = {
     invoke: async (channel: string, args?: unknown) => {
       state.calls.push(channel);
       state.args.push(args);
@@ -56,10 +61,15 @@ vi.hoisted(() => {
         if (state.file instanceof Error) throw state.file;
         return state.file;
       }
+      if (channel === "host_get") return state.host;
+      if (channel === "playback_command") return null;
+      if (channel === "playback_get") return state.playback;
       return { items: [], nextCursor: null };
     },
     on: () => () => {},
   };
+  (globalThis as unknown as { api: unknown }).api = api;
+  return api;
 });
 
 const detail = (over: Record<string, unknown> = {}) => ({
@@ -94,6 +104,11 @@ beforeEach(() => {
   state.args = [];
   state.file = detail();
   state.edit = Promise.resolve(null);
+  state.host = { name: "LIVING-PC", playbackControl: false };
+  state.playback = null;
+  // Importing ../bridge replaced window.api with the real bridge; the
+  // remote's calls read window.api when they are made.
+  (globalThis as unknown as { api: unknown }).api = stubApi;
 });
 afterEach(cleanup);
 
@@ -355,11 +370,57 @@ describe("FileView", () => {
     expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
   });
 
+  it("offers to play a video on the PC where the PC allows it", async () => {
+    state.host = { name: "LIVING-PC", playbackControl: true };
+    state.playback = {
+      seq: 1,
+      file: { workspaceId: "a", fileId: 5, kind: "video" },
+      title: "clip.mp4",
+      playing: true,
+      position: 0,
+      at: 0,
+      rate: 1,
+      duration: 65,
+      canSeek: true,
+      hasPrevious: false,
+      hasNext: false,
+      volume: 1,
+      muted: false,
+      hidden: false,
+    };
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Play on PC" }));
+    await waitFor(() =>
+      expect(state.args).toContainEqual({
+        type: "play_file",
+        file: { workspaceId: "a", fileId: 5 },
+      }),
+    );
+    expect(
+      await screen.findByRole("dialog", { name: "Controlling LIVING-PC" }),
+    ).toBeTruthy();
+  });
+
+  it("does not offer it while the PC does not allow it, nor for an image", async () => {
+    const { unmount } = render(<App />);
+    await screen.findByText("clip.mp4");
+    expect(screen.queryByRole("button", { name: "Play on PC" })).toBeNull();
+    unmount();
+    state.host = { name: "LIVING-PC", playbackControl: true };
+    state.file = detail({ kind: "image", relPath: "a.jpg", ext: "jpg" });
+    render(<App />);
+    await screen.findByText("a.jpg");
+    expect(screen.queryByRole("button", { name: "Play on PC" })).toBeNull();
+  });
+
   it("only reads the file", async () => {
     render(<App />);
     await screen.findByText("clip.mp4");
     // workspace_stats: the library's status bar, under the open file.
     const known = [
+      "host_get",
+      "theme_get",
+      "theme_css_get",
       "workspaces_list",
       "files_search",
       "file_get",
@@ -393,7 +454,9 @@ function renderView(
     <QueryClientProvider client={client}>
       <I18nProvider>
         <AudioProvider>
-          <FileView workspaceId="a" fileId={5} onBack={() => {}} {...props} />
+          <RemoteProvider>
+            <FileView workspaceId="a" fileId={5} onBack={() => {}} {...props} />
+          </RemoteProvider>
         </AudioProvider>
       </I18nProvider>
     </QueryClientProvider>,

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Clock, Heart } from "lucide-react";
+import { Clock, Heart, MonitorPlay } from "lucide-react";
 import { RatingStars } from "@/components/RatingStars";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -12,6 +12,8 @@ import { useI18n } from "@/i18n/I18nProvider";
 import type { FileRow } from "@/ipc/types";
 import { fileNameOf } from "@/lib/relPath";
 import { cn } from "@/lib/utils";
+import { canPlayOnPc } from "./remote/canPlayOnPc";
+import { useRemote } from "./remote/remoteContext";
 
 /** What a long press on a result opens: a sheet of the edits a phone can make.
  *  It closes after one, and a failed edit says so in a toast. */
@@ -31,6 +33,7 @@ export function FileMenu({
   const target = { fileId: file.id, workspaceId: file.workspaceId };
   const queued = watchLater.has(file.workspaceId, file.id);
   const favorite = !!file.favorite;
+  const remote = useRemote();
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -69,6 +72,19 @@ export function FileMenu({
             onClose();
           }}
         />
+        {canPlayOnPc(remote.host, file) && (
+          <MenuRow
+            icon={<MonitorPlay className="h-5 w-5 text-primary" aria-hidden />}
+            label={t("phone.remote.playOn", { name: remote.hostName })}
+            onClick={() => {
+              remote.playOnPc({
+                workspaceId: file.workspaceId,
+                fileId: file.id,
+              });
+              onClose();
+            }}
+          />
+        )}
         <RatingStars
           value={file.rating}
           size={24}
