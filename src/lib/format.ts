@@ -27,7 +27,7 @@ export function formatDuration(
 // list views' Boolean filters drop the value; details pass "—" explicitly.
 export function formatSize(bytes: number | null, fallback = ""): string {
   if (!bytes) return fallback;
-  const u = ["B", "KB", "MB", "GB"];
+  const u = ["B", "KB", "MB", "GB", "TB"];
   let i = 0;
   let n = bytes;
   while (n >= 1024 && i < u.length - 1) {
