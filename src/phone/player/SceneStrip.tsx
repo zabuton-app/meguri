@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Bookmark } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { frameTimes } from "@/filmstrip/frames";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { THIN_SCROLL } from "../Frame";
 import { clock } from "./time";
 
@@ -40,6 +41,7 @@ export function SceneStrip({
   frameAt: (sec: number) => string;
 }) {
   const { t } = useI18n();
+  const reducedMotion = usePrefersReducedMotion();
   const withHours = (scenes.at(-1)?.sec ?? 0) >= 3600;
   const after = scenes.findIndex((s) => s.sec > position);
   const current = Math.max(0, (after === -1 ? scenes.length : after) - 1);
@@ -62,9 +64,9 @@ export function SceneStrip({
     if (!ul || !tile) return;
     ul.scrollTo({
       left: tile.offsetLeft + tile.offsetWidth / 2 - ul.clientWidth / 2,
-      behavior: "smooth",
+      behavior: reducedMotion ? "auto" : "smooth",
     });
-  }, [current]);
+  }, [current, reducedMotion]);
 
   return (
     <ul
