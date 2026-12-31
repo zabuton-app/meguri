@@ -53,8 +53,9 @@ describe("formatSize", () => {
     [1536, "1.5 KB"],
     [1024 * 1024, "1.0 MB"],
     [1024 * 1024 * 1024, "1.0 GB"],
-    // The unit table caps at GB; 1 TiB renders as "1024.0 GB" rather than rolling over.
-    [1024 ** 4, "1024.0 GB"],
+    [512 * 1024 ** 3, "512.0 GB"],
+    [1024 ** 4, "1.0 TB"],
+    [1.5 * 1024 ** 4, "1.5 TB"],
   ])("formatSize(%i) === %s", (input, expected) => {
     expect(formatSize(input)).toBe(expected);
   });
