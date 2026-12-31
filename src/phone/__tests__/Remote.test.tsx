@@ -38,6 +38,8 @@ await import("@/ipc/client");
 const { HttpError, NotSharedError } = await import("../bridge");
 const { FileMenu } = await import("../FileMenu");
 const { RemoteProvider } = await import("../remote/RemoteProvider");
+const { AudioProvider } = await import("../player/AudioProvider");
+const { useAudioActions } = await import("../player/audioContext");
 const { RemoteMiniBar } = await import("../remote/RemoteMiniBar");
 const { useRemote } = await import("../remote/remoteContext");
 const { positionAt, problemOf } = await import("../remote/hostRemote");
@@ -109,10 +111,12 @@ function mount(children = <PlayButton />) {
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <I18nProvider>
-        <RemoteProvider>
-          {children}
-          <RemoteMiniBar />
-        </RemoteProvider>
+        <AudioProvider>
+          <RemoteProvider>
+            {children}
+            <RemoteMiniBar />
+          </RemoteProvider>
+        </AudioProvider>
       </I18nProvider>
     </QueryClientProvider>,
   );
@@ -140,6 +144,39 @@ describe("the remote", () => {
       "value",
       "50",
     );
+  });
+
+  it("stops the phone's own audio", async () => {
+    const pause = vi.spyOn(HTMLMediaElement.prototype, "pause");
+    function OpenAudio() {
+      const { open } = useAudioActions();
+      return (
+        <button
+          type="button"
+          onClick={() =>
+            open({
+              id: 9,
+              workspaceId: "a",
+              relPath: "song.mp3",
+              kind: "audio",
+            } as FileRow)
+          }
+        >
+          audio
+        </button>
+      );
+    }
+    mount(
+      <>
+        <OpenAudio />
+        <PlayButton />
+      </>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "audio" }));
+    pause.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "go" }));
+    expect(pause).toHaveBeenCalled();
+    pause.mockRestore();
   });
 
   it("pauses at once, before the PC answers", async () => {
