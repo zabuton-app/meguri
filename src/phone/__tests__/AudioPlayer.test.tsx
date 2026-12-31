@@ -21,6 +21,7 @@ const player: Player = {
   duration: 100,
   canSeek: true,
   playing: false,
+  playFailed: false,
   play: () => {},
   pause: () => {},
   toggle: () => {},

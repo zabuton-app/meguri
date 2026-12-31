@@ -32,6 +32,7 @@ export interface Player {
   /** False only for remuxed without a known duration. */
   canSeek: boolean;
   playing: boolean;
+  playFailed: boolean;
   play(): void;
   pause(): void;
   toggle(): void;
@@ -59,6 +60,7 @@ export function usePlayer(opts: PlayerOptions): Player {
   const [time, setTime] = useState(0);
   const [pending, setPending] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [playFailed, setPlayFailed] = useState(false);
   const [elDuration, setElDuration] = useState<number | null>(null);
 
   // A new file starts over. Done during render so that no frame shows the old
@@ -72,6 +74,7 @@ export function usePlayer(opts: PlayerOptions): Player {
     setElDuration(null);
     // Changing src fires no pause event, so it is cleared here.
     setPlaying(false);
+    setPlayFailed(false);
   }
 
   const elRef = useRef<HTMLMediaElement | null>(null);
@@ -126,6 +129,10 @@ export function usePlayer(opts: PlayerOptions): Player {
       setElDuration(
         Number.isFinite(el.duration) && el.duration > 0 ? el.duration : null,
       );
+    const stopPlaying = () => {
+      playingRef.current = false;
+      setPlaying(false);
+    };
     const offs = [
       on("timeupdate", () => setTime(offsetRef.current + el.currentTime)),
       on("durationchange", readDuration),
@@ -133,10 +140,13 @@ export function usePlayer(opts: PlayerOptions): Player {
         playingRef.current = true;
         setPlaying(true);
       }),
-      on("pause", () => {
-        playingRef.current = false;
-        setPlaying(false);
+      on("pause", stopPlaying),
+      on("error", () => {
+        stopPlaying();
+        setPlayFailed(true);
       }),
+      // A retry can fire play before the browser knows it can play the file.
+      on("playing", () => setPlayFailed(false)),
       on("loadedmetadata", () => {
         readDuration();
         if (resumeRef.current || autoPlayRef.current) {
@@ -207,6 +217,7 @@ export function usePlayer(opts: PlayerOptions): Player {
     duration,
     canSeek,
     playing,
+    playFailed,
     play,
     pause,
     toggle: () => (playing ? pause() : play()),

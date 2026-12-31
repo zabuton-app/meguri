@@ -1889,6 +1889,7 @@ export const ja = {
   "phone.colSize": "サイズ",
   "phone.seek": "再生位置",
   "phone.play": "再生",
+  "phone.playFailed": "このファイルを再生できませんでした。",
   "phone.pause": "一時停止",
   "phone.fullscreen": "全画面",
   "phone.scenes": "シーン",

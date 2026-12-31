@@ -6,7 +6,7 @@ import type { Player } from "./usePlayer";
 const BUTTON =
   "flex h-11 w-11 shrink-0 items-center justify-center rounded-full";
 
-/** One row: play/pause on the left, the seek bar (`children`) in the middle,
+/** Play/pause on the left, the seek bar (`children`) in the middle,
  *  fullscreen on the right when `onFullscreen` is given. */
 export function Controls({
   player,
@@ -22,7 +22,7 @@ export function Controls({
   const { t } = useI18n();
   return (
     // The buttons line up with the bar's 44 px touch area, above its times.
-    <div data-no-swipe className="flex items-start gap-2">
+    <div data-no-swipe className="flex flex-wrap items-start gap-x-2">
       <button
         type="button"
         aria-label={player.playing ? t("phone.pause") : t("phone.play")}
@@ -51,6 +51,11 @@ export function Controls({
             <Maximize className="h-6 w-6" aria-hidden />
           )}
         </button>
+      )}
+      {player.playFailed && (
+        <p role="alert" className="w-full pb-2 text-center text-sm">
+          {t("phone.playFailed")}
+        </p>
       )}
     </div>
   );

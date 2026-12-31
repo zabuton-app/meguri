@@ -1884,6 +1884,7 @@ export const ko: Catalog = {
   "phone.colSize": "크기",
   "phone.seek": "재생 위치",
   "phone.play": "재생",
+  "phone.playFailed": "이 파일을 재생할 수 없습니다.",
   "phone.pause": "일시 정지",
   "phone.fullscreen": "전체 화면",
   "phone.scenes": "장면",
