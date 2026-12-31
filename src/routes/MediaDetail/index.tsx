@@ -45,6 +45,7 @@ import { formatChords } from "@/settings/keybindings";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useResumeStart } from "@/hooks/useResumeStart";
 import { useMediaSession } from "@/hooks/useMediaSession";
+import { usePreferences } from "@/settings/PreferencesProvider";
 import { ResumeNotice } from "@/components/ResumeNotice";
 import { MediaModal, TopBar } from "./MediaModal";
 import { ZoomableImage } from "./ZoomableImage";
@@ -65,6 +66,7 @@ import { useDetailMutations } from "./useDetailMutations";
 import { useDetailPresentation } from "./useDetailPresentation";
 import { useThumbVersion } from "./useThumbVersion";
 import { Scenes } from "./Scenes";
+import { sceneIndexAtPosition } from "./scenePosition";
 import { SceneBookmarks } from "./SceneBookmarks";
 import { DownloadOriginCard } from "./DownloadOriginCard";
 import { MetaChips } from "./MetaChips";
@@ -83,6 +85,7 @@ const NoteCard = lazy(() => import("./NoteCard"));
 
 export default function MediaDetail() {
   const { t, lang } = useI18n();
+  const { sceneCount } = usePreferences();
   const titleId = useId();
   const { id } = useParams();
   const fileId = Number(id);
@@ -122,6 +125,13 @@ export default function MediaDetail() {
 
   // Total duration for scenes/history. Falls back to the natively obtained value when the DB duration is empty.
   const [nativeDur, setNativeDur] = useState<number | null>(null);
+  const [currentSceneIndex, setCurrentSceneIndex] = useState<number | null>(
+    null,
+  );
+  // Player timeupdates are frequent; keep only the current scene in route state.
+  const currentSceneRef = useRef<number | null>(null);
+  const playerPositionRef = useRef(0);
+  const sceneFileRef = useRef(fileId);
   // Mirrored from the video player for the OS media controls.
   const [videoPlaying, setVideoPlaying] = useState(false);
   // The video adjustments side panel. Kept open across files; its element is
@@ -322,6 +332,35 @@ export default function MediaDetail() {
   const canOpenPlaylist = inList;
 
   const d = detail.data;
+  const total =
+    d?.duration && d.duration > 0 ? d.duration : (nativeDur ?? null);
+  const reportVideoPosition = useCallback(
+    (position: number) => {
+      // The player can report a handoff position before the file-change effect runs.
+      sceneFileRef.current = fileId;
+      playerPositionRef.current = position;
+      const next = sceneIndexAtPosition(total, position, sceneCount);
+      if (currentSceneRef.current === next) return;
+      currentSceneRef.current = next;
+      setCurrentSceneIndex(next);
+    },
+    [fileId, sceneCount, total],
+  );
+
+  useEffect(() => {
+    if (sceneFileRef.current !== fileId) {
+      sceneFileRef.current = fileId;
+      playerPositionRef.current = 0;
+    }
+    const next = sceneIndexAtPosition(
+      total,
+      playerPositionRef.current,
+      sceneCount,
+    );
+    if (currentSceneRef.current === next) return;
+    currentSceneRef.current = next;
+    setCurrentSceneIndex(next);
+  }, [fileId, sceneCount, total]);
 
   // Cover art is served from the thumbnail slot; audio without embedded art is
   // 'done' with no file behind it (see FileRow.hasThumb), so key on both.
@@ -408,7 +447,6 @@ export default function MediaDetail() {
   }
 
   const audioTracks = readEmbeddedTracks(d.meta, "audio");
-  const total = d.duration && d.duration > 0 ? d.duration : (nativeDur ?? null);
   const slash = d.relPath.lastIndexOf("/");
   const basename = slash >= 0 ? d.relPath.slice(slash + 1) : d.relPath;
   const dir = slash >= 0 ? d.relPath.slice(0, slash) : "";
@@ -501,6 +539,7 @@ export default function MediaDetail() {
                     exportPending={actions.pending.export}
                     onExportFrame={readOnly ? undefined : actions.exportFrame}
                     onNativeDuration={setNativeDur}
+                    onPositionChange={reportVideoPosition}
                     onPlayed={() => {
                       invalidatePlayedSearches(qc);
                       dropFromWatchLaterCache(qc, wsId, fileId);
@@ -599,6 +638,7 @@ export default function MediaDetail() {
               <Scenes
                 id={fileId}
                 total={total}
+                currentSceneIndex={currentSceneIndex}
                 mediaBase={mediaBase}
                 wsId={wsId}
                 thumbOffsetSec={d.thumbOffsetSec}

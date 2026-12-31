@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { usePreferences } from "@/settings/PreferencesProvider";
 import type { TFunc } from "@/i18n/I18nProvider";
 import { MainThumbStar } from "./MainThumbStar";
@@ -9,10 +10,13 @@ import { fmtTime, isSameThumbSource, isThumbPendingFor } from "./utils";
 
 /** How long a file must stay on screen before its scene frames are requested. */
 const SCENE_FRAME_DELAY_MS = 400;
+/** How long playback leaves the row alone after the user browses it. */
+const USER_SCROLL_HOLD_MS = 2000;
 
 export function Scenes({
   id,
   total,
+  currentSceneIndex = null,
   mediaBase,
   wsId,
   thumbOffsetSec,
@@ -25,6 +29,7 @@ export function Scenes({
 }: {
   id: number;
   total: number;
+  currentSceneIndex?: number | null;
   mediaBase: string;
   wsId: string;
   thumbOffsetSec: number | null;
@@ -42,6 +47,7 @@ export function Scenes({
   // Representative scene times at even intervals (the center of each segment).
   // The count is user-configurable in settings (default 12).
   const { sceneCount } = usePreferences();
+  const reducedMotion = usePrefersReducedMotion();
   const scenes = Array.from({ length: sceneCount }, (_, i) =>
     Math.floor((total * (i + 0.5)) / sceneCount),
   );
@@ -58,6 +64,44 @@ export function Scenes({
     };
   }, [id]);
   const framesDue = framesDueId === id;
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const sceneButtons = useRef<(HTMLButtonElement | null)[]>([]);
+  const heldUntil = useRef(0);
+  const scrolledFor = useRef(currentSceneIndex);
+  // The initial position selects a scene but should not jump the row on open.
+  const sawInitialScene = useRef(currentSceneIndex != null);
+
+  useEffect(() => {
+    if (currentSceneIndex == null) return;
+    if (!sawInitialScene.current) {
+      sawInitialScene.current = true;
+      scrolledFor.current = currentSceneIndex;
+      return;
+    }
+    if (scrolledFor.current === currentSceneIndex) return;
+    const viewport = viewportRef.current;
+    const button = sceneButtons.current[currentSceneIndex];
+    if (!viewport || !button) return;
+    scrolledFor.current = currentSceneIndex;
+    if (Date.now() < heldUntil.current) return;
+
+    const viewportRect = viewport.getBoundingClientRect();
+    const buttonRect = button.getBoundingClientRect();
+    viewport.scrollTo({
+      left:
+        viewport.scrollLeft +
+        buttonRect.left -
+        viewportRect.left +
+        buttonRect.width / 2 -
+        viewport.clientWidth / 2,
+      behavior: reducedMotion ? "auto" : "smooth",
+    });
+  }, [currentSceneIndex, framesDue, reducedMotion]);
+
+  const holdAutoScroll = () => {
+    heldUntil.current = Date.now() + USER_SCROLL_HOLD_MS;
+  };
+
   return (
     <section className="border-t border-border py-3">
       <div className="mb-2 flex items-center justify-between gap-2">
@@ -83,7 +127,14 @@ export function Scenes({
           </div>
         )}
       </div>
-      <ScrollArea className="w-full" viewportClassName="pb-3">
+      <ScrollArea
+        className="w-full"
+        viewportClassName="pb-3"
+        viewportRef={viewportRef}
+        onPointerDown={holdAutoScroll}
+        onTouchStart={holdAutoScroll}
+        onWheel={holdAutoScroll}
+      >
         <div className="flex gap-2">
           {!framesDue &&
             // Hold each thumb's box while waiting, so the rail and the sections
@@ -92,7 +143,11 @@ export function Scenes({
               <div
                 key={i}
                 data-testid="scene-placeholder"
-                className="shrink-0 overflow-hidden rounded-item border border-border"
+                className={`shrink-0 overflow-hidden rounded-item border border-border ${
+                  i === currentSceneIndex
+                    ? "outline-2 outline-offset-2 outline-[var(--c-fg)]"
+                    : ""
+                }`}
               >
                 <Skeleton className="h-24 w-40 rounded-none" />
               </div>
@@ -106,6 +161,10 @@ export function Scenes({
                   key={i}
                   id={id}
                   sec={sec}
+                  isCurrent={i === currentSceneIndex}
+                  buttonRef={(el) => {
+                    sceneButtons.current[i] = el;
+                  }}
                   mediaBase={mediaBase}
                   wsId={wsId}
                   isMainThumb={isMain}
@@ -127,6 +186,8 @@ export function Scenes({
 function SceneThumb({
   id,
   sec,
+  isCurrent,
+  buttonRef,
   mediaBase,
   wsId,
   isMainThumb,
@@ -137,6 +198,8 @@ function SceneThumb({
 }: {
   id: number;
   sec: number;
+  isCurrent: boolean;
+  buttonRef: (el: HTMLButtonElement | null) => void;
   mediaBase: string;
   wsId: string;
   isMainThumb: boolean;
@@ -149,11 +212,13 @@ function SceneThumb({
   return (
     <div className="group/scene relative shrink-0">
       <button
+        ref={buttonRef}
         type="button"
         onClick={() => onSeek(sec)}
+        aria-current={isCurrent ? "true" : undefined}
         className={`relative block overflow-hidden rounded-item border transition hover:border-[var(--c-primary)] ${
           isMainThumb ? "border-[var(--c-primary)]" : "border-border"
-        }`}
+        } ${isCurrent ? "outline-2 outline-offset-2 outline-[var(--c-fg)]" : ""}`}
         title={t("scene.seekTo", { time: fmtTime(sec) })}
       >
         {/* Reserve a 16:9-ish box so the skeleton has size before the frame's intrinsic width is known. */}
