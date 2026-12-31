@@ -106,6 +106,23 @@ describe("Scenes frame requests", () => {
     ).toHaveLength(1);
   });
 
+  it.each([
+    [0, 0],
+    [2, 1],
+  ])("opened at scene %i, scrolls the row %i time(s)", (index, times) => {
+    const { container } = render(scenes(1, index));
+    const scrollTo = vi.fn();
+    Object.defineProperty(
+      container.querySelector('[data-slot="scroll-area-viewport"]'),
+      "scrollTo",
+      { value: scrollTo },
+    );
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(scrollTo).toHaveBeenCalledTimes(times);
+  });
+
   it("centers changed scenes in the row and holds auto-scroll after user input", () => {
     const { container, rerender } = render(scenes(1, 0));
     act(() => {

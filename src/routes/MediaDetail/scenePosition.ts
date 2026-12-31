@@ -1,3 +1,5 @@
+import { frameTimes } from "@/filmstrip/frames";
+
 export function sceneIndexAtPosition(
   total: number | null,
   position: number,
@@ -13,8 +15,8 @@ export function sceneIndexAtPosition(
   )
     return null;
 
-  const after = Array.from({ length: sceneCount }, (_, i) =>
-    Math.floor((total * (i + 0.5)) / sceneCount),
-  ).findIndex((sec) => sec > position);
+  const after = frameTimes(total, sceneCount).findIndex(
+    (sec) => sec > position,
+  );
   return Math.max(0, (after === -1 ? sceneCount : after) - 1);
 }

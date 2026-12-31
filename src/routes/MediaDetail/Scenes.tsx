@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
+import { frameTimes } from "@/filmstrip/frames";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { usePreferences } from "@/settings/PreferencesProvider";
 import type { TFunc } from "@/i18n/I18nProvider";
@@ -48,9 +49,7 @@ export function Scenes({
   // The count is user-configurable in settings (default 12).
   const { sceneCount } = usePreferences();
   const reducedMotion = usePrefersReducedMotion();
-  const scenes = Array.from({ length: sceneCount }, (_, i) =>
-    Math.floor((total * (i + 0.5)) / sceneCount),
-  );
+  const scenes = frameTimes(total, sceneCount);
   // Frames are extracted by ffmpeg on the media server and an unmounted <img> does not
   // cancel its request, so skimming past a file would queue frames for every file passed.
   // Only request them once the user has stayed on the file for a moment.
@@ -67,17 +66,11 @@ export function Scenes({
   const viewportRef = useRef<HTMLDivElement>(null);
   const sceneButtons = useRef<(HTMLButtonElement | null)[]>([]);
   const heldUntil = useRef(0);
-  const scrolledFor = useRef(currentSceneIndex);
-  // The initial position selects a scene but should not jump the row on open.
-  const sawInitialScene = useRef(currentSceneIndex != null);
+  // The row starts at the first scene.
+  const scrolledFor = useRef(0);
 
   useEffect(() => {
     if (currentSceneIndex == null) return;
-    if (!sawInitialScene.current) {
-      sawInitialScene.current = true;
-      scrolledFor.current = currentSceneIndex;
-      return;
-    }
     if (scrolledFor.current === currentSceneIndex) return;
     const viewport = viewportRef.current;
     const button = sceneButtons.current[currentSceneIndex];
@@ -129,7 +122,8 @@ export function Scenes({
       </div>
       <ScrollArea
         className="w-full"
-        viewportClassName="pb-3"
+        // Room for the current scene's outline, which the viewport clips.
+        viewportClassName="px-1 pt-1 pb-3"
         viewportRef={viewportRef}
         onPointerDown={holdAutoScroll}
         onTouchStart={holdAutoScroll}
