@@ -32,13 +32,17 @@ function DialogContent({
   children,
   showCloseButton = true,
   onPointerDownOutside,
+  container,
   ...props
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
+  /** Where to portal to (default: body). Content outside a fullscreen
+   *  element is not shown while it is fullscreen. */
+  container?: HTMLElement | null;
 }) {
   const { t } = useI18n();
   return (
-    <DialogPortal>
+    <DialogPortal container={container}>
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"

@@ -6,6 +6,7 @@ import {
   useState,
 } from "react";
 import { withStreamSeek } from "@/lib/mediaSrc";
+import { NORMAL_SPEED } from "@/lib/playbackSpeed";
 
 /** Presses within this window make one remux reload instead of one each. */
 export const REMUX_SEEK_DELAY_MS = 300;
@@ -33,9 +34,11 @@ export interface Player {
   canSeek: boolean;
   playing: boolean;
   playFailed: boolean;
+  speed: number;
   play(): void;
   pause(): void;
   toggle(): void;
+  setSpeed(speed: number): void;
   /** Clamped to [0, duration]. */
   seek(sec: number): void;
   /** From the pending target when one exists. */
@@ -61,7 +64,10 @@ export function usePlayer(opts: PlayerOptions): Player {
   const [pending, setPending] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const [playFailed, setPlayFailed] = useState(false);
+  const [speed, setSpeedState] = useState(NORMAL_SPEED);
   const [elDuration, setElDuration] = useState<number | null>(null);
+  const elRef = useRef<HTMLMediaElement | null>(null);
+  const speedRef = useRef(NORMAL_SPEED);
 
   // A new file starts over. Done during render so that no frame shows the old
   // file's src or position.
@@ -72,12 +78,12 @@ export function usePlayer(opts: PlayerOptions): Player {
     setTime(0);
     setPending(null);
     setElDuration(null);
+    setSpeedState(NORMAL_SPEED);
     // Changing src fires no pause event, so it is cleared here.
     setPlaying(false);
     setPlayFailed(false);
   }
 
-  const elRef = useRef<HTMLMediaElement | null>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Where the element's own clock starts in the file: the ?t= of its src.
@@ -96,12 +102,18 @@ export function usePlayer(opts: PlayerOptions): Player {
     timerRef.current = null;
   }, []);
 
+  useLayoutEffect(() => {
+    speedRef.current = speed;
+    if (elRef.current) elRef.current.playbackRate = speed;
+  }, [speed]);
+
   // A layout effect, so that no timer can fire between the commit of a new
   // file and this reset and load the previous file.
   useLayoutEffect(() => {
     baseRef.current = baseSrc;
     srcRef.current = baseSrc;
     remuxedRef.current = remuxed;
+    if (elRef.current) elRef.current.playbackRate = speedRef.current;
     offsetRef.current = 0;
     resumeRef.current = false;
     playingRef.current = false;
@@ -149,6 +161,7 @@ export function usePlayer(opts: PlayerOptions): Player {
       on("playing", () => setPlayFailed(false)),
       on("loadedmetadata", () => {
         readDuration();
+        el.playbackRate = speedRef.current;
         if (resumeRef.current || autoPlayRef.current) {
           resumeRef.current = false;
           autoPlayRef.current = false;
@@ -170,6 +183,12 @@ export function usePlayer(opts: PlayerOptions): Player {
 
   const clamp = (sec: number) =>
     Math.min(Math.max(sec, 0), duration ?? Infinity);
+
+  const setSpeed = (next: number) => {
+    speedRef.current = next;
+    setSpeedState(next);
+    if (elRef.current) elRef.current.playbackRate = next;
+  };
 
   const seek = (sec: number) => {
     if (!canSeek) return;
@@ -218,9 +237,11 @@ export function usePlayer(opts: PlayerOptions): Player {
     canSeek,
     playing,
     playFailed,
+    speed,
     play,
     pause,
     toggle: () => (playing ? pause() : play()),
+    setSpeed,
     seek,
     seekBy: (delta) => seek(position + delta),
   };

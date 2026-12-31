@@ -104,6 +104,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
           playing: player.playing,
           duration: player.duration,
           position: () => player.position,
+          playbackRate: () => player.speed,
         }
       : null,
     {

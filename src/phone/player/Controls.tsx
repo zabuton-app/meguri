@@ -1,6 +1,7 @@
 import { Maximize, Minimize, Pause, Play } from "lucide-react";
 import type { ReactNode } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
+import { SpeedSheet } from "./SpeedSheet";
 import type { Player } from "./usePlayer";
 
 const BUTTON =
@@ -12,11 +13,14 @@ export function Controls({
   player,
   onFullscreen,
   fullscreen = false,
+  sheetContainer,
   children,
 }: {
   player: Player;
   onFullscreen?: () => void;
   fullscreen?: boolean;
+  /** Where the speeds open: the fullscreen element, while there is one. */
+  sheetContainer?: HTMLElement | null;
   children: ReactNode;
 }) {
   const { t } = useI18n();
@@ -35,7 +39,13 @@ export function Controls({
           <Play className="h-5 w-5" fill="currentColor" aria-hidden />
         )}
       </button>
-      <div className="ml-3 min-w-0 flex-1">{children}</div>
+      <div className="ml-3 min-w-32 flex-1">{children}</div>
+      <SpeedSheet
+        speed={player.speed}
+        onChange={(speed) => player.setSpeed(speed)}
+        container={sheetContainer}
+        className={BUTTON}
+      />
       {onFullscreen && (
         <button
           type="button"

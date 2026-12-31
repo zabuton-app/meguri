@@ -22,9 +22,11 @@ const player: Player = {
   canSeek: true,
   playing: false,
   playFailed: false,
+  speed: 1,
   play: () => {},
   pause: () => {},
   toggle: () => {},
+  setSpeed: () => {},
   seek: () => {},
   seekBy: () => {},
 };
