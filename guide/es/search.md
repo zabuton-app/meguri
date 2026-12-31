@@ -32,6 +32,7 @@ Además de palabras, el cuadro de búsqueda admite **directivas**: un nombre, do
 | `width:>=1920`, `height:>=1080` | Archivos por su ancho o alto en píxeles.                                                                                                                                                  |
 | `note:pexels`                   | Archivos cuya [nota](./notes) contiene el texto. Ponlo entre comillas si tiene espacios: `note:"cc0 licence"`.                                                                            |
 | `has:note`                      | Archivos que tienen una nota.                                                                                                                                                             |
+| `has:bookmark`                  | Archivos con al menos un marcador de escena.                                                                                                                                              |
 | `hash:3fa9c1d2`                 | Archivos cuyo hash de contenido empieza por esos caracteres (al menos cuatro), como las copias de un duplicado.                                                                           |
 
 `size:`, `duration:`, `width:` y `height:` comparan con `>`, `>=`, `<` y `<=` igual que `rating:`, y dos de ellas forman un rango: `size:>100mb size:<1gb`. Pon un `-` delante de una directiva o de una palabra para excluir lo que coincide: `-tag:screenshot`, `-ext:gif`, `-has:note`, `-draft`.
