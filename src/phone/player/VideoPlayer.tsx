@@ -2,10 +2,12 @@ import { useRef, useState } from "react";
 import type { CSSProperties, PointerEvent } from "react";
 import { Controls } from "./Controls";
 import { SLIDE_MS } from "../useSwipe";
+import { PressHint } from "./PressHint";
 import { SceneStrip, sceneTimes } from "./SceneStrip";
 import { SeekBar } from "./SeekBar";
 import { useFullscreen } from "./useFullscreen";
-import { SIDE_STEP, useSideTaps } from "./useSideTaps";
+import { usePressHint } from "./usePressHint";
+import { useSideTaps } from "./useSideTaps";
 import type { Player } from "./usePlayer";
 
 // The utilities read these variables directly (`@theme inline`), so they are
@@ -77,10 +79,19 @@ export function VideoPlayer({
     swallowClick.current = true;
     setScenesOpen(dy < 0);
   };
-  const taps = useSideTaps({
-    toggle: () => player.toggle(),
-    seekBy: (d) => player.seekBy(d),
+  const { hint, showSkip, showToggle } = usePressHint();
+  const toggle = () => {
+    showToggle(player.playing ? "pause" : "play");
+    player.toggle();
+  };
+  const onTap = useSideTaps({
+    toggle,
+    seekBy: (d) => {
+      showSkip(d);
+      player.seekBy(d);
+    },
     canSeek: player.canSeek,
+    skipping: typeof hint === "number",
   });
   return (
     <div
@@ -117,7 +128,7 @@ export function VideoPlayer({
             if (e.detail === 0) return;
             e.stopPropagation();
           }}
-          onClick={taps.onClick}
+          onClick={onTap}
           onPointerDown={onPointerDown}
           onPointerUp={onPointerUp}
           onPointerCancel={() => {
@@ -132,18 +143,7 @@ export function VideoPlayer({
               : "block max-h-[calc(60svh/var(--phone-scale,1))] w-full touch-manipulation bg-black object-contain"
           }
         />
-        {taps.hint && (
-          // Over the video, so fixed colors; a hint, not a control.
-          <span
-            key={taps.hint.key}
-            aria-hidden
-            className={`pointer-events-none absolute top-1/2 -translate-y-1/2 rounded-full bg-black/60 px-3 py-1.5 text-sm font-semibold text-white tabular-nums ${
-              taps.hint.side === "back" ? "left-4" : "right-4"
-            }`}
-          >
-            {taps.hint.side === "back" ? `-${SIDE_STEP}` : `+${SIDE_STEP}`}
-          </span>
-        )}
+        <PressHint hint={hint} />
         {fs.active && player.duration !== null && (
           // Mounted for the whole of fullscreen, so it can slide up from
           // below; hidden from focus and screen readers while it waits.
@@ -167,7 +167,7 @@ export function VideoPlayer({
       </div>
       <div className="px-2 pt-1">
         <Controls
-          player={player}
+          player={{ ...player, toggle }}
           onFullscreen={() => fs.toggle()}
           fullscreen={fs.active}
         >

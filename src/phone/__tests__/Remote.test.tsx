@@ -80,7 +80,13 @@ beforeEach(() => {
       return { name: "LIVING-PC", playbackControl: allowed };
     if (channel === "playback_get") return playback();
     if (channel === "file_get")
-      return { id: 5, relPath: "movies/clip.mp4", kind: "video", hasThumb: 0 };
+      return {
+        id: 5,
+        relPath: "movies/clip.mp4",
+        kind: "video",
+        hasThumb: 0,
+        bookmarks: [{ sec: 7 }],
+      };
     return null;
   };
 });
@@ -198,6 +204,71 @@ describe("the remote", () => {
         { type: "seek", position: 100 },
         { type: "seek", position: 90 },
       ]),
+    );
+  });
+
+  it("shows a video's scenes and moves the PC to a tapped one", async () => {
+    await openRemote();
+    const scenes = within(await screen.findByRole("list", { name: "Scenes" }));
+    expect(scenes.getByRole("img", { name: "Bookmark at 0:07" })).toBeTruthy();
+    fireEvent.click(scenes.getByRole("button", { name: "Go to 0:07" }));
+    await waitFor(() =>
+      expect(commands()).toContainEqual({ type: "seek", position: 7 }),
+    );
+  });
+
+  it("shows no scenes for audio", async () => {
+    playback = () =>
+      playing({ file: { workspaceId: "a", fileId: 5, kind: "audio" } });
+    const dialog = within(await openRemote());
+    await dialog.findByText("movies");
+    expect(dialog.queryByRole("list", { name: "Scenes" })).toBeNull();
+  });
+
+  it("says how far the skip buttons went, for a moment", async () => {
+    await openRemote();
+    const forward = await screen.findByRole("button", {
+      name: "Forward 10 seconds",
+    });
+    fireEvent.click(forward);
+    expect(screen.getByText("+10")).toBeTruthy();
+    fireEvent.click(forward);
+    expect(screen.getByText("+20")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Back 10 seconds" }));
+    expect(screen.getByText("-10")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText("-10")).toBeNull());
+  });
+
+  it("takes taps on the picture's left, middle and right as the buttons", async () => {
+    playback = () => playing({ playing: false });
+    await openRemote();
+    const [left, middle, right] = (
+      await screen.findByTestId("remote-tap-areas")
+    ).querySelectorAll("button");
+    fireEvent.click(left);
+    fireEvent.click(right);
+    fireEvent.click(middle);
+    expect(screen.getByTestId("hint-play")).toBeTruthy();
+    await waitFor(() =>
+      expect(commands().slice(1)).toEqual([
+        { type: "seek", position: 30 },
+        { type: "seek", position: 40 },
+        { type: "play" },
+      ]),
+    );
+  });
+
+  it("only plays or pauses from the picture where the file cannot seek", async () => {
+    playback = () => playing({ canSeek: false });
+    await openRemote();
+    const [left, middle, right] = (
+      await screen.findByTestId("remote-tap-areas")
+    ).querySelectorAll("button");
+    fireEvent.click(left);
+    fireEvent.click(right);
+    fireEvent.click(middle);
+    await waitFor(() =>
+      expect(commands().slice(1)).toEqual([{ type: "pause" }]),
     );
   });
 

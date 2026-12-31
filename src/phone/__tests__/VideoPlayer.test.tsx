@@ -8,6 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import { REMUX_SEEK_DELAY_MS } from "../player/usePlayer";
+import { HINT_MS } from "../player/usePressHint";
 import { DOUBLE_TAP_MS } from "../player/useSideTaps";
 import { App } from "../App";
 import { selectedWorkspace } from "../bridge";
@@ -149,28 +150,77 @@ describe("video player", () => {
       expect(screen.getByText("-10")).toBeTruthy();
     });
 
-    it("a single tap on a side toggles play after the double-tap window", async () => {
+    it("skips in a row add up", async () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
       const video = await open();
       place(video);
-      fireEvent.click(video, { clientX: 280 });
-      expect(play).not.toHaveBeenCalled();
+      for (let i = 0; i < 3; i++) fireEvent.click(video, { clientX: 280 });
+      expect(video.currentTime).toBe(50);
+      expect(screen.getByText("+20")).toBeTruthy();
+    });
+
+    it("each tap after a double tap skips on, and none toggles play", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const video = await open();
+      place(video);
+      for (let i = 0; i < 3; i++) fireEvent.click(video, { clientX: 280 });
+      expect(video.currentTime).toBe(50);
+      // Still on the lit side, though past its third.
+      fireEvent.click(video, { clientX: 190 });
+      expect(video.currentTime).toBe(60);
+      // Back again, after one too many.
+      fireEvent.click(video, { clientX: 20 });
+      expect(video.currentTime).toBe(50);
       act(() => {
         vi.advanceTimersByTime(DOUBLE_TAP_MS);
       });
-      expect(play).toHaveBeenCalledTimes(1);
+      expect(play).not.toHaveBeenCalled();
+    });
+
+    it("a single tap skips no more once the skipping is over", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const video = await open();
+      place(video);
+      for (let i = 0; i < 2; i++) fireEvent.click(video, { clientX: 280 });
+      act(() => {
+        vi.advanceTimersByTime(HINT_MS);
+      });
+      fireEvent.click(video, { clientX: 280 });
+      act(() => {
+        vi.advanceTimersByTime(DOUBLE_TAP_MS);
+      });
+      expect(video.currentTime).toBe(40);
+      expect(play).not.toHaveBeenCalled();
+    });
+
+    it("single taps on a side do nothing, however many", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const video = await open();
+      place(video);
+      for (let i = 0; i < 3; i++) {
+        fireEvent.click(video, { clientX: 280 });
+        act(() => {
+          vi.advanceTimersByTime(DOUBLE_TAP_MS + 1);
+        });
+      }
+      expect(play).not.toHaveBeenCalled();
       expect(video.currentTime).toBe(30);
     });
 
-    it("a tap in the middle drops a side tap still waiting", async () => {
-      vi.useFakeTimers({ shouldAdvanceTime: true });
+    it("a tap on a side does not pair with one on the other", async () => {
+      const video = await open();
+      place(video);
+      fireEvent.click(video, { clientX: 280 });
+      fireEvent.click(video, { clientX: 20 });
+      expect(play).not.toHaveBeenCalled();
+      expect(video.currentTime).toBe(30);
+    });
+
+    it("a tap in the middle after one on a side toggles play once", async () => {
       const video = await open();
       place(video);
       fireEvent.click(video, { clientX: 280 });
       fireEvent.click(video, { clientX: 150 });
-      act(() => {
-        vi.advanceTimersByTime(DOUBLE_TAP_MS);
-      });
       expect(play).toHaveBeenCalledTimes(1);
     });
 
@@ -179,6 +229,7 @@ describe("video player", () => {
       place(video);
       fireEvent.click(video, { clientX: 150 });
       expect(play).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId("hint-play")).toBeTruthy();
     });
   });
 
