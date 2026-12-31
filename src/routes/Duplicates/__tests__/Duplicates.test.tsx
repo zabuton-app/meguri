@@ -130,14 +130,55 @@ describe("Duplicates", () => {
     expect(detail().getByRole("heading", { name: "beach.jpg" })).toBeTruthy();
   });
 
-  it("shows a message when the filter matches nothing", async () => {
+  it("clears both filters from the no-match state and keeps the selected sort", async () => {
+    mocks.duplicatesList.mockResolvedValue({
+      ...result,
+      groups: [
+        result.groups[0],
+        {
+          ...result.groups[1],
+          files: result.groups[1].files.map((f) => ({
+            ...f,
+            addedAt: 1_800_000_000,
+          })),
+        },
+      ],
+    });
     renderWithProviders(<DuplicatesRoute />, { route: "/duplicates" });
+    await screen.findByText("2 groups");
+    fireEvent.pointerDown(screen.getByRole("combobox", { name: "Sort by" }), {
+      button: 0,
+      pointerType: "mouse",
+    });
+    fireEvent.click(screen.getByRole("option", { name: "Recently added" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Video" }));
     fireEvent.change(
-      await screen.findByPlaceholderText("Filter by file name or path"),
+      screen.getByPlaceholderText("Filter by file name or path"),
       { target: { value: "nothing-here" } },
     );
     expect(screen.getByText("No groups match the filter.")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Group details" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Clear all filters" }));
+
+    expect(
+      screen.getByPlaceholderText<HTMLInputElement>(
+        "Filter by file name or path",
+      ).value,
+    ).toBe("");
+    expect(
+      screen.getByRole("radio", { name: "All" }).getAttribute("aria-checked"),
+    ).toBe("true");
+    const groups = within(
+      screen.getByRole("complementary", { name: "Duplicate groups" }),
+    )
+      .getAllByRole("button")
+      .filter((button) =>
+        /beach\.jpg|trip\.mp4/.test(button.textContent ?? ""),
+      );
+    expect(groups.map((button) => button.textContent)).toEqual([
+      expect.stringContaining("beach.jpg"),
+      expect.stringContaining("trip.mp4"),
+    ]);
   });
 
   it("reveals and copies a copy's path", async () => {

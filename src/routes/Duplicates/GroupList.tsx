@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import type { DuplicateGroup } from "@/ipc/types";
 import { formatSize } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -113,9 +114,19 @@ export function GroupList({
       </div>
 
       {groups.length === 0 ? (
-        <p className="p-4 text-center text-sm text-muted">
-          {t("duplicates.noMatch")}
-        </p>
+        <div className="flex flex-col items-center gap-1 p-4 text-center">
+          <p className="text-sm text-muted">{t("duplicates.noMatch")}</p>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              onQueryChange("");
+              onKindChange("all");
+            }}
+          >
+            {t("command.clearFilters")}
+          </Button>
+        </div>
       ) : (
         <ul className="page-scroll flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-2">
           {groups.map((g) => {
