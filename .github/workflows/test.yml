@@ -117,13 +117,14 @@ jobs:
   # "darwin")`) are skipped on Ubuntu, so they run here. Only the core suite
   # has such tests, so the other checks stay on Ubuntu only.
   #
-  # Only before a release build (build.yml, on a tag) and on a manual run: GitHub
-  # is often short of macOS runners, and the wait for one held up merges (#975)
-  # and turned main red without running a test. Skipped by `if:`, it still
-  # satisfies the required check.
+  # Only on a manual run of this workflow: GitHub is often short of macOS
+  # runners, and the wait for one held up merges (#975) and turned main red
+  # without running a test. Skipped by `if:`, it still satisfies the required
+  # check. Before a release, build.yml runs the core tests in its macOS build
+  # job instead, so that only the macOS build waits for a macOS runner (#981).
   core-macos:
     name: Core tests (macOS)
-    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+    if: github.workflow == 'Test' && github.event_name == 'workflow_dispatch'
     runs-on: macos-15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -146,10 +147,14 @@ jobs:
   # (#297) — and a Windows installer is built, so it is worth a check that the
   # build matrix alone would not give. The runner is an administrator, so the
   # symlink cases CAN_SYMLINK skips on an ordinary local machine run here.
+  #
+  # Skipped when build.yml calls this workflow (github.workflow is then the
+  # caller's name): its Windows build job runs the core tests itself, so the
+  # Linux build does not wait for them (#981).
   core-windows:
     name: Core tests (Windows)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && github.workflow == 'Test' && needs.changes.outputs.code != 'false' }}
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

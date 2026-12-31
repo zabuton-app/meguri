@@ -8,7 +8,11 @@ on:
 
 jobs:
   # A release is built only from a commit that passes the same checks as a pull
-  # request (#289).
+  # request (#289). The core tests on Windows and macOS are left out here and
+  # run in the build job of their platform, so each build waits only for the
+  # common checks and its own platform's tests: the Linux and Windows packages
+  # do not wait for a macOS runner (#981). The release job needs every build,
+  # so the draft release still comes only from a commit that passes them all.
   test:
     uses: ./.github/workflows/test.yml
     # Read only, whatever the repository's default token permissions become:
@@ -63,6 +67,13 @@ jobs:
         env:
           npm_config_arch: ${{ matrix.arch }}
           npm_config_target_arch: ${{ matrix.arch }}
+
+      # The platform's core tests (Core tests (Windows) and (macOS) in
+      # test.yml), before anything is packaged. Linux has them in the common
+      # checks.
+      - name: Run core tests
+        if: matrix.platform != 'linux'
+        run: npm run test:core
 
       # fpm builds the rpm with rpmbuild, which the Ubuntu runner may not have.
       - name: Install rpmbuild
