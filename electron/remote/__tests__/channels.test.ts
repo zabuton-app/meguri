@@ -115,6 +115,7 @@ const emptyGraph = {
     metaKey: ["m"],
     relPath: ["x.mp4"],
     kind: ["video"],
+    duration: [null],
     hasThumb: [true],
     plays: [0],
   },

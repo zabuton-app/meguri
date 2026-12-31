@@ -35,6 +35,7 @@ export interface GraphPayload {
     metaKey: string[];
     relPath: string[];
     kind: string[];
+    duration: (number | null)[];
     hasThumb: boolean[];
     /** Times the file was played or viewed (its play history, all time). */
     plays: number[];
@@ -69,6 +70,7 @@ export const GraphPayloadSchema = z.object({
     metaKey: fileColumn(z.string()),
     relPath: fileColumn(z.string()),
     kind: fileColumn(z.string()),
+    duration: fileColumn(z.number().nullable()),
     hasThumb: fileColumn(z.boolean()),
     plays: fileColumn(z.number()),
   }),

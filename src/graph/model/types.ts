@@ -13,6 +13,7 @@ export interface FileNodeAttrs {
   /** A placeholder; the view sizes nodes by their visible links. */
   size: number;
   fileKind: string;
+  duration: number | null;
   relPath: string;
   workspaceId: string;
   fileId: number;

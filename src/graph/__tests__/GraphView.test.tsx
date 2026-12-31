@@ -45,6 +45,27 @@ vi.mock("@/ipc/client", () => ({
 // The callbacks of the ResizeObservers in use, to report a resize by hand
 // (jsdom lays nothing out).
 const resizes = vi.hoisted(() => new Set<() => void>());
+type TestImage = {
+  src: string;
+  onload: ((event: Event) => unknown) | null;
+  onerror: ((event: Event) => unknown) | null;
+};
+const frameImages = vi.hoisted(() => [] as TestImage[]);
+
+class FrameImage {
+  onload: TestImage["onload"] = null;
+  onerror: TestImage["onerror"] = null;
+  private url = "";
+
+  set src(url: string) {
+    this.url = url;
+    if (url !== "data:,") frameImages.push(this);
+  }
+
+  get src() {
+    return this.url;
+  }
+}
 
 const nav = vi.hoisted(() => ({ navigate: vi.fn() }));
 vi.mock("react-router", async (importOriginal) => ({
@@ -165,6 +186,8 @@ beforeEach(() => {
       }
     },
   );
+  frameImages.length = 0;
+  vi.stubGlobal("Image", FrameImage);
   canvas.fail = false;
   canvas.props = null;
   api.appStatus.mockResolvedValue({ mediaBase: "http://media" });
@@ -375,6 +398,229 @@ describe("GraphView", () => {
     fireEvent.mouseEnter(screen.getByTestId(`node ${tk("sea")}`));
     expect(canvas.props?.focus).toBe(tk("sea"));
     expect(preview()).toBeNull();
+  });
+
+  it("cycles through video frames one at a time and stops when the node is left", async () => {
+    const { container } = render();
+    await readyToDrag();
+    vi.useFakeTimers();
+    try {
+      const a = screen.getByTestId(`node ${fk("a.mp4")}`);
+      const hover = () => fireEvent.mouseEnter(a);
+      const poster = () =>
+        container.querySelector<HTMLImageElement>(
+          '[data-slot="graph-hover-thumbnail"] img',
+        );
+      const loadPoster = () => {
+        const image = poster();
+        if (!image) throw new Error("no hover thumbnail");
+        Object.defineProperty(image, "naturalWidth", { value: 1920 });
+        Object.defineProperty(image, "naturalHeight", { value: 1080 });
+        fireEvent.load(image);
+      };
+
+      hover();
+      loadPoster();
+      fireEvent.mouseLeave(a);
+      act(() => {
+        vi.advanceTimersByTime(500);
+      });
+      expect(frameImages).toHaveLength(0);
+
+      hover();
+      loadPoster();
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      expect(frameImages).toHaveLength(1);
+      expect(frameImages[0].src).toBe("http://media/ws/w/frame/1?t=6&q=low");
+      act(() => {
+        vi.advanceTimersByTime(1500);
+      });
+      expect(frameImages).toHaveLength(1);
+
+      act(() => {
+        frameImages[0].onload?.(new Event("load"));
+      });
+      const frame = () =>
+        container.querySelector<HTMLImageElement>(
+          '[data-slot="graph-hover-scene-frame"]',
+        );
+      expect(frame()?.src).toBe("http://media/ws/w/frame/1?t=6&q=low");
+      expect(frame()?.parentElement?.style.width).toBe("192px");
+      expect(frame()?.parentElement?.style.height).toBe("108px");
+      act(() => {
+        vi.advanceTimersByTime(699);
+      });
+      expect(frameImages).toHaveLength(1);
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(frameImages).toHaveLength(2);
+      expect(frameImages[1].src).toBe("http://media/ws/w/frame/1?t=18&q=low");
+
+      const lastFrame = frame()?.src;
+      act(() => {
+        frameImages[1].onerror?.(new Event("error"));
+      });
+      expect(frame()?.src).toBe(lastFrame);
+
+      for (const time of [31, 43, 56, 68, 81, 93]) {
+        act(() => {
+          vi.advanceTimersByTime(700);
+        });
+        const next = frameImages[frameImages.length - 1];
+        expect(next.src).toBe(`http://media/ws/w/frame/1?t=${time}&q=low`);
+        act(() => {
+          next.onload?.(new Event("load"));
+        });
+      }
+      act(() => {
+        vi.advanceTimersByTime(700);
+      });
+      expect(frameImages).toHaveLength(9);
+      expect(frameImages[8].src).toBe("http://media/ws/w/frame/1?t=6&q=low");
+
+      fireEvent.mouseLeave(a);
+      act(() => {
+        vi.advanceTimersByTime(1400);
+      });
+      expect(frameImages).toHaveLength(9);
+
+      vi.useRealTimers();
+      fireEvent.click(screen.getByRole("radio", { name: "3D" }));
+      const node3d = await screen.findByTestId(`node ${fk("a.mp4")}`);
+      vi.useFakeTimers();
+      fireEvent.mouseEnter(node3d);
+      loadPoster();
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      expect(frameImages).toHaveLength(10);
+      expect(frameImages[9].src).toBe("http://media/ws/w/frame/1?t=6&q=low");
+      fireEvent.mouseLeave(node3d);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the poster still when hover preview is off", async () => {
+    localStorage.setItem(
+      "meguri.prefs",
+      JSON.stringify({ hoverPreview: false }),
+    );
+    const { container } = render();
+    await readyToDrag();
+    vi.useFakeTimers();
+    try {
+      const a = screen.getByTestId(`node ${fk("a.mp4")}`);
+      fireEvent.mouseEnter(a);
+      const poster = container.querySelector<HTMLImageElement>(
+        '[data-slot="graph-hover-thumbnail"] img',
+      );
+      if (!poster) throw new Error("no hover thumbnail");
+      Object.defineProperty(poster, "naturalWidth", { value: 1920 });
+      Object.defineProperty(poster, "naturalHeight", { value: 1080 });
+      fireEvent.load(poster);
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(frameImages).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the poster still when reduced motion is requested", async () => {
+    vi.spyOn(window, "matchMedia").mockReturnValue({
+      matches: true,
+      media: "(prefers-reduced-motion: reduce)",
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => true,
+    } as MediaQueryList);
+    const { container } = render();
+    await readyToDrag();
+    vi.useFakeTimers();
+    try {
+      fireEvent.mouseEnter(screen.getByTestId(`node ${fk("a.mp4")}`));
+      const poster = container.querySelector<HTMLImageElement>(
+        '[data-slot="graph-hover-thumbnail"] img',
+      );
+      if (!poster) throw new Error("no hover thumbnail");
+      Object.defineProperty(poster, "naturalWidth", { value: 1920 });
+      Object.defineProperty(poster, "naturalHeight", { value: 1080 });
+      fireEvent.load(poster);
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(frameImages).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the poster still when a video's duration is unknown", async () => {
+    api.graphBuild.mockResolvedValue(
+      payloadOf([
+        { path: "a.mp4", thumb: true, duration: null, tags: ["sea"] },
+        { path: "b.jpg", kind: "image", tags: ["sea"] },
+      ]),
+    );
+    const { container } = render();
+    await readyToDrag();
+    vi.useFakeTimers();
+    try {
+      fireEvent.mouseEnter(screen.getByTestId(`node ${fk("a.mp4")}`));
+      const poster = container.querySelector<HTMLImageElement>(
+        '[data-slot="graph-hover-thumbnail"] img',
+      );
+      if (!poster) throw new Error("no hover thumbnail");
+      Object.defineProperty(poster, "naturalWidth", { value: 1920 });
+      Object.defineProperty(poster, "naturalHeight", { value: 1080 });
+      fireEvent.load(poster);
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(frameImages).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not animate image or audio thumbnails", async () => {
+    api.graphBuild.mockResolvedValue(
+      payloadOf([
+        { path: "a.mp4", tags: ["shared"] },
+        { path: "still.jpg", kind: "image", thumb: true, tags: ["shared"] },
+        { path: "track.mp3", kind: "audio", thumb: true, tags: ["shared"] },
+      ]),
+    );
+    const { container } = render();
+    await readyToDrag();
+    vi.useFakeTimers();
+    try {
+      for (const path of ["still.jpg", "track.mp3"]) {
+        fireEvent.mouseEnter(screen.getByTestId(`node ${fk(path)}`));
+        const poster = container.querySelector<HTMLImageElement>(
+          '[data-slot="graph-hover-thumbnail"] img',
+        );
+        if (!poster) throw new Error("no hover thumbnail");
+        Object.defineProperty(poster, "naturalWidth", { value: 1920 });
+        Object.defineProperty(poster, "naturalHeight", { value: 1080 });
+        fireEvent.load(poster);
+        act(() => {
+          vi.advanceTimersByTime(1000);
+        });
+        expect(frameImages).toHaveLength(0);
+        fireEvent.mouseLeave(screen.getByTestId(`node ${fk(path)}`));
+      }
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("keeps the thumbnail by the pointer once it takes the picture's shape", async () => {

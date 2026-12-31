@@ -49,6 +49,26 @@ function seed(db: DB, rootId: number, names: string[]): number[] {
 }
 
 describe("buildGraph", () => {
+  it("includes each file's duration, leaving unknown durations null", () => {
+    const { db, rootId } = newDb();
+    insertFile(db, rootId, {
+      relPath: "clip.mp4",
+      duration: 42.5,
+    });
+    insertFile(db, rootId, { relPath: "unknown.mp4" });
+    insertFile(db, rootId, { relPath: "still.jpg", kind: "image" });
+
+    const got = buildGraph([target("w", db)], {}, { cap: 100 });
+    const durations = Object.fromEntries(
+      got.files.relPath.map((path, i) => [path, got.files.duration[i]]),
+    );
+    expect(durations).toEqual({
+      "clip.mp4": 42.5,
+      "unknown.mp4": null,
+      "still.jpg": null,
+    });
+  });
+
   it("lists what files_search lists, in its order, for common filters", () => {
     const { db, rootId } = newDb();
     const ids = seed(db, rootId, [
