@@ -18,6 +18,7 @@ import {
   type SearchDirective,
 } from "@shared/tags";
 import {
+  HAS_BOOKMARK_VALUE,
   HAS_NOTE_VALUE,
   HAS_SEARCH_PREFIX,
   NOTE_SEARCH_PREFIX,
@@ -110,10 +111,12 @@ export const DIRECTIVE_COMPLETIONS: Record<
   hasNote: [
     {
       prefix: HAS_SEARCH_PREFIX,
-      label: "filter.hasNote",
-      values: [HAS_NOTE_VALUE],
+      label: "filter.hasPrefix",
+      values: [HAS_NOTE_VALUE, HAS_BOOKMARK_VALUE],
     },
   ],
+  // Offered by the one `has:` entry above: the prefix is read once.
+  hasBookmark: [],
 };
 
 const ALL = Object.values(DIRECTIVE_COMPLETIONS).flat();

@@ -149,6 +149,8 @@ export function directiveLabel(
       return `${t("media.note")}: "${d.value}"`;
     case "hasNote":
       return t("filter.hasNote");
+    case "hasBookmark":
+      return t("filter.hasBookmark");
   }
 }
 
