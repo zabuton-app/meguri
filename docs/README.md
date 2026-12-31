@@ -54,7 +54,7 @@ Read in this order for a top-down picture:
 | ------------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------- |
 | [README](../README.md)                | Users and first-time developers | What the app is, install, basic usage, and the canonical "Where Data Is Stored" layout. |
 | `docs/**` (this set)                  | Contributors                    | How the code works and why — the architecture reference.                                |
-| [CLAUDE.md](../CLAUDE.md)             | Claude Code agent               | Concise agent guidance, conventions, and invariants (Japanese).                         |
+| [CLAUDE.md](../CLAUDE.md)             | Claude Code agent               | Concise agent guidance, conventions, and invariants.                                    |
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | Contributors                    | Branch model, pull-request flow, and releases.                                          |
 
 The top-level [README](../README.md) remains the single source of truth for
