@@ -30,7 +30,9 @@ export function formatSize(bytes: number | null, fallback = ""): string {
   const u = ["B", "KB", "MB", "GB", "TB"];
   let i = 0;
   let n = bytes;
-  while (n >= 1024 && i < u.length - 1) {
+  // Compared as rounded for display, so 1024 ** 2 - 1 reads "1.0 MB" and not
+  // "1024.0 KB".
+  while (Number(n.toFixed(1)) >= 1024 && i < u.length - 1) {
     n /= 1024;
     i++;
   }
