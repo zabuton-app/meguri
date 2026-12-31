@@ -242,16 +242,15 @@ GitHub Actions workflows live in `.github/workflows/`:
   `test:core` again on macOS and on Windows, `test:renderer`, the E2E tests
   (`test:e2e:headless`), and `lint` with `format:check`. Everything but the
   macOS and Windows jobs runs on Ubuntu; those two are there for the core tests
-  that differ by platform. The macOS job runs only before a release and on a
-  manual run, because GitHub is often short of macOS runners: a problem that
-  only shows on macOS is found then, not on `main`. On a pull request that changes only
+  that differ by platform. The macOS job runs only on a manual run, because
+  GitHub is often short of macOS runners: a problem that only shows on macOS
+  is found then or before a release, not on `main`. On a pull request that changes only
   documentation (`docs/`, `guide/` and Markdown files), the `Detect changes` job
   also skips the core suite on Ubuntu and Windows, and E2E; a skipped job
   satisfies a required check. `guide/commands.md` is read by the core tests, so
-  a change to it does not count as documentation. A manual run
-  and the run before a release run everything, and a push to `main` everything
-  but the macOS job. The hand-written Pages HTML (`docs/*.html`) is
-  left out of Prettier. Another job, `Guide build`, builds the user guide
+  a change to it does not count as documentation. A manual run runs
+  everything, and a push to `main` everything but the macOS job. The
+  hand-written Pages HTML (`docs/*.html`) is left out of Prettier. Another job, `Guide build`, builds the user guide
   (`guide/`, a package of its own) and runs its two checks: every language has
   the pages English has (`scripts/check-locales.mjs`), and every link that
   `docs/guide.html` forwards reaches a page and heading
@@ -259,9 +258,13 @@ GitHub Actions workflows live in `.github/workflows/`:
   `guide/`, whose dependencies the lint job does not install; the build checks
   its config.
 - `build.yml` triggers on `v*` tag pushes. It first runs `test.yml` (as a
-  reusable workflow), so a tag on a commit that fails it builds nothing; then it
-  builds a three-way matrix (linux x64, win x64, mac arm64) and creates a draft
-  release.
+  reusable workflow) without the Windows and macOS jobs, so a tag on a commit
+  that fails it builds nothing; then it builds a three-way matrix (linux x64,
+  win x64, mac arm64) and creates a draft release. The Windows and macOS builds
+  run `test:core` before they package, so the Linux and Windows packages do
+  not wait for a macOS runner, and a package is built only after its platform's
+  tests pass. The draft release waits for every build, so it is made only from
+  a commit that passes everything.
 - `pages.yml` deploys the site to GitHub Pages: the download page, the privacy
   policy and their assets from `docs/` as-is (no Jekyll), and the user guide
   built from `guide/` under `/meguri/guide/`. `docs/guide.html`, the old
