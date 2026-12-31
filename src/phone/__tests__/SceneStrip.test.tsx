@@ -113,4 +113,21 @@ describe("SceneStrip", () => {
     at(50);
     expect(scrollTo).toHaveBeenCalledTimes(1);
   });
+
+  it("jumps to the current tile without animating when reduced motion is on", () => {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({
+          matches: query.includes("prefers-reduced-motion"),
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    const { at } = strip(0);
+    expect(scrollTo).not.toHaveBeenCalled();
+    at(30);
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenCalledWith({ left: 300, behavior: "auto" });
+  });
 });
