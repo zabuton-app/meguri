@@ -451,7 +451,7 @@ export const ja = {
   "shortcuts.selectAll": "表示中をすべて選択",
   "shortcuts.bulkTags": "選択したメディアのタグを編集",
   "shortcuts.help": "このヘルプ",
-  "shortcuts.sectionTimeline": "タイムライン",
+  "shortcuts.sectionTimeline": "タイムラインのレール",
   "shortcuts.hintTimeline": "レールにフォーカスしてから操作",
   "shortcuts.moveMonth": "1か月移動",
   "shortcuts.firstLastMonth": "最初 / 最後の月",
