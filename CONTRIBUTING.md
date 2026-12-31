@@ -36,8 +36,8 @@ You are welcome to send a pull request directly for:
 If you're not sure whether your change counts as larger, starting a discussion
 or opening an issue is always welcome. Issues labelled
 [`good first issue`](https://github.com/zabuton-app/meguri/labels/good%20first%20issue)
-are a good place to start if you'd like to help but don't have a change in
-mind yet. See [Labels](#labels) for what each label means.
+are meant for a first contribution, if you'd like to help but don't have a
+change in mind yet. See [Labels](#labels) for what each label means.
 
 ## Network access
 
@@ -185,10 +185,14 @@ these at a time, and a pull request nobody has reviewed yet has neither.
 ### Other
 
 - `good first issue`: small and well scoped, with the files to change named in
-  the issue. A good place to start. Please leave a short comment when you pick
-  one up so two people don't work on the same issue; there's no need to wait
-  for a reply before you start. If an issue was claimed but has seen no
-  activity for two weeks, feel free to take it over.
+  the issue. These are meant for people who haven't had a pull request merged
+  in Meguri yet. Please work on one at a time: have at most one open pull
+  request for a `good first issue`, and pick up the next one only after it is
+  merged or closed. Once your first pull request is merged, move on to issues
+  labelled `help wanted` and leave these for the next newcomer. Please leave a
+  short comment when you pick one up so two people don't work on the same
+  issue; there's no need to wait for a reply before you start. If an issue was
+  claimed but has seen no activity for two weeks, feel free to take it over.
 - `help wanted`: the maintainers would welcome help with this one.
 - `performance`: about speed, memory or resource use. Can be combined with any
   area.
