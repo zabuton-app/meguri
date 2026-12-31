@@ -151,6 +151,30 @@ export function ShortcutsOverlay({
       ],
     },
     {
+      id: "timeline",
+      title: t("shortcuts.sectionTimeline"),
+      hint: t("shortcuts.hintTimeline"),
+      rows: [
+        {
+          label: t("shortcuts.moveMonth"),
+          keys: [[["↑"], ["↓"], ["←"], ["→"]]],
+        },
+        {
+          label: t("shortcuts.firstLastMonth"),
+          keys: [[["Home"], ["End"]]],
+        },
+      ],
+    },
+    {
+      id: "heatmap",
+      title: t("view.heatmap"),
+      hint: t("shortcuts.hintHeatmap"),
+      rows: [
+        { label: t("shortcuts.moveOneDay"), keys: [[["↑"], ["↓"]]] },
+        { label: t("shortcuts.moveOneWeek"), keys: [[["←"], ["→"]]] },
+      ],
+    },
+    {
       id: "detail",
       title: t("shortcuts.sectionDetail"),
       hint: t("shortcuts.hintDetail"),
