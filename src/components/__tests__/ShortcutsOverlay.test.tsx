@@ -39,6 +39,8 @@ describe("ShortcutsOverlay", () => {
     for (const title of [
       "General",
       "List",
+      "Timeline rail",
+      "Heatmap",
       "Detail",
       "Playback",
       "Player",
@@ -52,6 +54,19 @@ describe("ShortcutsOverlay", () => {
         }),
       ).toBeTruthy();
     }
+  });
+
+  it("lists timeline rail and heatmap navigation keys", () => {
+    renderOverlay();
+    const timeline = screen.getByRole("region", { name: /^Timeline rail/ });
+    expect(within(timeline).getByText("Focus the rail first")).toBeTruthy();
+    expect(rowKeys("Move one month")).toEqual(["↑", "↓", "←", "→"]);
+    expect(rowKeys("First / last month")).toEqual(["Home", "End"]);
+
+    const heatmap = screen.getByRole("region", { name: /^Heatmap/ });
+    expect(within(heatmap).getByText("Focus a day first")).toBeTruthy();
+    expect(rowKeys("Move one day")).toEqual(["↑", "↓"]);
+    expect(rowKeys("Move one week")).toEqual(["←", "→"]);
   });
 
   it("lists the playlist player, Discover, image paging and zoom keys", () => {
