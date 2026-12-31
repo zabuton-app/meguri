@@ -48,6 +48,8 @@ body:
       label: How you installed Meguri
       options:
         - GitHub Release
+        - APT repository (Debian, Ubuntu)
+        - RPM repository (Fedora, openSUSE)
         - AUR (meguri-bin)
         - Microsoft Store
         - Built from source

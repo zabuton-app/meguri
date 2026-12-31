@@ -38,4 +38,4 @@ body:
     id: channel
     attributes:
       label: How you installed Meguri
-      placeholder: e.g. GitHub Release (AppImage), AUR (meguri-bin), Microsoft Store
+      placeholder: e.g. GitHub Release (AppImage), APT repository (Debian, Ubuntu), RPM repository (Fedora, openSUSE), AUR (meguri-bin), Microsoft Store
