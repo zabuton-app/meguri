@@ -24,7 +24,7 @@ Everything written to this repository is in **English**: issues, pull requests, 
 ## Commands
 
 ```bash
-npm install           # postinstall rebuilds better-sqlite3 for Electron
+npm install           # postinstall prepares native dependencies for Electron
 npm run dev           # development mode (MEGURI_ROOT=/path/to/dir sets an initial scan root)
 npm run build         # build main / preload / renderer into out/
 npm run typecheck     # tsc --noEmit for src, electron and e2e

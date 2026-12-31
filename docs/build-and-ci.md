@@ -6,7 +6,7 @@ test setup, packaging, continuous integration, and Docker-based development.
 ## npm scripts
 
 ```bash
-npm install        # postinstall prepares the native dependencies
+npm install        # postinstall runs electron-builder install-app-deps
 npm run dev        # development mode (electron-vite dev, plus the phone build in watch mode)
 npm run build      # build main / preload / renderer into out/, then the phone app
 npm run build:phone # build only the phone web app into out/phone/
