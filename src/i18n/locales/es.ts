@@ -504,7 +504,6 @@ export const es: Catalog = {
   "shortcuts.hintTimeline": "Enfoca primero la línea de tiempo",
   "shortcuts.moveMonth": "Mover un mes",
   "shortcuts.firstLastMonth": "Primer / último mes",
-  "shortcuts.sectionHeatmap": "Mapa de calor",
   "shortcuts.hintHeatmap": "Enfoca primero un día",
   "shortcuts.moveOneDay": "Mover un día",
   "shortcuts.moveOneWeek": "Mover una semana",

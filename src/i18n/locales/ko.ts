@@ -452,7 +452,6 @@ export const ko: Catalog = {
   "shortcuts.hintTimeline": "레일에 먼저 포커스",
   "shortcuts.moveMonth": "한 달 이동",
   "shortcuts.firstLastMonth": "첫 달 / 마지막 달",
-  "shortcuts.sectionHeatmap": "히트맵",
   "shortcuts.hintHeatmap": "날짜에 먼저 포커스",
   "shortcuts.moveOneDay": "하루 이동",
   "shortcuts.moveOneWeek": "일주일 이동",

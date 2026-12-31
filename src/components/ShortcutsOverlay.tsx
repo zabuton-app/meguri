@@ -167,7 +167,7 @@ export function ShortcutsOverlay({
     },
     {
       id: "heatmap",
-      title: t("shortcuts.sectionHeatmap"),
+      title: t("view.heatmap"),
       hint: t("shortcuts.hintHeatmap"),
       rows: [
         { label: t("shortcuts.moveOneDay"), keys: [[["↑"], ["↓"]]] },

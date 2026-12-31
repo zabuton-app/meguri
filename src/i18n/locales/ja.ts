@@ -455,7 +455,6 @@ export const ja = {
   "shortcuts.hintTimeline": "レールにフォーカスしてから操作",
   "shortcuts.moveMonth": "1か月移動",
   "shortcuts.firstLastMonth": "最初 / 最後の月",
-  "shortcuts.sectionHeatmap": "ヒートマップ",
   "shortcuts.hintHeatmap": "日付にフォーカスしてから操作",
   "shortcuts.moveOneDay": "1日移動",
   "shortcuts.moveOneWeek": "1週間移動",

@@ -483,7 +483,6 @@ export const en: Catalog = {
   "shortcuts.hintTimeline": "Focus the rail first",
   "shortcuts.moveMonth": "Move one month",
   "shortcuts.firstLastMonth": "First / last month",
-  "shortcuts.sectionHeatmap": "Heatmap",
   "shortcuts.hintHeatmap": "Focus a day first",
   "shortcuts.moveOneDay": "Move one day",
   "shortcuts.moveOneWeek": "Move one week",

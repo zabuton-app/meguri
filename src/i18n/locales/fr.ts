@@ -505,7 +505,6 @@ export const fr: Catalog = {
   "shortcuts.hintTimeline": "Placez d'abord le focus sur le rail",
   "shortcuts.moveMonth": "Changer de mois",
   "shortcuts.firstLastMonth": "Premier / dernier mois",
-  "shortcuts.sectionHeatmap": "Carte thermique",
   "shortcuts.hintHeatmap": "Placez d'abord le focus sur un jour",
   "shortcuts.moveOneDay": "Déplacer d’un jour",
   "shortcuts.moveOneWeek": "Déplacer d’une semaine",

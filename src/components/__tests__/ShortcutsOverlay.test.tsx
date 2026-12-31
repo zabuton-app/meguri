@@ -40,7 +40,7 @@ describe("ShortcutsOverlay", () => {
       "General",
       "List",
       "Timeline rail",
-      "Heatmap",
+      "Contribution graph",
       "Detail",
       "Playback",
       "Player",
@@ -56,15 +56,19 @@ describe("ShortcutsOverlay", () => {
     }
   });
 
-  it("lists timeline rail and heatmap navigation keys", () => {
+  it("lists timeline rail and contribution graph navigation keys", () => {
     renderOverlay();
     const timeline = screen.getByRole("region", { name: /^Timeline rail/ });
     expect(within(timeline).getByText("Focus the rail first")).toBeTruthy();
     expect(rowKeys("Move one month")).toEqual(["↑", "↓", "←", "→"]);
     expect(rowKeys("First / last month")).toEqual(["Home", "End"]);
 
-    const heatmap = screen.getByRole("region", { name: /^Heatmap/ });
-    expect(within(heatmap).getByText("Focus a day first")).toBeTruthy();
+    const contributionGraph = screen.getByRole("region", {
+      name: /^Contribution graph/,
+    });
+    expect(
+      within(contributionGraph).getByText("Focus a day first"),
+    ).toBeTruthy();
     expect(rowKeys("Move one day")).toEqual(["↑", "↓"]);
     expect(rowKeys("Move one week")).toEqual(["←", "→"]);
   });

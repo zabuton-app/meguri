@@ -437,7 +437,6 @@ export const zhCN: Catalog = {
   "shortcuts.hintTimeline": "先将焦点放在时间轴上",
   "shortcuts.moveMonth": "移动一个月",
   "shortcuts.firstLastMonth": "第一个 / 最后一个月",
-  "shortcuts.sectionHeatmap": "热力图",
   "shortcuts.hintHeatmap": "先将焦点放在某一天",
   "shortcuts.moveOneDay": "移动一天",
   "shortcuts.moveOneWeek": "移动一周",
