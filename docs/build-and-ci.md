@@ -12,7 +12,7 @@ npm run build      # build main / preload / renderer into out/, then the phone a
 npm run build:phone # build only the phone web app into out/phone/
 npm run preview    # launch the built app (= npm start)
 npm run dist       # produce distributables (electron-builder)
-npm run typecheck  # tsc --noEmit over both src and electron
+npm run typecheck  # tsc --noEmit over src, electron and e2e
 npm test           # regression tests (Vitest): core then renderer
 npm run lint       # ESLint
 npm run format:check  # Prettier (npm run format to fix)
