@@ -141,6 +141,7 @@ export function FileView({
           playing: videoPlayer.playing,
           duration: videoPlayer.duration,
           position: () => videoPlayer.position,
+          playbackRate: () => videoPlayer.speed,
         }
       : null,
     {

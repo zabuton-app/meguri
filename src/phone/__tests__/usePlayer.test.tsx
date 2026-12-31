@@ -74,6 +74,29 @@ describe("usePlayer", () => {
     expect(playSpy).not.toHaveBeenCalled();
   });
 
+  it("sets the playback rate and resets it for a new file", () => {
+    const { el, rerender } = setup();
+    act(() => player.setSpeed(1.5));
+    expect(player.speed).toBe(1.5);
+    expect(el.playbackRate).toBe(1.5);
+
+    rerender({ src: OTHER });
+    expect(player.speed).toBe(1);
+    expect(el.playbackRate).toBe(1);
+  });
+
+  it("reapplies the playback rate after a remuxed seek reloads the source", () => {
+    const { el } = setup({ remuxed: true });
+    act(() => player.setSpeed(1.5));
+    act(() => player.seek(120));
+    wait();
+    el.playbackRate = 1;
+    act(() => {
+      fireEvent.loadedMetadata(el);
+    });
+    expect(el.playbackRate).toBe(1.5);
+  });
+
   it("clears a playback error when the same element loads another file", () => {
     const { el, rerender } = setup();
     fireEvent.error(el);

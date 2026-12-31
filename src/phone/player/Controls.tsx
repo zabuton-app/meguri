@@ -1,5 +1,6 @@
 import { Maximize, Minimize, Pause, Play } from "lucide-react";
 import type { ReactNode } from "react";
+import { SpeedMenu } from "@/components/SpeedMenu";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { Player } from "./usePlayer";
 
@@ -12,11 +13,13 @@ export function Controls({
   player,
   onFullscreen,
   fullscreen = false,
+  portalTarget,
   children,
 }: {
   player: Player;
   onFullscreen?: () => void;
   fullscreen?: boolean;
+  portalTarget?: () => HTMLElement | null;
   children: ReactNode;
 }) {
   const { t } = useI18n();
@@ -36,6 +39,13 @@ export function Controls({
         )}
       </button>
       <div className="ml-3 min-w-0 flex-1">{children}</div>
+      <SpeedMenu
+        speed={player.speed}
+        onChange={(speed) => player.setSpeed(speed)}
+        className={BUTTON}
+        look={fullscreen ? "dark" : "theme"}
+        portalTarget={portalTarget}
+      />
       {onFullscreen && (
         <button
           type="button"

@@ -240,10 +240,34 @@ describe("video player", () => {
     const labels = Array.from(row.querySelectorAll(":scope > button")).map(
       (b) => b.getAttribute("aria-label"),
     );
-    expect(labels).toEqual(["Play", "Fullscreen"]);
+    expect(labels).toEqual(["Play", "Playback speed: 1×", "Fullscreen"]);
     const kids = Array.from(row.children);
     expect(kids.indexOf(slider.closest(".flex-1")!)).toBe(1);
     expect(screen.queryByRole("button", { name: /10 seconds/ })).toBeNull();
+  });
+
+  it("changes playback speed and keeps the choices inside fullscreen", async () => {
+    const request = vi.fn(() => Promise.resolve());
+    HTMLElement.prototype.requestFullscreen = request;
+    const video = await open();
+    fireEvent.click(screen.getByRole("button", { name: "Playback speed: 1×" }));
+    fireEvent.click(screen.getByRole("radio", { name: "1.5×" }));
+    expect(video.playbackRate).toBe(1.5);
+
+    fireEvent.click(screen.getByRole("button", { name: "Fullscreen" }));
+    const wrapper = request.mock.contexts[0] as HTMLElement;
+    Object.defineProperty(document, "fullscreenElement", {
+      value: wrapper,
+      configurable: true,
+    });
+    act(() => {
+      document.dispatchEvent(new Event("fullscreenchange"));
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Playback speed: 1.5×" }),
+    );
+    const choices = screen.getByRole("radiogroup", { name: "Playback speed" });
+    expect(wrapper.contains(choices)).toBe(true);
   });
 
   it("fullscreen goes to the wrapper with the controls", async () => {
