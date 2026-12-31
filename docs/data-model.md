@@ -563,12 +563,6 @@ The **`note:` and `has:note` directives** look at a file's note
   ANDed.
 - `has:note` — the file has a note.
 
-`has:` takes `note` or `bookmark`; any other value is ordinary text, as with
-`is:`. **`has:bookmark`** finds the files with at least one scene bookmark
-(`scene_bookmarks`, by `meta_key`), in the same form as `has:note`. Adding or
-removing a bookmark reloads the views filtered by `has:bookmark` or
-`-has:bookmark`.
-
 The note lives in the library, not in a workspace's `files_fts`, so neither
 goes through the index. Each becomes
 `f.id IN (SELECT id FROM files WHERE meta_key IN (SELECT meta_key FROM file_meta WHERE note IS NOT NULL …))`,
@@ -579,6 +573,12 @@ in the library is read on each such search; storing a folded copy of the note
 is the next step if that ever shows up on large libraries. They are chips like
 `hash:`, a space after the colon is folded as for the others, and with a
 leading `-`, `-has:note` keeps the files without a note.
+
+`has:` takes `note` or `bookmark`; any other value is ordinary text, as with
+`is:`. **`has:bookmark`** finds the files with at least one scene bookmark
+(`scene_bookmarks`, by `meta_key`), in the same form as `has:note`. Adding or
+removing a bookmark reloads the views filtered by `has:bookmark` or
+`-has:bookmark`.
 
 A leading **`-` excludes** (#523): `-tag:screenshot`, `-ext:gif`, `-hash:3fa9`
 and `-draft` leave out the files the same token without the `-` would match.
