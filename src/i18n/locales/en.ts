@@ -229,6 +229,16 @@ export const en: Catalog = {
   "settings.about": "About",
   "about.version": "{name} version {version}",
   "about.appLicense": "{name} is released under the MIT License.",
+  "about.share": "Share",
+  "about.shareText":
+    "{name} is a local-first library for videos, photos, and audio.",
+  "about.shareX": "Share on X",
+  "about.shareBluesky": "Share on Bluesky",
+  "about.shareReddit": "Share on Reddit",
+  "about.copyLink": "Copy link",
+  "about.linkCopied": "Link copied",
+  "about.linkCopyFailed": "Could not copy the link",
+  "about.shareOpenFailed": "Could not open the share page",
   "about.ossTitle": "Open-source licenses",
   "about.ossDesc": "This app includes the following open-source software.",
   "about.ffmpegNotice":

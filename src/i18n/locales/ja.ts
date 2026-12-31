@@ -217,6 +217,16 @@ export const ja = {
   "settings.about": "このアプリについて",
   "about.version": "{name} バージョン {version}",
   "about.appLicense": "{name}は MIT License の下で公開されています。",
+  "about.share": "共有",
+  "about.shareText":
+    "{name}は、動画、写真、音声を管理するローカルファーストのライブラリです。",
+  "about.shareX": "Xで共有",
+  "about.shareBluesky": "Blueskyで共有",
+  "about.shareReddit": "Redditで共有",
+  "about.copyLink": "リンクをコピー",
+  "about.linkCopied": "リンクをコピーしました",
+  "about.linkCopyFailed": "リンクをコピーできませんでした",
+  "about.shareOpenFailed": "共有ページを開けませんでした",
   "about.ossTitle": "オープンソースライセンス",
   "about.ossDesc": "本アプリは以下のオープンソースソフトウェアを含んでいます。",
   "about.ffmpegNotice":
