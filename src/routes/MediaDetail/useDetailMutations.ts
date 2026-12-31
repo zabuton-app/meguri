@@ -14,6 +14,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { useFileShellActions } from "@/hooks/useFileShellActions";
 import {
   forgetDeletedFile,
+  invalidateBookmarkSearches,
   invalidateCollectionSearches,
   invalidateTagSearches,
   patchFileDetailInCache,
@@ -288,6 +289,7 @@ export function useDetailMutations({
           : old,
       );
       patchRowBookmarks(target);
+      invalidateBookmarkSearches(qc);
     },
   });
   const removeBookmark = useMutation({
@@ -308,6 +310,7 @@ export function useDetailMutations({
           : old,
       );
       patchRowBookmarks(target);
+      invalidateBookmarkSearches(qc);
     },
   });
 
