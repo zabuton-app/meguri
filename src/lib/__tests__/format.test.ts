@@ -56,6 +56,13 @@ describe("formatSize", () => {
     [512 * 1024 ** 3, "512.0 GB"],
     [1024 ** 4, "1.0 TB"],
     [1.5 * 1024 ** 4, "1.5 TB"],
+    // Just under a unit: rounds up into the next one, never "1024.0".
+    [1024 ** 2 - 1, "1.0 MB"],
+    [1024 ** 3 - 1, "1.0 GB"],
+    [1024 ** 4 - 1, "1.0 TB"],
+    [1048000, "1023.4 KB"],
+    // TB is the largest unit, so it keeps counting past 1024.
+    [1024 ** 5, "1024.0 TB"],
   ])("formatSize(%i) === %s", (input, expected) => {
     expect(formatSize(input)).toBe(expected);
   });
