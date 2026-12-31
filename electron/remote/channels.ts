@@ -121,11 +121,11 @@ export interface RemoteDeps {
     allowed(): boolean;
     /** Null while the desktop has no renderer to ask. */
     state(shared: readonly string[]): PlaybackState | null;
-    /** False while the desktop has no renderer to hand it to. */
+    /** The seq it was sent at; null while the desktop has no renderer. */
     command(
       command: RemotePlaybackCommandEvent["command"],
       device: string,
-    ): boolean;
+    ): number | null;
   };
 }
 
@@ -569,7 +569,8 @@ export const REMOTE_CHANNELS = {
   },
   playback_command: {
     input: PlaybackCommandSchema,
-    output: z.null(),
+    // The seq it was sent at (RemotePlayback.command).
+    output: z.number().int(),
     global: true,
     phoneOnly: true,
     control: true,
@@ -583,9 +584,12 @@ export const REMOTE_CHANNELS = {
       _peers,
       device,
     ) => {
-      if (!deps.playback.command(checkedCommand(input, deps, shared), device))
-        throw new UnavailableError();
-      return null;
+      const seq = deps.playback.command(
+        checkedCommand(input, deps, shared),
+        device,
+      );
+      if (seq === null) throw new UnavailableError();
+      return seq;
     },
   },
 } satisfies Record<string, RemoteChannel>;

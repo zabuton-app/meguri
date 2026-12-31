@@ -169,6 +169,11 @@ sends where it was, and opens `RemoteScreen`, which asks for the host's state
 every second while it is open (`usePlaybackView`; react-query stops while the
 page is hidden). Between answers the position runs on from the time the answer
 came, and a command shows at once until the host's next state answers it.
+A video's scenes are the file view's `SceneStrip`. Taps on the picture's
+thirds stand in for the skip and play buttons, and `PressHint` (shared with
+the phone's own `VideoPlayer`) shows over the picture what was pressed. On the
+player a side takes a double tap and a single one does nothing; while a skip
+still shows, each tap there skips again (`useSideTaps`).
 After a play on the host, `RemoteMiniBar` sits over the library, as
 `AudioBar` does, asking every five seconds.
 

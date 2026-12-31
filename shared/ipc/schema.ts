@@ -1061,7 +1061,8 @@ export type PlaybackState = z.infer<typeof PlaybackStateSchema>;
 
 /** One thing a phone asks the host's playback to do (playback_command). */
 export const PlaybackCommandSchema = z.discriminatedUnion("type", [
-  /** Play the file on the host from `position` (its start when absent). */
+  /** Play the file on the host from `position`; when absent, from
+   *  where it was left there, or its start. */
   z.object({
     type: z.literal("play_file"),
     file: PlaybackFileRefSchema,

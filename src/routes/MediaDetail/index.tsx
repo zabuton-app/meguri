@@ -48,6 +48,7 @@ import { useMediaSession } from "@/hooks/useMediaSession";
 import { ResumeNotice } from "@/components/ResumeNotice";
 import { MediaModal, TopBar } from "./MediaModal";
 import { ZoomableImage } from "./ZoomableImage";
+import { asksToPlay } from "@/lib/fileHref";
 import { VideoPlayer, type PlayerHandle } from "./VideoPlayer";
 import { hasHdrTransfer } from "@/video/colorGrade";
 import { needsVideoPreview, isRemuxedVideo } from "@shared/playbackTracks";
@@ -242,6 +243,19 @@ export default function MediaDetail() {
     playerRef,
     mediaSrc,
   });
+
+  // The file already on screen, asked for again (a phone's "Play on PC"): the
+  // player stays mounted, so nothing else would move or start it. Audio starts
+  // again by itself (useAudioDetail).
+  const shownRef = useRef({ wsId, fileId, key: location.key });
+  useEffect(() => {
+    const before = shownRef.current;
+    shownRef.current = { wsId, fileId, key: location.key };
+    if (before.wsId !== wsId || before.fileId !== fileId) return;
+    if (before.key === location.key || !asksToPlay(location.state)) return;
+    if (explicitStartAt != null) playerRef.current?.seek(explicitStartAt);
+    playerRef.current?.play();
+  }, [wsId, fileId, location.key, location.state, explicitStartAt]);
 
   // Bar suppression, auto-start and video↔audio exclusivity for audio files.
   const {

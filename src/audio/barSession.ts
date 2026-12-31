@@ -11,4 +11,7 @@ const store = createHoldStore();
 /** Keep the bar out of the media session until the returned function is called. */
 export const holdBarSession: () => () => void = store.hold;
 
+/** Read once, outside React. */
+export const barSessionHeld: () => boolean = store.get;
+
 export const useBarSessionHeld: () => boolean = store.use;

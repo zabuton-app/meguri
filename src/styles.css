@@ -480,6 +480,68 @@ textarea,
   animation: card-control-in 150ms ease-out;
 }
 
+/* What was pressed on the phone's player or remote, over the picture (HINT_MS
+   in src/phone/player/usePressHint.ts). Without motion they just show and go. */
+@keyframes press-bounce {
+  0% {
+    opacity: 0;
+    scale: 0.6;
+  }
+  20% {
+    opacity: 1;
+    scale: 1.05;
+  }
+  32% {
+    scale: 0.97;
+  }
+  42%,
+  75% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
+@keyframes press-pop {
+  0% {
+    scale: 0.3;
+  }
+  30% {
+    scale: 1.25;
+  }
+  45% {
+    scale: 0.92;
+  }
+  55%,
+  100% {
+    scale: 1;
+  }
+}
+@keyframes press-hop {
+  0%,
+  100% {
+    opacity: 0.5;
+    translate: 0;
+  }
+  45% {
+    opacity: 1;
+    translate: calc(var(--press-dir) * 7px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .press-bounce {
+    animation: press-bounce 800ms ease-out both;
+  }
+  .press-pop {
+    animation: press-pop 800ms ease-out both;
+  }
+  .press-hop {
+    animation: press-hop 380ms ease-in-out both;
+  }
+}
+
 /* Random theme on startup: public/theme-boot.js paints a neutral gray and sets
    data-boot-fade; the picked theme's background and the first render fade in over it.
    ThemeProvider removes the attribute once the fade has played. */

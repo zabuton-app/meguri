@@ -98,7 +98,7 @@ beforeEach(() => {
   cssReport = null;
   playbackAllowed = false;
   playbackState.mockReset().mockReturnValue(null);
-  playbackCommand.mockReset().mockReturnValue(true);
+  playbackCommand.mockReset().mockReturnValue(1);
   scanning.clear();
   logoUrl = "data:image/png;base64,AAA";
   fx = setup();
@@ -671,7 +671,7 @@ describe("the playback channels", () => {
     ]) {
       expect(await control("playback_command", command)).toEqual({
         status: 200,
-        body: null,
+        body: 1,
       });
       expect(playbackCommand).toHaveBeenLastCalledWith(command, "Pixel");
     }
@@ -704,7 +704,7 @@ describe("the playback channels", () => {
         file: { workspaceId: "a", fileId },
         position: 42,
       });
-    expect(await play(video)).toEqual({ status: 200, body: null });
+    expect(await play(video)).toEqual({ status: 200, body: 1 });
     expect(playbackCommand).toHaveBeenLastCalledWith(
       {
         type: "play_file",
@@ -714,7 +714,7 @@ describe("the playback channels", () => {
       },
       "Pixel",
     );
-    expect(await play(audio)).toEqual({ status: 200, body: null });
+    expect(await play(audio)).toEqual({ status: 200, body: 1 });
     expect(playbackCommand).toHaveBeenLastCalledWith(
       expect.objectContaining({ kind: "audio" }),
       "Pixel",
@@ -745,7 +745,7 @@ describe("the playback channels", () => {
   });
 
   it("playback_command is 503 while the desktop has no renderer", async () => {
-    playbackCommand.mockReturnValue(false);
+    playbackCommand.mockReturnValue(null);
     expect(await control("playback_command", { type: "pause" })).toEqual({
       status: 503,
     });

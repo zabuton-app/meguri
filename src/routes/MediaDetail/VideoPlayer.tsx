@@ -125,6 +125,7 @@ const SEEK_SETTLED_SEC = 0.05;
 
 export interface PlayerHandle {
   seek: (t: number) => void;
+  play: () => void;
   pause: () => void;
   /** Play/pause from outside the player's own chrome (the playlist control bar). */
   togglePlay: () => void;
@@ -879,6 +880,9 @@ export const VideoPlayer = forwardRef<
     handleRef,
     () => ({
       seek: (t) => seekRef.current(t),
+      play: () => {
+        void ref.current?.play().catch(() => {});
+      },
       pause: () => {
         ref.current?.pause();
       },

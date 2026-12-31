@@ -14,8 +14,13 @@ const bridge = () => (window as unknown as { api: Bridge }).api;
 
 export const getHostInfo = () => bridge().invoke<HostInfo>("host_get");
 export const getPlayback = () => bridge().invoke<PlaybackState>("playback_get");
+/** Offline, a command fails. react-query would hold it back and run it once the
+ *  phone is online again, playing on the PC long after the tap. */
+export const SEND_NETWORK_MODE = "always";
+
+/** Answers with the state's seq the command was sent at. */
 export const sendPlayback = (command: PlaybackCommand) =>
-  bridge().invoke<null>("playback_command", command);
+  bridge().invoke<number>("playback_command", command);
 
 /** Why the remote cannot show the host's playback. */
 export type RemoteProblem = "offline" | "notAllowed" | "notReady";

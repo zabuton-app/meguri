@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useAudioActions } from "../player/audioContext";
-import { getHostInfo, sendPlayback } from "./hostRemote";
+import { getHostInfo, SEND_NETWORK_MODE, sendPlayback } from "./hostRemote";
 import { RemoteContext, type RemoteValue } from "./remoteContext";
 import { RemoteScreen } from "./RemoteScreen";
 import { PLAYBACK_KEY } from "./usePlaybackView";
@@ -25,6 +25,7 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
   const [active, setActive] = useState(false);
   const { mutate: play } = useMutation({
     mutationFn: sendPlayback,
+    networkMode: SEND_NETWORK_MODE,
     onSettled: () => void qc.invalidateQueries({ queryKey: PLAYBACK_KEY }),
   });
 

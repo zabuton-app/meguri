@@ -8,7 +8,11 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import type { PlaybackState } from "@shared/ipc/schema";
 import { WATCH_LATER_ID } from "@shared/workspaceIds";
 import { I18nProvider } from "@/i18n/I18nProvider";
@@ -80,12 +84,20 @@ beforeEach(() => {
       return { name: "LIVING-PC", playbackControl: allowed };
     if (channel === "playback_get") return playback();
     if (channel === "file_get")
-      return { id: 5, relPath: "movies/clip.mp4", kind: "video", hasThumb: 0 };
+      return {
+        id: 5,
+        relPath: "movies/clip.mp4",
+        kind: "video",
+        hasThumb: 0,
+        bookmarks: [{ sec: 7 }],
+      };
     return null;
   };
 });
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
+  onlineManager.setOnline(true);
   vi.unstubAllGlobals();
 });
 
@@ -201,6 +213,130 @@ describe("the remote", () => {
     );
   });
 
+  it("shows a video's scenes and moves the PC to a tapped one", async () => {
+    await openRemote();
+    const scenes = within(await screen.findByRole("list", { name: "Scenes" }));
+    expect(scenes.getByRole("img", { name: "Bookmark at 0:07" })).toBeTruthy();
+    fireEvent.click(scenes.getByRole("button", { name: "Go to 0:07" }));
+    await waitFor(() =>
+      expect(commands()).toContainEqual({ type: "seek", position: 7 }),
+    );
+  });
+
+  it("shows no scenes for audio", async () => {
+    playback = () =>
+      playing({ file: { workspaceId: "a", fileId: 5, kind: "audio" } });
+    const dialog = within(await openRemote());
+    await dialog.findByText("movies");
+    expect(dialog.queryByRole("list", { name: "Scenes" })).toBeNull();
+  });
+
+  it("says how far the skip buttons went, for a moment", async () => {
+    await openRemote();
+    const forward = await screen.findByRole("button", {
+      name: "Forward 10 seconds",
+    });
+    fireEvent.click(forward);
+    expect(screen.getByText("+10")).toBeTruthy();
+    fireEvent.click(forward);
+    expect(screen.getByText("+20")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Back 10 seconds" }));
+    expect(screen.getByText("-10")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText("-10")).toBeNull());
+  });
+
+  it("skips on from the last skip when the PC answers a tap late", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    // A host 150 ms away in each direction, and taps every 200 ms: each state
+    // the phone gets answers an earlier tap than the last.
+    const later = <T,>(run: () => T) =>
+      new Promise<T>((resolve) => {
+        setTimeout(() => {
+          const value = run();
+          setTimeout(() => resolve(value), 75);
+        }, 75);
+      });
+    let host = playing({ playing: false, position: 40, duration: 600 });
+    const answer = state.handler;
+    state.handler = (channel, args) => {
+      if (channel === "playback_get") return later(() => host);
+      if (channel !== "playback_command") return answer(channel, args);
+      return later(() => {
+        const { seq } = host;
+        const command = args as { type: string; position: number };
+        if (command.type === "seek")
+          host = { ...host, seq: seq + 1, position: command.position };
+        return seq;
+      });
+    };
+    await openRemote();
+    const forward = await screen.findByRole("button", {
+      name: "Forward 10 seconds",
+    });
+    for (let i = 0; i < 6; i++) {
+      fireEvent.click(forward);
+      await act(() => vi.advanceTimersByTimeAsync(200));
+    }
+    expect(screen.getByText("+60")).toBeTruthy();
+    expect(
+      commands()
+        .slice(1)
+        .map((c) => (c as { position: number }).position),
+    ).toEqual([50, 60, 70, 80, 90, 100]);
+  });
+
+  it("does not keep a command made offline for later", async () => {
+    await openRemote();
+    const pause = await screen.findByRole("button", { name: "Pause" });
+    const answer = state.handler;
+    state.handler = (channel, args) =>
+      channel.startsWith("playback_")
+        ? Promise.reject(new TypeError("Failed to fetch"))
+        : answer(channel, args);
+    const sent = commands().length;
+    act(() => onlineManager.setOnline(false));
+    fireEvent.click(pause);
+    // Tried, and failed, at once: nothing is left to run when back online.
+    await waitFor(() => expect(commands()).toHaveLength(sent + 1));
+    expect(await screen.findByRole("button", { name: "Retry" })).toBeTruthy();
+    act(() => onlineManager.setOnline(true));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(commands()).toHaveLength(sent + 1);
+  });
+
+  it("takes taps on the picture's left, middle and right as the buttons", async () => {
+    playback = () => playing({ playing: false });
+    await openRemote();
+    const [left, middle, right] = (
+      await screen.findByTestId("remote-tap-areas")
+    ).querySelectorAll("button");
+    fireEvent.click(left);
+    fireEvent.click(right);
+    fireEvent.click(middle);
+    expect(screen.getByTestId("hint-play")).toBeTruthy();
+    await waitFor(() =>
+      expect(commands().slice(1)).toEqual([
+        { type: "seek", position: 30 },
+        { type: "seek", position: 40 },
+        { type: "play" },
+      ]),
+    );
+  });
+
+  it("only plays or pauses from the picture where the file cannot seek", async () => {
+    playback = () => playing({ canSeek: false });
+    await openRemote();
+    const [left, middle, right] = (
+      await screen.findByTestId("remote-tap-areas")
+    ).querySelectorAll("button");
+    fireEvent.click(left);
+    fireEvent.click(right);
+    fireEvent.click(middle);
+    await waitFor(() =>
+      expect(commands().slice(1)).toEqual([{ type: "pause" }]),
+    );
+  });
+
   it("offers previous and next only where the PC has them", async () => {
     playback = () => playing({ hasNext: true });
     await openRemote();
@@ -237,6 +373,7 @@ describe("the remote", () => {
       await dialog.findByText("Playing a file that isn't shared"),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
+    expect(dialog.queryByRole("list", { name: "Scenes" })).toBeNull();
   });
 
   it("says when nothing plays on the PC", async () => {

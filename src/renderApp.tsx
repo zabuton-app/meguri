@@ -10,6 +10,7 @@ import { ThemeProvider } from "@/themes/ThemeProvider";
 import { startTheme } from "@/themes/startupTheme";
 import { I18nProvider } from "@/i18n/I18nProvider";
 import { PreferencesProvider } from "@/settings/PreferencesProvider";
+import { FullscreenLayer } from "@/components/FullscreenLayer";
 import { ConfirmProvider } from "@/components/ConfirmDialog";
 import { TourProvider } from "@/tour/TourProvider";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -98,27 +99,29 @@ function render(
                     <ExtraSettingsSectionsProvider value={settingsSections}>
                       <App router={router} />
                     </ExtraSettingsSectionsProvider>
-                    <Toaster
-                      position="top-right"
-                      // Below the custom title bar, clear of its window buttons.
-                      offset={{
-                        top: "calc(var(--meguri-title-bar-height) + 24px)",
-                      }}
-                      visibleToasts={4}
-                      gap={8}
-                      closeButton
-                      toastOptions={{
-                        classNames: {
-                          // select-text: error toasts render raw error.message.
-                          // Sonner captures the pointer for swipe-to-dismiss, so
-                          // dragging across a toast selects nothing; double- and
-                          // triple-click still do.
-                          toast: "meguri-toast select-text",
-                          title: "text-bright-fg",
-                          description: "meguri-toast-description",
-                        },
-                      }}
-                    />
+                    <FullscreenLayer>
+                      <Toaster
+                        position="top-right"
+                        // Below the custom title bar, clear of its window buttons.
+                        offset={{
+                          top: "calc(var(--meguri-title-bar-height) + 24px)",
+                        }}
+                        visibleToasts={4}
+                        gap={8}
+                        closeButton
+                        toastOptions={{
+                          classNames: {
+                            // select-text: error toasts render raw error.message.
+                            // Sonner captures the pointer for swipe-to-dismiss, so
+                            // dragging across a toast selects nothing; double- and
+                            // triple-click still do.
+                            toast: "meguri-toast select-text",
+                            title: "text-bright-fg",
+                            description: "meguri-toast-description",
+                          },
+                        }}
+                      />
+                    </FullscreenLayer>
                   </ConfirmProvider>
                 </TourProvider>
               </PreferencesProvider>

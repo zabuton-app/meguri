@@ -29,7 +29,7 @@ describe("createRemotePlayback", () => {
   it("has nothing to show or drive before the first report", () => {
     const { playback, emit } = setup();
     expect(playback.state(["a"])).toBeNull();
-    expect(playback.command({ type: "pause" }, "Pixel")).toBe(false);
+    expect(playback.command({ type: "pause" }, "Pixel")).toBeNull();
     expect(emit).not.toHaveBeenCalled();
   });
 
@@ -85,7 +85,7 @@ describe("createRemotePlayback", () => {
     playback.report(report);
     playback.reset();
     expect(playback.state(["a"])).toBeNull();
-    expect(playback.command({ type: "play" }, "Pixel")).toBe(false);
+    expect(playback.command({ type: "play" }, "Pixel")).toBeNull();
   });
 
   it("brings the window up for a video only", () => {
@@ -94,8 +94,10 @@ describe("createRemotePlayback", () => {
     const file = { workspaceId: "a", fileId: 7 };
     expect(
       playback.command({ type: "play_file", file, kind: "audio" }, "Pixel"),
-    ).toBe(true);
-    expect(playback.command({ type: "pause" }, "Pixel")).toBe(true);
+    ).toBe(1);
+    playback.report(report);
+    // The seq it was sent at.
+    expect(playback.command({ type: "pause" }, "Pixel")).toBe(2);
     expect(reveal).not.toHaveBeenCalled();
     playback.command({ type: "play_file", file, kind: "video" }, "Pixel");
     expect(reveal).toHaveBeenCalledOnce();

@@ -13,6 +13,14 @@ export interface FileHrefOpts {
   filter?: string;
 }
 
+/** Navigation state that asks the detail view to play even when it already
+ *  shows the file, where opening its URL again would change nothing. */
+export const PLAY_NOW = { playNow: true } as const;
+
+export function asksToPlay(state: unknown): boolean {
+  return (state as Partial<typeof PLAY_NOW> | null)?.playNow === true;
+}
+
 export function fileHref(
   fileId: number,
   workspaceId: string,

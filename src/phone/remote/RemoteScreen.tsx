@@ -20,7 +20,11 @@ import { dirOf } from "@/lib/relPath";
 import { cn } from "@/lib/utils";
 import { Thumb } from "../Thumb";
 import { useWide } from "../useWide";
+import { frameUrl } from "../player/framePreview";
+import { SceneStrip, sceneTimes } from "../player/SceneStrip";
+import { PressHint } from "../player/PressHint";
 import { SeekBar } from "../player/SeekBar";
+import { usePressHint, type Hint } from "../player/usePressHint";
 import { positionAt } from "./hostRemote";
 import { useRemote, type PlaybackView } from "./remoteContext";
 import { usePlaybackView } from "./usePlaybackView";
@@ -32,7 +36,7 @@ const VOLUME_SEND_MS = 200;
 const POLL_MS = 1000;
 
 const ROUND =
-  "flex h-11 w-11 shrink-0 items-center justify-center rounded-full disabled:opacity-40";
+  "flex h-11 w-11 shrink-0 items-center justify-center rounded-full active:bg-surface disabled:opacity-40";
 
 /** The remote: the host's playback, asked for every second while open. */
 export function RemoteScreen({ onClose }: { onClose: () => void }) {
@@ -47,8 +51,11 @@ export function RemoteScreen({ onClose }: { onClose: () => void }) {
         aria-describedby={undefined}
         className={cn(
           "flex flex-col gap-3 overflow-y-auto bg-bg p-3",
-          !wide &&
-            "inset-0 top-0 left-0 h-full max-w-none translate-x-0 translate-y-0 rounded-none border-0 pb-[max(--spacing(3),calc(env(safe-area-inset-bottom)/var(--phone-scale,1)))]",
+          wide
+            ? // A phone on its side is this wide and low: it scrolls. In the
+              // very middle, as the phone has no title bar to clear.
+              "top-1/2 max-h-[calc(100svh/var(--phone-scale,1)-1rem)]"
+            : "inset-0 top-0 left-0 h-full max-w-none translate-x-0 translate-y-0 rounded-none border-0 pb-[max(--spacing(3),calc(env(safe-area-inset-bottom)/var(--phone-scale,1)))]",
         )}
       >
         <div className="flex min-h-11 items-center gap-1">
@@ -136,6 +143,15 @@ function Notice({ title, hint }: { title: string; hint: string }) {
   );
 }
 
+/** The playing file's details; none for a file the host does not share. */
+function usePlayingFile(ref: PlaybackState["file"]) {
+  return useQuery({
+    queryKey: ["file_get", ref?.workspaceId, ref?.fileId],
+    queryFn: () => api.fileGet(ref!.fileId, ref!.workspaceId),
+    enabled: !!ref,
+  }).data;
+}
+
 /** The phone's clock, moving on while `running`. */
 function useNow(running: boolean): number {
   const [now, setNow] = useState(() => Date.now());
@@ -158,7 +174,9 @@ function Controls({
   const now = useNow(state.playing);
   const position = positionAt(state, view.receivedAt, now) ?? 0;
   const { send } = view;
-  const skip = (delta: number) =>
+  const { hint, showSkip, showToggle } = usePressHint();
+  const skip = (delta: number) => {
+    showSkip(delta);
     send({
       type: "seek",
       position: Math.min(
@@ -166,9 +184,15 @@ function Controls({
         Math.max(0, position + delta),
       ),
     });
+  };
+  const toggle = () => {
+    const type = state.playing ? "pause" : "play";
+    showToggle(type);
+    send({ type });
+  };
   return (
     <>
-      <Art state={state} />
+      <Art state={state} hint={hint} onSkip={skip} onToggle={toggle} />
       <SeekBar
         position={position}
         duration={state.duration}
@@ -176,7 +200,8 @@ function Controls({
         bookmarks={[]}
         onSeek={(sec) => send({ type: "seek", position: sec })}
       />
-      <div className="flex items-center justify-center gap-3">
+      {/* Spread over the width: a thumb must not hit the button beside. */}
+      <div className="mx-auto flex w-full max-w-md items-center justify-between">
         <button
           type="button"
           aria-label={t("phone.remote.previous")}
@@ -198,7 +223,7 @@ function Controls({
         <button
           type="button"
           aria-label={state.playing ? t("phone.pause") : t("phone.play")}
-          onClick={() => send({ type: state.playing ? "pause" : "play" })}
+          onClick={toggle}
           className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-bg"
         >
           {state.playing ? (
@@ -227,24 +252,67 @@ function Controls({
         </button>
       </div>
       <Volume volume={state.volume} muted={state.muted} send={send} />
+      <Scenes
+        state={state}
+        position={position}
+        onSeek={(sec) => send({ type: "seek", position: sec })}
+      />
     </>
   );
 }
 
+/** A playing video's scenes, as in its file view; a tap moves the host there. */
+function Scenes({
+  state,
+  position,
+  onSeek,
+}: {
+  state: PlaybackState;
+  position: number;
+  onSeek: (sec: number) => void;
+}) {
+  const { file, duration, canSeek } = state;
+  const detail = usePlayingFile(file);
+  if (!file || file.kind !== "video" || !detail || !duration || !canSeek)
+    return null;
+  return (
+    <SceneStrip
+      // Another file starts from its own first scene.
+      key={`${file.workspaceId}:${file.fileId}`}
+      scenes={sceneTimes(
+        duration,
+        detail.bookmarks.map((b) => b.sec),
+      )}
+      position={position}
+      onSeek={onSeek}
+      frameAt={(sec) =>
+        frameUrl(location.origin, file.workspaceId, file.fileId, sec)
+      }
+    />
+  );
+}
+
 /** The playing file's picture and name; neither for a file the host does not
- *  share. */
-function Art({ state }: { state: PlaybackState }) {
+ *  share. A tap on its left, middle or right skips back, plays or pauses, or
+ *  skips forward. */
+function Art({
+  state,
+  hint,
+  onSkip,
+  onToggle,
+}: {
+  state: PlaybackState;
+  hint: Hint | null;
+  onSkip: (delta: number) => void;
+  onToggle: () => void;
+}) {
   const { t } = useI18n();
   const ref = state.file;
-  const detail = useQuery({
-    queryKey: ["file_get", ref?.workspaceId, ref?.fileId],
-    queryFn: () => api.fileGet(ref!.fileId, ref!.workspaceId),
-    enabled: !!ref,
-  }).data;
+  const detail = usePlayingFile(ref);
   const folder = detail ? dirOf(detail.relPath) : "";
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex aspect-video w-full items-center justify-center overflow-hidden rounded-card bg-surface">
+      <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-card bg-surface">
         {state.hidden ? (
           <EyeOff className="h-10 w-10 text-muted" aria-hidden />
         ) : (
@@ -257,6 +325,35 @@ function Art({ state }: { state: PlaybackState }) {
             />
           )
         )}
+        <PressHint hint={hint} />
+        {/* Large targets for the buttons below, which are what a keyboard and
+            a screen reader use. */}
+        <div
+          aria-hidden
+          data-testid="remote-tap-areas"
+          className={cn(
+            "absolute inset-0 grid touch-manipulation",
+            // While a skip shows, the sides hold all of PressHint: a
+            // tap there in a quick run must not pause.
+            typeof hint === "number"
+              ? "grid-cols-[2fr_1fr_2fr]"
+              : "grid-cols-3",
+          )}
+        >
+          <button
+            type="button"
+            tabIndex={-1}
+            disabled={!state.canSeek}
+            onClick={() => onSkip(-SKIP_SEC)}
+          />
+          <button type="button" tabIndex={-1} onClick={onToggle} />
+          <button
+            type="button"
+            tabIndex={-1}
+            disabled={!state.canSeek}
+            onClick={() => onSkip(SKIP_SEC)}
+          />
+        </div>
       </div>
       <p className="text-[17px] font-semibold break-words">
         {state.hidden ? t("phone.remote.hidden") : state.title}
@@ -286,7 +383,7 @@ function Volume({
     setDrag(null);
   };
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-4">
       <button
         type="button"
         aria-label={muted ? t("phone.remote.unmute") : t("phone.remote.mute")}
