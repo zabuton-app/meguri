@@ -21,7 +21,12 @@ export function setRemoteAccess(
   patch: Partial<
     Pick<
       RemoteAccessConfig,
-      "enabled" | "tailscaleCert" | "port" | "shareAll" | "sharedWorkspaceIds"
+      | "enabled"
+      | "tailscaleCert"
+      | "playbackControl"
+      | "port"
+      | "shareAll"
+      | "sharedWorkspaceIds"
     >
   >,
 ): RemoteAccessConfig {

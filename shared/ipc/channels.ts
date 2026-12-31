@@ -49,6 +49,7 @@ import {
   type RemotePairing,
   type RemotePeerCode,
   RemoteThemeReportSchema,
+  PlaybackReportSchema,
   type PeerAddResult,
   type PeerCodeInspection,
   type PeersState,
@@ -732,6 +733,7 @@ export const ChannelInputs = {
     shareAll: z.boolean().optional(),
     sharedWorkspaceIds: z.array(z.string().max(64)).max(1000).optional(),
     tailscaleCert: z.boolean().optional(),
+    playbackControl: z.boolean().optional(),
   }),
   remote_tailscale_check: z.void(),
   remote_pairing_start: z.void(),
@@ -739,6 +741,7 @@ export const ChannelInputs = {
   remote_open_codes: z.void(),
   remote_device_revoke: z.object({ id: z.string() }),
   remote_theme_report: RemoteThemeReportSchema,
+  remote_playback_report: PlaybackReportSchema,
   peers_get: z.void(),
   peers_set_enabled: z.object({ enabled: z.boolean() }),
   // A PC code is a few hundred characters; the cap only bounds the payload.
@@ -1017,6 +1020,8 @@ export interface ChannelOutputs {
   remote_device_revoke: RemoteAccessState;
   // The desktop's resolved theme colors; main keeps the last valid report for phones.
   remote_theme_report: void;
+  // What the desktop plays now (#851); main keeps the last report for phones.
+  remote_playback_report: void;
   peers_get: PeersState;
   // On: starts checking the peers. Off: stops, and leaves a peer's workspace.
   // The stored peers stay either way.

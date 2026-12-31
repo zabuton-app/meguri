@@ -26,14 +26,17 @@ import { useConfigProblemNotifier } from "@/hooks/useConfigProblemNotifier";
 import type { AppRouter } from "@/appRouter";
 import { markStartup } from "@/lib/startupTiming";
 import { useSettingsOpener } from "@/hooks/useSettingsOpener";
+import { RemotePlayback } from "@/remote/RemotePlayback";
 
 export default function App({ router }: { router: AppRouter }) {
   useContentZoom();
   useSelectAllGuard();
   useUpdateNotifier();
-  useSettingsOpener(
-    useCallback((to: string) => void router.navigate(to), [router]),
+  const navigate = useCallback(
+    (to: string) => void router.navigate(to),
+    [router],
   );
+  useSettingsOpener(navigate);
   useMutationErrorNotifier();
   useFileMetaSync();
   useLibraryRestoreNotifier();
@@ -55,6 +58,7 @@ export default function App({ router }: { router: AppRouter }) {
           navigation never unmounts them and playback continues across route changes.
           Moving it inside a route would break that guarantee. */}
           <AudioPlayerProvider>
+            <RemotePlayback navigate={navigate} />
             {/* The frame's strip right of and below the panel. The panel
                 itself is left unpainted: a theme can show the page's
                 background (body's) through the list. Its shadow paints the

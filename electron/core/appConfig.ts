@@ -114,6 +114,9 @@ export interface RemoteAccessConfig {
   /** Serve Tailscale's certificate to phones that connect by the ts.net
    *  name. Off until the user opts in: the name goes into public CT logs. */
   tailscaleCert: boolean;
+  /** Paired phones may play, pause, seek and turn down this PC's playback
+   *  (#851). Off until the user turns it on: it makes sound on this PC. */
+  playbackControl: boolean;
   port: number;
   /** Serve every registered workspace, including ones added later. The
    *  checked list below is kept while this is on. */
@@ -536,6 +539,7 @@ function parseRemoteAccess(value: unknown): RemoteAccessConfig {
   return {
     enabled: r.enabled === true,
     tailscaleCert: r.tailscaleCert === true,
+    playbackControl: r.playbackControl === true,
     port:
       typeof r.port === "number" &&
       Number.isInteger(r.port) &&

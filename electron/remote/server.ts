@@ -360,6 +360,7 @@ export class RemoteServer {
         body.value,
         sharedIds(fresh, this.o.deps.ws.list()),
         device.kind,
+        device.name,
       );
       return result.status === 200
         ? sendJson(res, 200, result.body)

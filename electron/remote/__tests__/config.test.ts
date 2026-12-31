@@ -44,6 +44,7 @@ describe("the remote access settings", () => {
     expect(app.loadConfig().remoteAccess).toEqual({
       enabled: false,
       tailscaleCert: false,
+      playbackControl: false,
       port: 47823,
       shareAll: false,
       sharedWorkspaceIds: [],
@@ -67,6 +68,7 @@ describe("the remote access settings", () => {
     expect(app.loadConfig().remoteAccess).toEqual({
       enabled: false,
       tailscaleCert: false,
+      playbackControl: false,
       port: 47823,
       shareAll: false,
       sharedWorkspaceIds: ["a", "b"],
@@ -126,6 +128,7 @@ describe("the remote access settings", () => {
     expect(app.loadConfig().remoteAccess).toEqual({
       enabled: false,
       tailscaleCert: false,
+      playbackControl: false,
       port: 50000,
       shareAll: false,
       sharedWorkspaceIds: ["w"],
@@ -141,6 +144,16 @@ describe("the remote access settings", () => {
       false,
     );
     expect(app.loadConfig().remoteAccess.tailscaleCert).toBe(false);
+  });
+
+  it("playbackControl is off unless a stored true says otherwise", async () => {
+    writeStoredSettings(userData, { remoteAccess: { playbackControl: "yes" } });
+    const { app, remote } = await fresh();
+    expect(app.loadConfig().remoteAccess.playbackControl).toBe(false);
+    expect(
+      remote.setRemoteAccess({ playbackControl: true }).playbackControl,
+    ).toBe(true);
+    expect(app.loadConfig().remoteAccess.playbackControl).toBe(true);
   });
 
   it("touchDevice writes at most once a minute from the same address", async () => {

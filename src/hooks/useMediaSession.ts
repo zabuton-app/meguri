@@ -9,7 +9,11 @@
 // way useExclusivePlayback hands the sound over. A player that is paused by
 // another keeps its registration, so it takes the session back as soon as the
 // newer one goes away; one that stops (null item) or unmounts leaves it.
+//
+// The same owner is what a paired phone sees and controls (#851): see
+// mediaSessionOwner, subscribeMediaSession and controlMediaSession.
 import { useEffect, useRef } from "react";
+import type { Kind } from "@shared/ipc/schema";
 
 export interface MediaSessionItem {
   title: string;
@@ -24,6 +28,8 @@ export interface MediaSessionItem {
   position: () => number | null;
   /** Playback speed, read with the position; 1 when absent. */
   playbackRate?: () => number;
+  /** The file it plays, for a paired phone; absent where there is none. */
+  file?: { workspaceId: string; fileId: number; kind: Kind };
 }
 
 export interface MediaSessionActions {
@@ -107,15 +113,7 @@ function handlerFor(
   actions: MediaSessionActions,
 ): MediaSessionActionHandler | null {
   const live = () => entries.get(id);
-  // Shows the time asked for at once: a video's host does not re-render on a
-  // seek, and its element can still report the old time while seeking, so the
-  // OS would otherwise keep running on from where it was.
-  const seek = (sec: number) => {
-    const e = live();
-    if (!e?.actions.seekTo) return;
-    e.actions.seekTo(sec);
-    sync(sec);
-  };
+  const seek = (sec: number) => seekEntry(id, sec);
   const seekBy = (delta: number) => {
     const at = live()?.item.position();
     if (at != null) seek(Math.max(0, at + delta));
@@ -146,6 +144,16 @@ function handlerFor(
   }
 }
 
+/** Seeks the entry and shows the time asked for at once: a video's host does
+ *  not re-render on a seek, and its element can still report the old time
+ *  while seeking, so the OS would otherwise keep running on from where it was. */
+function seekEntry(id: symbol, sec: number) {
+  const e = entries.get(id);
+  if (!e?.actions.seekTo) return;
+  e.actions.seekTo(sec);
+  sync(sec);
+}
+
 function setHandler(
   session: MediaSession,
   action: MediaSessionAction,
@@ -174,11 +182,20 @@ function clear(session: MediaSession) {
   shownPosition = null;
 }
 
+type Listener = (at?: number) => void;
+const listeners = new Set<Listener>();
+
 /**
- * Write the owner's state to the session, or clear it when nothing plays.
- * `at` stands in for the owner's position, right after a seek.
+ * Write the owner's state to the session, or clear it when nothing plays, and
+ * tell the listeners. `at` stands in for the owner's position, right after a
+ * seek.
  */
 function sync(at?: number) {
+  writeSession(at);
+  for (const listener of listeners) listener(at);
+}
+
+function writeSession(at?: number) {
   const session = sessionOf();
   if (!session) return;
   const id = ownerId();
@@ -315,4 +332,52 @@ export function useMediaSession(
  *  writes whatever the owner shows now. */
 function refresh(): void {
   sync();
+}
+
+/** The player that owns the session now, or null when nothing does. */
+export function mediaSessionOwner(): {
+  item: MediaSessionItem;
+  actions: MediaSessionActions;
+} | null {
+  const id = ownerId();
+  const entry = id ? entries.get(id) : undefined;
+  return entry ? { item: entry.item, actions: entry.actions } : null;
+}
+
+/**
+ * Calls `listener` whenever the session is written: a player registered,
+ * rendered, left or was seeked. Like the session's write, it runs on every
+ * render of the owner, so a listener should compare before it acts. `at` is
+ * the position just seeked to, which the owner may not report yet.
+ */
+export function subscribeMediaSession(listener: Listener): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export type MediaSessionCommand =
+  | { type: "play" | "pause" | "previous" | "next" }
+  | { type: "seek"; position: number };
+
+/** Runs a command on the owner the way the OS media controls do; one the
+ *  owner does not offer does nothing. */
+export function controlMediaSession(command: MediaSessionCommand): void {
+  const id = ownerId();
+  const entry = id ? entries.get(id) : undefined;
+  if (!id || !entry) return;
+  const { actions } = entry;
+  switch (command.type) {
+    case "play":
+      return actions.play();
+    case "pause":
+      return actions.pause();
+    case "previous":
+      return actions.previous?.();
+    case "next":
+      return actions.next?.();
+    case "seek":
+      return seekEntry(id, command.position);
+  }
 }

@@ -171,6 +171,7 @@ export const PEER_ROUTES: { [C in ChannelName]: Route<C> } = {
   remote_open_codes: "local",
   remote_device_revoke: "local",
   remote_theme_report: "local",
+  remote_playback_report: "local",
   peers_get: "local",
   peers_set_enabled: "local",
   peer_code_inspect: "local",

@@ -331,6 +331,7 @@ export default function MediaDetail() {
           duration: d.duration ?? nativeDur,
           position: () => playerRef.current?.currentTime() ?? null,
           playbackRate: () => playerRef.current?.playbackRate() ?? 1,
+          file: { workspaceId: wsId, fileId, kind: "video" },
         }
       : null,
     {

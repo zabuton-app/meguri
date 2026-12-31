@@ -145,6 +145,7 @@ export const INVOKE_CHANNELS = [
   "remote_open_codes",
   "remote_device_revoke",
   "remote_theme_report",
+  "remote_playback_report",
   "peers_get",
   "peers_set_enabled",
   "peer_code_inspect",
@@ -195,6 +196,7 @@ export const EVENT_CHANNELS = [
   "command:jobs",
   "commands:changed",
   "peers:changed",
+  "remote:playback-command",
 ] as const;
 
 export type PreloadInvokeChannel = (typeof PRELOAD_INVOKE_CHANNELS)[number];
