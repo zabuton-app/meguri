@@ -1,8 +1,8 @@
+const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
 /** Avatar initials for a rail tile: two alphanumerics, upper-cased, or the
  *  first two characters of a label without them (Japanese and the like).
  *  Shared by the desktop rail and the phone's tablet rail. */
-const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-
 export function initials(label: string): string {
   const s = label.trim();
   if (!s) return "?";
