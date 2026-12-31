@@ -276,6 +276,37 @@ describe("tablet layout", () => {
     expect(screen.queryByText("clip.mp4")).toBeNull();
   });
 
+  it("closes a sheet over the file with Escape, and the file with the next one", async () => {
+    selectedWorkspace.set("a");
+    serve([ws("a", "Videos")], {
+      id: 7,
+      workspaceId: "a",
+      relPath: "trips/clip.mp4",
+      kind: "video",
+      ext: "mp4",
+      codec: "h264",
+      size: 2048,
+      duration: 60,
+      thumbStatus: "done",
+      hasThumb: 1,
+      tags: [],
+      bookmarks: [],
+      note: "",
+    });
+    history.replaceState(null, "", "/?f=7");
+    render(<App />);
+    await screen.findByText("clip.mp4");
+    fireEvent.click(screen.getByRole("button", { name: /Playback speed/ }));
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Playback speed" }), {
+      key: "Escape",
+    });
+    expect(screen.queryByRole("dialog", { name: "Playback speed" })).toBeNull();
+    expect(screen.getByText("clip.mp4")).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByText("clip.mp4")).toBeNull();
+  });
+
   it("keeps an open file across a width change", async () => {
     selectedWorkspace.set("a");
     history.replaceState(null, "", "/?f=7");
