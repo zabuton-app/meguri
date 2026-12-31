@@ -36,7 +36,7 @@ describe("fmtTime", () => {
 
 describe("isSameThumbSource", () => {
   it("returns false when there is no thumbnail offset", () => {
-    expect(isSameThumbSource(null, 10)).toBe(false);
+    expect(isSameThumbSource(null, 0)).toBe(false);
   });
 
   it("matches offsets less than the threshold on either side", () => {
@@ -67,5 +67,6 @@ describe("isThumbPendingFor", () => {
       true,
     );
     expect(isThumbPendingFor(10, 12, false)).toBe(false);
+    expect(isThumbPendingFor(10, 12, true)).toBe(false);
   });
 });
