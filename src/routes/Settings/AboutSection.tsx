@@ -3,14 +3,27 @@
 // legally: the bundled binaries are GPL-licensed, so we must surface the
 // license text and a way to obtain the corresponding source.
 import { useEffect, useState } from "react";
-import { ExternalLink, Scale } from "lucide-react";
+import { ExternalLink, Scale, Share2 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { api, type AboutInfo } from "@/ipc/client";
 import { useI18n } from "@/i18n/I18nProvider";
 import { appGlyph } from "@/lib/appName";
 import { CrashReportsSection } from "./CrashReportsSection";
+import { buildShareUrl, SHARE_SITE_URL, type ShareService } from "./shareLinks";
 
 const GITHUB_URL = "https://github.com/zabuton-app/meguri";
+const SHARE_SERVICES = [
+  { id: "x", label: "about.shareX" },
+  { id: "bluesky", label: "about.shareBluesky" },
+  { id: "reddit", label: "about.shareReddit" },
+] as const;
 
 interface ThirdPartyEntry {
   name: string;
@@ -108,6 +121,19 @@ export function AboutSection() {
   const { t } = useI18n();
   const [info, setInfo] = useState<AboutInfo | null>(null);
 
+  const openShare = (service: ShareService) => {
+    void api
+      .openUrl(buildShareUrl(service, t("about.shareText")))
+      .catch(() => toast.error(t("about.shareOpenFailed")));
+  };
+
+  const copyShareLink = () => {
+    void navigator.clipboard
+      .writeText(SHARE_SITE_URL)
+      .then(() => toast.success(t("about.linkCopied")))
+      .catch(() => toast.error(t("about.linkCopyFailed")));
+  };
+
   useEffect(() => {
     let active = true;
     void api.aboutInfo().then((i) => {
@@ -144,15 +170,35 @@ export function AboutSection() {
             </span>
           )}
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-1.5"
-          onClick={() => void api.openUrl(GITHUB_URL)}
-        >
-          <ExternalLink className="size-4" />
-          GitHub
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+            onClick={() => void api.openUrl(GITHUB_URL)}
+          >
+            <ExternalLink className="size-4" />
+            GitHub
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-1.5">
+                <Share2 className="size-4" />
+                {t("about.share")}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {SHARE_SERVICES.map(({ id, label }) => (
+                <DropdownMenuItem key={id} onSelect={() => openShare(id)}>
+                  {t(label)}
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuItem onSelect={copyShareLink}>
+                {t("about.copyLink")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
 
       {/* App license */}

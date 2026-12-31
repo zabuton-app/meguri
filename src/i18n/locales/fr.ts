@@ -237,6 +237,16 @@ export const fr: Catalog = {
   "settings.about": "À propos",
   "about.version": "{name} version {version}",
   "about.appLicense": "{name} est publié sous licence MIT.",
+  "about.share": "Partager",
+  "about.shareText":
+    "{app} est une médiathèque locale pour les vidéos, les photos et l’audio.",
+  "about.shareX": "Partager sur X",
+  "about.shareBluesky": "Partager sur Bluesky",
+  "about.shareReddit": "Partager sur Reddit",
+  "about.copyLink": "Copier le lien",
+  "about.linkCopied": "Lien copié",
+  "about.linkCopyFailed": "Impossible de copier le lien",
+  "about.shareOpenFailed": "Impossible d’ouvrir la page de partage",
   "about.ossTitle": "Licences open source",
   "about.ossDesc":
     "Cette application inclut les logiciels open source suivants.",

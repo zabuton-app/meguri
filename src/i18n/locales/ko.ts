@@ -215,6 +215,16 @@ export const ko: Catalog = {
   "settings.about": "정보",
   "about.version": "{name} 버전 {version}",
   "about.appLicense": "{name}는 MIT License로 공개되어 있습니다.",
+  "about.share": "공유",
+  "about.shareText":
+    "{app}는 동영상, 사진, 오디오를 위한 로컬 우선 라이브러리입니다.",
+  "about.shareX": "X에 공유",
+  "about.shareBluesky": "Bluesky에 공유",
+  "about.shareReddit": "Reddit에 공유",
+  "about.copyLink": "링크 복사",
+  "about.linkCopied": "링크를 복사했습니다",
+  "about.linkCopyFailed": "링크를 복사할 수 없습니다",
+  "about.shareOpenFailed": "공유 페이지를 열 수 없습니다",
   "about.ossTitle": "오픈소스 라이선스",
   "about.ossDesc": "이 앱은 다음 오픈소스 소프트웨어를 포함합니다.",
   "about.ffmpegNotice":
