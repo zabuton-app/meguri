@@ -486,6 +486,8 @@ describe("GraphView", () => {
         vi.advanceTimersByTime(1400);
       });
       expect(frameImages).toHaveLength(9);
+      // The frame still loading was cancelled.
+      expect(frameImages[8].src).toBe("data:,");
 
       vi.useRealTimers();
       fireEvent.click(screen.getByRole("radio", { name: "3D" }));
@@ -499,6 +501,76 @@ describe("GraphView", () => {
       expect(frameImages).toHaveLength(10);
       expect(frameImages[9].src).toBe("http://media/ws/w/frame/1?t=6&q=low");
       fireEvent.mouseLeave(node3d);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  /** Hover the only video, `duration` seconds long, until its first frame is due. */
+  async function hoverVideo(duration: number) {
+    api.graphBuild.mockResolvedValue(
+      payloadOf([
+        { path: "a.mp4", thumb: true, duration, tags: ["sea"] },
+        { path: "b.jpg", kind: "image", tags: ["sea"] },
+      ]),
+    );
+    const { container } = render();
+    await readyToDrag();
+    vi.useFakeTimers();
+    fireEvent.mouseEnter(screen.getByTestId(`node ${fk("a.mp4")}`));
+    const poster = container.querySelector<HTMLImageElement>(
+      '[data-slot="graph-hover-thumbnail"] img',
+    )!;
+    Object.defineProperty(poster, "naturalWidth", { value: 1920 });
+    Object.defineProperty(poster, "naturalHeight", { value: 1080 });
+    fireEvent.load(poster);
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+  }
+  /** Settle the frame being loaded, and wait for the next one to be due. */
+  const settleFrame = (how: "onload" | "onerror") =>
+    act(() => {
+      frameImages[frameImages.length - 1][how]?.(new Event(how.slice(2)));
+      vi.advanceTimersByTime(700);
+    });
+
+  it("stops asking for frames after five failures in a row", async () => {
+    try {
+      await hoverVideo(100);
+      for (let i = 0; i < 4; i++) settleFrame("onerror");
+      settleFrame("onload"); // starts the count again
+      for (let i = 0; i < 4; i++) settleFrame("onerror");
+      expect(frameImages).toHaveLength(10);
+      settleFrame("onerror");
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+      expect(frameImages).toHaveLength(10);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("asks for each second of a short video once", async () => {
+    try {
+      await hoverVideo(3);
+      for (let i = 0; i < 3; i++) settleFrame("onload");
+      expect(frameImages.map((f) => /t=(\d+)/.exec(f.src)?.[1])).toEqual([
+        "0",
+        "1",
+        "2",
+        "0",
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the poster of a video with only one second to show", async () => {
+    try {
+      await hoverVideo(1);
+      expect(frameImages).toHaveLength(0);
     } finally {
       vi.useRealTimers();
     }

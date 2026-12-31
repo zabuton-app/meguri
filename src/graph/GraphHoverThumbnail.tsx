@@ -30,6 +30,8 @@ import { useThumbVersions } from "./useThumbVersions";
 const SCENE_COUNT = 8;
 const START_DELAY_MS = 300;
 const FRAME_HOLD_MS = 700;
+/** Load failures in a row before giving up until the next hover. */
+const MAX_FAILURES = 5;
 
 function moveCard(
   box: HTMLElement | null,
@@ -220,11 +222,14 @@ function SceneSequence({
   const [frameSrc, setFrameSrc] = useState<string | null>(null);
 
   useEffect(() => {
-    const times = frameTimes(duration, SCENE_COUNT);
+    // Whole seconds, so a short video repeats some.
+    const times = [...new Set(frameTimes(duration, SCENE_COUNT))];
+    if (times.length < 2) return;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let loading: HTMLImageElement | null = null;
     let index = 0;
+    let failures = 0;
 
     const schedule = (delay: number) => {
       timer = setTimeout(request, delay);
@@ -235,6 +240,7 @@ function SceneSequence({
       image.onload = () => {
         if (stopped || loading !== image) return;
         loading = null;
+        failures = 0;
         setFrameSrc(image.src);
         index = (index + 1) % times.length;
         schedule(FRAME_HOLD_MS);
@@ -242,6 +248,8 @@ function SceneSequence({
       image.onerror = () => {
         if (stopped || loading !== image) return;
         loading = null;
+        failures += 1;
+        if (failures >= MAX_FAILURES) return;
         index = (index + 1) % times.length;
         schedule(FRAME_HOLD_MS);
       };

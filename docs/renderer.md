@@ -504,7 +504,9 @@ never pay for it) draws the same list as a network of files and tags, from one
   to the picture's own shape within 192 × 144
   (`GraphHoverThumbnail`, an overlay shared by both canvases that tracks the
   pointer on the box around them; `model/hoverThumbnail.ts` keeps it inside the
-  box). It hides during a drag. Each mount of the view asks for thumbnails
+  box). It hides during a drag. A video's card then plays through up to eight
+  of its scenes, one frame request at a time, unless `hoverPreview` is off or
+  reduced motion is on. Each mount of the view asks for thumbnails
   under a cache buster of its own, and it follows `thumb:done` itself, so a
   regenerated thumbnail is never read back from the HTTP cache, and one
   made after the payload was built shows without a refetch.
