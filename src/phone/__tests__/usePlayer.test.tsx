@@ -74,6 +74,14 @@ describe("usePlayer", () => {
     expect(playSpy).not.toHaveBeenCalled();
   });
 
+  it("clears a playback error when the same element loads another file", () => {
+    const { el, rerender } = setup();
+    fireEvent.error(el);
+    expect(player.playFailed).toBe(true);
+    rerender({ src: OTHER });
+    expect(player.playFailed).toBe(false);
+  });
+
   it("direct file seeks by currentTime", () => {
     const { el } = setup();
     act(() => player.seek(30));

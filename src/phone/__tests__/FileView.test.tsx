@@ -170,6 +170,30 @@ describe("FileView", () => {
     expect(screen.queryByRole("list", { name: "Scenes" })).toBeNull();
   });
 
+  it.each([
+    ["video", "clip.mp4"],
+    ["audio", "clip.mp3"],
+  ])(
+    "keeps the %s error visible until playback starts",
+    async (kind, relPath) => {
+      state.file = detail({ kind, relPath });
+      const { container } = render(<App />);
+      await screen.findByText(relPath);
+      const media = container.querySelector(kind)!;
+      fireEvent.play(media);
+      fireEvent.error(media);
+      expect(screen.getByRole("alert").textContent).toBe(
+        "Could not play this file.",
+      );
+      expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
+
+      fireEvent.play(media);
+      expect(screen.getByRole("alert")).toBeTruthy();
+      fireEvent.playing(media);
+      expect(screen.queryByRole("alert")).toBeNull();
+    },
+  );
+
   it("an image is shown full width", async () => {
     state.file = detail({ kind: "image", relPath: "p.jpg", duration: null });
     render(<App />);

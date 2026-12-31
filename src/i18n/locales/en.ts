@@ -2058,6 +2058,7 @@ export const en: Catalog = {
   "phone.colSize": "Size",
   "phone.seek": "Seek",
   "phone.play": "Play",
+  "phone.playFailed": "Could not play this file.",
   "phone.pause": "Pause",
   "phone.fullscreen": "Fullscreen",
   "phone.scenes": "Scenes",

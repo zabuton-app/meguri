@@ -1804,6 +1804,7 @@ export const zhCN: Catalog = {
   "phone.colSize": "大小",
   "phone.seek": "播放位置",
   "phone.play": "播放",
+  "phone.playFailed": "无法播放此文件。",
   "phone.pause": "暂停",
   "phone.fullscreen": "全屏",
   "phone.scenes": "场景",
