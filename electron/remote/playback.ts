@@ -25,11 +25,12 @@ export interface RemotePlayback {
   /** The state now, or null while there is no renderer to ask. A file outside
    *  `shared` is left unnamed. */
   state(shared: readonly string[]): PlaybackState | null;
-  /** Hands the command to the renderer; false while there is none. */
+  /** Hands the command to the renderer; null while there is none. Returns the
+   *  `seq` it was sent at: only a later state can be its answer. */
   command(
     command: RemotePlaybackCommandEvent["command"],
     device: string,
-  ): boolean;
+  ): number | null;
 }
 
 export function createRemotePlayback(o: RemotePlaybackOptions): RemotePlayback {
@@ -60,12 +61,12 @@ export function createRemotePlayback(o: RemotePlaybackOptions): RemotePlayback {
       };
     },
     command: (command, device) => {
-      if (!last) return false;
+      if (!last) return null;
       // Only a video needs to be seen; audio plays in the bar either way, and
       // the other commands leave the window as it is.
       if (command.type === "play_file" && command.kind === "video") o.reveal();
       o.emit({ command, device });
-      return true;
+      return seq;
     },
   };
 }

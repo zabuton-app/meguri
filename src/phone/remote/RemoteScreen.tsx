@@ -51,8 +51,11 @@ export function RemoteScreen({ onClose }: { onClose: () => void }) {
         aria-describedby={undefined}
         className={cn(
           "flex flex-col gap-3 overflow-y-auto bg-bg p-3",
-          !wide &&
-            "inset-0 top-0 left-0 h-full max-w-none translate-x-0 translate-y-0 rounded-none border-0 pb-[max(--spacing(3),calc(env(safe-area-inset-bottom)/var(--phone-scale,1)))]",
+          wide
+            ? // A phone on its side is this wide and low: it scrolls. In the
+              // very middle, as the phone has no title bar to clear.
+              "top-1/2 max-h-[calc(100svh/var(--phone-scale,1)-1rem)]"
+            : "inset-0 top-0 left-0 h-full max-w-none translate-x-0 translate-y-0 rounded-none border-0 pb-[max(--spacing(3),calc(env(safe-area-inset-bottom)/var(--phone-scale,1)))]",
         )}
       >
         <div className="flex min-h-11 items-center gap-1">

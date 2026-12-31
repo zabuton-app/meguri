@@ -111,7 +111,7 @@ async function startHost(
     peers: { shared: () => [], forward: vi.fn() },
     edits: { setWatchLater: vi.fn(), metaChanged: vi.fn() },
     hostName: () => "host",
-    playback: { allowed: () => false, state: () => null, command: () => false },
+    playback: { allowed: () => false, state: () => null, command: () => null },
   };
   remote = new RemoteServer({
     cert: async () => hostCert,

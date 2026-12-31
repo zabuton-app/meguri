@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { PlaybackCommand, PlaybackState } from "@shared/ipc/schema";
-import { getPlayback, problemOf, sendPlayback } from "./hostRemote";
+import {
+  getPlayback,
+  problemOf,
+  SEND_NETWORK_MODE,
+  sendPlayback,
+} from "./hostRemote";
 import type { PlaybackView } from "./remoteContext";
 
 export const PLAYBACK_KEY = ["playback_get"] as const;
@@ -30,8 +35,10 @@ function patchOf(command: PlaybackCommand): Partial<PlaybackState> {
 
 interface Pending {
   patch: Partial<PlaybackState>;
-  /** The state's seq when it was sent: a later one is the host's answer. */
-  seq: number;
+  /** The host's seq when it got the command; null until it says. Only a later
+   *  state is the answer: one after the phone's own last may still be the
+   *  answer to the command before. */
+  seq: number | null;
   sentAt: number;
 }
 
@@ -45,6 +52,8 @@ export function usePlaybackView(intervalMs: number): PlaybackView {
   const q = useQuery({
     queryKey: PLAYBACK_KEY,
     queryFn: getPlayback,
+    // Offline it fails at once and says so, rather than waiting unseen.
+    networkMode: "always",
     refetchInterval: (query) =>
       query.state.error && problemOf(query.state.error) === "notAllowed"
         ? false
@@ -59,11 +68,15 @@ export function usePlaybackView(intervalMs: number): PlaybackView {
   }, [pending]);
   const mutation = useMutation({
     mutationFn: sendPlayback,
+    networkMode: SEND_NETWORK_MODE,
     onSettled: () => void qc.invalidateQueries({ queryKey: PLAYBACK_KEY }),
   });
 
   const data = q.data;
-  const shown = pending && data && data.seq === pending.seq ? pending : null;
+  const shown =
+    pending && data && (pending.seq === null || data.seq <= pending.seq)
+      ? pending
+      : null;
   return {
     state: data && shown ? { ...data, ...shown.patch } : data,
     receivedAt:
@@ -73,10 +86,13 @@ export function usePlaybackView(intervalMs: number): PlaybackView {
       if (data)
         setPending({
           patch: patchOf(command),
-          seq: data.seq,
+          seq: null,
           sentAt: Date.now(),
         });
-      mutation.mutate(command);
+      // Called for the last command only, so the seq is that one's.
+      mutation.mutate(command, {
+        onSuccess: (seq) => setPending((p) => p && { ...p, seq }),
+      });
     },
     retry: () => void q.refetch(),
   };
