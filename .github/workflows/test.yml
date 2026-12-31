@@ -186,9 +186,9 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
-      # Plain Node + jsdom.
+      # Plain Node + jsdom; no Electron or FFmpeg binaries are needed.
       - name: Run renderer tests
         run: npm run test:renderer
 
