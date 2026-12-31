@@ -84,7 +84,7 @@ export function MetaChips({
       {detail.kind === "video" && (
         <Chip
           label={t("media.metaFps")}
-          value={detail.fps ? detail.fps.toFixed(2) : "—"}
+          value={detail.fps ? String(Number(detail.fps.toFixed(2))) : "—"}
         />
       )}
       {detail.kind === "video" && <VideoChips meta={detail.meta} t={t} />}

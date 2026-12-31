@@ -169,6 +169,14 @@ describe("MetaChips capture date (#725)", () => {
 });
 
 describe("MetaChips for a video's picture (#709)", () => {
+  it.each([
+    [30, "30"],
+    [12.5, "12.5"],
+  ] as const)("shows %s fps without trailing zeros", (fps, expected) => {
+    renderChips({ ...detail("video", null), fps });
+    expect(chip("media.metaFps")).toBe(expected);
+  });
+
   it("shows the exact rate, bit depth, transfer, primaries and timecode", () => {
     renderChips({
       ...detail("video", {
