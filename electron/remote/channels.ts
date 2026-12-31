@@ -7,6 +7,8 @@
 // inside the shared workspaces. Anything not in REMOTE_CHANNELS is unreachable.
 // Outputs are re-parsed through a schema that drops host-only keys (absPath),
 // then scanned for any leaked host path.
+// The channels marked `control` drive this PC's playback (#851): for phones
+// only, and only while the host allows it in its settings.
 // A phone (never a paired PC) may also name a `remote:` workspace of a PC this
 // host is connected to, within the host's share setting; such a call is relayed
 // through the peer router and its answer scrubbed as a local one.
@@ -73,6 +75,11 @@ import {
   type FileMetaChanged,
   type HistoryPage,
   type MissingFilesResult,
+  PlaybackCommandSchema,
+  PlaybackStateSchema,
+  type PlaybackCommand,
+  type PlaybackState,
+  type RemotePlaybackCommandEvent,
 } from "../../shared/ipc/schema.js";
 
 export interface RemoteDeps {
@@ -106,6 +113,20 @@ export interface RemoteDeps {
     /** Tells the window that a favorite or rating was changed. */
     metaChanged: (change: FileMetaChanged) => void;
   };
+  /** This PC's name (its host name), for the phone to say which PC it is. */
+  hostName: () => string;
+  /** The desktop's playback (playback.ts). */
+  playback: {
+    /** Whether phones may control it; read per call. */
+    allowed(): boolean;
+    /** Null while the desktop has no renderer to ask. */
+    state(shared: readonly string[]): PlaybackState | null;
+    /** False while the desktop has no renderer to hand it to. */
+    command(
+      command: RemotePlaybackCommandEvent["command"],
+      device: string,
+    ): boolean;
+  };
 }
 
 /** What kind of paired device makes the call. */
@@ -126,6 +147,9 @@ interface RemoteChannel {
   write?: true;
   /** For phones only, like a write, though it changes nothing. */
   phoneOnly?: true;
+  /** Drives this PC's playback: also phoneOnly, and 404 while the host's
+   *  playbackControl setting is off. */
+  control?: true;
   run(
     core: Core | null,
     workspaceId: string,
@@ -136,6 +160,8 @@ interface RemoteChannel {
     refs: FileRef[] | undefined,
     /** The peers the caller may see: none for a paired PC. */
     peers: () => SharedPeer[],
+    /** The calling device's name, as the settings list shows it. */
+    device: string,
   ): unknown;
 }
 
@@ -176,6 +202,9 @@ function scopeTargets(
 /** A write named a file the workspace does not have (any more). */
 class NoSuchFileError extends Error {}
 
+/** The desktop cannot answer now: its renderer is loading or gone. */
+class UnavailableError extends Error {}
+
 /** Checked before every write, so that nothing is stored for a file ID that
  *  resolves to no file. */
 function assertFile(core: Core, id: number): void {
@@ -185,6 +214,22 @@ function assertFile(core: Core, id: number): void {
 const WatchLaterInput = ChannelInputs.collection_add_file.extend({
   collectionId: z.literal(WATCH_LATER_ID),
 });
+
+/** The command as the renderer gets it: a play_file is checked against the
+ *  shared workspaces and given its file's kind. Only this host's own shared
+ *  files play; another PC's are not reachable this way. */
+function checkedCommand(
+  command: PlaybackCommand,
+  deps: RemoteDeps,
+  shared: readonly string[],
+): RemotePlaybackCommandEvent["command"] {
+  if (command.type !== "play_file") return command;
+  const { workspaceId, fileId } = command.file;
+  const core = shared.includes(workspaceId) ? deps.ws.byId(workspaceId) : null;
+  const kind = core && q.fileDetail(core.db, fileId)?.kind;
+  if (kind !== "video" && kind !== "audio") throw new NoSuchFileError();
+  return { ...command, kind };
+}
 
 export const REMOTE_CHANNELS = {
   workspaces_list: {
@@ -493,6 +538,56 @@ export const REMOTE_CHANNELS = {
       return null;
     },
   },
+  // What a phone shows about the PC itself: its name, and whether it may
+  // control its playback (so that it offers to only where it may).
+  host_get: {
+    input: z.void(),
+    output: z.object({
+      name: z.string().max(255),
+      playbackControl: z.boolean(),
+    }),
+    global: true,
+    phoneOnly: true,
+    run: (_core, _id, _input, deps) => ({
+      name: deps.hostName().slice(0, 255),
+      playbackControl: deps.playback.allowed(),
+    }),
+  },
+  // The phone asks again every second while its remote is open; nothing here
+  // reads a workspace DB.
+  playback_get: {
+    input: z.void(),
+    output: PlaybackStateSchema,
+    global: true,
+    phoneOnly: true,
+    control: true,
+    run: (_core, _id, _input, deps, shared) => {
+      const state = deps.playback.state(shared);
+      if (!state) throw new UnavailableError();
+      return state;
+    },
+  },
+  playback_command: {
+    input: PlaybackCommandSchema,
+    output: z.null(),
+    global: true,
+    phoneOnly: true,
+    control: true,
+    run: (
+      _core,
+      _id,
+      input: PlaybackCommand,
+      deps,
+      shared,
+      _refs,
+      _peers,
+      device,
+    ) => {
+      if (!deps.playback.command(checkedCommand(input, deps, shared), device))
+        throw new UnavailableError();
+      return null;
+    },
+  },
 } satisfies Record<string, RemoteChannel>;
 
 type RemoteName = keyof typeof REMOTE_CHANNELS;
@@ -563,12 +658,16 @@ export async function callRemote(
   body: unknown,
   shared: readonly string[],
   caller: Caller,
+  /** The calling device's name, for the desktop to say who controls it. */
+  device = "",
 ): Promise<CallResult> {
   if (!isRecord(body)) return { status: 400 };
   if (!isChannel(channel)) return { status: 404 };
   const entry: RemoteChannel = REMOTE_CHANNELS[channel];
-  if ((entry.write || entry.phoneOnly) && caller !== "phone")
+  if ((entry.write || entry.phoneOnly || entry.control) && caller !== "phone")
     return { status: 404 };
+  // Read on every call, never cached: turning it off must show at once.
+  if (entry.control && !deps.playback.allowed()) return { status: 404 };
   // Read on every call, never cached: an unshare must show at once.
   const peers = () => (caller === "phone" ? deps.peers.shared() : []);
   let workspaceId = "";
@@ -639,6 +738,7 @@ export async function callRemote(
         shared,
         refs,
         peers,
+        device,
       );
     const out = entry.output.parse(raw);
     if (containsHostPath(out, hostRoots(deps.ws))) {
@@ -648,6 +748,7 @@ export async function callRemote(
     return { status: 200, body: out };
   } catch (e) {
     if (e instanceof NoSuchFileError) return { status: 404 };
+    if (e instanceof UnavailableError) return { status: 503 };
     log.error(`remote: ${channel} failed`);
     return { status: 500 };
   }

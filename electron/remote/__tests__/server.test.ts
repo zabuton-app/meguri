@@ -126,6 +126,7 @@ async function start(
   cfg = {
     enabled,
     tailscaleCert: useTailscaleCert,
+    playbackControl: false,
     port: await freePort(),
     shareAll: false,
     sharedWorkspaceIds: [WS],
@@ -149,6 +150,8 @@ async function start(
     collections: () => [],
     peers: { shared: () => [], forward: vi.fn() },
     edits: { setWatchLater: vi.fn(), metaChanged: vi.fn() },
+    hostName: () => "host",
+    playback: { allowed: () => false, state: () => null, command: () => false },
   };
   const opts: RemoteServerOptions = {
     cert: vi.fn(async () => hostCert),

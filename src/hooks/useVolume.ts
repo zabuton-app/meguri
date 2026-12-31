@@ -103,6 +103,10 @@ function getSnapshot(): VolumeState {
   return state;
 }
 
+/** The volume now and a way to hear of changes, outside React (the report
+ *  to paired phones). */
+export { getSnapshot as getVolume, subscribe as subscribeVolume };
+
 /** Current volume/mute. Re-renders the caller only when the value changes. */
 export function useVolume(): VolumeState {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
@@ -111,6 +115,11 @@ export function useVolume(): VolumeState {
 /** Set the absolute volume. Asking for sound implies leaving mute behind. */
 export function setVolume(v: number): void {
   commit({ volume: clamp(v), muted: false });
+}
+
+/** Mute or unmute without touching the volume (a paired phone's switch). */
+export function setMuted(muted: boolean): void {
+  commit({ volume: state.volume, muted });
 }
 
 /** Toggle mute without touching the volume, so unmuting restores it exactly. */

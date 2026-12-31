@@ -3,6 +3,9 @@ import { act, renderHook } from "@testing-library/react";
 import {
   DEFAULT_SEEK_OFFSET,
   POSITION_DRIFT_SEC,
+  controlMediaSession,
+  mediaSessionOwner,
+  subscribeMediaSession,
   useMediaSession,
   type MediaSessionActions,
   type MediaSessionItem,
@@ -340,5 +343,46 @@ describe("useMediaSession", () => {
   it("does nothing where the platform has no media session", () => {
     Reflect.deleteProperty(navigator, "mediaSession");
     expect(() => mount({ item: item(), actions: actions() })).not.toThrow();
+  });
+
+  it("hands the owner to a paired phone, even with no session", () => {
+    Reflect.deleteProperty(navigator, "mediaSession");
+    const listener = vi.fn();
+    const stop = subscribeMediaSession(listener);
+    const first = actions();
+    const second = actions({ next: vi.fn() });
+    const a = mount({ item: item({ title: "a.mp3" }), actions: first });
+    const b = mount({ item: item({ title: "b.mp3" }), actions: second });
+    expect(mediaSessionOwner()?.item.title).toBe("b.mp3");
+    expect(listener).toHaveBeenCalled();
+
+    controlMediaSession({ type: "pause" });
+    controlMediaSession({ type: "next" });
+    expect(second.pause).toHaveBeenCalledOnce();
+    expect(second.next).toHaveBeenCalledOnce();
+    expect(first.pause).not.toHaveBeenCalled();
+
+    listener.mockClear();
+    controlMediaSession({ type: "seek", position: 42 });
+    expect(second.seekTo).toHaveBeenCalledWith(42);
+    // The time asked for, before the player reports it.
+    expect(listener).toHaveBeenCalledWith(42);
+
+    b.unmount();
+    expect(mediaSessionOwner()?.item.title).toBe("a.mp3");
+    a.unmount();
+    expect(mediaSessionOwner()).toBeNull();
+    stop();
+  });
+
+  it("a command the owner does not offer does nothing", () => {
+    const a = actions({ seekTo: undefined });
+    const { unmount } = mount({ item: item(), actions: a });
+    expect(() => {
+      controlMediaSession({ type: "previous" });
+      controlMediaSession({ type: "seek", position: 3 });
+    }).not.toThrow();
+    unmount();
+    expect(() => controlMediaSession({ type: "play" })).not.toThrow();
   });
 });

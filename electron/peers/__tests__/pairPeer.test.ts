@@ -85,6 +85,7 @@ async function startHost(
   cfg = {
     enabled: true,
     tailscaleCert: false,
+    playbackControl: false,
     port: await freePort(),
     shareAll: false,
     sharedWorkspaceIds: shared,
@@ -109,6 +110,8 @@ async function startHost(
     collections: () => [],
     peers: { shared: () => [], forward: vi.fn() },
     edits: { setWatchLater: vi.fn(), metaChanged: vi.fn() },
+    hostName: () => "host",
+    playback: { allowed: () => false, state: () => null, command: () => false },
   };
   remote = new RemoteServer({
     cert: async () => hostCert,

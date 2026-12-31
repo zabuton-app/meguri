@@ -509,6 +509,53 @@ describe("remote access IPC handlers", () => {
     ).rejects.toThrow(/Invalid IPC payload/);
     expect(store.get()).toBe(stored);
   });
+
+  it("remote_playback_report validates before the handler stores it", async () => {
+    const { ipc, pairing } = await fresh();
+    const { setRendererIndex } = await import("../../core/appUrl.js");
+    const index = path.join(userData, "renderer", "index.html");
+    setRendererIndex(index);
+    const remotePlayback = { report: vi.fn() };
+    ipc.registerRemoteAccessHandlers({
+      ...(makeDeps(pairing).deps as object),
+      remotePlayback,
+    } as never);
+    const report = (raw: unknown) =>
+      ipcHandlers.get("remote_playback_report")!(
+        { senderFrame: { url: pathToFileURL(index).href } },
+        raw,
+      );
+    const valid = {
+      file: { workspaceId: "a", fileId: 1, kind: "video" },
+      title: "clip.mp4",
+      playing: true,
+      position: 1,
+      at: 5,
+      rate: 1,
+      duration: 10,
+      canSeek: true,
+      hasPrevious: false,
+      hasNext: false,
+      volume: 1,
+      muted: false,
+    };
+    await report(valid);
+    expect(remotePlayback.report).toHaveBeenCalledWith(valid);
+    await expect(report({ ...valid, volume: 2 })).rejects.toThrow(
+      /Invalid IPC payload/,
+    );
+    expect(remotePlayback.report).toHaveBeenCalledOnce();
+  });
+
+  it("set with playbackControl saves it", async () => {
+    const { ipc, app, pairing } = await fresh();
+    const { deps } = makeDeps(pairing);
+    expect(ipc.remoteAccessState(deps).playbackControl).toBe(false);
+    const state = await ipc.remoteAccessSet(deps, { playbackControl: true });
+    expect(state.playbackControl).toBe(true);
+    expect(app.loadConfig().remoteAccess.playbackControl).toBe(true);
+  });
+
   describe("Tailscale certificate", () => {
     const tsAddresses = [
       addr("192.168.1.5"),

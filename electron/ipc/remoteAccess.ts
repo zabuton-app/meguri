@@ -6,6 +6,7 @@ import type {
   RemotePairing,
   RemotePeerCode,
   RemoteThemeReport,
+  PlaybackReport,
 } from "../../shared/ipc/schema.js";
 import { encodePeerCode, PEER_NAME_MAX } from "../../shared/peerCode.js";
 import { parseRemoteWorkspaceId } from "../../shared/workspaceIds.js";
@@ -33,6 +34,7 @@ export interface RemoteIpcDeps {
   pairing: PairingCodes;
   peerPairing: PairingCodes;
   theme: { set(t: RemoteThemeReport): void };
+  playback: { report(r: PlaybackReport): void };
   scan?: () => { addresses: ListenAddress[]; skipped: number };
 }
 
@@ -40,6 +42,7 @@ export function remoteAccessState(deps: RemoteIpcDeps): RemoteAccessState {
   const {
     enabled,
     tailscaleCert,
+    playbackControl,
     port,
     shareAll,
     sharedWorkspaceIds,
@@ -51,6 +54,7 @@ export function remoteAccessState(deps: RemoteIpcDeps): RemoteAccessState {
   return {
     enabled,
     tailscaleCert,
+    playbackControl,
     tailscale: tc
       ? tc.status(enabled, tailscaleCert, deps.remote.tailscaleBound())
       : { reason: "off", name: null, expiresAt: null, message: null },
@@ -85,6 +89,7 @@ export async function remoteAccessSet(
     shareAll?: boolean;
     sharedWorkspaceIds?: string[];
     tailscaleCert?: boolean;
+    playbackControl?: boolean;
   },
 ): Promise<RemoteAccessState> {
   const next = { ...patch };
@@ -287,6 +292,7 @@ export function registerRemoteAccessHandlers(ctx: IpcContext): void {
     pairing: ctx.pairing,
     peerPairing: ctx.peerPairing,
     theme: ctx.remoteTheme,
+    playback: ctx.remotePlayback,
   };
   handle("remote_access_get", () => remoteAccessState(deps));
   handle("remote_access_set", (patch) => remoteAccessSet(deps, patch));
@@ -296,4 +302,5 @@ export function registerRemoteAccessHandlers(ctx: IpcContext): void {
   handle("remote_open_codes", () => remoteOpenCodes(deps));
   handle("remote_device_revoke", ({ id }) => remoteDeviceRevoke(deps, id));
   handle("remote_theme_report", (theme) => deps.theme.set(theme));
+  handle("remote_playback_report", (report) => deps.playback.report(report));
 }

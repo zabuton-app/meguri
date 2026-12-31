@@ -47,6 +47,7 @@ const { RemoteAccessSection } =
 const OFF: RemoteAccessState = {
   enabled: false,
   tailscaleCert: false,
+  playbackControl: false,
   tailscale: { reason: "off", name: null, expiresAt: null, message: null },
   port: 47823,
   shareAll: false,

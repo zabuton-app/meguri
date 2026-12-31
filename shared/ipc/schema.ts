@@ -939,6 +939,8 @@ export const RemoteAccessStateSchema = z.object({
   enabled: z.boolean(),
   /** The user opted in to Tailscale's certificate. */
   tailscaleCert: z.boolean(),
+  /** Paired phones may control this PC's playback (#851). */
+  playbackControl: z.boolean(),
   tailscale: TailscaleCertStatusSchema,
   port: z.number(),
   shareAll: z.boolean(),
@@ -1010,6 +1012,82 @@ export const RemoteCssSchema = z.object({
   custom: z.string(),
 });
 export type RemoteCss = z.infer<typeof RemoteCssSchema>;
+
+/** A file on the host, as a phone names it: one of the host's own workspaces
+ *  (never ALL_ID, a collection or another PC's) and the file's ID there. */
+export const PlaybackFileRefSchema = z.object({
+  workspaceId: z.string().min(1).max(MAX_WORKSPACE_ID),
+  fileId: z.number().int().nonnegative(),
+});
+
+/** Seconds into a file: a seek target or a start. */
+const PlaybackSecondsSchema = z.number().finite().nonnegative();
+
+/**
+ * What the desktop renderer reports whenever its playback changes (#851): the
+ * owner of the OS media session, the way the media controls show it, and the
+ * app's volume. The position is the one at `at` (the renderer's Date.now());
+ * main runs it on from there.
+ */
+export const PlaybackReportSchema = z.object({
+  /** Null while nothing plays, or for a player that names no file. */
+  file: PlaybackFileRefSchema.extend({ kind: KindSchema }).nullable(),
+  title: z.string().max(1024).nullable(),
+  playing: z.boolean(),
+  position: PlaybackSecondsSchema.nullable(),
+  at: z.number().finite(),
+  rate: z.number().finite().nonnegative(),
+  duration: z.number().finite().positive().nullable(),
+  canSeek: z.boolean(),
+  hasPrevious: z.boolean(),
+  hasNext: z.boolean(),
+  volume: z.number().min(0).max(1),
+  muted: z.boolean(),
+});
+export type PlaybackReport = z.infer<typeof PlaybackReportSchema>;
+
+/**
+ * The host's playback as a phone sees it (playback_get). `position` is where
+ * it is at `at`, the host's clock when it answered. A file outside the shared
+ * workspaces has its name and reference left out and `hidden` set: it can
+ * still be paused, seeked and turned down.
+ */
+export const PlaybackStateSchema = PlaybackReportSchema.extend({
+  /** Goes up with every report, so a phone can tell a new state apart. */
+  seq: z.number().int().nonnegative(),
+  hidden: z.boolean(),
+});
+export type PlaybackState = z.infer<typeof PlaybackStateSchema>;
+
+/** One thing a phone asks the host's playback to do (playback_command). */
+export const PlaybackCommandSchema = z.discriminatedUnion("type", [
+  /** Play the file on the host from `position` (its start when absent). */
+  z.object({
+    type: z.literal("play_file"),
+    file: PlaybackFileRefSchema,
+    position: PlaybackSecondsSchema.optional(),
+  }),
+  z.object({ type: z.literal("play") }),
+  z.object({ type: z.literal("pause") }),
+  z.object({ type: z.literal("seek"), position: PlaybackSecondsSchema }),
+  z.object({ type: z.literal("volume"), volume: z.number().min(0).max(1) }),
+  z.object({ type: z.literal("muted"), muted: z.boolean() }),
+  z.object({ type: z.literal("previous") }),
+  z.object({ type: z.literal("next") }),
+]);
+export type PlaybackCommand = z.infer<typeof PlaybackCommandSchema>;
+
+/** Payload of the remote:playback-command event: the command as main checked
+ *  it (a play_file also carries the file's kind) and the device that sent it. */
+export interface RemotePlaybackCommandEvent {
+  command:
+    | Exclude<PlaybackCommand, { type: "play_file" }>
+    | (Extract<PlaybackCommand, { type: "play_file" }> & {
+        kind: "video" | "audio";
+      });
+  /** The paired phone's name, as the settings list shows it. */
+  device: string;
+}
 
 /** A link and its QR code for one address a phone can reach. */
 const RemoteCodeSchema = z.object({

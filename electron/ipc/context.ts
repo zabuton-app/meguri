@@ -17,7 +17,11 @@ import type { TokenCipher } from "../peers/tokenCipher.js";
 import type { PairingCodes } from "../remote/pairing.js";
 import type { RemoteServer } from "../remote/server.js";
 import type { ScanManager } from "../scanManager.js";
-import type { LogoId, RemoteThemeReport } from "../../shared/ipc/schema.js";
+import type {
+  LogoId,
+  PlaybackReport,
+  RemoteThemeReport,
+} from "../../shared/ipc/schema.js";
 import type { LogoImages } from "../app.js";
 import type { CrashIssueForm } from "../core/crashReports.js";
 
@@ -58,6 +62,8 @@ export interface IpcContext {
   remote: RemoteServer;
   /** The theme the renderer last reported, for phones. */
   remoteTheme: { set(t: RemoteThemeReport): void };
+  /** What the renderer plays now, for phones (#851). */
+  remotePlayback: { report(r: PlaybackReport): void };
   /** The pairing secret, shared with the host that redeems it. */
   pairing: PairingCodes;
   /** The same for the codes another PC redeems. */

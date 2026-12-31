@@ -426,6 +426,13 @@ export default function Player() {
             isImage || isAudio
               ? undefined
               : () => videoRef.current?.playbackRate() ?? 1,
+          file: file
+            ? {
+                workspaceId: current.workspaceId,
+                fileId: current.fileId,
+                kind: isImage ? "image" : isAudio ? "audio" : "video",
+              }
+            : undefined,
         }
       : null,
     {

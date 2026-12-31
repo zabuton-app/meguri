@@ -894,6 +894,30 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   exists. `RemoteDeps.edits` then tells the window: `workspace:changed` for
   Watch Later, `file:meta-changed` for a favorite or rating
   ([useFileMetaSync.ts](../src/hooks/useFileMetaSync.ts)).
+- **A phone's control of playback** (#851). `playback_get` and
+  `playback_command` are global channels marked `control` (and `phoneOnly`):
+  a `pc` caller gets `404`, and so does every phone while the
+  `remoteAccess.playbackControl` setting is off (the default), read on each
+  call. What they drive is the owner of the OS media session
+  ([useMediaSession.ts](../src/hooks/useMediaSession.ts)), the player the
+  media keys reach, and the app's volume
+  ([useVolume.ts](../src/hooks/useVolume.ts)). The desktop renderer reports
+  that state over `remote_playback_report` whenever it changes, leaving out a
+  position that runs on as expected
+  ([playbackReport.ts](../src/remote/playbackReport.ts)); main keeps the last
+  report ([playback.ts](../electron/remote/playback.ts)), runs its position on
+  for `playback_get`, and forgets it when the page navigates anew, so both
+  channels are `503` until the new page reports. A playing file outside the
+  shared workspaces comes back with no name or file and `hidden: true`.
+  `playback_command` checks the command (a `play_file` names a file of a shared
+  workspace of this host, a video or audio; `404` otherwise) and hands it to
+  the window as the `remote:playback-command` event with the device's name
+  ([playbackCommand.ts](../src/remote/playbackCommand.ts)). A video opens in
+  the file's detail view at the time asked for, and main shows and focuses the
+  window first; audio plays in the bar and leaves the window as it is. The
+  other commands run on the session's owner. `host_get` (`phoneOnly`, not
+  `control`) names the PC (its host name) and says whether the setting is on,
+  so a phone offers control only where it may.
 - **Web app manifest.** `GET /manifest.webmanifest` answers
   ([manifest.ts](../electron/remote/manifest.ts)) with the manifest for the
   logo picked on the desktop, so Android Chrome can install the phone app. It

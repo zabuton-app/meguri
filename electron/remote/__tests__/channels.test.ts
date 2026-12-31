@@ -44,6 +44,9 @@ const ROOT = "/fake/root";
 let fx: ReturnType<typeof setup>;
 let themeReport: RemoteThemes | null = null;
 let cssReport: RemoteCss | null = null;
+let playbackAllowed = false;
+const playbackState = vi.fn<RemoteDeps["playback"]["state"]>();
+const playbackCommand = vi.fn<RemoteDeps["playback"]["command"]>();
 
 function setup() {
   const { db, rootId } = newDb();
@@ -68,6 +71,12 @@ function setup() {
     isScanning: (id) => scanning.has(id),
     peers: { shared: () => peerList, forward: peerForward },
     edits: { setWatchLater: vi.fn(), metaChanged: vi.fn() },
+    hostName: () => "LIVING-PC",
+    playback: {
+      allowed: () => playbackAllowed,
+      state: playbackState,
+      command: playbackCommand,
+    },
     collections: () => [
       {
         id: "c1",
@@ -87,6 +96,9 @@ function setup() {
 beforeEach(() => {
   themeReport = null;
   cssReport = null;
+  playbackAllowed = false;
+  playbackState.mockReset().mockReturnValue(null);
+  playbackCommand.mockReset().mockReturnValue(true);
   scanning.clear();
   logoUrl = "data:image/png;base64,AAA";
   fx = setup();
@@ -196,8 +208,11 @@ describe("callRemote", () => {
       "files_search",
       "graph_build",
       "history_list",
+      "host_get",
       "logo_image",
       "missing_files_list",
+      "playback_command",
+      "playback_get",
       "tags_list_all",
       "theme_css_get",
       "theme_get",
@@ -564,6 +579,179 @@ describe("callRemote for other PCs", () => {
   });
 });
 
+describe("the playback channels", () => {
+  const state = {
+    seq: 3,
+    file: { workspaceId: "a", fileId: 1, kind: "video" as const },
+    title: "clip.mp4",
+    playing: true,
+    position: 12,
+    at: 1000,
+    rate: 1,
+    duration: 60,
+    canSeek: true,
+    hasPrevious: false,
+    hasNext: false,
+    volume: 0.5,
+    muted: false,
+    hidden: false,
+  };
+  const control = (
+    channel: string,
+    input: unknown,
+    caller: Caller = "phone",
+  ): Promise<CallResult> =>
+    callRemote(fx.deps, channel, { input }, shared, caller, "Pixel");
+  beforeEach(() => {
+    playbackAllowed = true;
+  });
+
+  it("are 404 while the host does not allow them, and to a paired PC", async () => {
+    playbackState.mockReturnValue(state);
+    playbackAllowed = false;
+    expect(await control("playback_get", undefined)).toEqual({ status: 404 });
+    expect(await control("playback_command", { type: "pause" })).toEqual({
+      status: 404,
+    });
+    playbackAllowed = true;
+    expect(await control("playback_get", undefined, "pc")).toEqual({
+      status: 404,
+    });
+    expect(await control("playback_command", { type: "pause" }, "pc")).toEqual({
+      status: 404,
+    });
+    expect(playbackCommand).not.toHaveBeenCalled();
+  });
+
+  it("host_get names the PC and says whether it may be controlled, to a phone only", async () => {
+    expect(await control("host_get", undefined)).toEqual({
+      status: 200,
+      body: { name: "LIVING-PC", playbackControl: true },
+    });
+    playbackAllowed = false;
+    expect(await control("host_get", undefined)).toEqual({
+      status: 200,
+      body: { name: "LIVING-PC", playbackControl: false },
+    });
+    expect(await control("host_get", undefined, "pc")).toEqual({
+      status: 404,
+    });
+  });
+
+  it("playback_get answers the state for the shared workspaces", async () => {
+    playbackState.mockReturnValue(state);
+    expect(await control("playback_get", undefined)).toEqual({
+      status: 200,
+      body: state,
+    });
+    expect(playbackState).toHaveBeenCalledWith(["a"]);
+  });
+
+  it("playback_get is 503 while the desktop has no renderer", async () => {
+    expect(await control("playback_get", undefined)).toEqual({ status: 503 });
+  });
+
+  it("playback_get fails closed on a host path", async () => {
+    playbackState.mockReturnValue({
+      ...state,
+      title: `${ROOT}/clip.mp4`,
+    });
+    expect(await control("playback_get", undefined)).toEqual({ status: 500 });
+  });
+
+  it("playback_command hands a command and the device's name over", async () => {
+    for (const command of [
+      { type: "play" },
+      { type: "pause" },
+      { type: "seek", position: 30.5 },
+      { type: "volume", volume: 0.2 },
+      { type: "muted", muted: true },
+      { type: "previous" },
+      { type: "next" },
+    ]) {
+      expect(await control("playback_command", command)).toEqual({
+        status: 200,
+        body: null,
+      });
+      expect(playbackCommand).toHaveBeenLastCalledWith(command, "Pixel");
+    }
+  });
+
+  it("playback_command refuses what is out of range", async () => {
+    for (const command of [
+      { type: "seek", position: -1 },
+      { type: "seek", position: Number.NaN },
+      { type: "volume", volume: 1.5 },
+      { type: "muted" },
+      { type: "stop" },
+      { type: "play_file", file: { workspaceId: "a", fileId: -1 } },
+    ])
+      expect(await control("playback_command", command)).toEqual({
+        status: 400,
+      });
+    expect(playbackCommand).not.toHaveBeenCalled();
+  });
+
+  it("play_file plays a shared video or audio file, with its kind", async () => {
+    const video = insertFile(fx.db, fx.rootId, { relPath: "v.mp4" });
+    const audio = insertFile(fx.db, fx.rootId, {
+      relPath: "a.mp3",
+      kind: "audio",
+    });
+    const play = (fileId: number) =>
+      control("playback_command", {
+        type: "play_file",
+        file: { workspaceId: "a", fileId },
+        position: 42,
+      });
+    expect(await play(video)).toEqual({ status: 200, body: null });
+    expect(playbackCommand).toHaveBeenLastCalledWith(
+      {
+        type: "play_file",
+        file: { workspaceId: "a", fileId: video },
+        position: 42,
+        kind: "video",
+      },
+      "Pixel",
+    );
+    expect(await play(audio)).toEqual({ status: 200, body: null });
+    expect(playbackCommand).toHaveBeenLastCalledWith(
+      expect.objectContaining({ kind: "audio" }),
+      "Pixel",
+    );
+  });
+
+  it("play_file is 404 for an image, a missing file and any workspace not shared here", async () => {
+    const image = insertFile(fx.db, fx.rootId, {
+      relPath: "p.png",
+      kind: "image",
+    });
+    const video = insertFile(fx.db, fx.rootId, { relPath: "v.mp4" });
+    for (const [workspaceId, fileId] of [
+      ["a", image],
+      ["a", 9999],
+      ["b", video],
+      [ALL_ID, video],
+      [collectionTarget("c1"), video],
+      [remoteWorkspaceId("p", "a"), video],
+    ] as const)
+      expect(
+        await control("playback_command", {
+          type: "play_file",
+          file: { workspaceId, fileId },
+        }),
+      ).toEqual({ status: 404 });
+    expect(playbackCommand).not.toHaveBeenCalled();
+  });
+
+  it("playback_command is 503 while the desktop has no renderer", async () => {
+    playbackCommand.mockReturnValue(false);
+    expect(await control("playback_command", { type: "pause" })).toEqual({
+      status: 503,
+    });
+  });
+});
+
 describe("a phone's edits", () => {
   const P = "3f2b8c1e-9a4d-4e6f-8b1a-2c3d4e5f6a7b";
   const WRITES = [
@@ -748,6 +936,8 @@ describe("callRemote with ALL_ID", () => {
       collections: () => [],
       peers: { shared: () => [], forward: vi.fn() },
       edits: { setWatchLater: vi.fn(), metaChanged: vi.fn() },
+      hostName: fx.deps.hostName,
+      playback: fx.deps.playback,
     };
     return { deps, run };
   }
@@ -892,6 +1082,8 @@ describe("callRemote with a collection", () => {
       ],
       peers: { shared: () => [], forward: vi.fn() },
       edits: { setWatchLater: vi.fn(), metaChanged: vi.fn() },
+      hostName: fx.deps.hostName,
+      playback: fx.deps.playback,
     };
     return { deps, run, ids };
   }

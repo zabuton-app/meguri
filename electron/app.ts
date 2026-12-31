@@ -65,6 +65,7 @@ import { withBadge } from "./trayBadge.js";
 import { execTailscale, findTailscale } from "./remote/tailscale.js";
 import { TailscaleCert } from "./remote/tailscaleCert.js";
 import { createRemoteThemeStore, readRemoteCss } from "./remote/theme.js";
+import { createRemotePlayback } from "./remote/playback.js";
 import { loadStaticFiles } from "./remote/static.js";
 import { registerIpc, type IpcContext } from "./ipc/index.js";
 import { forwardWindowState, titleBarOptions } from "./ipc/window.js";
@@ -619,6 +620,12 @@ export function startApp(options: AppOptions): void {
     mainWindow.webContents.send(channel, payload);
   }
 
+  // What the window plays, for paired phones to show and control (#851).
+  const remotePlayback = createRemotePlayback({
+    emit: (event) => emit("remote:playback-command", event),
+    reveal: revealForPlayback,
+  });
+
   // Scans are orchestrated by ScanManager (electron/scanManager.ts); main only
   // starts the initial one and aborts them all on quit.
   const autoTagWorker = new AutoTagWorkerClient(
@@ -750,6 +757,11 @@ export function startApp(options: AppOptions): void {
     // A page loaded anew (a reload after a crash, or a new window) shows no
     // update notice, so the next check announces the release again.
     mainWindow.webContents.on("did-finish-load", () => updateChecks?.forget());
+    // A page loaded anew has no players yet; it reports once it has mounted.
+    // Not did-start-loading: that also fires for a video the page loads.
+    mainWindow.webContents.on("did-start-navigation", (e) => {
+      if (e.isMainFrame && !e.isSameDocument) remotePlayback.reset();
+    });
     forwardWindowState(mainWindow, emit);
     mainWindow.on("close", (e) => {
       if (isTrayEnabled() && !isQuitting()) {
@@ -790,6 +802,16 @@ export function startApp(options: AppOptions): void {
       createWindow();
       return;
     }
+    if (!mainWindow.isVisible()) mainWindow.show();
+    mainWindow.focus();
+  }
+
+  /** Brings the window up for a video a phone asked to play here. Unlike
+   *  showWindow() it never makes a window: a new one would not have the
+   *  route the command opens. */
+  function revealForPlayback(): void {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
     if (!mainWindow.isVisible()) mainWindow.show();
     mainWindow.focus();
   }
@@ -1106,6 +1128,12 @@ export function startApp(options: AppOptions): void {
           forward: (channel, remoteId, input) =>
             peerRouter.forwardTo(channel, remoteId, input),
         },
+        hostName: () => os.hostname(),
+        playback: {
+          allowed: () => loadConfig().remoteAccess.playbackControl,
+          state: (shared) => remotePlayback.state(shared),
+          command: (command, device) => remotePlayback.command(command, device),
+        },
         edits: {
           setWatchLater: (workspaceId, id, on) => {
             if (on) ws.addToCollection(WATCH_LATER_ID, workspaceId, id);
@@ -1169,6 +1197,7 @@ export function startApp(options: AppOptions): void {
       mediaToken: () => mediaToken,
       remote,
       remoteTheme,
+      remotePlayback,
       pairing,
       peerPairing,
       peers: {

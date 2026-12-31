@@ -494,6 +494,11 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
           duration,
           position: () => position,
           playbackRate: () => playbackRate,
+          file: {
+            workspaceId: current.workspaceId,
+            fileId: current.file.id,
+            kind: "audio",
+          },
         }
       : null,
     {
