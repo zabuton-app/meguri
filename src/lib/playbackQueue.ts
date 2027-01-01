@@ -11,6 +11,8 @@ export interface QueueItem {
   workspaceId: string;
   fileId: number;
   kind: string;
+  /** From the list row, so the player knows it before the details arrive. */
+  codec?: string | null;
 }
 
 /** Queue-internal item: carries the list position so unshuffling can restore it. */

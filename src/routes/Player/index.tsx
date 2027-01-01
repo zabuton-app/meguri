@@ -571,7 +571,9 @@ export default function Player() {
                     autoplay
                     // The server can end a video preview that stops reading.
                     reopenOnNetworkError={needsVideoPreview(detailFor?.codec)}
-                    fallbackToPreview={switchesToPreview(detailFor?.codec)}
+                    fallbackToPreview={switchesToPreview(
+                      detailFor?.codec ?? current.codec,
+                    )}
                     navKeys={navBinding}
                     fullscreenTargetRef={rootRef}
                     onNativeDuration={() => undefined}

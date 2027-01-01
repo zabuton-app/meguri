@@ -1407,8 +1407,13 @@ export const VideoPlayer = forwardRef<
             // A codec this Chromium has no decoder for, such as HEVC on Linux,
             // loads and plays its sound with a black picture and no error. The
             // scan measured a picture (width), so switch to the preview where
-            // that can help, or report it as undecodable.
-            if (v && width != null && width > 0 && v.videoWidth === 0) {
+            // that can help, or report it as undecodable. The playlist may not
+            // know the width yet; a codec that can switch has a picture.
+            if (
+              v &&
+              v.videoWidth === 0 &&
+              (fallbackToPreview || (width != null && width > 0))
+            ) {
               if (switchToPreview(v)) return;
               log.error("video loaded without a picture", { src });
               setError(t("player.errNoPicture"));
