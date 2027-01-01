@@ -931,6 +931,8 @@ export const zhCN: Catalog = {
   "history.playCount": "已播放 {count} 次",
   "history.viaBrowser": "应用内",
   "history.viaExternal": "外部播放器",
+  "history.viaFilter": "播放方式",
+  "history.noMatch": "没有符合此筛选条件的播放记录。",
   "history.today": "今天",
   "history.yesterday": "昨天",
 

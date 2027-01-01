@@ -1091,6 +1091,8 @@ export const es: Catalog = {
   },
   "history.viaBrowser": "En la aplicación",
   "history.viaExternal": "Reproductor externo",
+  "history.viaFilter": "Reproducido en",
+  "history.noMatch": "Ninguna reproducción coincide con este filtro.",
   "history.today": "Hoy",
   "history.yesterday": "Ayer",
 
