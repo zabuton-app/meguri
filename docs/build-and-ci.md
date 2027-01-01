@@ -179,6 +179,11 @@ the package installed on openSUSE but did not start; Fedora pulls ALSA in
 through other packages. A library name like this resolves on both, where a
 package name would not (`alsa-lib` on Fedora, `libasound2` on openSUSE).
 
+The deb's `depends` repeats the defaults for the same reason and adds ALSA and
+`libgbm1`, which Electron also needs to start. Ubuntu 24.04 and Debian 13
+renamed the ALSA package, hence `libasound2t64 | libasound2`. Ubuntu 22.04 does
+not install `libgbm1` through the other packages.
+
 The two Windows `.exe` targets have their own `artifactName`
 (`...-setup.exe` for nsis, `...-portable.exe` for portable). With the shared
 name, the portable build overwrote the installer.
