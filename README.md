@@ -243,6 +243,23 @@ Prebuilt packages for all platforms are also available on
 | Windows  | Microsoft Store / Installer (NSIS) / portable |
 | macOS    | dmg / zip (Apple silicon, macOS 13 or later)  |
 
+### Linux: required libraries
+
+Meguri needs GTK 3, NSS, ALSA and GBM. Desktop installations usually have them
+already. If Meguri does not start and the terminal shows
+`error while loading shared libraries`, install them:
+
+```bash
+# Debian 13, Ubuntu 24.04 and later
+sudo apt install libgtk-3-0t64 libnss3 libasound2t64 libgbm1
+# Debian 12, Ubuntu 22.04
+sudo apt install libgtk-3-0 libnss3 libasound2 libgbm1
+# Arch Linux
+sudo pacman -S --needed gtk3 nss alsa-lib
+```
+
+The rpm installs them by itself.
+
 ### macOS: first launch
 
 Since v0.18.0, Meguri is signed with an Apple Developer ID and notarized by
