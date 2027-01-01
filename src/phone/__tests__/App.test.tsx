@@ -862,6 +862,20 @@ describe("phone App", () => {
       expect(selectedWorkspace.get()).toBeNull();
     });
 
+    it("groups the digits of a collection's count for the app's language", async () => {
+      stubApi((channel) => {
+        if (channel === "workspaces_list")
+          return {
+            workspaces: [ws("a", "Videos")],
+            collections: [coll("c1", "Trip", 1234)],
+          };
+        return undefined;
+      });
+      render(<App />);
+      const button = await screen.findByRole("button", { name: /Trip/ });
+      expect(button.textContent).toBe("Trip1,234");
+    });
+
     it("opening one searches its scope in the stored order", async () => {
       withCollections();
       render(<App />);

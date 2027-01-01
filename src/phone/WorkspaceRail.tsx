@@ -36,7 +36,7 @@ export function WorkspaceRail({
   current: string;
   onSelect: (id: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const logo = useHostLogo();
   const [collapsed, toggle] = useCollapsedPeers();
   // The src that failed to load, so a new one gets its own try.
@@ -64,7 +64,11 @@ export function WorkspaceRail({
         type="button"
         onClick={() => onSelect(w.id)}
         aria-label={label}
-        title={w.count === undefined ? label : `${label} (${w.count})`}
+        title={
+          w.count === undefined
+            ? label
+            : `${label} (${w.count.toLocaleString(lang)})`
+        }
         aria-current={selected ? "true" : undefined}
         className={cn(
           TILE,

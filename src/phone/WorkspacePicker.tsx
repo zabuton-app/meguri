@@ -175,7 +175,7 @@ export function WorkspacePicker({
    *  rail switches between them). */
   pickFirst?: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const q = useEntries();
   const peers = usePeerEntries().data;
   const peerCount = peers?.reduce((n, p) => n + p.entries.length, 0) ?? 0;
@@ -230,7 +230,7 @@ export function WorkspacePicker({
         <span className="flex items-center gap-2">
           {w.emoji ? w.emoji : entryIcon(w.id, "size-4")}
           <span className="min-w-0 flex-1 truncate">{w.label}</span>
-          <span className="text-muted">{w.count}</span>
+          <span className="text-muted">{w.count.toLocaleString(lang)}</span>
         </span>
       ) : (
         <>
