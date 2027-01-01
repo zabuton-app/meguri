@@ -149,7 +149,7 @@ export function inExcludedFolder(
 ): boolean {
   if (folders.size === 0) return false;
   let at = isDir ? relPath.length : relPath.lastIndexOf("/");
-  while (at > 0) {
+  while (at >= 0) {
     if (folders.has(relPath.slice(0, at))) return true;
     at = relPath.lastIndexOf("/", at - 1);
   }
