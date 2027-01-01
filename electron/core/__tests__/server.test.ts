@@ -2472,7 +2472,10 @@ describe("pet spritesheets", () => {
   let dir = "";
 
   beforeAll(async () => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-srv-pet-"));
+    // The server wants the real path, and macOS's temp folder is behind a link.
+    dir = fs.realpathSync(
+      fs.mkdtempSync(path.join(os.tmpdir(), "meguri-srv-pet-")),
+    );
     const file = path.join(dir, "sheet.png");
     fs.writeFileSync(file, SHEET);
     petSheet.mockImplementation((id) =>
