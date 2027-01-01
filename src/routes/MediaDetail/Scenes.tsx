@@ -13,10 +13,18 @@ import { fmtTime, isSameThumbSource, isThumbPendingFor } from "./utils";
 const SCENE_FRAME_DELAY_MS = 400;
 /** How long playback leaves the row alone after the user browses it. */
 const USER_SCROLL_HOLD_MS = 2000;
+/** The boxes' height (h-24), in rem. */
+const BOX_HEIGHT_REM = 6;
+/** The boxes' shape while the video's is unknown. */
+const DEFAULT_RATIO = 5 / 3;
+/** Shapes closer than this are the same: a frame's height is rounded. */
+const RATIO_TOLERANCE = 0.02;
 
 export function Scenes({
   id,
   total,
+  width,
+  height,
   currentSceneIndex = null,
   mediaBase,
   wsId,
@@ -30,6 +38,9 @@ export function Scenes({
 }: {
   id: number;
   total: number;
+  /** The video's size as stored, null when unknown. */
+  width: number | null;
+  height: number | null;
   currentSceneIndex?: number | null;
   mediaBase: string;
   wsId: string;
@@ -63,19 +74,40 @@ export function Scenes({
     };
   }, [id]);
   const framesDue = framesDueId === id;
+  // Every box is as wide as its frame will be, so the row does not shift while
+  // the frames load. The stored size can be wrong: a video rotated by its
+  // metadata is stored unrotated, and then the first frame corrects the boxes.
+  const [frameRatio, setFrameRatio] = useState<{
+    id: number;
+    ratio: number;
+  } | null>(null);
+  const ratio =
+    frameRatio?.id === id
+      ? frameRatio.ratio
+      : width && height
+        ? width / height
+        : DEFAULT_RATIO;
+  const boxWidth = `${BOX_HEIGHT_REM * ratio}rem`;
+  const onFrameSize = (frameWidth: number, frameHeight: number) => {
+    if (!frameWidth || !frameHeight) return;
+    const measured = frameWidth / frameHeight;
+    if (Math.abs(measured / ratio - 1) > RATIO_TOLERANCE)
+      setFrameRatio({ id, ratio: measured });
+  };
   const viewportRef = useRef<HTMLDivElement>(null);
   const sceneButtons = useRef<(HTMLButtonElement | null)[]>([]);
   const heldUntil = useRef(0);
   // The row starts at the first scene.
-  const scrolledFor = useRef(0);
+  const scrolledFor = useRef({ index: 0, ratio });
 
   useEffect(() => {
     if (currentSceneIndex == null) return;
-    if (scrolledFor.current === currentSceneIndex) return;
+    const last = scrolledFor.current;
+    if (last.index === currentSceneIndex && last.ratio === ratio) return;
     const viewport = viewportRef.current;
     const button = sceneButtons.current[currentSceneIndex];
     if (!viewport || !button) return;
-    scrolledFor.current = currentSceneIndex;
+    scrolledFor.current = { index: currentSceneIndex, ratio };
     if (Date.now() < heldUntil.current) return;
 
     const viewportRect = viewport.getBoundingClientRect();
@@ -89,7 +121,7 @@ export function Scenes({
         viewport.clientWidth / 2,
       behavior: reducedMotion ? "auto" : "smooth",
     });
-  }, [currentSceneIndex, framesDue, reducedMotion]);
+  }, [currentSceneIndex, framesDue, ratio, reducedMotion]);
 
   const holdAutoScroll = () => {
     heldUntil.current = Date.now() + USER_SCROLL_HOLD_MS;
@@ -143,7 +175,10 @@ export function Scenes({
                     : ""
                 }`}
               >
-                <Skeleton className="h-24 w-40 rounded-none" />
+                <Skeleton
+                  className="h-24 rounded-none"
+                  style={{ width: boxWidth }}
+                />
               </div>
             ))}
           {framesDue &&
@@ -155,6 +190,8 @@ export function Scenes({
                   key={i}
                   id={id}
                   sec={sec}
+                  boxWidth={boxWidth}
+                  onFrameSize={onFrameSize}
                   isCurrent={i === currentSceneIndex}
                   buttonRef={(el) => {
                     sceneButtons.current[i] = el;
@@ -180,6 +217,8 @@ export function Scenes({
 function SceneThumb({
   id,
   sec,
+  boxWidth,
+  onFrameSize,
   isCurrent,
   buttonRef,
   mediaBase,
@@ -192,6 +231,8 @@ function SceneThumb({
 }: {
   id: number;
   sec: number;
+  boxWidth: string;
+  onFrameSize: (width: number, height: number) => void;
   isCurrent: boolean;
   buttonRef: (el: HTMLButtonElement | null) => void;
   mediaBase: string;
@@ -215,15 +256,21 @@ function SceneThumb({
         } ${isCurrent ? "outline-2 outline-offset-2 outline-[var(--c-fg)]" : ""}`}
         title={t("scene.seekTo", { time: fmtTime(sec) })}
       >
-        {/* Reserve a 16:9-ish box so the skeleton has size before the frame's intrinsic width is known. */}
         {!loaded && <Skeleton className="absolute inset-0 rounded-none" />}
         <img
           src={`${mediaBase}/ws/${wsId}/frame/${id}?t=${sec}`}
           alt={t("scene.alt", { time: fmtTime(sec) })}
           loading="lazy"
-          onLoad={() => setLoaded(true)}
-          className={`h-24 bg-black transition group-hover/scene:opacity-85 ${
-            loaded ? "w-auto opacity-100" : "w-40 opacity-0"
+          onLoad={(e) => {
+            setLoaded(true);
+            onFrameSize(
+              e.currentTarget.naturalWidth,
+              e.currentTarget.naturalHeight,
+            );
+          }}
+          style={{ width: boxWidth }}
+          className={`h-24 max-w-none bg-black object-contain transition group-hover/scene:opacity-85 ${
+            loaded ? "opacity-100" : "opacity-0"
           }`}
         />
         <span className="absolute bottom-1 right-1 rounded-item bg-black/75 px-1 text-2xs tabular-nums text-white">
