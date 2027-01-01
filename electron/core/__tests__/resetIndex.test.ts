@@ -244,7 +244,9 @@ describe("resetIndex", () => {
     await fsp.writeFile(f, "AAAAAAAAAA");
     await scan();
     const a = idOf("a.mp4");
-    const { mtime } = fs.statSync(f);
+    // In whole seconds, as the scan compares it: the Date in `stat.mtime` is
+    // rounded to the millisecond, which can carry into the next second.
+    const mtime = Math.floor(fs.statSync(f).mtimeMs / 1000);
     // Same size, mtime put back: a plain scan sees no change.
     await fsp.writeFile(f, "BBBBBBBBBB");
     fs.utimesSync(f, mtime, mtime);
