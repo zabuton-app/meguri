@@ -1112,26 +1112,30 @@ describe("runScan", () => {
       expect(fs.existsSync(thumb_path!)).toBe(false);
     });
 
-    it("keeps the thumbnail when the image cannot be read", async () => {
-      write("a.mp3", "AAAAAAAAAA");
-      write("cover.jpg", "CCCCCCCCCC");
-      touch("cover.jpg", 100);
-      await scan();
-      const before = cover("a.mp3");
-
-      // Changed, so the scan reads it again, and finds it locked.
-      write("cover.jpg", "a larger image");
-      await fsp.chmod(path.join(root, "cover.jpg"), 0o000);
-      media.thumbSources = [];
-      try {
+    // chmod cannot lock a file on Windows, nor for root.
+    it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+      "keeps the thumbnail when the image cannot be read",
+      async () => {
+        write("a.mp3", "AAAAAAAAAA");
+        write("cover.jpg", "CCCCCCCCCC");
+        touch("cover.jpg", 100);
         await scan();
-      } finally {
-        await fsp.chmod(path.join(root, "cover.jpg"), 0o644);
-      }
+        const before = cover("a.mp3");
 
-      expect(madeFrom("a.mp3")).toEqual([]);
-      expect(cover("a.mp3")).toEqual(before);
-    });
+        // Changed, so the scan reads it again, and finds it locked.
+        write("cover.jpg", "a larger image");
+        await fsp.chmod(path.join(root, "cover.jpg"), 0o000);
+        media.thumbSources = [];
+        try {
+          await scan();
+        } finally {
+          await fsp.chmod(path.join(root, "cover.jpg"), 0o644);
+        }
+
+        expect(madeFrom("a.mp3")).toEqual([]);
+        expect(cover("a.mp3")).toEqual(before);
+      },
+    );
 
     it("tries a failed image again once it changes", async () => {
       write("a.mp3", "AAAAAAAAAA");
