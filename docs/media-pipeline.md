@@ -238,12 +238,22 @@ The image a thumbnail came from is stored on the audio file's row
 compares it with the image it would pick now, for the audio files whose
 thumbnail does not come from the file itself: those with a stored image, and
 those with no cover at all. When they differ (an image added, changed, moved
-or removed, or an existing library scanned for the first time since) the row
-goes back to `'pending'`, and the thumbnail pass makes its thumbnail again, or
-removes it when nothing matches any more. An image the scan could not read
-(its folder could not be listed, it could not be stat'ed or hashed) keeps the
-thumbnail as it is. A thumbnail that failed from an image is stored with that
-image too, so it is tried again once the image changes.
+or removed, or an existing library scanned for the first time since) the
+thumbnail pass takes the file too, and makes its thumbnail again, or removes it
+when nothing matches any more.
+
+The row is written only once there is a result, so a failure leaves it as it
+was and the next scan finds the same difference again:
+
+- The audio file cannot be probed: nothing changes, the stored metadata
+  included. Only when the audio file itself changed is the row marked
+  `'error'`, as its stored metadata describes the old content.
+- The image cannot be read (its folder could not be listed, or it could not be
+  stat'ed or opened): the thumbnail and its stored source stay. A new or changed
+  audio file still gets its metadata.
+- The image can be read but no thumbnail can be made from it: the failure is
+  stored with the image, so it is tried again once the image changes, not on
+  every scan.
 
 `FileRow.hasThumb` (derived from `thumb_path IS NOT NULL`) is what the renderer
 keys on, since `thumb_status` alone cannot distinguish a produced thumbnail from

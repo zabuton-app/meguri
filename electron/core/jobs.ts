@@ -29,7 +29,9 @@ import {
 } from "./autoTagDeriver.js";
 import { pool } from "./concurrency.js";
 import {
-  resetChangedSidecarCovers,
+  audioWithChangedCover,
+  isReadable,
+  keepCoverThumb,
   setCoverSource,
   sidecarCovers,
   type CoverSource,
@@ -421,23 +423,26 @@ export async function runScan(
     return stats;
   }
 
+  // --- thumbnail/meta (parallel) ---
+  let pending = q.filesNeedingThumb(db, core.rootId);
   // Audio whose cover next to it was added, changed or removed (#962) gets
   // its thumbnail made again, and so does an existing library's audio that
   // has one now. Not from an image the scan could not read: that keeps the
-  // thumbnail as it is.
+  // thumbnail as it is. These rows are not marked 'pending': until the new
+  // result is written they stay as they are, so a failure or a stopped scan
+  // loses nothing and the next scan finds the same difference again.
   const coverFor = sidecarCovers(discovered);
   const unhashed = new Set(unreadable.map((u) => u.relPath));
-  resetChangedSidecarCovers(
+  const coverChanged = audioWithChangedCover(
     db,
     core.rootId,
     coverFor,
     (relPath) => isUnreadable(relPath) || unhashed.has(relPath),
   );
-
-  // --- thumbnail/meta (parallel) ---
+  const onlyCoverChanged = new Set(coverChanged.map((f) => f.id));
+  pending = [...pending, ...coverChanged];
   // Rows walk() could not reach would only fail here and be marked 'error'
   // for good; leave them pending for a scan that can read them.
-  let pending = q.filesNeedingThumb(db, core.rootId);
   if (unreadablePaths.length > 0) {
     pending = pending.filter((f) => !isUnreadable(f.rel_path));
   }
@@ -469,18 +474,25 @@ export async function runScan(
     /** Audio only: the image next to the file its thumbnail came from, or
      *  null when it came from the file itself or there is none. */
     cover?: CoverSource | null;
+    /** Audio only: the image to use could not be read, so the metadata is
+     *  written and the thumbnail stays as it is (see keepCoverThumb). */
+    keepThumb?: boolean;
   };
   const THUMB_FLUSH_EVERY = 32;
   let buffer: ThumbResult[] = [];
 
   const persistOne = (r: ThumbResult): void => {
     q.updateExtractedMeta(db, r.id, r.meta);
-    if (r.skipThumb) {
-      q.setThumb(db, r.id, null, "done");
+    if (r.keepThumb) {
+      keepCoverThumb(db, r.id);
     } else {
-      q.setThumb(db, r.id, r.ok ? r.dest : null, r.ok ? "done" : "error");
+      if (r.skipThumb) {
+        q.setThumb(db, r.id, null, "done");
+      } else {
+        q.setThumb(db, r.id, r.ok ? r.dest : null, r.ok ? "done" : "error");
+      }
+      if (r.kind === "audio") setCoverSource(db, r.id, r.cover ?? null);
     }
-    if (r.kind === "audio") setCoverSource(db, r.id, r.cover ?? null);
     // No FTS re-sync: derived tags are namespaced, and tags_text carries only
     // the user's own (as in backfillDerivedTags).
     applyAutoMetaTags(db, r.id, { kind: r.kind, ...r.meta });
@@ -536,10 +548,10 @@ export async function runScan(
   // left 'pending' for the next scan. Failures are counted so a tool that is
   // broken outright (every file failing) still surfaces as a scan error.
   let failed = 0;
-  // Audio without cover art never attempts a thumbnail, so it counts towards
-  // neither success nor failure of the tooling — it is taken out of the
-  // denominator of the all-failed check below.
-  let noCoverArt = 0;
+  // Audio without cover art, or kept as it is because it or its cover cannot be
+  // read, counts towards neither success nor failure of the tooling — it is
+  // taken out of the denominator of the all-failed check below.
+  let notAttempted = 0;
   const processOne = async (f: (typeof pending)[number]): Promise<void> => {
     if (signal?.aborted) return;
     const kind = f.kind as Kind;
@@ -566,6 +578,14 @@ export async function runScan(
         // and never counts towards the progress total. A later change to the
         // file resets it to 'pending' through syncFiles() like any other row.
         if (meta.raw == null) {
+          // The file itself is unchanged, so what is stored still holds: keep
+          // all of it, and the next scan tries the new cover again. Not a
+          // failure of the tooling, which would fail every scan for as long as
+          // the file cannot be read.
+          if (onlyCoverChanged.has(f.id)) {
+            notAttempted++;
+            return;
+          }
           failed++;
           buffer.push({ id: f.id, kind, dest, ok: false, meta });
           if (buffer.length >= THUMB_FLUSH_EVERY) flush();
@@ -588,6 +608,22 @@ export async function runScan(
             signal,
           );
           if (signal?.aborted) return;
+          // Told apart from a broken image, which is stored as failed and not
+          // tried again until it changes: this one may be readable next time
+          // with the same date and size.
+          if (!coverOk && !(await isReadable(image))) {
+            notAttempted++;
+            buffer.push({
+              id: f.id,
+              kind,
+              dest,
+              ok: false,
+              meta,
+              keepThumb: true,
+            });
+            if (buffer.length >= THUMB_FLUSH_EVERY) flush();
+            return;
+          }
           // Stored on failure too, so a fixed image is tried again.
           if (!coverOk) failed++;
           buffer.push({ id: f.id, kind, dest, ok: coverOk, meta, cover });
@@ -598,7 +634,7 @@ export async function runScan(
           // The thumbnail of an image since removed goes with it. Best-effort:
           // the row no longer points at it either way.
           await fsp.rm(dest, { force: true }).catch(() => {});
-          noCoverArt++;
+          notAttempted++;
           buffer.push({
             id: f.id,
             kind,
@@ -713,7 +749,7 @@ export async function runScan(
   // scans and reporting success with zero thumbnails — is worse. Raised only
   // after the backfill/prune passes above, so a file that fails on every scan
   // cannot starve them indefinitely.
-  const attempted = pending.length - noCoverArt;
+  const attempted = pending.length - notAttempted;
   if (failed > 0 && failed === attempted && !signal?.aborted) {
     // A drive or share that went away during the thumbnails fails them all
     // too: say so, rather than blame ffmpeg (#313). An unmounted mountpoint

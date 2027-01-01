@@ -3,6 +3,7 @@
 // folder's `cover.*`, `folder.*` or `front.*`. Only the images the walk found
 // are looked at, so no folder is read again and an image a scan exclusion
 // leaves out is not used.
+import fsp from "node:fs/promises";
 import path from "node:path";
 import type { DB } from "./db.js";
 import type { Discovered } from "./scan.js";
@@ -83,22 +84,24 @@ export function sidecarCovers(
 }
 
 /**
- * Sends back to the thumbnail pass the audio files whose cover would now come
- * from another image than the one stored, or from none: an image added,
- * changed or removed. Only files without an embedded cover are looked at (a
- * thumbnail with no source stored came from the file itself, which wins), and
- * a file whose image could not be read keeps its thumbnail as it is. Returns
- * how many were sent back.
+ * The audio files whose cover would now come from another image than the one
+ * stored, or from none: an image added, changed or removed. Only files without
+ * an embedded cover are looked at (a thumbnail with no source stored came from
+ * the file itself, which wins), and a file whose image could not be read is
+ * left out. Nothing is written: a file is found again by every scan until its
+ * thumbnail has been made. Files already waiting for a thumbnail are not
+ * included.
  */
-export function resetChangedSidecarCovers(
+export function audioWithChangedCover(
   db: DB,
   rootId: number,
   coverFor: (audioRelPath: string) => Discovered | null,
   unreadable: (relPath: string) => boolean,
-): number {
+): { id: number; rel_path: string; abs_path: string; kind: string }[] {
   const rows = db
     .prepare(
-      `SELECT id, rel_path, cover_rel_path, cover_mtime, cover_size FROM files
+      `SELECT id, rel_path, abs_path, kind, cover_rel_path, cover_mtime, cover_size
+       FROM files
        WHERE root_id = ? AND kind = 'audio' AND deleted_at IS NULL
          AND thumb_status != 'pending'
          AND (cover_rel_path IS NOT NULL
@@ -107,30 +110,52 @@ export function resetChangedSidecarCovers(
     .all(rootId) as {
     id: number;
     rel_path: string;
+    abs_path: string;
+    kind: string;
     cover_rel_path: string | null;
     cover_mtime: number | null;
     cover_size: number | null;
   }[];
-  const changed: number[] = [];
-  for (const r of rows) {
-    if (r.cover_rel_path !== null && unreadable(r.cover_rel_path)) continue;
+  return rows.filter((r) => {
+    if (r.cover_rel_path !== null && unreadable(r.cover_rel_path)) return false;
     const now = coverFor(r.rel_path);
-    if (now && unreadable(now.relPath)) continue;
-    const same = now
-      ? now.relPath === r.cover_rel_path &&
-        now.mtime === r.cover_mtime &&
-        now.size === r.cover_size
-      : r.cover_rel_path === null;
-    if (!same) changed.push(r.id);
+    if (!now) return r.cover_rel_path !== null;
+    if (unreadable(now.relPath)) return false;
+    return (
+      now.relPath !== r.cover_rel_path ||
+      now.mtime !== r.cover_mtime ||
+      now.size !== r.cover_size
+    );
+  });
+}
+
+/** Whether the file's content can be read now, not just its name and size. */
+export async function isReadable(file: string): Promise<boolean> {
+  try {
+    const handle = await fsp.open(file, "r");
+    try {
+      await handle.read(Buffer.alloc(1), 0, 1, 0);
+    } finally {
+      await handle.close();
+    }
+    return true;
+  } catch {
+    return false;
   }
-  if (changed.length === 0) return 0;
-  const reset = db.prepare(
-    "UPDATE files SET thumb_status = 'pending' WHERE id = ?",
-  );
-  db.transaction(() => {
-    for (const id of changed) reset.run(id);
-  })();
-  return changed.length;
+}
+
+/**
+ * Settles an audio file whose cover could not be read, leaving its thumbnail
+ * and the source stored for it as they are, so the next scan compares again. A
+ * thumbnail with no source came from a cover the file no longer embeds, and is
+ * let go.
+ */
+export function keepCoverThumb(db: DB, fileId: number): void {
+  db.prepare(
+    `UPDATE files SET thumb_status = 'done',
+       thumb_path = CASE WHEN cover_rel_path IS NOT NULL THEN thumb_path END
+     WHERE id = ?`,
+  ).run(fileId);
 }
 
 export function setCoverSource(
