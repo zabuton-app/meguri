@@ -229,4 +229,15 @@ describe("BulkTagDialog", () => {
     open([row(1, [])]);
     expect(screen.getByText("No tags")).toBeTruthy();
   });
+
+  it("does not take the Enter that confirms an IME conversion as submit", () => {
+    open();
+    const input = screen.getByLabelText("Add a tag");
+    fireEvent.change(input, { target: { value: "바다" } });
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    expect(screen.getByText("0 to add / 0 to remove")).toBeTruthy();
+    expect((input as HTMLInputElement).value).toBe("바다");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(screen.getByText("1 to add / 0 to remove")).toBeTruthy();
+  });
 });

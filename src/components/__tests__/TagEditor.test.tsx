@@ -54,4 +54,14 @@ describe("TagEditor", () => {
     // The text stays put so it can be shortened instead of retyped.
     expect(input.value).toHaveLength(MAX_TAG_NAME + 1);
   });
+
+  it("does not take the Enter that confirms an IME conversion as submit", () => {
+    const { input, onAdd } = setup();
+    fireEvent.change(input, { target: { value: "바다" } });
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    expect(onAdd).not.toHaveBeenCalled();
+    expect(input.value).toBe("바다");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onAdd).toHaveBeenCalledWith("바다");
+  });
 });

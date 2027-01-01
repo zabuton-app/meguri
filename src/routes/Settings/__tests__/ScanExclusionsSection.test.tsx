@@ -309,4 +309,16 @@ describe("ScanExclusionsSection", () => {
       ]),
     );
   });
+
+  it("does not take the Enter that confirms an IME conversion as submit", async () => {
+    renderSection();
+    await ready();
+    fireEvent.change(newField(), { target: { value: "바다" } });
+    fireEvent.keyDown(newField(), { key: "Enter", isComposing: true });
+    expect(fields()).toHaveLength(1);
+    expect(newField().value).toBe("바다");
+    fireEvent.keyDown(newField(), { key: "Enter" });
+    expect(field(2).value).toBe("바다");
+    expect(newField().value).toBe("");
+  });
 });
