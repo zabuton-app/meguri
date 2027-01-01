@@ -28,6 +28,12 @@ import {
   type DeriveAutoTags,
 } from "./autoTagDeriver.js";
 import { pool } from "./concurrency.js";
+import {
+  resetChangedSidecarCovers,
+  setCoverSource,
+  sidecarCovers,
+  type CoverSource,
+} from "./sidecarCover.js";
 import { realPathInsideRoot } from "./paths.js";
 import { backfillExif } from "./exifBackfill.js";
 import {
@@ -133,7 +139,8 @@ export async function resetIndex(
          width = NULL, height = NULL, duration = NULL, codec = NULL, fps = NULL,
          captured_at = NULL, meta = NULL, exif = NULL, sample_rate = NULL,
          bit_depth = NULL, channels = NULL, bit_rate = NULL, thumb_path = NULL,
-         thumb_status = 'pending'
+         thumb_status = 'pending', cover_rel_path = NULL, cover_mtime = NULL,
+         cover_size = NULL
        WHERE root_id = ? AND ${notKept}`,
     ).run(now, core.rootId, keptJson);
   })();
@@ -414,6 +421,19 @@ export async function runScan(
     return stats;
   }
 
+  // Audio whose cover next to it was added, changed or removed (#962) gets
+  // its thumbnail made again, and so does an existing library's audio that
+  // has one now. Not from an image the scan could not read: that keeps the
+  // thumbnail as it is.
+  const coverFor = sidecarCovers(discovered);
+  const unhashed = new Set(unreadable.map((u) => u.relPath));
+  resetChangedSidecarCovers(
+    db,
+    core.rootId,
+    coverFor,
+    (relPath) => isUnreadable(relPath) || unhashed.has(relPath),
+  );
+
   // --- thumbnail/meta (parallel) ---
   // Rows walk() could not reach would only fail here and be marked 'error'
   // for good; leave them pending for a scan that can read them.
@@ -446,6 +466,9 @@ export async function runScan(
      *  later is still picked up: writing the tag changes size/mtime, which
      *  syncFiles() resets back to 'pending'. */
     skipThumb?: boolean;
+    /** Audio only: the image next to the file its thumbnail came from, or
+     *  null when it came from the file itself or there is none. */
+    cover?: CoverSource | null;
   };
   const THUMB_FLUSH_EVERY = 32;
   let buffer: ThumbResult[] = [];
@@ -457,6 +480,7 @@ export async function runScan(
     } else {
       q.setThumb(db, r.id, r.ok ? r.dest : null, r.ok ? "done" : "error");
     }
+    if (r.kind === "audio") setCoverSource(db, r.id, r.cover ?? null);
     // No FTS re-sync: derived tags are namespaced, and tags_text carries only
     // the user's own (as in backfillDerivedTags).
     applyAutoMetaTags(db, r.id, { kind: r.kind, ...r.meta });
@@ -531,7 +555,7 @@ export async function runScan(
       const meta = await extractMeta(abs, kind, signal);
 
       // Audio always needs its metadata (duration), and gets a thumbnail only
-      // when the file embeds cover art.
+      // when the file embeds cover art or an image next to it is its cover.
       if (kind === "audio") {
         if (signal?.aborted) return;
         // A failed probe (timeout, transient IO error, unparseable output)
@@ -548,7 +572,32 @@ export async function runScan(
           return;
         }
         const coverIndex = coverArtStreamIndex(meta.raw);
+        const sidecar = coverIndex == null ? coverFor(f.rel_path) : null;
+        if (sidecar) {
+          const cover = {
+            relPath: sidecar.relPath,
+            mtime: sidecar.mtime,
+            size: sidecar.size,
+          };
+          const image = await realPathInsideRoot(sidecar.absPath, core.root);
+          if (!image) throw new Error("cover path is outside scan root");
+          // The image's size is not known here, so it takes a slot as a
+          // large image of unknown size does.
+          const coverOk = await withScanDecodeSlot(
+            () => generateThumb(image, "image", dest, signal),
+            signal,
+          );
+          if (signal?.aborted) return;
+          // Stored on failure too, so a fixed image is tried again.
+          if (!coverOk) failed++;
+          buffer.push({ id: f.id, kind, dest, ok: coverOk, meta, cover });
+          if (buffer.length >= THUMB_FLUSH_EVERY) flush();
+          return;
+        }
         if (coverIndex == null) {
+          // The thumbnail of an image since removed goes with it. Best-effort:
+          // the row no longer points at it either way.
+          await fsp.rm(dest, { force: true }).catch(() => {});
           noCoverArt++;
           buffer.push({
             id: f.id,
