@@ -6,7 +6,8 @@
 // cannot demux (mkv/avi/wmv/flv/ts) are remuxed on the fly to fragmented MP4 with ffmpeg
 // and served. Audio the built-in player cannot decode, such as Dolby Digital or
 // DTS, is converted to AAC. Video it cannot decode, such as ProRes or MPEG-4
-// Part 2, uses an H.264 preview instead of stream copy.
+// Part 2, uses an H.264 preview instead of stream copy, and so does any video
+// asked for with ?preview=1 (HEVC on a machine that cannot decode it).
 // Both streams support time seeking via ?t=<seconds>.
 //
 // URLs have the form /ws/<workspaceId>/<kind>/<fileId> (kind = thumb|media|frame|waveform|download).
@@ -43,6 +44,7 @@ import {
 } from "./videoPreview.js";
 import { scopedLog } from "./logger.js";
 import {
+  FORCE_VIDEO_PREVIEW_PARAM,
   PREVIEW_AUDIO_TRACK_PARAM,
   REMUX_CONTAINERS,
   hasRemuxVideo,
@@ -449,8 +451,11 @@ async function handle(
     }
     // Repack unsupported containers. A codec the player cannot decode needs a
     // conversion even when it lives in a container Chromium can demux, such
-    // as MOV.
-    const videoPreview = file.kind === "video" && needsVideoPreview(codec);
+    // as MOV, and so does one the player could not decode after all.
+    const videoPreview =
+      file.kind === "video" &&
+      (needsVideoPreview(codec) ||
+        url.searchParams.get(FORCE_VIDEO_PREVIEW_PARAM) === "1");
     const remux = videoPreview || remuxContainer;
     const directAac =
       !videoPreview &&

@@ -1883,6 +1883,29 @@ describe("codecs the player cannot decode", () => {
     },
   );
 
+  it.each(["hevc.mp4", "hevc.mkv"])(
+    "serves %s as a preview when the player asks for one",
+    async (name) => {
+      const { clip, url } = await indexed(
+        name,
+        ["-c:v", "libx265", "-tag:v", "hvc1", "-x265-params", "log-level=none"],
+        ["-c:a", "aac"],
+      );
+      const original = fs.readFileSync(clip);
+      expect(await served(`${url}?preview=1&t=0.5`)).toEqual(["h264", "aac"]);
+      expect(fs.readFileSync(clip)).toEqual(original);
+    },
+  );
+
+  it("copies HEVC out of a remux unless asked for a preview", async () => {
+    const { url } = await indexed(
+      "hevc-copy.mkv",
+      ["-c:v", "libx265", "-tag:v", "hvc1", "-x265-params", "log-level=none"],
+      ["-c:a", "aac"],
+    );
+    expect(await served(url)).toEqual(["hevc", "aac"]);
+  });
+
   it("previews a remux whose copy FFmpeg refuses", async () => {
     // The MP4 muxer has no tag for VP8, so copying it out of MKV writes nothing.
     const { url } = await indexed(

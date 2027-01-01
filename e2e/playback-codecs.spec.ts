@@ -13,7 +13,9 @@ import {
 } from "./fixtures/helpers";
 
 // Each clip must show a picture, sound and advancing time in the detail view:
-// ordinary videos (#299) and codecs Chromium cannot decode (#294).
+// ordinary videos (#299), codecs Chromium cannot decode (#294), and HEVC,
+// which Chromium on Linux decodes only in hardware: the server serves it as it
+// is and the player switches to the preview when it shows no picture (#413).
 const H264 = ["-c:v", "libx264", "-pix_fmt", "yuv420p"];
 const CLIPS: Record<string, string[]> = {
   "H.264 AAC.mp4": [...H264, "-c:a", "aac"],
@@ -24,6 +26,9 @@ const CLIPS: Record<string, string[]> = {
   "ALAC.mov": [...H264, "-c:a", "alac"],
   // The copy fails, so the server retries it as a preview.
   "VP8.mkv": ["-c:v", "libvpx", "-c:a", "libvorbis"],
+  ...(process.platform === "linux"
+    ? { "HEVC.mp4": ["-c:v", "libx265", "-tag:v", "hvc1", "-c:a", "aac"] }
+    : {}),
 };
 // How the ordinary videos are served: the MP4 as it is, a Range request
 // answered with 206, and the MKV as a remux streamed with 200.
@@ -31,20 +36,13 @@ const SERVED_WITH: Record<string, number> = {
   "H.264 AAC.mp4": 206,
   "H.264 AAC.mkv": 200,
 };
-// The exception: HEVC is served as it is, and Chromium on Linux has no decoder
-// for it, so the player says the picture could not be decoded instead of
-// playing sound over a black frame.
-const NO_PICTURE: Record<string, string[]> =
-  process.platform === "linux"
-    ? { "HEVC.mp4": ["-c:v", "libx265", "-tag:v", "hvc1", "-c:a", "aac"] }
-    : {};
 
 test("plays ordinary videos and codecs Chromium cannot decode", async () => {
   test.setTimeout(180_000);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-codecs-e2e-"));
   const media = path.join(tmp, "media");
   fs.mkdirSync(media);
-  for (const [name, codecs] of Object.entries({ ...CLIPS, ...NO_PICTURE })) {
+  for (const [name, codecs] of Object.entries(CLIPS)) {
     execFileSync(ffmpeg!, [
       "-v",
       "error",
@@ -117,15 +115,6 @@ test("plays ordinary videos and codecs Chromium cannot decode", async () => {
           audio: true,
           playing: true,
         });
-        await closeTopDialog(page);
-      });
-    }
-    for (const name of Object.keys(NO_PICTURE)) {
-      await test.step(name, async () => {
-        await page.getByTestId("media-card").filter({ hasText: name }).click();
-        await expect(
-          page.getByText("The picture could not be decoded", { exact: false }),
-        ).toBeVisible({ timeout: 20_000 });
         await closeTopDialog(page);
       });
     }

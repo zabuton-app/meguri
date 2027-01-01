@@ -11,6 +11,7 @@
 // may have to wait for it — and for the page holding the start item.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePlaybackNav } from "@/components/MediaNavContext";
+import type { FileRow } from "@/ipc/types";
 import {
   advance,
   back,
@@ -66,12 +67,13 @@ export interface UsePlaybackQueueResult {
 }
 
 function toQueueItems(
-  rows: readonly { id: number; workspaceId: string; kind: string }[],
+  rows: readonly Pick<FileRow, "id" | "workspaceId" | "kind" | "codec">[],
 ): QueueItem[] {
   return rows.map((row) => ({
     workspaceId: row.workspaceId,
     fileId: row.id,
     kind: row.kind,
+    codec: row.codec,
   }));
 }
 

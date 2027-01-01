@@ -72,15 +72,18 @@ import { CTRL_BUTTON_CLASS } from "./controlBar";
 import { useVideoZoom } from "./useVideoZoom";
 import { useSubtitleDrag } from "./useSubtitleDrag";
 import {
+  isForcedVideoPreview,
   previewAudioTrackOf,
   streamOffsetOf,
   withPreviewAudioTrack,
   withStreamSeek,
+  withVideoPreview,
 } from "@/lib/mediaSrc";
 import {
   isFatalMediaError,
   MEDIA_ERR_ABORTED,
   MEDIA_ERR_NETWORK,
+  MEDIA_ERR_SRC_NOT_SUPPORTED,
 } from "@/lib/mediaError";
 import { usePlaybackPosition } from "@/hooks/usePlaybackPosition";
 import { useFileShellActions } from "@/hooks/useFileShellActions";
@@ -186,6 +189,12 @@ export const VideoPlayer = forwardRef<
     /** Reopen the stream once at its position after a network error mid-playback. */
     reopenOnNetworkError?: boolean;
     /**
+     * Reload the file once as the H.264 preview when this machine cannot
+     * decode it (see `switchesToPreview`): HEVC plays only where there is a
+     * hardware decoder, which only the failure tells (#413).
+     */
+    fallbackToPreview?: boolean;
+    /**
      * Whether playing here moves the file's resume point (default true). Off
      * for Discovery's in-place preview: sampling a file there must not replace
      * the place it was left at.
@@ -283,6 +292,7 @@ export const VideoPlayer = forwardRef<
     remuxed = false,
     autoplay = true,
     reopenOnNetworkError = false,
+    fallbackToPreview = false,
     recordPosition = true,
     recordPlay = true,
     shortcuts = true,
@@ -613,6 +623,36 @@ export const VideoPlayer = forwardRef<
     restartPreview(v, withPreviewAudioTrack(source, index), at, !v.paused);
   };
 
+  /**
+   * Reload a file this machine cannot decode as the preview, from where it
+   * stood and keeping play or pause; the volume and speed are applied again
+   * when it loads. Once per file: the preview carries its parameter in the
+   * element's src, so a preview that fails too (a host that ignores the
+   * parameter) shows its error. Returns whether it switched.
+   */
+  const switchToPreview = (v: HTMLVideoElement): boolean => {
+    const source = v.getAttribute("src") ?? src;
+    if (!fallbackToPreview || !source || isForcedVideoPreview(source))
+      return false;
+    // Before the metadata, the start position and any seek asked for are
+    // still owed: the preview starts there instead.
+    const at = haveMetadataRef.current
+      ? streamOffsetOf(source) + v.currentTime
+      : (deferredSeekRef.current ??
+        (appliedStartRef.current ? streamOffsetOf(source) : startAt));
+    const resume = !v.paused || (v.autoplay && v.played.length === 0);
+    log.info("video not decoded here, switching to the preview", { src });
+    cancelQueuedSeek();
+    deferredSeekRef.current = null;
+    if (retryTimerRef.current != null) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+    netRetriedRef.current = false;
+    restartPreview(v, withVideoPreview(source), at, resume);
+    return true;
+  };
+
   /** Map a MediaError to the message shown, or handle the transient cases.
    *  Shared by the element's `error` event and adoption (an element that
    *  failed while parked has no event left to deliver). */
@@ -638,6 +678,7 @@ export const VideoPlayer = forwardRef<
       );
       return;
     }
+    if (code === MEDIA_ERR_SRC_NOT_SUPPORTED && switchToPreview(v)) return;
     log.error("video error", {
       src,
       currentSrc: v.currentSrc,
@@ -649,7 +690,7 @@ export const VideoPlayer = forwardRef<
     // that loads restores the retry (see onLoadedMetadata).
     if (
       code === MEDIA_ERR_NETWORK &&
-      reopenOnNetworkError &&
+      (reopenOnNetworkError || isForcedVideoPreview(v.getAttribute("src"))) &&
       haveMetadataRef.current &&
       !netRetriedRef.current
     ) {
@@ -1365,8 +1406,15 @@ export const VideoPlayer = forwardRef<
             const v = ref.current;
             // A codec this Chromium has no decoder for, such as HEVC on Linux,
             // loads and plays its sound with a black picture and no error. The
-            // scan measured a picture (width), so report it as undecodable.
-            if (v && width != null && width > 0 && v.videoWidth === 0) {
+            // scan measured a picture (width), so switch to the preview where
+            // that can help, or report it as undecodable. The playlist may not
+            // know the width yet; a codec that can switch has a picture.
+            if (
+              v &&
+              v.videoWidth === 0 &&
+              (fallbackToPreview || (width != null && width > 0))
+            ) {
+              if (switchToPreview(v)) return;
               log.error("video loaded without a picture", { src });
               setError(t("player.errNoPicture"));
             }

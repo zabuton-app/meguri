@@ -1,5 +1,6 @@
 import {
   DEFAULT_AUDIO_TRACK,
+  FORCE_VIDEO_PREVIEW_PARAM,
   PREVIEW_AUDIO_TRACK_PARAM,
 } from "@shared/playbackTracks";
 
@@ -62,13 +63,31 @@ export function previewAudioTrackOf(src: string | null): number {
   }
 }
 
-/** Strip seek and track options so the current preview can be handed off. */
+/** `src` served as the H.264 preview, whatever the codec. */
+export function withVideoPreview(src: string): string {
+  const url = new URL(src);
+  url.searchParams.set(FORCE_VIDEO_PREVIEW_PARAM, "1");
+  return url.toString();
+}
+
+/** Whether `src` asks for the preview (see `withVideoPreview`). */
+export function isForcedVideoPreview(src: string | null): boolean {
+  if (!src) return false;
+  try {
+    return new URL(src).searchParams.get(FORCE_VIDEO_PREVIEW_PARAM) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** Strip seek, track and preview options so the current preview can be handed off. */
 export function withoutPlaybackOptions(src: string | null): string {
   if (!src) return "";
   try {
     const url = new URL(src);
     url.searchParams.delete("t");
     url.searchParams.delete(PREVIEW_AUDIO_TRACK_PARAM);
+    url.searchParams.delete(FORCE_VIDEO_PREVIEW_PARAM);
     return url.toString();
   } catch {
     return src;

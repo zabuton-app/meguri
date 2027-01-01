@@ -52,7 +52,11 @@ import { ZoomableImage } from "./ZoomableImage";
 import { asksToPlay } from "@/lib/fileHref";
 import { VideoPlayer, type PlayerHandle } from "./VideoPlayer";
 import { hasHdrTransfer } from "@/video/colorGrade";
-import { needsVideoPreview, isRemuxedVideo } from "@shared/playbackTracks";
+import {
+  needsVideoPreview,
+  isRemuxedVideo,
+  switchesToPreview,
+} from "@shared/playbackTracks";
 import { useAudioActions } from "@/audio/useAudioPlayer";
 import { hasThumbFile, thumbUrl } from "@/lib/thumbUrl";
 import { mediaSrcOf } from "@/lib/mediaSrc";
@@ -527,6 +531,7 @@ export default function MediaDetail() {
                     autoplay={autoplay}
                     // The server can end a video preview that stops reading.
                     reopenOnNetworkError={needsVideoPreview(d.codec)}
+                    fallbackToPreview={switchesToPreview(d.codec)}
                     navKeys={navBinding}
                     fullscreenTargetRef={modalRef}
                     zoomable

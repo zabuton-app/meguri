@@ -33,6 +33,8 @@ describe("mediaSrc", () => {
       false,
     );
     expect(isSameMediaSource(`${SRC}?audioTrack=1&t=90`, SRC)).toBe(true);
+    // A preview the player switched to is still the same file (#413).
+    expect(isSameMediaSource(`${SRC}?preview=1&t=90`, SRC)).toBe(true);
     // Other query parameters still tell sources apart.
     expect(isSameMediaSource(`${SRC}?v=1`, `${SRC}?v=2`)).toBe(false);
     expect(isSameMediaSource(null, "")).toBe(true);
