@@ -2,15 +2,17 @@
 // menu's `tag:` page alike.
 import { TAG_SEARCH_PREFIX } from "@shared/tags";
 import type { TagSummary } from "@/ipc/types";
-import type { TFunc } from "@/i18n/I18nProvider";
+import type { Lang, TFunc } from "@/i18n/I18nProvider";
 import { tagHumanLabel } from "@/lib/tagLabel";
 
 export function TagSuggestionLabel({
   t,
+  lang,
   tag,
   held,
 }: {
   t: TFunc;
+  lang: Lang;
   tag: TagSummary;
   /** False for a tag held only in other workspaces, which gets a note. */
   held: boolean;
@@ -32,7 +34,7 @@ export function TagSuggestionLabel({
         </span>
       )}
       <span className="ml-auto shrink-0 text-xs tabular-nums text-muted">
-        {tag.fileCount}
+        {tag.fileCount.toLocaleString(lang)}
       </span>
     </>
   );
