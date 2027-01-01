@@ -73,6 +73,9 @@ export const api = {
   libraryMergeRetry: () => invoke("library_merge_retry"),
   /** App + runtime versions for the Settings "About" section. */
   aboutInfo: () => invoke("about_info"),
+  /** The file the OS last asked to open, once: null when there is none, or
+   *  when no workspace has indexed it. */
+  openedFileTake: () => invoke("opened_file_take"),
   workspaceStats: () => invoke("workspace_stats"),
   workspacesList: () => invoke("workspaces_list"),
   workspaceAdd: () => invoke("workspace_add"),
@@ -421,6 +424,9 @@ export const events = {
   /** The tray asks to open Settings on a tab. */
   onSettingsOpen: (cb: (tab: string) => void): Unlisten =>
     bridge.on("settings:open", (p) => cb((p as { tab: string }).tab)),
+  /** The OS asked to open a file: take it with api.openedFileTake(). */
+  onFileOpened: (cb: () => void): Unlisten =>
+    bridge.on("file:opened", () => cb()),
   onLibraryMerge: (cb: (e: LibraryMergeEvent) => void): Unlisten =>
     bridge.on("library:merge", (p) => cb(p as LibraryMergeEvent)),
   onCssThemesChanged: (cb: (s: CssThemesState) => void): Unlisten =>

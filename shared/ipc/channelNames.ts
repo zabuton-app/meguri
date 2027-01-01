@@ -30,6 +30,7 @@ export const INVOKE_CHANNELS = [
   "app_status",
   "library_merge_retry",
   "about_info",
+  "opened_file_take",
   "workspace_stats",
   "workspaces_list",
   "workspace_add",
@@ -197,6 +198,7 @@ export const EVENT_CHANNELS = [
   "commands:changed",
   "peers:changed",
   "remote:playback-command",
+  "file:opened",
 ] as const;
 
 export type PreloadInvokeChannel = (typeof PRELOAD_INVOKE_CHANNELS)[number];

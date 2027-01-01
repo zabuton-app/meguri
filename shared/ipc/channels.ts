@@ -322,6 +322,7 @@ export const ChannelInputs = {
   app_status: z.void(),
   library_merge_retry: z.void(),
   about_info: z.void(),
+  opened_file_take: z.void(),
   workspace_stats: z.void(),
   workspaces_list: z.void(),
   workspace_add: z.void(),
@@ -828,6 +829,7 @@ export interface ChannelOutputs {
   app_status: AppStatus;
   library_merge_retry: void;
   about_info: AboutInfo;
+  opened_file_take: OpenedFileTarget | null;
   workspace_stats: WorkspaceStats;
   workspaces_list: WorkspacesList;
   workspace_add: WorkspaceAddResult;
@@ -1063,6 +1065,15 @@ type AssertChannelOutputsMatch =
         "INVOKE_CHANNELS / PRELOAD_INVOKE_CHANNELS missing from ChannelOutputs",
         Exclude<InvokeChannel, ChannelOutputKeys>,
       ];
+
+/**
+ * Where a file the OS asked the app to open ("Open with") is shown: its
+ * detail view in the workspace that has indexed it (opened_file_take).
+ */
+export interface OpenedFileTarget {
+  workspaceId: string;
+  fileId: number;
+}
 
 /** Static app/runtime info for the About section (Settings). */
 export interface AboutInfo {

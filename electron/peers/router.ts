@@ -49,6 +49,7 @@ export const PEER_ROUTES: { [C in ChannelName]: Route<C> } = {
   app_status: "local",
   library_merge_retry: "local",
   about_info: "local",
+  opened_file_take: "local",
   workspace_stats: { forward: true, scope: "active" },
   workspaces_list: "local",
   workspace_add: "local",

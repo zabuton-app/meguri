@@ -26,6 +26,7 @@ import { useConfigProblemNotifier } from "@/hooks/useConfigProblemNotifier";
 import type { AppRouter } from "@/appRouter";
 import { markStartup } from "@/lib/startupTiming";
 import { useSettingsOpener } from "@/hooks/useSettingsOpener";
+import { useOpenedFileOpener } from "@/hooks/useOpenedFileOpener";
 import { RemotePlayback } from "@/remote/RemotePlayback";
 
 export default function App({ router }: { router: AppRouter }) {
@@ -37,6 +38,7 @@ export default function App({ router }: { router: AppRouter }) {
     [router],
   );
   useSettingsOpener(navigate);
+  useOpenedFileOpener(navigate);
   useMutationErrorNotifier();
   useFileMetaSync();
   useLibraryRestoreNotifier();

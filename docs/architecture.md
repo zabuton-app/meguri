@@ -261,6 +261,17 @@ lifecycle behavior:
   delay, bounded per minute; past that (or on a launch / integrity failure) the
   user is asked to reload or quit instead of being left with a blank window.
 - A single-instance lock prevents a second copy from launching.
+- A file opened from the OS ("Open with", #634) arrives in the first launch's
+  argv, in a second instance's argv (`second-instance`, relative paths resolved
+  against its working directory) or, on macOS, as `open-file`, possibly before
+  `ready`. `electron/core/openedFile.ts` picks the first existing file from
+  argv, skipping flags, `meguri://` URLs and folders (a folder stays a scan
+  root) and accepting `file://` URLs (Linux's `.desktop` file passes `%U`).
+  Main keeps it and sends `file:opened`; the renderer takes it with
+  `opened_file_take` on mount and on that event, since at a cold start the
+  event can come before it listens. A file a registered workspace has indexed
+  opens its detail view; any other only raises the window, until the
+  standalone view (#635).
 - Crash reports (`electron/core/crashReports.ts`, packaged builds only, or
   `<PREFIX>_CRASH_REPORTS=1` in development): `crashReporter` writes minidumps
   of every process under `app.getPath("crashDumps")` and uploads nothing. Each
