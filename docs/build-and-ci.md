@@ -196,8 +196,10 @@ the Node.js version bundled with Electron.
 The macOS job of `build.yml` signs the official build with a Developer ID
 Application certificate and has Apple notarize it, so it opens without the
 "Apple could not verify…" dialog. electron-builder does both, with its default
-hardened runtime entitlements. The step runs only in `zabuton-app/meguri`, reads
-these repository secrets, and fails if the signing or the notarization does:
+hardened runtime entitlements. The step runs only for a `v*` tag in
+`zabuton-app/meguri` and fails if the signing or the notarization does. It reads
+these secrets from the `macos-signing` environment, which only `v*` tags can use
+and which waits for a maintainer's approval before the macOS job starts:
 
 | Secret                 | Content                                              |
 | ---------------------- | ---------------------------------------------------- |
@@ -212,9 +214,9 @@ Gatekeeper accepts it as notarized, and starts it to see that it makes a
 thumbnail: the hardened runtime could stop the native module or the bundled
 ffmpeg, which a successful build does not show.
 
-Everywhere else (a fork, a local build) there is no certificate, and skipping
-the signing alone is not enough: electron-builder's repackaging invalidates the
-Electron binaries' original signatures, and an app with an _invalid_ signature
+Everywhere else (a fork, a manual run on a branch, a local build) there is no
+certificate, and skipping the signing alone is not enough: electron-builder's
+repackaging invalidates the Electron binaries' original signatures, and an app with an _invalid_ signature
 is rejected by Gatekeeper on Apple silicon as "damaged" with no way to open it.
 The `afterPack` hook (`scripts/after-pack.mjs`, which calls
 `scripts/mac-adhoc-sign.mjs`) therefore ad-hoc signs the bundle, which restores

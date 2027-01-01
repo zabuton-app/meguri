@@ -42,6 +42,15 @@ jobs:
             arch: arm64
             args: --mac --arm64
     runs-on: ${{ matrix.os }}
+    # The Apple secrets are in this environment, which only v* tags can use and
+    # which waits for a maintainer's approval (#990). Every other build has no
+    # environment, and a macOS build outside a release tag is not notarized.
+    environment:
+      name: ${{ matrix.platform == 'mac-arm64' && github.repository == 'zabuton-app/meguri' && startsWith(github.ref, 'refs/tags/v') && 'macos-signing' || '' }}
+      deployment: false
+    env:
+      # The same condition as the environment above.
+      SIGN_MAC: ${{ matrix.platform == 'mac-arm64' && github.repository == 'zabuton-app/meguri' && startsWith(github.ref, 'refs/tags/v') }}
     # Packaging uploads workflow artifacts only (--publish never); the release
     # job is the one that writes to the repository.
     permissions:
@@ -83,15 +92,15 @@ jobs:
       - name: Build (main / preload / renderer)
         run: npm run build
 
-      # The official macOS build has a step of its own below, so that no other
-      # job is given the Apple secrets.
+      # The macOS build of a release has a step of its own below, so that no
+      # other build is given the Apple secrets.
       - name: Package
-        if: matrix.platform != 'mac-arm64' || github.repository != 'zabuton-app/meguri'
+        if: env.SIGN_MAC != 'true'
         run: npx electron-builder ${{ matrix.args }} --publish never
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # A fork has no Apple certificate, so regular macOS signing /
-          # notarization is skipped. Left as-is, electron-builder's repackaging
+          # A fork or a manual run on a branch has no Apple certificate, so
+          # regular macOS signing / notarization is skipped. Left as-is, electron-builder's repackaging
           # invalidates the Electron binaries' signatures and Gatekeeper rejects
           # the app as "damaged" with no way to open it, so the afterPack hook
           # (scripts/after-pack.mjs) ad-hoc signs the bundle to restore a
@@ -100,7 +109,7 @@ jobs:
 
       # Fails when a secret is missing, rather than releasing an unsigned app.
       - name: Package, sign and notarize (macOS)
-        if: matrix.platform == 'mac-arm64' && github.repository == 'zabuton-app/meguri'
+        if: env.SIGN_MAC == 'true'
         run: |
           export APPLE_API_KEY="$RUNNER_TEMP/notarization-key.p8"
           trap 'rm -f "$APPLE_API_KEY"' EXIT
@@ -116,7 +125,7 @@ jobs:
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
 
       - name: Verify the signed app (macOS)
-        if: matrix.platform == 'mac-arm64' && github.repository == 'zabuton-app/meguri'
+        if: env.SIGN_MAC == 'true'
         run: scripts/verify-mac-release.sh release/*.dmg
 
       - name: Upload artifacts
