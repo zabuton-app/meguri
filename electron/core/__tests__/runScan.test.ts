@@ -14,9 +14,15 @@ const media = vi.hoisted(() => {
   const state: {
     failThumb: (src: string) => boolean;
     failProbe: (src: string) => boolean;
+    /** Which files embed a cover picture (audio). */
+    embedsCover: (src: string) => boolean;
+    /** Every thumbnail made, by file names, in order. */
+    thumbSources: { src: string; dest: string }[];
   } = {
     failThumb: () => false,
     failProbe: () => false,
+    embedsCover: () => false,
+    thumbSources: [],
   };
   return state;
 });
@@ -43,7 +49,18 @@ vi.mock("../media.js", async (importOriginal) => ({
             fps: 30,
             // A .jpg stands for a photo with EXIF, a .png for one without.
             capturedAt: src.endsWith(".jpg") ? 1_563_687_300 : null,
-            raw: { streams: [] },
+            raw: {
+              streams: media.embedsCover(src)
+                ? [
+                    { index: 0, codec_type: "audio" },
+                    {
+                      index: 1,
+                      codec_type: "video",
+                      disposition: { attached_pic: 1 },
+                    },
+                  ]
+                : [],
+            },
             exif: src.endsWith(".jpg")
               ? { make: "Canon", model: "Canon EOS R5" }
               : src.endsWith(".png")
@@ -52,6 +69,10 @@ vi.mock("../media.js", async (importOriginal) => ({
           },
     ),
   generateThumb: async (src: string, _kind: string, dest: string) => {
+    media.thumbSources.push({
+      src: path.basename(src),
+      dest: path.basename(dest),
+    });
     if (media.failThumb(src)) return false;
     await fsp.writeFile(dest, "webp");
     return true;
@@ -110,6 +131,9 @@ describe("runScan", () => {
 
   beforeEach(async () => {
     media.failThumb = () => false;
+    media.failProbe = () => false;
+    media.embedsCover = () => false;
+    media.thumbSources = [];
     mount.now = false;
     mount.next = [];
     db = openDb(":memory:", ":memory:");
@@ -938,5 +962,396 @@ describe("runScan", () => {
       ).rejects.toThrow(AutoTagUnavailableError);
       expect(rows()).toEqual(before);
     });
+  });
+  describe("the cover next to an audio file (#962)", () => {
+    const cover = (rel: string) =>
+      db
+        .prepare(
+          "SELECT id, thumb_path, thumb_status, cover_rel_path, cover_mtime, cover_size FROM files WHERE rel_path = ?",
+        )
+        .get(rel) as {
+        id: number;
+        thumb_path: string | null;
+        thumb_status: string;
+        cover_rel_path: string | null;
+        cover_mtime: number | null;
+        cover_size: number | null;
+      };
+    /** The sources of the thumbnails made for this audio file. */
+    const madeFrom = (rel: string) =>
+      media.thumbSources
+        .filter((t) => t.dest === `${cover(rel).id}.webp`)
+        .map((t) => t.src);
+    const touch = (rel: string, secondsAgo: number) => {
+      const t = Date.now() / 1000 - secondsAgo;
+      fs.utimesSync(path.join(root, rel), t, t);
+    };
+
+    it("makes the thumbnail from the image with the same name, then the folder's cover", async () => {
+      write("Track.mp3", "TTTTTTTTTT");
+      write("track.JPG", "JJJJJJJJJJ");
+      write("Other.mp3", "OOOOOOOOOO");
+      write("folder.png", "FFFFFFFFFF");
+      write("Cover.webp", "CCCCCCCCCC");
+
+      await scan();
+
+      expect(cover("Track.mp3")).toMatchObject({
+        thumb_status: "done",
+        cover_rel_path: "track.JPG",
+        cover_size: 10,
+      });
+      expect(cover("Other.mp3")).toMatchObject({
+        thumb_status: "done",
+        cover_rel_path: "Cover.webp",
+      });
+      const { id, thumb_path } = cover("Other.mp3");
+      expect(thumb_path).toBe(path.join(thumbs, `${id}.webp`));
+      expect(fs.existsSync(thumb_path!)).toBe(true);
+    });
+
+    it("keeps the embedded cover first", async () => {
+      write("a.mp3", "AAAAAAAAAA");
+      write("cover.jpg", "CCCCCCCCCC");
+      media.embedsCover = (src) => src.endsWith(".mp3");
+
+      await scan();
+
+      expect(cover("a.mp3")).toMatchObject({
+        thumb_status: "done",
+        cover_rel_path: null,
+      });
+      media.thumbSources = [];
+      write("cover.jpg", "changed image");
+      await scan();
+      // The image changed, but the file's own cover still wins.
+      expect(madeFrom("a.mp3")).toEqual([]);
+    });
+
+    it("does not look in the parent folder", async () => {
+      write("album/a.mp3", "AAAAAAAAAA");
+      write("cover.jpg", "CCCCCCCCCC");
+
+      await scan();
+
+      expect(cover(path.join("album", "a.mp3"))).toMatchObject({
+        thumb_status: "done",
+        thumb_path: null,
+        cover_rel_path: null,
+      });
+    });
+
+    it("picks up an image added later, as an existing library does", async () => {
+      write("a.mp3", "AAAAAAAAAA");
+      await scan();
+      expect(cover("a.mp3")).toMatchObject({ thumb_path: null });
+
+      write("cover.jpg", "CCCCCCCCCC");
+      media.thumbSources = [];
+      await scan();
+
+      expect(cover("a.mp3")).toMatchObject({
+        thumb_status: "done",
+        cover_rel_path: "cover.jpg",
+      });
+      expect(cover("a.mp3").thumb_path).not.toBeNull();
+      expect(madeFrom("a.mp3")).toEqual(["cover.jpg"]);
+      expect(
+        events.some(
+          (e) => e.type === "thumbDone" && e.id === cover("a.mp3").id,
+        ),
+      ).toBe(true);
+    });
+
+    it("leaves the thumbnail alone while the image is unchanged", async () => {
+      write("a.mp3", "AAAAAAAAAA");
+      write("cover.jpg", "CCCCCCCCCC");
+      await scan();
+      media.thumbSources = [];
+
+      await scan();
+
+      expect(madeFrom("a.mp3")).toEqual([]);
+      expect(cover("a.mp3")).toMatchObject({ cover_rel_path: "cover.jpg" });
+    });
+
+    it("makes the thumbnail again when the image changes, or a better match appears", async () => {
+      write("a.mp3", "AAAAAAAAAA");
+      write("cover.jpg", "CCCCCCCCCC");
+      touch("cover.jpg", 100);
+      await scan();
+      const before = cover("a.mp3");
+
+      write("cover.jpg", "a larger image");
+      media.thumbSources = [];
+      await scan();
+      expect(madeFrom("a.mp3")).toEqual(["cover.jpg"]);
+      expect(cover("a.mp3").cover_size).toBe(14);
+      expect(cover("a.mp3").cover_mtime).not.toBe(before.cover_mtime);
+
+      write("a.jpg", "AJAJAJAJAJ");
+      media.thumbSources = [];
+      await scan();
+      expect(madeFrom("a.mp3")).toEqual(["a.jpg"]);
+      expect(cover("a.mp3").cover_rel_path).toBe("a.jpg");
+    });
+
+    it("removes the thumbnail when the image is gone and nothing else matches", async () => {
+      write("a.mp3", "AAAAAAAAAA");
+      write("cover.jpg", "CCCCCCCCCC");
+      await scan();
+      const { thumb_path } = cover("a.mp3");
+
+      fs.rmSync(path.join(root, "cover.jpg"));
+      await scan();
+
+      expect(cover("a.mp3")).toMatchObject({
+        thumb_status: "done",
+        thumb_path: null,
+        cover_rel_path: null,
+      });
+      expect(fs.existsSync(thumb_path!)).toBe(false);
+    });
+
+    // chmod cannot lock a file on Windows, nor for root.
+    it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+      "keeps the thumbnail when the image cannot be read",
+      async () => {
+        write("a.mp3", "AAAAAAAAAA");
+        write("cover.jpg", "CCCCCCCCCC");
+        touch("cover.jpg", 100);
+        await scan();
+        const before = cover("a.mp3");
+
+        // Changed, so the scan reads it again, and finds it locked.
+        write("cover.jpg", "a larger image");
+        await fsp.chmod(path.join(root, "cover.jpg"), 0o000);
+        media.thumbSources = [];
+        try {
+          await scan();
+        } finally {
+          await fsp.chmod(path.join(root, "cover.jpg"), 0o644);
+        }
+
+        expect(madeFrom("a.mp3")).toEqual([]);
+        expect(cover("a.mp3")).toEqual(before);
+      },
+    );
+
+    it("tries a failed image again once it changes", async () => {
+      write("a.mp3", "AAAAAAAAAA");
+      write("b.mp4", "BBBBBBBBBB");
+      write("cover.jpg", "CCCCCCCCCC");
+      touch("cover.jpg", 100);
+      media.failThumb = (src) => src.endsWith("cover.jpg");
+      await scan();
+      expect(cover("a.mp3")).toMatchObject({
+        thumb_status: "error",
+        cover_rel_path: "cover.jpg",
+      });
+      media.thumbSources = [];
+      await scan();
+      expect(madeFrom("a.mp3")).toEqual([]);
+
+      media.failThumb = () => false;
+      write("cover.jpg", "a fixed image");
+      await scan();
+      expect(cover("a.mp3")).toMatchObject({ thumb_status: "done" });
+      expect(cover("a.mp3").thumb_path).not.toBeNull();
+    });
+
+    it("makes the thumbnail again when only the image's date, or only its size, changes", async () => {
+      write("a.mp3", "AAAAAAAAAA");
+      write("cover.jpg", "CCCCCCCCCC");
+      touch("cover.jpg", 100);
+      await scan();
+
+      write("cover.jpg", "DDDDDDDDDD");
+      touch("cover.jpg", 50);
+      media.thumbSources = [];
+      await scan();
+      expect(madeFrom("a.mp3")).toEqual(["cover.jpg"]);
+
+      const { mtimeMs } = fs.statSync(path.join(root, "cover.jpg"));
+      write("cover.jpg", "a larger image");
+      fs.utimesSync(
+        path.join(root, "cover.jpg"),
+        mtimeMs / 1000,
+        mtimeMs / 1000,
+      );
+      media.thumbSources = [];
+      await scan();
+      expect(madeFrom("a.mp3")).toEqual(["cover.jpg"]);
+    });
+
+    const wholeRow = (rel: string) =>
+      db.prepare("SELECT * FROM files WHERE rel_path = ?").get(rel);
+
+    it("changes nothing when the audio cannot be probed for a new cover, and tries again", async () => {
+      write("a.mp3", "AAAAAAAAAA");
+      write("cover.jpg", "CCCCCCCCCC");
+      write("b.mp3", "BBBBBBBBBB");
+      await scan();
+      const before = wholeRow("a.mp3");
+      expect(before).toMatchObject({ duration: 1, thumb_status: "done" });
+
+      write("cover.jpg", "a larger image");
+      media.failProbe = (src) => src.endsWith("a.mp3");
+      await scan();
+      expect(wholeRow("a.mp3")).toEqual(before);
+
+      media.failProbe = () => false;
+      media.thumbSources = [];
+      await scan();
+      expect(madeFrom("a.mp3")).toEqual(["cover.jpg"]);
+      expect(cover("a.mp3").cover_size).toBe(14);
+    });
+
+    it("does not fail every scan over a track that stays unreadable", async () => {
+      write("a.mp3", "AAAAAAAAAA");
+      await scan();
+      write("cover.jpg", "CCCCCCCCCC");
+      media.failProbe = (src) => src.endsWith("a.mp3");
+      await scan();
+      // Only that track is left to do, which says nothing about ffmpeg.
+      await expect(scan()).resolves.toBeDefined();
+    });
+
+    it("records an error when the audio itself changed and cannot be probed", async () => {
+      write("a.mp3", "AAAAAAAAAA");
+      write("cover.jpg", "CCCCCCCCCC");
+      write("b.mp4", "BBBBBBBBBB");
+      await scan();
+
+      // The stored length is of the old content, so it must not stay.
+      write("a.mp3", "another recording");
+      write("c.mp4", "CCCCCCCCCC");
+      media.failProbe = (src) => src.endsWith("a.mp3");
+      await scan();
+      expect(wholeRow("a.mp3")).toMatchObject({
+        duration: null,
+        thumb_status: "error",
+      });
+    });
+
+    // As above: chmod cannot lock a file on Windows, nor for root.
+    describe.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+      "when the image is locked as the thumbnail is made",
+      () => {
+        const lock = async (rel: string) => {
+          await fsp.chmod(path.join(root, rel), 0o000);
+          media.failThumb = (src) => src.endsWith(rel);
+        };
+        const unlock = async (rel: string) => {
+          await fsp.chmod(path.join(root, rel), 0o644);
+          media.failThumb = () => false;
+          media.thumbSources = [];
+        };
+
+        it("reads a new track's metadata, and makes the thumbnail once it can", async () => {
+          write("a.mp3", "AAAAAAAAAA");
+          write("cover.jpg", "CCCCCCCCCC");
+          await lock("cover.jpg");
+          await scan();
+          expect(wholeRow("a.mp3")).toMatchObject({
+            duration: 1,
+            thumb_status: "done",
+            thumb_path: null,
+            cover_rel_path: null,
+          });
+
+          await unlock("cover.jpg");
+          await scan();
+          expect(madeFrom("a.mp3")).toEqual(["cover.jpg"]);
+          expect(cover("a.mp3").thumb_path).not.toBeNull();
+        });
+
+        it("does so for an image already in the library too", async () => {
+          write("cover.jpg", "CCCCCCCCCC");
+          await scan();
+          write("a.mp3", "AAAAAAAAAA");
+          await lock("cover.jpg");
+          await scan();
+          await unlock("cover.jpg");
+          await scan();
+          expect(madeFrom("a.mp3")).toEqual(["cover.jpg"]);
+          expect(cover("a.mp3").thumb_path).not.toBeNull();
+        });
+
+        it("keeps the thumbnail of a track whose own content changed", async () => {
+          write("a.mp3", "AAAAAAAAAA");
+          write("cover.jpg", "CCCCCCCCCC");
+          await scan();
+          const before = cover("a.mp3");
+
+          write("a.mp3", "a retagged track");
+          write("cover.jpg", "a larger image");
+          await lock("cover.jpg");
+          await scan();
+          expect(cover("a.mp3")).toEqual(before);
+          expect(fs.existsSync(before.thumb_path!)).toBe(true);
+
+          await unlock("cover.jpg");
+          await scan();
+          expect(madeFrom("a.mp3")).toEqual(["cover.jpg"]);
+          expect(cover("a.mp3").cover_size).toBe(14);
+        });
+
+        it("keeps the thumbnail when the image is lost while it is made", async () => {
+          write("a.mp3", "AAAAAAAAAA");
+          write("cover.jpg", "CCCCCCCCCC");
+          await scan();
+          const before = cover("a.mp3");
+
+          write("cover.jpg", "a larger image");
+          // Locked only once ffmpeg has started on the track's thumbnail.
+          media.failThumb = () => {
+            if (media.thumbSources.at(-1)?.dest !== `${before.id}.webp`)
+              return false;
+            fs.chmodSync(path.join(root, "cover.jpg"), 0o000);
+            return true;
+          };
+          media.thumbSources = [];
+          await scan();
+          expect(madeFrom("a.mp3")).toEqual(["cover.jpg"]);
+          expect(cover("a.mp3")).toEqual(before);
+
+          await unlock("cover.jpg");
+          await scan();
+          expect(madeFrom("a.mp3")).toEqual(["cover.jpg"]);
+          expect(cover("a.mp3").cover_size).toBe(14);
+        });
+
+        it("still reports that every other thumbnail failed", async () => {
+          write("cover.jpg", "CCCCCCCCCC");
+          await scan();
+          write("a.mp3", "AAAAAAAAAA");
+          write("b.mp4", "BBBBBBBBBB");
+          await lock("cover.jpg");
+          media.failThumb = () => true;
+          await expect(scan()).rejects.toThrow("all 1 attempted");
+        });
+
+        it("does not keep the cover a track no longer embeds", async () => {
+          write("a.mp3", "AAAAAAAAAA");
+          write("cover.jpg", "CCCCCCCCCC");
+          media.embedsCover = (src) => src.endsWith(".mp3");
+          await scan();
+
+          write("a.mp3", "a track without its cover");
+          media.embedsCover = () => false;
+          await lock("cover.jpg");
+          await scan();
+          expect(cover("a.mp3")).toMatchObject({
+            thumb_status: "done",
+            thumb_path: null,
+          });
+
+          await unlock("cover.jpg");
+          await scan();
+          expect(madeFrom("a.mp3")).toEqual(["cover.jpg"]);
+        });
+      },
+    );
   });
 });

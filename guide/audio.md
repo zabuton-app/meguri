@@ -2,7 +2,7 @@
 
 ![A track playing in the bottom player bar while the library is browsed above it](../docs/assets/audio.png)
 
-Music and other audio files (mp3, m4a, flac, ogg, opus, wav) sit in the library next to your videos and photos, with any embedded cover art as their thumbnail. Clicking one starts it in a **player bar** along the bottom of the window rather than opening it: the bar shows the cover, the title, a seek bar and the volume, and it keeps playing while you scroll, search, or open other files. Close it with the × at its right end.
+Music and other audio files (mp3, m4a, flac, ogg, opus, wav) sit in the library next to your videos and photos, with any embedded cover art as their thumbnail. A file without one takes the cover stored next to it: an image with the same name in the same folder (`Track.mp3` and `Track.jpg`), or else the folder's `cover`, `folder` or `front` image. Adding, changing or removing that image shows on the next scan. Clicking one starts it in a **player bar** along the bottom of the window rather than opening it: the bar shows the cover, the title, a seek bar and the volume, and it keeps playing while you scroll, search, or open other files. Close it with the × at its right end.
 
 To edit a track's tags and rating, open its detail view from the name on its card, or from the title in the player bar. The detail view shows the cover art large with the same transport underneath, and closing it hands playback straight back to the bar without a gap.
 
