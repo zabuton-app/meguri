@@ -539,8 +539,27 @@ describe("parseNumericSearchToken (#524)", () => {
     expect(read("duration:>1:02:03")).toEqual(["duration", ">", 3723]);
   });
 
+  it("reads the audio ones: sample rate in Hz, bitrate in kbps (#961)", () => {
+    expect(read("samplerate:>=96khz")).toEqual(["samplerate", ">=", 96000]);
+    expect(read("samplerate:44.1kHz")).toEqual(["samplerate", "=", 44100]);
+    expect(read("samplerate:22.05khz")).toEqual(["samplerate", "=", 22050]);
+    expect(read("samplerate:48000hz")).toEqual(["samplerate", "=", 48000]);
+    expect(read("samplerate:<48000")).toEqual(["samplerate", "<", 48000]);
+    expect(read("bitrate:320")).toEqual(["bitrate", "=", 320]);
+    expect(read("bitrate:>=256kbps")).toEqual(["bitrate", ">=", 256]);
+    expect(read("bitdepth:24")).toEqual(["bitdepth", "=", 24]);
+    expect(read("channels:>2")).toEqual(["channels", ">", 2]);
+  });
+
   it("leaves an unparsable value as free text", () => {
     for (const token of [
+      "samplerate:96mhz",
+      "samplerate:96k",
+      "bitrate:320kb",
+      "bitrate:1mbps",
+      "bitdepth:24bit",
+      "bitdepth:16.5",
+      "channels:stereo",
       "size:",
       "size:>",
       "size:big",

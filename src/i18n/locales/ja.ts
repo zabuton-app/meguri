@@ -566,6 +566,7 @@ export const ja = {
   "media.metaSampleRate": "サンプリング周波数",
   "media.metaBitDepth": "ビット深度",
   "media.metaChannels": "チャンネル",
+  "media.metaBitrate": "ビットレート",
   "media.metaBpm": "BPM",
   "media.metaKey": "キー",
   "media.metaGenre": "ジャンル",

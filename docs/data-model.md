@@ -74,6 +74,16 @@ In the workspace database (`CORE_DDL`):
   changed file's `exif` is dropped until it is read again, and
   `idx_files_exif_pending` finds the photos still to read (see
   [Derived tags](#derived-tags)).
+  `sample_rate` (Hz), `bit_depth`, `channels` and `bit_rate` (bits per second)
+  hold what an audio file's `meta` says of its sound, read by `audioInfo()`
+  (`shared/audioInfo.ts`) as the detail view reads it, for the audio search
+  directives (#961). Bit depth is the source's and stays NULL for floating
+  point samples and most lossy codecs; the bitrate is the audio stream's, or
+  the container's when the stream gives none (FLAC, Opus). They are written
+  with the rest of the probe (`updateExtractedMeta()`), NULL for video and
+  images even when a video has a soundtrack, cleared by a rebuild, and filled
+  once from the stored `meta` on a database from before them
+  (`backfillAudioColumns()`, marked by the `audio_columns_filled` setting).
 - `tags` (library) — the tag master, unique on `(namespace, name)`. An empty namespace
   means the tag is the user's own; a non-empty one means it is owned by a
   pipeline (see [Derived tags](#derived-tags)). The constraint tells
@@ -536,6 +546,16 @@ are chips like `ext:`, and none of the four columns is indexed: the comparison
 runs on the rows the other conditions leave. With a leading `-`
 (`-size:>1gb`), a file whose value is unknown is kept.
 
+The **audio directives** compare the audio columns the same way (#961):
+`samplerate:` (Hz, or `khz`, 1 kHz = 1000 Hz), `bitdepth:`, `channels:`
+(whole numbers) and `bitrate:` (kbps, with or without `kbps`), as in
+`samplerate:>=96khz bitdepth:24 channels:2`. The bitrate is compared rounded
+to whole kbps, so `bitrate:320` finds a file that reports 319,999 bps. Only
+audio files have the values, so video and images never match, and a file
+whose value is unknown (a lossy file's bit depth) does not match either. Their
+labels are the detail view's names for the values (`media.metaSampleRate` and
+so on).
+
 The **`rating:` directive** finds files by rating (#525): `rating:>=4`,
 `rating:>4`, `rating:<=2`, `rating:<2`, or `rating:3` for exactly 3. The value
 is a whole number from 0 to 5, and a file without a rating counts as 0, as the
@@ -649,7 +669,8 @@ which also show how each is written (`size:>1gb`, `duration:<30s`,
 `size:` and `duration:` offer it with each unit (`size:>500` offers `>500mb`,
 `>500gb`, `>500kb`, `>500tb`; MB first since Enter takes the first), narrowed by
 a partly typed unit, so a picked value always parses. `width:` and `height:`
-compare one edge each, unlike the resolution tags. Each reads in words by its
+compare one edge each, unlike the resolution tags. `samplerate:` offers a
+typed number in `khz` and `hz` and `bitrate:` in `kbps` (#961). Each reads in words by its
 comparison with the value as typed ("Size over 1gb", "Width 1920 or more").
 
 Focus never leaves the input — the chips are a rendering of the query, not

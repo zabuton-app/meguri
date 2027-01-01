@@ -78,16 +78,27 @@ describe("resetIndex", () => {
     const b = idOf("b.mp4");
     // As if probed and thumbnailed.
     db.prepare(
-      "UPDATE files SET width = 1920, thumb_path = 'x.webp', thumb_status = 'done', exif = '{}'",
+      "UPDATE files SET width = 1920, thumb_path = 'x.webp', thumb_status = 'done', exif = '{}', sample_rate = 48000, bit_depth = 24, channels = 2, bit_rate = 320000",
     ).run();
     fs.writeFileSync(path.join(thumbs, `${a}.webp`), "thumb");
 
     await resetIndex(core, () => false);
 
-    // The EXIF is read again with the rest of the probe (#701).
+    // The EXIF is read again with the rest of the probe (#701), and so are
+    // the audio values (#961).
     expect(
-      db.prepare("SELECT exif FROM files WHERE id = ?").pluck().get(a),
-    ).toBeNull();
+      db
+        .prepare(
+          "SELECT exif, sample_rate, bit_depth, channels, bit_rate FROM files WHERE id = ?",
+        )
+        .get(a),
+    ).toEqual({
+      exif: null,
+      sample_rate: null,
+      bit_depth: null,
+      channels: null,
+      bit_rate: null,
+    });
 
     // Soft-deleted, reset for the rescan, out of the search index.
     expect(row(a)).toMatchObject({

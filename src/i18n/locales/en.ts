@@ -593,6 +593,7 @@ export const en: Catalog = {
   "media.metaSampleRate": "Sample rate",
   "media.metaBitDepth": "Bit depth",
   "media.metaChannels": "Channels",
+  "media.metaBitrate": "Bitrate",
   "media.metaBpm": "BPM",
   "media.metaKey": "Key",
   "media.metaGenre": "Genre",

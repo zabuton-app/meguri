@@ -105,6 +105,9 @@ function channelsLabel(t: TFunc, channels: number): string {
 /** A sample rate in kHz, to the hertz: 44.1, 48, 22.05, 11.025. */
 const kHz = (rate: number) => `${Number((rate / 1000).toFixed(3))} kHz`;
 
+/** A bitrate in whole kbps, as `bitrate:` compares it (#961): 320, 1411. */
+const kbps = (bitRate: number) => `${Math.round(bitRate / 1000)} kbps`;
+
 /** What an audio file's probe output says; a value it does not give is left out. */
 function AudioChips({ meta, t }: { meta: unknown; t: TFunc }) {
   const info: AudioInfo | null = audioInfo(meta);
@@ -123,6 +126,9 @@ function AudioChips({ meta, t }: { meta: unknown; t: TFunc }) {
           label={t("media.metaChannels")}
           value={channelsLabel(t, info.channels)}
         />
+      )}
+      {info.bitRate !== null && (
+        <Chip label={t("media.metaBitrate")} value={kbps(info.bitRate)} />
       )}
       {info.bpm !== null && (
         <Chip

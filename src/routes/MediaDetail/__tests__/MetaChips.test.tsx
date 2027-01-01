@@ -51,6 +51,7 @@ describe("MetaChips for audio", () => {
           },
         ],
         format: {
+          bit_rate: "2899500",
           tags: { BPM: "96.5", INITIALKEY: "8A", GENRE: "Jazz; Soul" },
         },
       }),
@@ -58,6 +59,8 @@ describe("MetaChips for audio", () => {
     expect(chip("media.metaSampleRate")).toBe("96 kHz");
     expect(chip("media.metaBitDepth")).toBe("24-bit");
     expect(chip("media.metaChannels")).toBe("tags.value.chStereo");
+    // The file's, as FLAC gives none on the stream, in whole kbps (#961).
+    expect(chip("media.metaBitrate")).toBe("2900 kbps");
     expect(chip("media.metaBpm")).toBe("96.5 (tags.value.tempoModerate)");
     expect(chip("media.metaKey")).toBe("A minor (8A)");
     expect(chip("media.metaGenre")).toBe("jazz, soul");
@@ -81,6 +84,7 @@ describe("MetaChips for audio", () => {
     expect(chip("media.metaChannels")).toBe("tags.value.chSurround (6)");
     for (const label of [
       "media.metaBitDepth",
+      "media.metaBitrate",
       "media.metaBpm",
       "media.metaKey",
       "media.metaGenre",

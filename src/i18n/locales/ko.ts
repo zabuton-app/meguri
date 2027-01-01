@@ -562,6 +562,7 @@ export const ko: Catalog = {
   "media.metaSampleRate": "샘플링 레이트",
   "media.metaBitDepth": "비트 심도",
   "media.metaChannels": "채널",
+  "media.metaBitrate": "비트레이트",
   "media.metaBpm": "BPM",
   "media.metaKey": "키",
   "media.metaGenre": "장르",

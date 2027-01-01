@@ -15,12 +15,13 @@ interface ProbeStream {
   bits_per_sample?: number;
   bits_per_raw_sample?: string;
   channels?: number;
+  bit_rate?: string;
   tags?: Record<string, unknown>;
 }
 
 interface Probe {
   streams?: ProbeStream[];
-  format?: { tags?: Record<string, unknown> };
+  format?: { bit_rate?: string; tags?: Record<string, unknown> };
 }
 
 export interface MusicalKey {
@@ -41,6 +42,11 @@ export interface AudioInfo {
    */
   bits: number | null;
   channels: number | null;
+  /**
+   * Bits per second: the audio stream's, or the whole file's when the stream
+   * gives none, as FLAC and Opus do.
+   */
+  bitRate: number | null;
   /** Beats per minute as written, to a tenth. */
   bpm: number | null;
   key: MusicalKey | null;
@@ -285,6 +291,8 @@ export function audioInfo(raw: unknown): AudioInfo | null {
       : (positiveInt(stream.bits_per_raw_sample) ??
         positiveInt(stream.bits_per_sample)),
     channels: positiveInt(stream.channels),
+    bitRate:
+      positiveInt(stream.bit_rate) ?? positiveInt(probe.format?.bit_rate),
     bpm: firstParsed(tags, ["tbpm", "bpm", "tmpo"], parseBpm),
     key: firstParsed(
       tags,

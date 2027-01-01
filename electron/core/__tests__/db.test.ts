@@ -639,3 +639,105 @@ describe("files.name_key (#292)", () => {
     db.close();
   });
 });
+
+describe("files audio columns (#961)", () => {
+  let dir: string;
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-audiocols-"));
+  });
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  const columns = (db: ReturnType<typeof openDb>) =>
+    db
+      .prepare(
+        "SELECT rel_path, sample_rate, bit_depth, channels, bit_rate FROM files ORDER BY id",
+      )
+      .all();
+  const probe = (stream: object, format: object = {}) =>
+    JSON.stringify({ streams: [stream], format });
+
+  it("fills them from the stored probe output of a DB from before them", () => {
+    const file = path.join(dir, "old.sqlite");
+    const seed = openDb(file, ":memory:");
+    const insert = seed.prepare(
+      "INSERT INTO files (root_id, rel_path, abs_path, kind, created_at, meta) VALUES (1, ?, ?, ?, 0, ?)",
+    );
+    seed.exec(
+      "INSERT INTO scan_roots (id, path, path_hash, created_at) VALUES (1, '/r', 'h', 0)",
+    );
+    insert.run(
+      "a.flac",
+      "/r/a.flac",
+      "audio",
+      probe(
+        {
+          codec_type: "audio",
+          codec_name: "flac",
+          sample_rate: "96000",
+          sample_fmt: "s32",
+          bits_per_raw_sample: "24",
+          channels: 2,
+        },
+        { bit_rate: "2900000" },
+      ),
+    );
+    // A video's soundtrack is not the file's: it keeps no audio values.
+    insert.run(
+      "b.mp4",
+      "/r/b.mp4",
+      "video",
+      probe({
+        codec_type: "audio",
+        sample_rate: "48000",
+        channels: 2,
+        bit_rate: "128000",
+      }),
+    );
+    insert.run("c.mp3", "/r/c.mp3", "audio", "not json");
+    for (const column of ["sample_rate", "bit_depth", "channels", "bit_rate"])
+      seed.exec(`ALTER TABLE files DROP COLUMN ${column}`);
+    seed.exec("DELETE FROM settings WHERE key = 'audio_columns_filled'");
+    seed.close();
+
+    const db = openDb(file, ":memory:");
+    expect(columns(db)).toEqual([
+      {
+        rel_path: "a.flac",
+        sample_rate: 96000,
+        bit_depth: 24,
+        channels: 2,
+        bit_rate: 2900000,
+      },
+      {
+        rel_path: "b.mp4",
+        sample_rate: null,
+        bit_depth: null,
+        channels: null,
+        bit_rate: null,
+      },
+      {
+        rel_path: "c.mp3",
+        sample_rate: null,
+        bit_depth: null,
+        channels: null,
+        bit_rate: null,
+      },
+    ]);
+    db.close();
+  });
+
+  it("fills them once, not on every open", () => {
+    const file = path.join(dir, "filled.sqlite");
+    const seed = openDb(file, ":memory:");
+    seed.exec(`
+      INSERT INTO scan_roots (id, path, path_hash, created_at) VALUES (1, '/r', 'h', 0);
+      INSERT INTO files (root_id, rel_path, abs_path, kind, created_at, meta)
+        VALUES (1, 'a.wav', '/r/a.wav', 'audio', 0,
+          '{"streams":[{"codec_type":"audio","sample_rate":"44100"}]}');
+    `);
+    seed.close();
+    const db = openDb(file, ":memory:");
+    expect(columns(db)).toMatchObject([{ sample_rate: null }]);
+    db.close();
+  });
+});

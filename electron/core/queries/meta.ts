@@ -7,6 +7,7 @@ import { metaKeyOf } from "../tags.js";
 import type { ExtractedMeta } from "../media.js";
 import { resumePointOf } from "../../../shared/resume.js";
 import { normalizeNote } from "../../../shared/note.js";
+import { audioColumnValues } from "../audioColumns.js";
 
 /**
  * Insert-or-update the file_meta row for a file, applying `mutate` to the column being set.
@@ -228,8 +229,13 @@ export function updateExtractedMeta(
   fileId: number,
   m: ExtractedMeta,
 ): void {
+  // The audio columns only for an audio file: a video's soundtrack does not
+  // make it match `samplerate:` (#961).
+  const audio = "CASE WHEN kind = 'audio' THEN ? END";
   db.prepare(
-    "UPDATE files SET width = ?, height = ?, duration = ?, codec = ?, fps = ?, captured_at = COALESCE(?, captured_at), meta = COALESCE(?, meta), exif = COALESCE(?, exif) WHERE id = ?",
+    `UPDATE files SET width = ?, height = ?, duration = ?, codec = ?, fps = ?, captured_at = COALESCE(?, captured_at), meta = COALESCE(?, meta), exif = COALESCE(?, exif),
+       sample_rate = ${audio}, bit_depth = ${audio}, channels = ${audio}, bit_rate = ${audio}
+     WHERE id = ?`,
   ).run(
     m.width,
     m.height,
@@ -239,6 +245,7 @@ export function updateExtractedMeta(
     m.capturedAt,
     m.raw == null ? null : JSON.stringify(m.raw),
     m.exif == null ? null : JSON.stringify(m.exif),
+    ...audioColumnValues(m.raw),
     fileId,
   );
 }
