@@ -2,6 +2,7 @@
 // but not in jsdom, so referencing it would break renderer tests.
 export const MEDIA_ERR_ABORTED = 1;
 export const MEDIA_ERR_NETWORK = 2;
+export const MEDIA_ERR_SRC_NOT_SUPPORTED = 4;
 
 /** Whether an element's error means the media cannot be played.
  *

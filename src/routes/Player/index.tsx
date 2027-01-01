@@ -64,7 +64,11 @@ import {
   type ModalSize,
 } from "@/routes/MediaDetail/MediaModal";
 import { usePlaybackNav } from "@/components/MediaNavContext";
-import { isRemuxedVideo, needsVideoPreview } from "@shared/playbackTracks";
+import {
+  isRemuxedVideo,
+  needsVideoPreview,
+  switchesToPreview,
+} from "@shared/playbackTracks";
 
 /**
  * Half of one item-to-item transition: the outgoing item fades out over this
@@ -567,6 +571,7 @@ export default function Player() {
                     autoplay
                     // The server can end a video preview that stops reading.
                     reopenOnNetworkError={needsVideoPreview(detailFor?.codec)}
+                    fallbackToPreview={switchesToPreview(detailFor?.codec)}
                     navKeys={navBinding}
                     fullscreenTargetRef={rootRef}
                     onNativeDuration={() => undefined}

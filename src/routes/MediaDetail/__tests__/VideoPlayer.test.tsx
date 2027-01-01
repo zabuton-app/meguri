@@ -458,6 +458,131 @@ describe("ProRes preview recovery", () => {
   );
 });
 
+describe("HEVC preview fallback", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  function stubPlay(video: HTMLVideoElement) {
+    const play = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
+    Object.defineProperty(video, "play", { configurable: true, value: play });
+    return play;
+  }
+
+  function noPicture(video: HTMLVideoElement) {
+    Object.defineProperty(video, "videoWidth", {
+      configurable: true,
+      value: 0,
+    });
+    fireEvent.loadedData(video);
+  }
+
+  it("reloads a file that loads without a picture as the preview where it stood", () => {
+    const { video } = renderPlayer({ fallbackToPreview: true });
+    const play = stubPlay(video);
+    loadVideo(video);
+    video.currentTime = 12.5;
+    Object.defineProperty(video, "paused", {
+      configurable: true,
+      value: false,
+    });
+    noPicture(video);
+    const search = new URL(video.src).searchParams;
+    expect(search.get("preview")).toBe("1");
+    expect(search.get("t")).toBe("12.5");
+    expect(video.autoplay).toBe(true);
+    expect(play).toHaveBeenCalled();
+    expect(screen.queryByText("player.errNoPicture")).toBeNull();
+  });
+
+  it("keeps a paused file paused when it switches", () => {
+    const { video } = renderPlayer({
+      fallbackToPreview: true,
+      autoplay: false,
+    });
+    const play = stubPlay(video);
+    loadVideo(video);
+    video.currentTime = 3;
+    noPicture(video);
+    expect(new URL(video.src).searchParams.get("preview")).toBe("1");
+    expect(video.autoplay).toBe(false);
+    expect(play).not.toHaveBeenCalled();
+  });
+
+  it("starts the preview at the start position after an unsupported source", () => {
+    const onFatalError = vi.fn();
+    const { video } = renderPlayer({
+      fallbackToPreview: true,
+      startAt: 40,
+      onFatalError,
+    });
+    stubPlay(video);
+    fireVideoError(video, 4);
+    const search = new URL(video.src).searchParams;
+    expect(search.get("preview")).toBe("1");
+    expect(search.get("t")).toBe("40");
+    // The playlist skips a file on a fatal error; a switch is not one.
+    expect(onFatalError).not.toHaveBeenCalled();
+  });
+
+  it("shows the error when the preview fails too", () => {
+    const { video } = renderPlayer({ fallbackToPreview: true });
+    stubPlay(video);
+    fireVideoError(video, 4);
+    const preview = video.src;
+    fireVideoError(video, 4);
+    expect(screen.queryByText("player.errSrcNotSupported")).not.toBeNull();
+    expect(preview).toContain("preview=1");
+  });
+
+  it("shows no picture when the preview loads without one", () => {
+    const { video } = renderPlayer({ fallbackToPreview: true });
+    stubPlay(video);
+    loadVideo(video);
+    noPicture(video);
+    loadVideo(video);
+    noPicture(video);
+    expect(screen.queryByText("player.errNoPicture")).not.toBeNull();
+  });
+
+  it.each([
+    { case: "no picture", fail: noPicture, message: "player.errNoPicture" },
+    {
+      case: "an unsupported source",
+      fail: (video: HTMLVideoElement) => fireVideoError(video, 4),
+      message: "player.errSrcNotSupported",
+    },
+  ])("does not switch other codecs on $case", ({ fail, message }) => {
+    const { video } = renderPlayer();
+    loadVideo(video);
+    fail(video);
+    expect(screen.queryByText(message)).not.toBeNull();
+  });
+
+  it("hands the preview over to the next host", () => {
+    const first = renderPlayer({ fallbackToPreview: true });
+    stubPlay(first.video);
+    loadVideo(first.video);
+    noPicture(first.video);
+    Object.defineProperty(first.video, "readyState", {
+      configurable: true,
+      value: 4,
+    });
+    announceVideoHandOff("http://127.0.0.1:17345/ws/ws1/media/1");
+    cleanup();
+    const second = renderPlayer({ fallbackToPreview: true });
+    expect(second.video).toBe(first.video);
+    expect(new URL(second.video.src).searchParams.get("preview")).toBe("1");
+    resetVideoHandOff();
+  });
+
+  it("shows other errors of a file that can switch", () => {
+    const { video } = renderPlayer({ fallbackToPreview: true });
+    fireVideoError(video, 3);
+    expect(screen.queryByText("player.errDecode")).not.toBeNull();
+  });
+});
+
 describe("ProRes preview reopening", () => {
   it("reopens again after a reopened stream has loaded", async () => {
     vi.useFakeTimers();

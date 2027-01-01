@@ -335,15 +335,15 @@ test.
 | WebM                   | The file itself, with Range                                                                                      |
 | MKV, AVI, WMV, FLV, TS | Remuxed to fragmented MP4, or previewed                                                                          |
 
-| Video codec                                                           | Handling                                                               | Checked              |
-| --------------------------------------------------------------------- | ---------------------------------------------------------------------- | -------------------- |
-| H.264 (8-bit, 10-bit, 4:2:2)                                          | Copied                                                                 | Yes                  |
-| VP9, AV1                                                              | Copied                                                                 | Yes                  |
-| VP8                                                                   | Copied in WebM; a preview in other containers, after the copy fails    | Yes                  |
-| HEVC                                                                  | Copied; plays only where the platform decodes it, which Linux does not | Yes (error on Linux) |
-| ProRes                                                                | H.264 preview, PQ and HLG tone mapped                                  | Yes                  |
-| MPEG-4 Part 2, Motion JPEG, WMV, MPEG-2, Sorenson Spark (FLV), Theora | H.264 preview                                                          | Yes                  |
-| Any other codec                                                       | H.264 preview                                                          | No                   |
+| Video codec                                                           | Handling                                                            | Checked |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------- | ------- |
+| H.264 (8-bit, 10-bit, 4:2:2)                                          | Copied                                                              | Yes     |
+| VP9, AV1                                                              | Copied                                                              | Yes     |
+| VP8                                                                   | Copied in WebM; a preview in other containers, after the copy fails | Yes     |
+| HEVC                                                                  | Copied; an H.264 preview where the player cannot decode it          | Yes     |
+| ProRes                                                                | H.264 preview, PQ and HLG tone mapped                               | Yes     |
+| MPEG-4 Part 2, Motion JPEG, WMV, MPEG-2, Sorenson Spark (FLV), Theora | H.264 preview                                                       | Yes     |
+| Any other codec                                                       | H.264 preview                                                       | No      |
 
 | Audio codec                                               | Handling | Checked |
 | --------------------------------------------------------- | -------- | ------- |
@@ -354,6 +354,17 @@ test.
 | Any other codec                                           | AAC      | No      |
 
 A previewed video always gets AAC audio.
+
+Chromium decodes HEVC only through a hardware decoder, so whether it plays
+depends on the machine (on Linux it often does not). Only the renderer can tell,
+so the server copies HEVC and the player falls back: when an HEVC video loads
+without a picture, or its source is refused as unsupported, `VideoPlayer`
+reloads it once with `?preview=1` (`FORCE_VIDEO_PREVIEW_PARAM`), which makes the
+server encode the H.264 preview for any video, tone mapped like the others. It
+keeps the position, play or pause, volume and speed, and from then on seeks
+re-serve the stream with `?t=`. A preview that fails too shows the error. The
+parameter is passed on to another PC's host; one that does not know it serves
+the file as it is, and the error shows as before (#413).
 
 The codec and tracks come from the metadata the scan stored. For a video the
 scan has not reached yet, or one ffprobe cannot read, the server probes it
