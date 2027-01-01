@@ -12,7 +12,8 @@ import { cn } from "@/lib/utils";
 /**
  * The button showing the playback speed, and the sheet of speeds it opens. A
  * sheet rather than the desktop's popover (SpeedMenu): the "Aa" text size zooms
- * the page, which moves a popover off a small screen.
+ * the page, which moves a popover off a small screen. Modal, so that the tap
+ * that dismisses it does not also play or pause the video.
  */
 export function SpeedSheet({
   speed,
@@ -30,7 +31,7 @@ export function SpeedSheet({
   const [open, setOpen] = useState(false);
   const title = t("player.speed");
   return (
-    <Dialog modal={false} open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         aria-label={`${title}: ${t("player.speedValue", { speed })}`}
         className={cn("text-xs tabular-nums", className)}

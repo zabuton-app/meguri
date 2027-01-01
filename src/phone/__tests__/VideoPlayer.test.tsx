@@ -247,6 +247,8 @@ describe("video player", () => {
   });
 
   it("changes playback speed and keeps the choices inside fullscreen", async () => {
+    const backdrop = () =>
+      document.querySelector('[data-slot="dialog-overlay"]');
     const request = vi.fn(() => Promise.resolve());
     HTMLElement.prototype.requestFullscreen = request;
     const video = await open();
@@ -255,6 +257,8 @@ describe("video player", () => {
     expect(
       video.parentElement!.parentElement!.contains(screen.getByRole("dialog")),
     ).toBe(false);
+    // The tap that dismisses the sheet lands on the backdrop, not the video.
+    expect(backdrop()).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "1.5×" }));
     expect(video.playbackRate).toBe(1.5);
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -273,6 +277,7 @@ describe("video player", () => {
     );
     const choices = screen.getByRole("radiogroup", { name: "Playback speed" });
     expect(wrapper.contains(choices)).toBe(true);
+    expect(wrapper.contains(backdrop())).toBe(true);
   });
 
   it("fullscreen goes to the wrapper with the controls", async () => {

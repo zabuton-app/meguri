@@ -234,7 +234,8 @@ function Library({
   useEffect(() => {
     if (!overlay) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.repeat) back();
+      // A sheet open over the file uses the Escape that closes it.
+      if (e.key === "Escape" && !e.repeat && !e.defaultPrevented) back();
       else if (
         (e.key === "ArrowRight" || e.key === "ArrowLeft") &&
         // Held down steps on, one file at a time. Not a key a control (the
