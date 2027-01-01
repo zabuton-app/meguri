@@ -962,7 +962,7 @@ export const ko: Catalog = {
   "history.playCount": "{count}회 재생",
   "history.viaBrowser": "앱 내",
   "history.viaExternal": "외부 플레이어",
-  "history.viaFilter": "재생 위치",
+  "history.viaFilter": "재생 방식",
   "history.noMatch": "이 필터와 일치하는 재생 기록이 없습니다.",
   "history.today": "오늘",
   "history.yesterday": "어제",

@@ -102,10 +102,6 @@ export default function History() {
 
   // The filter opens on All each time the history does; it is not remembered.
   const [via, setVia] = useState<ViaFilter>("all");
-  // Whether the history has any plays at all, which an empty filtered list
-  // cannot tell on its own. Set when leaving All with plays on screen, and
-  // cleared with the history.
-  const [hadHistory, setHadHistory] = useState(false);
 
   const status = useAppStatus();
   const ready = status.data?.ready ?? false;
@@ -145,7 +141,8 @@ export default function History() {
   const clear = useMutation({
     mutationFn: () => api.historyClear(),
     onSuccess: () => {
-      setHadHistory(false);
+      // Nothing is left to filter, and All can say that the history is empty.
+      setVia("all");
       void qc.invalidateQueries({ queryKey: ["history_list"] });
       // Nothing counts as played any more, and resume points go with the
       // history (see clearPlayHistory); the lists' and graph's played state,
@@ -234,10 +231,11 @@ export default function History() {
     { value: "browser", label: t("history.viaBrowser") },
     { value: "external", label: t("history.viaExternal") },
   ];
-  // Clear works on the whole history, so it stays offered while a filter hides
-  // every play.
-  const canClear = items.length > 0 || (via !== "all" && hadHistory);
-  const noMatch = via !== "all" && items.length === 0 && hadHistory;
+  // An empty filtered list does not mean an empty history. Clear works on the
+  // whole history, so it stays offered while a filter is on.
+  const filtered = via !== "all";
+  const canClear = items.length > 0 || filtered;
+  const noMatch = filtered && items.length === 0;
 
   const isSmall = modalSize === "small";
   const toggleLabel = isSmall
@@ -287,7 +285,8 @@ export default function History() {
             value={via}
             options={viaOptions}
             onChange={(next) => {
-              if (items.length > 0) setHadHistory(true);
+              // The filters share one scroll area; start from the newest.
+              virtualizer.scrollToOffset(0);
               setVia(next);
             }}
             label={t("history.viaFilter")}
