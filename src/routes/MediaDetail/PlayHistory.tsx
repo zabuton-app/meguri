@@ -26,7 +26,9 @@ export function PlayHistory({
               {formatDateTime(new Date(p.playedAt * 1000), lang)}
             </span>
             <Badge variant="outline" className="font-normal">
-              {p.via}
+              {p.via === "external"
+                ? t("history.viaExternal")
+                : t("history.viaBrowser")}
             </Badge>
           </li>
         ))}
