@@ -932,6 +932,21 @@ describe("search field", () => {
     expect(chips()).toEqual(["ext:mp4"]);
   });
 
+  it("groups the digits of tag and extension counts for the app's language", async () => {
+    mocks.tagsListAll.mockResolvedValue({
+      tags: [tagSummary("beach", 12345)],
+      truncated: false,
+    });
+    mocks.extListAll.mockResolvedValue({
+      extensions: [{ ext: "mp4", fileCount: 12345, workspaceIds: ["ws-test"] }],
+    });
+    renderMenu();
+    type("tag:bea");
+    await waitFor(() => expect(texts()[0]).toBe("tag:beach12,345"));
+    type("ext:mp");
+    await waitFor(() => expect(texts()[0]).toBe("ext:mp4Extension: mp412,345"));
+  });
+
   it("counts a negated extension's files too (#731)", async () => {
     renderMenu();
     type("-ext:");
