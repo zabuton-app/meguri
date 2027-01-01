@@ -16,6 +16,7 @@ test.describe("Workspace", () => {
   });
 
   test("shows workspace path in header", async ({ ready }) => {
-    await expect(ready.getByText(/e2e\/fixtures\/media/)).toBeVisible();
+    // Windows shows the path with backslashes.
+    await expect(ready.getByText(/e2e[\\/]fixtures[\\/]media/)).toBeVisible();
   });
 });

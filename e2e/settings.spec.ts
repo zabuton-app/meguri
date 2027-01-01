@@ -49,8 +49,9 @@ test.describe("Settings", () => {
     await expect(previews).toHaveCount(3);
     for (const preview of await previews.all()) {
       const box = await preview.boundingBox();
-      expect(box?.width).toBe(48);
-      expect(box?.height).toBe(48);
+      // Not exact: Windows measures 48.00003.
+      expect(box?.width).toBeCloseTo(48, 0);
+      expect(box?.height).toBeCloseTo(48, 0);
     }
   });
 
