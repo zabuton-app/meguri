@@ -93,7 +93,7 @@ export function ScanProgress({
           </button>
         </div>
       </div>
-      <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-overlay">
+      <div role="progressbar" aria-label={PHASE_KEY[state.phase] ? t(PHASE_KEY[state.phase]) : state.phase} aria-valuemin={0} aria-valuemax={100} aria-valuenow={indeterminate ? undefined : pct} className="mt-1 h-1 w-full overflow-hidden rounded-full bg-overlay">
         {indeterminate ? (
           <div className="h-full w-1/3 animate-pulse rounded-full bg-primary" />
         ) : (
