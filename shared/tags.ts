@@ -418,14 +418,20 @@ export function isFavoriteSearchToken(token: string): boolean {
 
 /**
  * The search-box directives that compare a number (#524): `size:>1gb`,
- * `duration:<30s`, `width:>=3840`, `height:1080`. The full words, not `dur:` or
- * `res:`, which are tag namespaces (`tag:dur:long`).
+ * `duration:<30s`, `width:>=3840`, `height:1080`, and an audio file's
+ * `samplerate:>=96khz`, `bitdepth:24`, `channels:2` and `bitrate:>=320`
+ * (#961). The full words, not `dur:` or `res:`, which are tag namespaces
+ * (`tag:dur:long`).
  */
 export const NUMERIC_SEARCH_FIELDS = [
   "size",
   "duration",
   "width",
   "height",
+  "samplerate",
+  "bitdepth",
+  "channels",
+  "bitrate",
 ] as const;
 export type NumericSearchField = (typeof NUMERIC_SEARCH_FIELDS)[number];
 export type NumericSearchOp = ">" | ">=" | "<" | "<=" | "=";
@@ -433,7 +439,10 @@ export type NumericSearchOp = ">" | ">=" | "<" | "<=" | "=";
 export interface NumericSearch {
   field: NumericSearchField;
   op: NumericSearchOp;
-  /** Bytes for `size`, seconds for `duration`, pixels for width and height. */
+  /**
+   * Bytes for `size`, seconds for `duration`, pixels for width and height,
+   * Hz for `samplerate`, kbps for `bitrate`, and bits and channels as counted.
+   */
   value: number;
   /** The comparison and value as typed, lower-cased: `>1gb`. */
   text: string;
@@ -448,14 +457,25 @@ const SIZE_UNITS: Record<string, number> = {
   tb: 1024 ** 4,
 };
 const DURATION_UNITS: Record<string, number> = { s: 1, m: 60, h: 3600 };
+const SAMPLE_RATE_UNITS: Record<string, number> = { hz: 1, khz: 1000 };
+const BITRATE_UNITS: Record<string, number> = { kbps: 1 };
+
+/** The units each field with units takes; the others take a whole number. */
+const NUMERIC_UNITS: Partial<
+  Record<NumericSearchField, Record<string, number>>
+> = {
+  size: SIZE_UNITS,
+  duration: DURATION_UNITS,
+  samplerate: SAMPLE_RATE_UNITS,
+  bitrate: BITRATE_UNITS,
+};
 
 function parseNumericValue(
   field: NumericSearchField,
   value: string,
 ): number | null {
-  if (field === "width" || field === "height") {
-    return /^\d+$/.test(value) ? Number(value) : null;
-  }
+  const units = NUMERIC_UNITS[field];
+  if (!units) return /^\d+$/.test(value) ? Number(value) : null;
   if (field === "duration") {
     const clock = /^(?:(\d+):)?(\d+):([0-5]\d)$/.exec(value);
     if (clock) {
@@ -465,15 +485,16 @@ function parseNumericValue(
       return Number(h ?? 0) * 3600 + Number(m) * 60 + Number(s);
     }
   }
-  const units = field === "size" ? SIZE_UNITS : DURATION_UNITS;
   const m = /^(\d+(?:\.\d+)?)([a-z]*)$/.exec(value);
   if (!m) return null;
-  // No unit is the column's own: bytes, or seconds.
+  // No unit is the column's own: bytes, seconds, Hz or kbps.
   if (m[2] && !Object.hasOwn(units, m[2])) return null;
-  return Number(m[1]) * (m[2] ? units[m[2]] : 1);
+  const n = Number(m[1]) * (m[2] ? units[m[2]] : 1);
+  // A sample rate is whole hertz: 22.05khz is 22050, not 22050.000000000004.
+  return field === "samplerate" ? Math.round(n) : n;
 }
 
-/** The comparison of a `size:`, `duration:`, `width:` or `height:` token, or
+/** The comparison of a numeric directive token (NUMERIC_SEARCH_FIELDS), or
  *  null when the token is ordinary text (an unknown unit, no number). */
 export function parseNumericSearchToken(token: string): NumericSearch | null {
   const lower = token.toLowerCase();

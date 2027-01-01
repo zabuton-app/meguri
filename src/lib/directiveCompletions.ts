@@ -68,6 +68,19 @@ const NUMERIC_COMPLETIONS: Record<
   },
   width: { label: "filter.widthChip", values: [">=1920", ">=1280"] },
   height: { label: "filter.heightChip", values: [">=1080", ">=720"] },
+  // The audio ones (#961): kHz first, as sample rates are read.
+  samplerate: {
+    label: "media.metaSampleRate",
+    values: [">=96khz", ">=48khz", "44.1khz"],
+    units: ["khz", "hz"],
+  },
+  bitdepth: { label: "media.metaBitDepth", values: [">=24", "16"] },
+  channels: { label: "media.metaChannels", values: ["2", "1", ">2"] },
+  bitrate: {
+    label: "media.metaBitrate",
+    values: [">=320", "<128"],
+    units: ["kbps"],
+  },
 };
 
 // Every `rating:` condition but `>5` and `<0`, which match no file, and `>=0`

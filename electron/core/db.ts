@@ -8,6 +8,7 @@ import {
   naturalNameKey,
 } from "./nameKey.js";
 import { getSetting, setSetting } from "./queries/settings.js";
+import { AUDIO_COLUMNS, audioColumnValues } from "./audioColumns.js";
 
 export type DB = Database.Database;
 
@@ -108,6 +109,9 @@ CREATE TABLE IF NOT EXISTS files (
   deleted_at INTEGER, excluded_at INTEGER, created_at INTEGER NOT NULL, meta TEXT,
   -- A photo's EXIF (#701): see backfillColumns, which adds it to older DBs.
   exif TEXT,
+  -- An audio file's sound (#961), read from meta by audioInfo() and NULL for
+  -- video and images: see backfillAudioColumns, which adds them to older DBs.
+  sample_rate INTEGER, bit_depth INTEGER, channels INTEGER, bit_rate INTEGER,
   -- Set with deleted_at when a scan exclusion (#282) covers the file: hidden,
   -- not missing, and back with the same id once no rule covers it.
   scan_excluded_at INTEGER,
@@ -483,7 +487,47 @@ function backfillColumns(db: DB): void {
   db.exec(
     "CREATE INDEX IF NOT EXISTS idx_files_exif_pending ON files(id) WHERE exif IS NULL AND kind = 'image' AND deleted_at IS NULL",
   );
+  backfillAudioColumns(db);
   backfillNameKeys(db);
+}
+
+/** Set once the audio columns of every file probed before them are filled. */
+const AUDIO_COLUMNS_SETTING = "audio_columns_filled";
+
+/**
+ * The audio columns (#961): added to DBs from before them, and filled once
+ * from the probe output already in `meta`, so a library is searchable without
+ * reading its files again. A setting rather than the ALTER marks the fill,
+ * since a DB rebuilt by migrateFilesTable gets the columns from FILES_DDL,
+ * empty. A file probed later has them written by updateExtractedMeta.
+ */
+function backfillAudioColumns(db: DB): void {
+  for (const column of AUDIO_COLUMNS) {
+    if (!hasColumn(db, "files", column)) {
+      db.exec(`ALTER TABLE files ADD COLUMN ${column} INTEGER`);
+    }
+  }
+  if (getSetting(db, AUDIO_COLUMNS_SETTING) !== null) return;
+  const rows = db
+    .prepare(
+      "SELECT id, meta FROM files WHERE kind = 'audio' AND meta IS NOT NULL",
+    )
+    .all() as { id: number; meta: string }[];
+  const update = db.prepare(
+    "UPDATE files SET sample_rate = ?, bit_depth = ?, channels = ?, bit_rate = ? WHERE id = ?",
+  );
+  db.transaction(() => {
+    for (const row of rows) {
+      let raw: unknown;
+      try {
+        raw = JSON.parse(row.meta);
+      } catch {
+        continue;
+      }
+      update.run(...audioColumnValues(raw), row.id);
+    }
+    setSetting(db, AUDIO_COLUMNS_SETTING, "1");
+  })();
 }
 
 /**

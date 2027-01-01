@@ -199,6 +199,29 @@ describe("valueSuggestions", () => {
     ]);
   });
 
+  it("offers the audio ones' conditions and units (#961)", () => {
+    expect(valueSuggestions("samplerate:")).toEqual([
+      "samplerate:>=96khz",
+      "samplerate:>=48khz",
+      "samplerate:44.1khz",
+    ]);
+    expect(valueSuggestions("samplerate:>=192")).toEqual([
+      "samplerate:>=192khz",
+      "samplerate:>=192hz",
+    ]);
+    expect(valueSuggestions("bitrate:>256")).toEqual(["bitrate:>256kbps"]);
+    expect(valueSuggestions("bitdepth:")).toEqual([
+      "bitdepth:>=24",
+      "bitdepth:16",
+    ]);
+    expect(valueSuggestions("channels:")).toEqual([
+      "channels:2",
+      "channels:1",
+      "channels:>2",
+    ]);
+    expect(valueSuggestions("channels:6")).toEqual([]);
+  });
+
   it("narrows the units by a partly typed one (#733)", () => {
     expect(valueSuggestions("size:>500m")).toEqual(["size:>500mb"]);
     expect(valueSuggestions("SIZE:>500GB")).toEqual(["size:>500gb"]);

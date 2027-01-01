@@ -546,6 +546,7 @@ export const zhCN: Catalog = {
   "media.metaSampleRate": "采样率",
   "media.metaBitDepth": "位深",
   "media.metaChannels": "声道",
+  "media.metaBitrate": "比特率",
   "media.metaBpm": "BPM",
   "media.metaKey": "调性",
   "media.metaGenre": "流派",

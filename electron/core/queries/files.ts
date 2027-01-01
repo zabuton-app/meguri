@@ -94,12 +94,18 @@ function freeTextGroup(token: string): FreeTextGroup {
 /**
  * The column each numeric directive compares. Duration in whole seconds, as the
  * list shows it (formatDuration floors), so `duration:1:30` finds a 90.4 s clip.
+ * Bitrate in whole kbps, rounded, so `bitrate:320` finds a file that reports
+ * 319,999 bps. The audio columns are NULL for video and images (#961).
  */
 const NUMERIC_SEARCH_COLUMNS: Record<NumericSearch["field"], string> = {
   size: "f.size",
   duration: "CAST(f.duration AS INTEGER)",
   width: "f.width",
   height: "f.height",
+  samplerate: "f.sample_rate",
+  bitdepth: "f.bit_depth",
+  channels: "f.channels",
+  bitrate: "ROUND(f.bit_rate / 1000.0)",
 };
 
 /** A term the trigram tokenizer can index: three code points or more. */

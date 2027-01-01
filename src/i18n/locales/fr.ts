@@ -618,6 +618,7 @@ export const fr: Catalog = {
   "media.metaSampleRate": "Fréquence d'échantillonnage",
   "media.metaBitDepth": "Profondeur de bits",
   "media.metaChannels": "Canaux",
+  "media.metaBitrate": "Débit binaire",
   "media.metaBpm": "BPM",
   "media.metaKey": "Tonalité",
   "media.metaGenre": "Genre",

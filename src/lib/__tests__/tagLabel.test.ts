@@ -111,6 +111,15 @@ describe("searchTokenLabel", () => {
     expect(searchTokenLabel(tp, "size:big")).toBeNull();
   });
 
+  it("words the audio directives the way the details name them (#961)", () => {
+    expect(searchTokenLabel(tp, "samplerate:>=96khz")).toBe(
+      "Sample rate 96khz or more",
+    );
+    expect(searchTokenLabel(tp, "bitdepth:24")).toBe("Bit depth 24");
+    expect(searchTokenLabel(tp, "channels:2")).toBe("Channels 2");
+    expect(searchTokenLabel(tp, "bitrate:<128")).toBe("Bitrate under 128");
+  });
+
   it("names a negated directive as an exclusion (#523)", () => {
     expect(searchTokenLabel(t, "-ext:GIF")).toBe("Exclude: Extension: gif");
     expect(searchTokenLabel(t, "-draft")).toBeNull();

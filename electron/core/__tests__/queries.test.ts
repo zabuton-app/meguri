@@ -21,6 +21,7 @@ import {
   setThumb,
   setThumbOffset,
   thumbOffsetOf,
+  updateExtractedMeta,
 } from "../queries.js";
 import { MAX_SEARCH_TOKENS } from "../../../shared/tags.js";
 import { insertFile, newDb } from "./helpers.js";
@@ -471,6 +472,123 @@ describe("searchFiles", () => {
       insertFile(db, rootId, { relPath: "other.mp4", size: 2 * 1024 ** 3 });
       syncFts(db, named);
       expect(ids("size:big")).toEqual([named]);
+    });
+  });
+
+  describe("audio directives (#961)", () => {
+    const ids = (q: string) =>
+      searchFiles(db, { q, sort: "name", sortDir: "asc" }).items.map(
+        (f) => f.id,
+      );
+    /** A file probed with one stream, as the scan stores it. */
+    const probed = (
+      relPath: string,
+      stream: Record<string, unknown>,
+      format: Record<string, unknown> = {},
+      kind: "audio" | "video" = "audio",
+    ) => {
+      const id = insertFile(db, rootId, { relPath, kind });
+      updateExtractedMeta(db, id, {
+        width: null,
+        height: null,
+        duration: 60,
+        codec: null,
+        fps: null,
+        capturedAt: null,
+        raw: { streams: [stream], format },
+        exif: null,
+      });
+      return id;
+    };
+
+    it("compares sample rate in Hz or kHz, bit depth and channels", () => {
+      const cd = probed("a.flac", {
+        codec_type: "audio",
+        codec_name: "flac",
+        sample_rate: "44100",
+        sample_fmt: "s16",
+        bits_per_raw_sample: "16",
+        channels: 2,
+      });
+      const hires = probed("b.flac", {
+        codec_type: "audio",
+        codec_name: "flac",
+        sample_rate: "96000",
+        sample_fmt: "s32",
+        bits_per_raw_sample: "24",
+        channels: 2,
+      });
+      const mono = probed("c.wav", {
+        codec_type: "audio",
+        codec_name: "pcm_s16le",
+        sample_rate: "22050",
+        bits_per_sample: 16,
+        channels: 1,
+      });
+      expect(ids("samplerate:>=96khz")).toEqual([hires]);
+      expect(ids("samplerate:44.1khz")).toEqual([cd]);
+      expect(ids("samplerate:44100")).toEqual([cd]);
+      expect(ids("samplerate:22.05khz")).toEqual([mono]);
+      expect(ids("samplerate:<48000hz")).toEqual([cd, mono]);
+      expect(ids("bitdepth:24")).toEqual([hires]);
+      expect(ids("bitdepth:<24")).toEqual([cd, mono]);
+      expect(ids("channels:2")).toEqual([cd, hires]);
+      expect(ids("channels:1")).toEqual([mono]);
+      expect(ids("samplerate:>=96khz bitdepth:24 channels:2")).toEqual([hires]);
+    });
+
+    it("compares bitrate in whole kbps, falling back to the file's", () => {
+      const mp3 = probed("a.mp3", {
+        codec_type: "audio",
+        codec_name: "mp3",
+        bit_rate: "319999",
+      });
+      // FLAC and Opus give no bitrate on the stream, only the container's.
+      const flac = probed(
+        "b.flac",
+        { codec_type: "audio", codec_name: "flac" },
+        { bit_rate: "1411200" },
+      );
+      const low = probed(
+        "c.opus",
+        { codec_type: "audio", codec_name: "opus" },
+        {
+          bit_rate: "96000",
+        },
+      );
+      expect(ids("bitrate:320")).toEqual([mp3]);
+      expect(ids("bitrate:320kbps")).toEqual([mp3]);
+      expect(ids("bitrate:>=320")).toEqual([mp3, flac]);
+      expect(ids("bitrate:<128")).toEqual([low]);
+    });
+
+    it("never matches a value that is unknown, or a video's soundtrack", () => {
+      const lossy = probed("a.mp3", {
+        codec_type: "audio",
+        codec_name: "mp3",
+        sample_rate: "48000",
+        sample_fmt: "fltp",
+        channels: 2,
+      });
+      probed(
+        "b.mp4",
+        {
+          codec_type: "audio",
+          codec_name: "aac",
+          sample_rate: "48000",
+          bits_per_raw_sample: "16",
+          channels: 2,
+          bit_rate: "128000",
+        },
+        {},
+        "video",
+      );
+      insertFile(db, rootId, { relPath: "c.jpg", kind: "image" });
+      expect(ids("samplerate:48khz")).toEqual([lossy]);
+      expect(ids("channels:2")).toEqual([lossy]);
+      expect(ids("bitdepth:16")).toEqual([]);
+      expect(ids("bitdepth:>0")).toEqual([]);
+      expect(ids("bitrate:128")).toEqual([]);
     });
   });
 

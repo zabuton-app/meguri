@@ -132,6 +132,20 @@ describe("audioInfo", () => {
     );
     expect(info?.genres).toEqual(["rock", "x".repeat(64)]);
   });
+
+  it("reads the stream's bitrate, then the file's (#961)", () => {
+    const bitRate = (stream: object, format: object) =>
+      audioInfo({
+        streams: [{ codec_type: "audio", ...stream }],
+        format,
+      })?.bitRate;
+    expect(bitRate({ bit_rate: "320000" }, { bit_rate: "330000" })).toBe(
+      320000,
+    );
+    // FLAC and Opus give none on the stream.
+    expect(bitRate({}, { bit_rate: "1411200" })).toBe(1411200);
+    expect(bitRate({ bit_rate: "N/A" }, {})).toBeNull();
+  });
 });
 
 describe("genreNames", () => {

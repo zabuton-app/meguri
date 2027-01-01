@@ -93,6 +93,10 @@ const NUMERIC_CHIP_KEYS: Record<NumericSearch["field"], TranslationKey> = {
   duration: "filter.durationChip",
   width: "filter.widthChip",
   height: "filter.heightChip",
+  samplerate: "media.metaSampleRate",
+  bitdepth: "media.metaBitDepth",
+  channels: "media.metaChannels",
+  bitrate: "media.metaBitrate",
 };
 
 const NUMERIC_LABEL_KEYS: Record<NumericSearch["op"], TranslationKey> = {
