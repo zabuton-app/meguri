@@ -1096,6 +1096,8 @@ export const fr: Catalog = {
   },
   "history.viaBrowser": "Dans l'application",
   "history.viaExternal": "Lecteur externe",
+  "history.viaFilter": "Lu dans",
+  "history.noMatch": "Aucune lecture ne correspond à ce filtre.",
   "history.today": "Aujourd'hui",
   "history.yesterday": "Hier",
 

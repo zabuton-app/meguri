@@ -156,6 +156,76 @@ describe("History", () => {
     expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(2);
   });
 
+  it("asks for the picked player and keeps it on the next page", async () => {
+    const today = entry.playedAt;
+    mocks.historyList.mockImplementation((query) => {
+      const { cursor, via } = query as {
+        cursor: unknown;
+        via?: "browser" | "external";
+      };
+      if (via !== "external")
+        return Promise.resolve({ items: [entry], nextCursor: null });
+      return Promise.resolve(
+        cursor === 0
+          ? {
+              items: [{ ...entry, historyId: 5, via: "external" }],
+              nextCursor: { at: today, id: 5, ws: WS_ID },
+            }
+          : {
+              items: [
+                {
+                  ...entry,
+                  historyId: 6,
+                  via: "external",
+                  playedAt: today - 1,
+                },
+              ],
+              nextCursor: null,
+            },
+      );
+    });
+    renderWithProviders(<HistoryRoute />, { route: "/history" });
+    await screen.findByText("sample.mp4");
+    fireEvent.click(screen.getByRole("radio", { name: "External player" }));
+    await waitFor(() =>
+      expect(mocks.historyList).toHaveBeenCalledWith({
+        cursor: 0,
+        limit: 50,
+        via: "external",
+      }),
+    );
+    await waitFor(() =>
+      expect(mocks.historyList).toHaveBeenCalledWith({
+        cursor: { at: today, id: 5, ws: WS_ID },
+        limit: 50,
+        via: "external",
+      }),
+    );
+  });
+
+  it("says when no play matches the filter and keeps the control and Clear", async () => {
+    mocks.historyList.mockImplementation((query) =>
+      Promise.resolve(
+        (query as { via?: string }).via === "external"
+          ? { items: [], nextCursor: null }
+          : { items: [entry], nextCursor: null },
+      ),
+    );
+    renderWithProviders(<HistoryRoute />, { route: "/history" });
+    await screen.findByText("sample.mp4");
+    fireEvent.click(screen.getByRole("radio", { name: "External player" }));
+    expect(await screen.findByText("No plays match this filter.")).toBeTruthy();
+    expect(screen.queryByText("No play history yet.")).toBeNull();
+    expect(
+      screen
+        .getByRole("radio", { name: "External player" })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+    expect(screen.getByRole("button", { name: "Clear history" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "All" }));
+    expect(await screen.findByText("sample.mp4")).toBeTruthy();
+  });
+
   it("shows the empty state when there is no history", async () => {
     mocks.historyList.mockResolvedValue({ items: [], nextCursor: null });
     renderWithProviders(<HistoryRoute />, { route: "/history" });

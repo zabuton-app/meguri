@@ -969,6 +969,8 @@ export const ja = {
   "history.playCount": "{count} 回再生",
   "history.viaBrowser": "アプリ内",
   "history.viaExternal": "外部プレーヤー",
+  "history.viaFilter": "再生元",
+  "history.noMatch": "この条件に一致する再生履歴はありません。",
   "history.today": "今日",
   "history.yesterday": "昨日",
 

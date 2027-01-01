@@ -1,7 +1,7 @@
 // Cross-file play-history timeline. /history. Lists play events newest-first
 // (consecutive re-plays of the same file are collapsed main-process-side),
 // grouped by day, with a clear-all action. Overlays the list as a modal.
-import { useCallback, useId, useMemo, useRef } from "react";
+import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import {
   type InfiniteData,
@@ -37,6 +37,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MediaThumbnail } from "@/components/MediaThumbnail";
 import { useConfirm } from "@/components/ConfirmDialog";
+import { SegmentedControl, type Segment } from "@/components/SegmentedControl";
 import { LoadError } from "@/components/LoadError";
 import { useI18n, type Lang, type TFunc } from "@/i18n/I18nProvider";
 import { formatDate, formatDateTime } from "@/lib/dates";
@@ -49,6 +50,9 @@ const HEADER_H = 28;
 const ENTRY_H = 70;
 /** The list's padding, top and bottom (p-3). */
 const LIST_PAD = 12;
+
+/** The history's filter: every play, or only those from one player. */
+type ViaFilter = "all" | NonNullable<HistoryQuery["via"]>;
 
 /** One row of the virtualized list: a day's header or a play event. */
 type ListRow =
@@ -96,6 +100,13 @@ export default function History() {
     [setModalSize],
   );
 
+  // The filter opens on All each time the history does; it is not remembered.
+  const [via, setVia] = useState<ViaFilter>("all");
+  // Whether the history has any plays at all, which an empty filtered list
+  // cannot tell on its own. Set when leaving All with plays on screen, and
+  // cleared with the history.
+  const [hadHistory, setHadHistory] = useState(false);
+
   const status = useAppStatus();
   const ready = status.data?.ready ?? false;
   const mediaBase = status.data?.mediaBase ?? "";
@@ -113,9 +124,15 @@ export default function History() {
     QueryKey,
     HistoryQuery["cursor"]
   >({
-    queryKey: ["history_list", wsId],
+    // `via` goes at the end: other code refreshes the history by the start of
+    // the key (["history_list"]), and each filter has its own pages.
+    queryKey: ["history_list", wsId, via],
     queryFn: ({ pageParam }) =>
-      api.historyList({ cursor: pageParam, limit: PAGE_SIZE }),
+      api.historyList({
+        cursor: pageParam,
+        limit: PAGE_SIZE,
+        ...(via === "all" ? {} : { via }),
+      }),
     initialPageParam: 0,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     enabled: ready,
@@ -128,6 +145,7 @@ export default function History() {
   const clear = useMutation({
     mutationFn: () => api.historyClear(),
     onSuccess: () => {
+      setHadHistory(false);
       void qc.invalidateQueries({ queryKey: ["history_list"] });
       // Nothing counts as played any more, and resume points go with the
       // history (see clearPlayHistory); the lists' and graph's played state,
@@ -211,6 +229,15 @@ export default function History() {
   }, [virtualRows, rows, scrollOffset]);
 
   const loading = ready && history.isLoading;
+  const viaOptions: Segment<ViaFilter>[] = [
+    { value: "all", label: t("filter.all") },
+    { value: "browser", label: t("history.viaBrowser") },
+    { value: "external", label: t("history.viaExternal") },
+  ];
+  // Clear works on the whole history, so it stays offered while a filter hides
+  // every play.
+  const canClear = items.length > 0 || (via !== "all" && hadHistory);
+  const noMatch = via !== "all" && items.length === 0 && hadHistory;
 
   const isSmall = modalSize === "small";
   const toggleLabel = isSmall
@@ -218,13 +245,13 @@ export default function History() {
     : t("media.modalMinimize");
   return (
     <HistoryModal onClose={onClose} size={modalSize} titleId={titleId}>
-      <header className="flex items-center gap-2 border-b border-border bg-bg px-3 py-2.5">
+      <header className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-border bg-bg px-3 py-2.5">
         <HistoryIcon className="size-4 text-primary" />
         <span id={titleId} className="text-sm font-medium text-fg">
           {t("history.title")}
         </span>
         <div className="ml-auto flex items-center gap-2">
-          {items.length > 0 && !readOnly && (
+          {canClear && !readOnly && (
             <Button
               variant="outline"
               size="compact"
@@ -254,6 +281,19 @@ export default function History() {
             <X />
           </Button>
         </div>
+        {/* On its own row, so the header fits a narrow window. */}
+        <div className="order-last w-full">
+          <SegmentedControl
+            value={via}
+            options={viaOptions}
+            onChange={(next) => {
+              if (items.length > 0) setHadHistory(true);
+              setVia(next);
+            }}
+            label={t("history.viaFilter")}
+            slot="history-via"
+          />
+        </div>
       </header>
 
       {history.isError && !history.data ? (
@@ -262,6 +302,10 @@ export default function History() {
           onRetry={() => void history.refetch()}
           retrying={history.isFetching}
         />
+      ) : !loading && noMatch ? (
+        <div className="flex min-h-0 flex-1 items-center justify-center px-4 text-center text-sm text-muted">
+          <p>{t("history.noMatch")}</p>
+        </div>
       ) : !loading && items.length === 0 ? (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 text-center text-muted">
           <HistoryIcon className="size-10 opacity-50" />

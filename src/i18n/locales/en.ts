@@ -1045,6 +1045,8 @@ export const en: Catalog = {
   },
   "history.viaBrowser": "In-app",
   "history.viaExternal": "External player",
+  "history.viaFilter": "Played in",
+  "history.noMatch": "No plays match this filter.",
   "history.today": "Today",
   "history.yesterday": "Yesterday",
 
