@@ -354,6 +354,26 @@ textarea,
   box-shadow: 0 10px 30px color-mix(in srgb, var(--c-bg) 55%, transparent) !important;
 }
 
+/* With two buttons, give them a row of their own below the text: sonner keeps
+   everything on one row and never shrinks the buttons, which leaves the text a
+   few characters a line. */
+[data-sonner-toast][data-styled="true"]:has([data-cancel]) {
+  flex-wrap: wrap;
+  row-gap: 12px;
+}
+
+/* Wide enough to push the buttons down, and grows to fill the row beside the
+   icon (16px plus its margins and the gap). */
+[data-sonner-toast][data-styled="true"]:has([data-cancel]) [data-content] {
+  flex-basis: calc(100% - 32px);
+}
+
+/* Every sonner button has an auto left margin, which would spread the two
+   apart; only the first keeps it, so the pair sits at the right edge. */
+[data-sonner-toast][data-styled="true"] [data-cancel] + [data-button] {
+  margin-left: 0;
+}
+
 [data-sonner-toast][data-styled="true"] .meguri-toast-description {
   color: var(--c-muted) !important;
 }
