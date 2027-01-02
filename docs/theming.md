@@ -314,6 +314,7 @@ colors above. It has fewer parts than the desktop:
 | `home-module-title`  | Its title                                                                |
 | `home-module-body`   | The box its files are arranged in                                        |
 | `home-card-caption`  | The lines under a picture on Home                                        |
+| `discover-media`     | A file in Discovery, without what is written over it                     |
 
 - On a tablet the top of the content panel holds the title and the search, and
   there is no `title-bar` but the rail.

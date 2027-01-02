@@ -14,6 +14,7 @@ import { useFilesSearch } from "@/hooks/useFilesSearch";
 import { useWatchLater } from "@/hooks/useWatchLater";
 import { statusText } from "@/lib/remote";
 import { ChevronDown, Search } from "lucide-react";
+import { DiscoverButton } from "./discover/DiscoverButton";
 import { FilterBar, ViewToggle } from "./FilterBar";
 import { ScaleMenu } from "./ScaleMenu";
 import { SortMenu } from "./SortMenu";
@@ -42,6 +43,8 @@ interface Props {
    *  chip that names them is removed. */
   preset?: { title: string; query: SearchQuery };
   onOpen: (file: OpenFile) => void;
+  /** Opens Discovery on the files the conditions leave. */
+  onDiscover?: (filter: SearchQuery) => void;
   /** Given only when more than one workspace is shared. */
   onSwitchWorkspace?: () => void;
   /** Receives the loaded rows, for stepping from one open file to the next. */
@@ -58,6 +61,7 @@ export function LibraryPage({
   peer,
   preset: opened,
   onOpen,
+  onDiscover,
   onSwitchWorkspace,
   resultsRef,
   nowPlaying,
@@ -216,6 +220,13 @@ export function LibraryPage({
     />
   );
 
+  const discoverButton = onDiscover && (
+    <DiscoverButton
+      onClick={() => onDiscover(filter)}
+      disabled={files.length === 0}
+    />
+  );
+
   const searchField = (className: string) => (
     // The box with the icon in it is the part, not the input: a filter a theme
     // puts on the input would draw it over the icon.
@@ -304,6 +315,7 @@ export function LibraryPage({
         ) : (
           <ResultTable {...resultsProps} />
         )}
+        {discoverButton}
         {nextFailedBar && <div className="p-3 pt-0">{nextFailedBar}</div>}
         {nowPlaying}
         {statusBar}
@@ -368,6 +380,7 @@ export function LibraryPage({
         ) : (
           <Results {...resultsProps} />
         )}
+        {discoverButton}
         {statusBar}
       </Panel>
       {nextFailedBar}

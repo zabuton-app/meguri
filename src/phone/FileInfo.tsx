@@ -91,7 +91,11 @@ export function FileInfo({
 }
 
 /** Another PC's file: its favorite and rating are shown, not set. */
-function Marks({ file }: { file: FileDetail }) {
+export function Marks({
+  file,
+}: {
+  file: Pick<FileDetail, "favorite" | "rating">;
+}) {
   const { t } = useI18n();
   return (
     <div className="flex items-center gap-3">

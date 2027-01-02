@@ -14,6 +14,10 @@ import type { HomeQueryId } from "@/home/modules";
 import { useWatchLater } from "@/hooks/useWatchLater";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { FileRow } from "@/ipc/types";
+import {
+  DISCOVER_BUTTON_ROOM,
+  DiscoverButton,
+} from "../discover/DiscoverButton";
 import { Panel, SCREEN_SCROLL } from "../Frame";
 import { ScaleMenu } from "../ScaleMenu";
 import { useFileMenu } from "../useFileMenu";
@@ -25,6 +29,7 @@ export function PhoneHome({
   home,
   onOpen,
   onSeeAll,
+  onDiscover,
   onSwitchWorkspace,
   nowPlaying,
   scrollTop,
@@ -33,6 +38,7 @@ export function PhoneHome({
   /** With the module's files as they are now, and its query. */
   onOpen: (file: FileRow, files: FileRow[], query: HomeQueryId) => void;
   onSeeAll: (query: HomeQueryId) => void;
+  onDiscover: () => void;
   /** Given only when there is something else to switch to. */
   onSwitchWorkspace?: () => void;
   nowPlaying?: ReactNode;
@@ -80,7 +86,11 @@ export function PhoneHome({
     >
       {/* The rest of a carousel is no reason to scroll sideways. */}
       <div className="overflow-x-clip p-3">
-        <div ref={columnRef} className="flex flex-col gap-4">
+        <div
+          ref={columnRef}
+          className="flex flex-col gap-4"
+          style={{ paddingBottom: DISCOVER_BUTTON_ROOM }}
+        >
           {measured &&
             PHONE_MODULES.map((spec) => (
               <PhoneHomeModule
@@ -114,6 +124,7 @@ export function PhoneHome({
           </div>
         </header>
         {body}
+        <DiscoverButton onClick={onDiscover} />
         {nowPlaying}
         {menu}
       </Panel>
@@ -148,6 +159,7 @@ export function PhoneHome({
         className="flex min-h-0 flex-1 flex-col"
       >
         {body}
+        <DiscoverButton onClick={onDiscover} />
       </Panel>
       {nowPlaying}
       {menu}

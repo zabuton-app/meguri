@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 // Before ./bridge, which replaces window.api: the tests stub it first.
 import "@/ipc/client";
-import type { FileRow } from "@/ipc/types";
+import type { FileRow, SearchQuery } from "@/ipc/types";
 import { I18nProvider, useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 import {
@@ -15,6 +15,7 @@ import { ThemeProvider } from "@/themes/ThemeProvider";
 import { resolveStartAt } from "@shared/resume";
 import { ALL_ID, HOME_ID } from "@shared/workspaceIds";
 import { selectedWorkspace } from "./bridge";
+import { PhoneDiscover } from "./discover/PhoneDiscover";
 import { PhoneHome } from "./home/PhoneHome";
 import { useHostHome } from "./home/useHostHome";
 import { visit } from "./home/visit";
@@ -72,9 +73,24 @@ const FILE_BACKDROP = "fixed inset-0 z-10 bg-black/50";
 const FILE_PANEL = `${PANEL_SURFACE} fixed inset-6 overflow-y-auto scroll-pt-14 text-fg`;
 
 /** What the page keeps in a history entry: the open file ({@link openFromUrl}
- *  reads the URL), a file's menu, or the module whose See all is shown. */
-type HistoryState = { f?: number; menu?: true; seeAll?: HomeQueryId } | null;
-const onSeeAll = () => !!(history.state as HistoryState)?.seeAll;
+ *  reads the URL), a file's menu, the module whose See all is shown, or what
+ *  Discovery was opened on. */
+type HistoryState = {
+  f?: number;
+  menu?: true;
+  seeAll?: HomeQueryId;
+  discover?: Discovery;
+} | null;
+/** The selected workspace (or Home) it was opened from, and the conditions. */
+interface Discovery {
+  workspace: string;
+  filter: SearchQuery;
+}
+/** On a view that only the page's own state can show again. */
+const onSubview = () => {
+  const entry = history.state as HistoryState;
+  return !!(entry?.seeAll || entry?.discover);
+};
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
@@ -112,6 +128,8 @@ function Library({
   const [playOnOpen, setPlayOnOpen] = useState<OpenFile | null>(null);
   // The module of Home whose files fill the library, in Home's place.
   const [seeAll, setSeeAll] = useState<HomeQueryId | null>(null);
+  // Discovery, over the library or Home; a file opened from it lies over it.
+  const [discovery, setDiscovery] = useState<Discovery | null>(null);
   const q = useEntries();
   const peers = usePeerEntries().data;
   // The host's entries, then the other PCs'.
@@ -144,9 +162,15 @@ function Library({
       const file = openFromUrl();
       setOpenId(file);
       const entry = history.state as HistoryState;
-      // A file and a menu lie over whichever of the two is shown. Forward can
-      // reach a See all from another workspace, which has none.
-      if (!file && !entry?.menu)
+      // A file and a menu lie over whichever of these is shown, and Discovery
+      // over the others. Forward can reach one from another workspace, which
+      // has none.
+      if (file || entry?.menu) return;
+      const discover = entry?.discover;
+      setDiscovery(
+        discover?.workspace === selectedWorkspace.get() ? discover : null,
+      );
+      if (!discover)
         setSeeAll(
           selectedWorkspace.get() === HOME_ID ? (entry?.seeAll ?? null) : null,
         );
@@ -289,6 +313,33 @@ function Library({
     setSeeAll(query);
   };
 
+  const openDiscovery = (query: SearchQuery) => {
+    // Discovery has an order of its own.
+    const filter = { ...query };
+    delete filter.sort;
+    delete filter.sortDir;
+    const opened = { workspace, filter };
+    history.pushState({ discover: opened }, "");
+    setDiscovery(opened);
+  };
+
+  // Not through resultsRef: the library under Discovery keeps its own rows
+  // there. So a swipe does not step from the file, and back is to its place.
+  const openFromDiscovery = (file: FileRow, at: number) => {
+    const opened = { workspaceId: file.workspaceId, id: file.id };
+    history.pushState(
+      { f: file.id },
+      "",
+      `?w=${encodeURIComponent(file.workspaceId)}&f=${file.id}`,
+    );
+    setPlayOnOpen(opened);
+    setOpenId(opened);
+    setOpenRow(file);
+    setStartAt(at);
+    if (file.kind === "audio") openAudio(file, true);
+  };
+  const closeDiscovery = useCallback(() => history.back(), []);
+
   const openPlaying = useCallback((file: FileRow) => {
     const { workspaceId, id } = file;
     history.pushState(
@@ -313,12 +364,14 @@ function Library({
   // On the tablet the file is a dialog over the library, so Escape closes it
   // like the desktop's file details.
   const overlay = wide && openId !== null;
+  const canStep = discovery === null;
   useEffect(() => {
     if (!overlay) return;
     const onKey = (e: KeyboardEvent) => {
       // A sheet open over the file uses the Escape that closes it.
       if (e.key === "Escape" && !e.repeat && !e.defaultPrevented) back();
       else if (
+        canStep &&
         (e.key === "ArrowRight" || e.key === "ArrowLeft") &&
         // Held down steps on, one file at a time. Not a key a control (the
         // seek bar) already used, nor Alt+Left, the browser's back.
@@ -334,7 +387,7 @@ function Library({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [overlay, back, step]);
+  }, [overlay, back, step, canStep]);
 
   const homeScrollTop = useRef(0);
 
@@ -382,8 +435,8 @@ function Library({
         // Hidden under the phone's file screen, whose background (the frame's)
         // a theme may clear. visibility keeps the scroll position.
         className={cn("h-full", openId !== null && !wide && "invisible")}
-        inert={openId !== null}
-        aria-hidden={openId !== null || undefined}
+        inert={openId !== null || discovery !== null}
+        aria-hidden={openId !== null || discovery !== null || undefined}
       >
         {/* The rail stays out of the keyed page, so a switch keeps its
             scroll position. */}
@@ -404,6 +457,7 @@ function Library({
               home={hostHome.data}
               onOpen={openFromHome}
               onSeeAll={openSeeAll}
+              onDiscover={() => openDiscovery({})}
               nowPlaying={nowPlaying}
               onSwitchWorkspace={switchWorkspace}
               scrollTop={homeScrollTop}
@@ -425,6 +479,7 @@ function Library({
               }
               peer={peer}
               onOpen={openFromList}
+              onDiscover={openDiscovery}
               resultsRef={resultsRef}
               nowPlaying={nowPlaying}
               onSwitchWorkspace={switchWorkspace}
@@ -432,6 +487,15 @@ function Library({
           )}
         </PhoneFrame>
       </div>
+      {discovery && (
+        <PhoneDiscover
+          workspaceId={library.id}
+          filter={discovery.filter}
+          covered={openId !== null}
+          onOpen={openFromDiscovery}
+          onClose={closeDiscovery}
+        />
+      )}
       {openId !== null && (
         // A tap on the dimmed library closes the file, as on the desktop.
         <div
@@ -455,7 +519,7 @@ function Library({
               fileId={openId.id}
               onBack={back}
               label={entryLabel(fileWorkspace ?? current)}
-              onStep={step}
+              onStep={canStep ? step : undefined}
               row={row}
               peek={peek}
               autoPlay={playOnOpen === openId}
@@ -501,9 +565,10 @@ export function App() {
     applyCachedTheme();
   }, []);
 
-  // A tab loaded again on a See all shows Home, so its entry is Home's.
+  // A tab loaded again on a See all or Discovery shows what was under it, so
+  // its entry is that one's.
   useEffect(() => {
-    if (onSeeAll()) history.replaceState(null, "", location.pathname);
+    if (onSubview()) history.replaceState(null, "", location.pathname);
   }, []);
 
   const [pairing, setPairing] = useState(location.pathname === "/pair");
@@ -514,8 +579,8 @@ export function App() {
   const choose = useCallback((id: string | null) => {
     // A file id means nothing in another workspace. Not when there was none
     // before: a link opened on a fresh phone picks its workspace first. Nor
-    // does Home's See all, which back from a file would bring up again.
-    if (selectedWorkspace.get() && (location.search || onSeeAll()))
+    // does a See all or Discovery, which back from a file would bring up again.
+    if (selectedWorkspace.get() && (location.search || onSubview()))
       history.replaceState(null, "", location.pathname);
     selectedWorkspace.set(id);
     setWorkspace(id);
