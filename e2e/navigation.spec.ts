@@ -82,6 +82,7 @@ test.describe("Navigation", () => {
   });
 
   test("opens keyboard shortcuts overlay", async ({ ready }) => {
+    await ready.getByRole("button", { name: "Help" }).click();
     await ready.getByRole("button", { name: "Keyboard shortcuts" }).click();
     await expect(ready.getByText("Keyboard shortcuts")).toBeVisible();
     await expect(

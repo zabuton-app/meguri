@@ -1524,6 +1524,8 @@ export const zhCN: Catalog = {
     "可以在这里更改主题、语言等。也可以在“应用”标签页重新查看本教程",
   "tour.doneTitle": "准备就绪",
   "tour.doneBody": "介绍到此结束。祝你使用愉快！",
+  "help.title": "使用帮助",
+  "help.description": "选择想了解的功能，宠物会为你介绍",
   "help.screen": "如何使用此界面",
   "tour.discoveryIntroTitle": "不知道看什么时",
   "tour.discoveryIntroBody":

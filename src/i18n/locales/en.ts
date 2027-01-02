@@ -1728,6 +1728,8 @@ export const en: Catalog = {
     "Change the theme, the language and more here. You can replay this tour from the App tab.",
   "tour.doneTitle": "You're all set",
   "tour.doneBody": "That's the tour. Enjoy!",
+  "help.title": "Help",
+  "help.description": "Pick a feature and the pet shows you around it.",
   "help.screen": "How to use this screen",
   "tour.discoveryIntroTitle": "Find something to watch",
   "tour.discoveryIntroBody":

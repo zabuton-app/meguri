@@ -1820,6 +1820,9 @@ export const fr: Catalog = {
     "Change ici le thème, la langue et plus encore. Tu peux revoir cette visite depuis l'onglet Application.",
   "tour.doneTitle": "C'est prêt",
   "tour.doneBody": "La visite est terminée. Amuse-toi bien !",
+  "help.title": "Aide",
+  "help.description":
+    "Choisissez une fonction et le compagnon vous la fait découvrir.",
   "help.screen": "Comment utiliser cet écran",
   "tour.discoveryIntroTitle": "Trouver quoi regarder",
   "tour.discoveryIntroBody":

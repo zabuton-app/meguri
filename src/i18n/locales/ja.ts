@@ -1594,6 +1594,8 @@ export const ja = {
     "テーマや言語はここで変えられるよ。この案内も「アプリ」タブからもう一度見られるよ",
   "tour.doneTitle": "準備完了",
   "tour.doneBody": "案内はこれでおしまい。楽しんでね！",
+  "help.title": "使い方",
+  "help.description": "知りたいものを選ぶと、ペットが案内します",
   "help.screen": "この画面の使い方",
   "tour.discoveryIntroTitle": "何を見るか迷ったら",
   "tour.discoveryIntroBody":

@@ -1588,6 +1588,8 @@ export const ko: Catalog = {
     "테마나 언어는 여기서 바꿀 수 있어. 이 안내도 앱 탭에서 다시 볼 수 있어",
   "tour.doneTitle": "준비 완료",
   "tour.doneBody": "안내는 여기까지야. 즐겨 줘!",
+  "help.title": "도움말",
+  "help.description": "알고 싶은 기능을 고르면 펫이 안내해 줍니다",
   "help.screen": "이 화면 사용법",
   "tour.discoveryIntroTitle": "무엇을 볼지 고민될 때",
   "tour.discoveryIntroBody":

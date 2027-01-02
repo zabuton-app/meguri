@@ -1,5 +1,5 @@
 const OPEN_COMMAND_MENU = "meguri:open-command-menu";
-const OPEN_SHORTCUTS = "meguri:open-shortcuts";
+const OPEN_HELP = "meguri:open-help";
 const APPLY_TAG_FILTER = "meguri:apply-tag-filter";
 const HIGHLIGHT_SEARCH_TOKEN = "meguri:highlight-search-token";
 
@@ -7,8 +7,8 @@ export function openCommandMenu() {
   window.dispatchEvent(new Event(OPEN_COMMAND_MENU));
 }
 
-export function openShortcuts() {
-  window.dispatchEvent(new Event(OPEN_SHORTCUTS));
+export function openHelp() {
+  window.dispatchEvent(new Event(OPEN_HELP));
 }
 
 export function onOpenCommandMenu(listener: () => void) {
@@ -16,9 +16,9 @@ export function onOpenCommandMenu(listener: () => void) {
   return () => window.removeEventListener(OPEN_COMMAND_MENU, listener);
 }
 
-export function onOpenShortcuts(listener: () => void) {
-  window.addEventListener(OPEN_SHORTCUTS, listener);
-  return () => window.removeEventListener(OPEN_SHORTCUTS, listener);
+export function onOpenHelp(listener: () => void) {
+  window.addEventListener(OPEN_HELP, listener);
+  return () => window.removeEventListener(OPEN_HELP, listener);
 }
 
 /**

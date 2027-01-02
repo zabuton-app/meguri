@@ -57,7 +57,7 @@ import { WATCH_LATER_ID } from "@shared/workspaceIds";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/initials";
 import { invalidateWorkspaceScoped } from "@/lib/workspaceScope";
-import { openCommandMenu, openShortcuts } from "@/lib/ui-events";
+import { openCommandMenu, openHelp } from "@/lib/ui-events";
 import { useI18n, type TFunc } from "@/i18n/I18nProvider";
 import { useFileDropTarget } from "@/hooks/useFileDropTarget";
 import { EXT_CATALOG_QUERY_KEY } from "@/hooks/useExtCatalog";
@@ -467,9 +467,9 @@ export function WorkspaceRail() {
         </button>
         <button
           type="button"
-          onClick={openShortcuts}
-          title={`${t("shortcuts.title")} (?)`}
-          aria-label={t("shortcuts.title")}
+          onClick={openHelp}
+          title={t("help.title")}
+          aria-label={t("help.title")}
           className={cn(TILE, TILE_IDLE)}
         >
           <HelpCircle className="size-5" />

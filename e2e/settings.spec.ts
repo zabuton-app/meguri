@@ -16,6 +16,7 @@ test.describe("Settings", () => {
       .click();
     await ready.getByRole("option", { name: "Vim" }).click();
     await closeTopDialog(ready);
+    await ready.getByRole("button", { name: "Help" }).click();
     await ready.getByRole("button", { name: "Keyboard shortcuts" }).click();
     await expect(ready.getByText("Keyboard shortcuts")).toBeVisible();
     await closeTopDialog(ready);

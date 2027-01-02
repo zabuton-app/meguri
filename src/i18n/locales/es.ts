@@ -1813,6 +1813,8 @@ export const es: Catalog = {
     "Aquí puedes cambiar el tema, el idioma y más. Puedes repetir este recorrido desde la pestaña Aplicación.",
   "tour.doneTitle": "¡Todo listo!",
   "tour.doneBody": "Eso es todo. ¡Disfruta!",
+  "help.title": "Ayuda",
+  "help.description": "Elige una función y la mascota te la enseña.",
   "help.screen": "Cómo usar esta pantalla",
   "tour.discoveryIntroTitle": "Encuentra qué ver",
   "tour.discoveryIntroBody":
