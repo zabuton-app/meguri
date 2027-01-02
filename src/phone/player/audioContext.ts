@@ -12,9 +12,10 @@ export type Stepper = (dir: StepDir, play: boolean) => void;
 export interface AudioActions {
   /**
    * Loads `file`, replacing what was loaded, and plays it unless `play` is
-   * false. The file already loaded stays where it is and just plays on.
+   * false. The file already loaded stays where it is and just plays on;
+   * another starts at `startAt` seconds.
    */
-  open: (file: FileRow, play?: boolean) => void;
+  open: (file: FileRow, play?: boolean, startAt?: number) => void;
   pause: () => void;
   /** Stops and unloads the file, which hides the bar. */
   close: () => void;

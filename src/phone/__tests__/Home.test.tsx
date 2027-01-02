@@ -484,3 +484,84 @@ describe("See all", () => {
     ).toBeNull();
   });
 });
+
+describe("where a file starts", () => {
+  const video = (id: number, over: object = {}) =>
+    row(id, {
+      relPath: `dir/file${id}.mp4`,
+      kind: "video",
+      ext: "mp4",
+      codec: "h264",
+      duration: 600,
+      resumePosition: 90,
+      ...over,
+    });
+  const audio = (id: number) =>
+    video(id, { relPath: `dir/file${id}.mp3`, kind: "audio", ext: "mp3" });
+  /** Where the element is once its file has loaded. */
+  const startOf = async (tag: "video" | "audio") => {
+    const el = await waitFor(() => {
+      const found = document.querySelector<HTMLMediaElement>(tag);
+      if (!found) throw new Error(`no ${tag}`);
+      return found;
+    });
+    act(() => void fireEvent.loadedMetadata(el));
+    return el.currentTime;
+  };
+
+  beforeEach(() => {
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    host.continued = [video(11), video(12, { resumePosition: 200 })];
+  });
+
+  it("is where it was left, from Continue watching, and for the next one", async () => {
+    render(<App />);
+    fireEvent.click(await card("Continue watching", 11));
+    await openName("file11.mp4");
+    expect(await startOf("video")).toBe(90);
+    await swipe(-200);
+    await openName("file12.mp4");
+    expect(await startOf("video")).toBe(200);
+  });
+
+  it("is where it was left from its See all too", async () => {
+    render(<App />);
+    await seeAll("Continue watching");
+    await chip();
+    fireEvent.click(await screen.findByRole("button", { name: /^file11\./ }));
+    await openName("file11.mp4");
+    expect(await startOf("video")).toBe(90);
+  });
+
+  it("is the beginning from another module", async () => {
+    host.favorites = [video(11)];
+    render(<App />);
+    fireEvent.click(await card("Favorites", 11));
+    await openName("file11.mp4");
+    expect(await startOf("video")).toBe(0);
+  });
+
+  it("is the beginning with Resume playback off on the desktop", async () => {
+    host.home = { ...(host.home as object), resumePlayback: false };
+    render(<App />);
+    fireEvent.click(await card("Continue watching", 11));
+    await openName("file11.mp4");
+    expect(await startOf("video")).toBe(0);
+  });
+
+  it("does not take back a track that is already loaded", async () => {
+    host.continued = [audio(11)];
+    render(<App />);
+    fireEvent.click(await card("Continue watching", 11));
+    await openName("file11.mp3");
+    expect(await startOf("audio")).toBe(90);
+    const el = document.querySelector("audio")!;
+    el.currentTime = 300;
+    act(() => history.back());
+    await waitFor(() => expect(openFile()).toBeNull());
+    fireEvent.click(await card("Continue watching", 11));
+    await openName("file11.mp3");
+    expect(document.querySelector("audio")).toBe(el);
+    expect(el.currentTime).toBe(300);
+  });
+});

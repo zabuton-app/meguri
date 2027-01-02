@@ -174,6 +174,7 @@ export function LibraryPage({
     resultsRef.current = {
       files,
       hasMore: search.hasNextPage,
+      resume: preset?.query.inProgress,
       loadMore: async () => {
         // Not while the previous text's rows stand in: their pages belong to the
         // other query. Joins a fetch the list already started instead of

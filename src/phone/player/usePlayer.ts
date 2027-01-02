@@ -19,6 +19,9 @@ export interface PlayerOptions {
   duration: number | null;
   /** Start playing once the file has loaded (read when the player mounts). */
   autoPlay?: boolean;
+  /** Seconds to start at. Read when the file changes: a later value does not
+   *  move one that is open. */
+  startAt?: number;
 }
 
 export interface Player {
@@ -57,10 +60,19 @@ export function playElement(el: HTMLMediaElement) {
   void el.play().catch(() => {});
 }
 
+/** A converted stream starts where its URL says, at a whole second. */
+const streamFrom = (base: string, at: number) =>
+  at === 0 ? base : withStreamSeek(base, at);
+
 export function usePlayer(opts: PlayerOptions): Player {
   const { src: baseSrc, remuxed } = opts;
-  const [src, setSrc] = useState(baseSrc);
-  const [time, setTime] = useState(0);
+  const wanted = opts.startAt ?? 0;
+  const startAt = remuxed ? Math.floor(wanted) : wanted;
+  const firstSrc = remuxed ? streamFrom(baseSrc, startAt) : baseSrc;
+  const [src, setSrc] = useState(firstSrc);
+  const [time, setTime] = useState(startAt);
+  // Where the open file started.
+  const [start, setStart] = useState(startAt);
   const [pending, setPending] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const [playFailed, setPlayFailed] = useState(false);
@@ -71,11 +83,14 @@ export function usePlayer(opts: PlayerOptions): Player {
 
   // A new file starts over. Done during render so that no frame shows the old
   // file's src or position.
-  const [forSrc, setForSrc] = useState(baseSrc);
-  if (forSrc !== baseSrc) {
-    setForSrc(baseSrc);
-    setSrc(baseSrc);
-    setTime(0);
+  // Also once the file turns out to be a converted one, whose start is in its
+  // src.
+  const [forSrc, setForSrc] = useState({ baseSrc, remuxed });
+  if (forSrc.baseSrc !== baseSrc || forSrc.remuxed !== remuxed) {
+    setForSrc({ baseSrc, remuxed });
+    setSrc(firstSrc);
+    setTime(startAt);
+    setStart(startAt);
     setPending(null);
     setElDuration(null);
     setSpeedState(NORMAL_SPEED);
@@ -88,6 +103,8 @@ export function usePlayer(opts: PlayerOptions): Player {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Where the element's own clock starts in the file: the ?t= of its src.
   const offsetRef = useRef(0);
+  // Where to take the element once it can go there; 0 when it is there.
+  const startRef = useRef(0);
   const playingRef = useRef(false);
   const resumeRef = useRef(false);
   const baseRef = useRef(baseSrc);
@@ -111,14 +128,15 @@ export function usePlayer(opts: PlayerOptions): Player {
   // file and this reset and load the previous file.
   useLayoutEffect(() => {
     baseRef.current = baseSrc;
-    srcRef.current = baseSrc;
+    srcRef.current = remuxed ? streamFrom(baseSrc, start) : baseSrc;
     remuxedRef.current = remuxed;
     if (elRef.current) elRef.current.playbackRate = speedRef.current;
-    offsetRef.current = 0;
+    offsetRef.current = remuxed ? start : 0;
+    startRef.current = remuxed ? 0 : start;
     resumeRef.current = false;
     playingRef.current = false;
     clearTimer();
-  }, [baseSrc, remuxed, clearTimer]);
+  }, [baseSrc, remuxed, start, clearTimer]);
 
   useEffect(
     () => () => {
@@ -162,6 +180,8 @@ export function usePlayer(opts: PlayerOptions): Player {
       on("loadedmetadata", () => {
         readDuration();
         el.playbackRate = speedRef.current;
+        if (startRef.current > 0) el.currentTime = startRef.current;
+        startRef.current = 0;
         if (resumeRef.current || autoPlayRef.current) {
           resumeRef.current = false;
           autoPlayRef.current = false;
@@ -194,6 +214,7 @@ export function usePlayer(opts: PlayerOptions): Player {
     if (!canSeek) return;
     const target = clamp(sec);
     if (!remuxed) {
+      startRef.current = 0;
       const el = elRef.current;
       if (el) el.currentTime = target;
       setTime(target);
@@ -208,8 +229,7 @@ export function usePlayer(opts: PlayerOptions): Player {
       const at = Math.floor(target);
       offsetRef.current = at;
       resumeRef.current = playingRef.current;
-      const next =
-        at === 0 ? baseRef.current : withStreamSeek(baseRef.current, at);
+      const next = streamFrom(baseRef.current, at);
       // The same src would not reload the element, so restart its stream.
       if (next === srcRef.current) elRef.current?.load();
       srcRef.current = next;

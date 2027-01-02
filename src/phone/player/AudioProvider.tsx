@@ -29,9 +29,11 @@ import { playElement, usePlayer } from "./usePlayer";
 
 export function AudioProvider({ children }: { children: ReactNode }) {
   // A new object for every open(), so opening the loaded file again plays it.
-  const [opened, setOpened] = useState<{ file: FileRow; play: boolean } | null>(
-    null,
-  );
+  const [opened, setOpened] = useState<{
+    file: FileRow;
+    play: boolean;
+    startAt?: number;
+  } | null>(null);
   const [stepper, setStepperState] = useState<Stepper | null>(null);
   const file = opened?.file ?? null;
   // The file's own workspace is in the URL, so it outlives a switch.
@@ -39,6 +41,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     src: file ? mediaSrcOf(location.origin, file.workspaceId, file.id) : "",
     remuxed: false,
     duration: file?.duration ?? null,
+    startAt: opened?.startAt,
   });
 
   const elRef = useRef<HTMLAudioElement | null>(null);
@@ -81,7 +84,8 @@ export function AudioProvider({ children }: { children: ReactNode }) {
 
   const actions = useMemo<AudioActions>(
     () => ({
-      open: (next, play = true) => setOpened({ file: next, play }),
+      open: (next, play = true, startAt) =>
+        setOpened({ file: next, play, startAt }),
       pause: () => elRef.current?.pause(),
       // Taking the element off the page is what stops it.
       close: () => setOpened(null),

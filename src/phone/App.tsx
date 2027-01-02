@@ -12,6 +12,7 @@ import {
   type HomeQueryId,
 } from "@/home/modules";
 import { ThemeProvider } from "@/themes/ThemeProvider";
+import { resolveStartAt } from "@shared/resume";
 import { ALL_ID, HOME_ID } from "@shared/workspaceIds";
 import { selectedWorkspace } from "./bridge";
 import { PhoneHome } from "./home/PhoneHome";
@@ -170,6 +171,19 @@ function Library({
     openRef.current = openId;
   });
 
+  const resumePlayback = hostHome.data?.resumePlayback === true;
+  // Where a file opened from the results on screen starts.
+  const [startAt, setStartAt] = useState(0);
+  const startOf = useCallback(
+    (file: FileRow | null) =>
+      resolveStartAt({
+        explicit: null,
+        resume: file?.resumePosition,
+        enabled: resumePlayback && resultsRef.current?.resume === true,
+      }).startAt,
+    [resumePlayback],
+  );
+
   // `origin` is the file a swipe started on: the slide before the step gives
   // a key, back or popstate time to open another, and stepping then would
   // skip past it. Without `play`, audio plays and a video waits, as when the
@@ -207,7 +221,9 @@ function Library({
         setOpenId(opened);
         setOpenRow(next);
         setPlayOnOpen(play ? opened : null);
-        if (next.kind === "audio") openAudio(next, play);
+        const start = startOf(next);
+        setStartAt(start);
+        if (next.kind === "audio") openAudio(next, play, start);
         // Now, not after the commit: a held key's next press may come first.
         openRef.current = opened;
         if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
@@ -216,7 +232,7 @@ function Library({
         stepping.current = false;
       }
     },
-    [openAudio],
+    [openAudio, startOf],
   );
 
   // What a swipe would bring in: read when a gesture starts, never in render.
@@ -234,18 +250,25 @@ function Library({
       setOpenId(file);
       setOpenRow(opened);
       // Here, inside the tap, rather than once the file view has loaded it.
-      if (opened?.kind === "audio") openAudio(opened);
+      const start = startOf(opened);
+      setStartAt(start);
+      if (opened?.kind === "audio") openAudio(opened, true, start);
     },
-    [openAudio],
+    [openAudio, startOf],
   );
 
-  const openFromHome = (file: FileRow, files: FileRow[]) => {
+  const openFromHome = (
+    file: FileRow,
+    files: FileRow[],
+    query: HomeQueryId,
+  ) => {
     // As they are now: a step keeps to what was on screen, whatever the module
     // lists by then.
     resultsRef.current = {
       files,
       hasMore: false,
       loadMore: () => Promise.resolve(files),
+      resume: query === "continue",
     };
     history.pushState(
       { f: file.id },
@@ -430,6 +453,8 @@ function Library({
               row={row}
               peek={peek}
               autoPlay={playOnOpen === openId}
+              // The row is there for a file the results opened, not for a link.
+              startAt={row ? startAt : undefined}
             />
           </div>
         </div>

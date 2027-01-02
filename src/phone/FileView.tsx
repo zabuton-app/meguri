@@ -52,6 +52,8 @@ interface Props {
   peek?: (dir: StepDir) => FileRow | "more" | null;
   /** Start a video once loaded: a step from the OS controls while playing. */
   autoPlay?: boolean;
+  /** Seconds a video starts at. */
+  startAt?: number;
 }
 
 export function FileView({
@@ -63,6 +65,7 @@ export function FileView({
   row,
   peek,
   autoPlay,
+  startAt,
 }: Props) {
   const { t } = useI18n();
   const wide = useWide();
@@ -83,6 +86,7 @@ export function FileView({
     remuxed: !!video && isRemuxedVideo(video.codec, video.ext),
     duration: playable?.duration ?? null,
     autoPlay,
+    startAt,
   });
 
   // Audio plays in the app's one element, so that it outlives this view. The
