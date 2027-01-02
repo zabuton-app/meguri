@@ -8,6 +8,7 @@ import {
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { SharedPeer } from "@shared/ipc/schema";
+import { resolveSortDir } from "@shared/sortDir";
 import type { SearchQuery } from "@/ipc/types";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useFilesSearch } from "@/hooks/useFilesSearch";
@@ -16,7 +17,7 @@ import { statusText } from "@/lib/remote";
 import { ChevronDown, Search } from "lucide-react";
 import { DiscoverButton } from "./discover/DiscoverButton";
 import { FilterBar, ViewToggle } from "./FilterBar";
-import { ScaleMenu } from "./ScaleMenu";
+import { DisplayMenu } from "./DisplayMenu";
 import { SortMenu } from "./SortMenu";
 import { StatusBar } from "./StatusBar";
 import { NO_FILTERS, toSearchQuery, type LibraryFilters } from "./filters";
@@ -41,7 +42,12 @@ interface Props {
   peer?: SharedPeer;
   /** What a See all on Home opens it with: conditions and an order, until the
    *  chip that names them is removed. */
-  preset?: { title: string; query: SearchQuery };
+  preset?: {
+    title: string;
+    query: SearchQuery;
+    /** Its files start where they were left. */
+    resume: boolean;
+  };
   onOpen: (file: OpenFile) => void;
   /** Opens Discovery on the files the conditions leave. */
   onDiscover?: (filter: SearchQuery) => void;
@@ -54,6 +60,15 @@ interface Props {
 }
 
 const SEARCH_DEBOUNCE_MS = 250;
+
+/**
+ * What a See all opens with. Without an order of its own, the one its module
+ * had: the host's. A direction left out is the one the host gives that order,
+ * for the sort button to show.
+ */
+function sortOf({ sort = "added", sortDir }: SearchQuery): Sort {
+  return { sort, dir: resolveSortDir(sort, sortDir) };
+}
 
 export function LibraryPage({
   workspaceId,
@@ -86,9 +101,7 @@ export function LibraryPage({
   const [preset, setPreset] = useState(opened);
   // Its own, so that an order picked under the chip is not kept as the library's.
   const [presetSort, setPresetSort] = useState<Sort | null>(
-    opened?.query.sort
-      ? { sort: opened.query.sort, dir: opened.query.sortDir }
-      : null,
+    opened ? sortOf(opened.query) : null,
   );
   const sort = (preset && presetSort) || ownSort;
   const setSort = preset ? setPresetSort : setOwnSort;
@@ -178,7 +191,7 @@ export function LibraryPage({
     resultsRef.current = {
       files,
       hasMore: search.hasNextPage,
-      resume: preset?.query.inProgress,
+      resume: preset?.resume,
       loadMore: async () => {
         // Not while the previous text's rows stand in: their pages belong to the
         // other query. Joins a fetch the list already started instead of
@@ -293,14 +306,14 @@ export function LibraryPage({
           <header className="flex items-center gap-3">
             <h1 className="truncate text-lg font-semibold">{label}</h1>
             {searchField("ml-auto w-full max-w-[520px]")}
-            {/* relative: the sort panel hangs from the group's right edge. */}
+            {/* relative: the menus' panels hang from the group's right edge. */}
             <div className="relative flex shrink-0 items-center gap-3">
               <SortMenu
                 workspaceId={workspaceId}
                 value={sort}
                 onChange={setSort}
               />
-              <ScaleMenu />
+              <DisplayMenu />
               <ViewToggle value={view} onChange={setView} />
             </div>
           </header>
@@ -350,15 +363,15 @@ export function LibraryPage({
           ) : (
             <h1 className="truncate text-lg font-semibold">{label}</h1>
           )}
-          {/* relative: the sort panel hangs from the group's right edge, so
-              it stays on a narrow screen. */}
+          {/* relative: the menus' panels hang from the group's right edge, so
+              they stay on a narrow screen. */}
           <div className="relative flex shrink-0 items-center gap-2">
             <SortMenu
               workspaceId={workspaceId}
               value={sort}
               onChange={setSort}
             />
-            <ScaleMenu />
+            <DisplayMenu />
             <ViewToggle value={view} onChange={setView} />
           </div>
         </header>

@@ -87,6 +87,17 @@ describe("FileMenu", () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
+  it("fills the heart of a favorite, and never the clock", () => {
+    open({ favorite: 1 }, true);
+    const icon = (name: string) =>
+      screen
+        .getByRole("button", { name })
+        .querySelector("svg")!
+        .getAttribute("class");
+    expect(icon("Remove from favorites")).toContain("fill-current");
+    expect(icon("Remove from Watch Later")).not.toContain("fill-current");
+  });
+
   it("removes what is already set", async () => {
     open({ favorite: 1 }, true);
     tap("Remove from Watch Later");

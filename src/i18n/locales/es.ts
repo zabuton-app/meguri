@@ -2266,6 +2266,7 @@ export const es: Catalog = {
   },
   "phone.viewList": "Lista",
   "phone.viewGrid": "Cuadrícula",
+  "phone.display": "Pantalla",
   "phone.textSize": "Tamaño del texto",
   "phone.textSmaller": "Más pequeño",
   "phone.textLarger": "Más grande",

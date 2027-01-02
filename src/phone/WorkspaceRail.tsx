@@ -80,11 +80,7 @@ export function WorkspaceRail({
         {w.emoji ? (
           <span className="text-xl leading-none">{w.emoji}</span>
         ) : (
-          (entryIcon(
-            w.id,
-            // A filled house is a blot; the desktop leaves it in outline.
-            cn("size-5", selected && w.id !== HOME_ID && "fill-current"),
-          ) ?? initials(w.label))
+          (entryIcon(w.id, "size-5", selected) ?? initials(w.label))
         )}
       </button>
     );

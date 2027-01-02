@@ -11,6 +11,7 @@ import { focusManager } from "@tanstack/react-query";
 import { REMOTE_THEME_TOKENS } from "@shared/remoteTheme";
 import { App } from "../App";
 import { NotPairedError, NotSharedError, selectedWorkspace } from "../bridge";
+import { applyCachedTheme, setAppearance } from "../theme";
 
 type Handler = (channel: string, args?: unknown) => unknown;
 
@@ -68,6 +69,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  setAppearance("system");
   vi.restoreAllMocks();
 });
 
@@ -164,6 +166,8 @@ describe("phone App", () => {
     startOnHome: false,
     resumePlayback: true,
     unreadable: [],
+    layout: null,
+    collections: [],
   };
   const buttons = () => screen.getAllByRole("button").map((b) => b.textContent);
 
@@ -563,7 +567,7 @@ describe("phone App", () => {
     expect(await screen.findByText("Pair this phone")).toBeTruthy();
   });
 
-  it("keeps the host's background on <html> after ThemeProvider paints", async () => {
+  it("keeps the host's background on <html> once rendered, and when one is picked", async () => {
     const vars = Object.fromEntries(
       REMOTE_THEME_TOKENS.map((k) => [k, "#123456"]),
     );
@@ -574,8 +578,12 @@ describe("phone App", () => {
     localStorage.setItem("meguri-phone-theme", JSON.stringify(t));
     document.documentElement.style.backgroundColor = "";
     stubApi(() => list(ws("a", "Videos")));
+    // As main.tsx does before the first render.
+    applyCachedTheme();
     render(<App />);
     expect(await screen.findByText("Videos")).toBeTruthy();
+    expect(document.documentElement.style.backgroundColor).toBe("#123456");
+    act(() => setAppearance("dark"));
     expect(document.documentElement.style.backgroundColor).toBe("#123456");
   });
 

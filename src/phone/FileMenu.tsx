@@ -47,10 +47,8 @@ export function FileMenu({
         </DialogTitle>
         <MenuRow
           icon={
-            <Clock
-              className={cn("h-5 w-5 text-primary", queued && "fill-current")}
-              aria-hidden
-            />
+            // Not filled as the heart is: its hands would be lost.
+            <Clock className="h-5 w-5 text-primary" aria-hidden />
           }
           label={queued ? t("watchLater.remove") : t("watchLater.add")}
           disabled={!watchLater.id}

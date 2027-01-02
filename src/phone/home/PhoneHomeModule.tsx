@@ -1,17 +1,13 @@
 // One module of Home on a phone: the desktop's (src/home/HomeModule.tsx) query,
 // view and sizes, with cards and controls for a finger.
-import { useId } from "react";
+import { useId, type CSSProperties } from "react";
 import { ChevronRight, RefreshCw } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { detailLine } from "@/home/detailLine";
 import { HEADER_HEIGHT, boxHeight, outerHeight } from "@/home/metrics";
-import {
-  QUERY_FILTERS,
-  QUERY_TITLES,
-  type BuiltInQuery,
-  type HomeModuleSpec,
-  type HomeQueryId,
-} from "@/home/modules";
+import type { HomeModuleSpec, HomeQueryId } from "@/home/modules";
+import { homeQueryOf } from "@/home/useHomeQuery";
+import type { RemoteHome } from "@shared/ipc/schema";
 import { useModuleFiles } from "@/home/useModuleFiles";
 import { HOME_VIEWS } from "@/home/views";
 import type { WatchLaterMembership } from "@/hooks/useWatchLater";
@@ -26,7 +22,8 @@ const ACTION = "-mt-2 flex h-11 items-center text-sm text-muted";
 export function PhoneHomeModule({
   spec,
   width,
-  unreadable,
+  style,
+  home,
   watchLater,
   onOpen,
   onSeeAll,
@@ -35,7 +32,9 @@ export function PhoneHomeModule({
   spec: HomeModuleSpec;
   /** The view's box, in pixels. */
   width: number;
-  unreadable: readonly string[];
+  /** Its place, on a grid. */
+  style?: CSSProperties;
+  home: RemoteHome;
   watchLater: WatchLaterMembership;
   onOpen: (file: FileRow, files: FileRow[], query: HomeQueryId) => void;
   onSeeAll: (query: HomeQueryId) => void;
@@ -44,11 +43,11 @@ export function PhoneHomeModule({
   const { t, lang } = useI18n();
   const titleId = useId();
   const { query } = spec;
-  const filter = QUERY_FILTERS[query as BuiltInQuery];
+  const { title, filter, missing } = homeQueryOf(query, home.collections, t);
   const { files, loading, error, reload, reloading } = useModuleFiles(
     query,
     filter,
-    unreadable,
+    home.unreadable,
   );
   const View = HOME_VIEWS[spec.view];
   const height = boxHeight(spec.h);
@@ -60,7 +59,7 @@ export function PhoneHomeModule({
       data-view={spec.view}
       aria-labelledby={titleId}
       className="flex min-w-0 shrink-0 flex-col rounded-window bg-fg/5 p-3 text-fg"
-      style={{ height: outerHeight(spec.h) }}
+      style={{ ...style, height: outerHeight(spec.h) }}
     >
       <div
         data-slot="home-module-header"
@@ -72,7 +71,7 @@ export function PhoneHomeModule({
           data-slot="home-module-title"
           className="min-w-0 truncate text-base leading-7 font-semibold text-bright-fg"
         >
-          {t(QUERY_TITLES[query as BuiltInQuery])}
+          {title}
         </h2>
         {filter ? (
           <button
@@ -83,7 +82,7 @@ export function PhoneHomeModule({
             {t("home.seeAll")}
             <ChevronRight className="h-4 w-4" aria-hidden />
           </button>
-        ) : (
+        ) : missing ? null : (
           <button
             type="button"
             onClick={reload}
@@ -135,7 +134,9 @@ export function PhoneHomeModule({
                 </button>
               </>
             ) : (
-              <p>{t("home.moduleEmpty")}</p>
+              <p className="text-center">
+                {t(missing ? "home.savedSearchGone" : "home.moduleEmpty")}
+              </p>
             )}
           </div>
         )}

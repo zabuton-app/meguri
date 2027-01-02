@@ -82,6 +82,8 @@ function serve(channel: string, args?: unknown): unknown {
         startOnHome: false,
         resumePlayback: true,
         unreadable: [],
+        layout: null,
+        collections: [],
       };
     case "workspaces_list":
       return {

@@ -116,10 +116,11 @@ it is `--c-surface` with 12% of `--c-fg`. See
 
 A paired phone uses the resolved `--c-*` colors of the desktop: the built-in
 theme, a CSS theme and `custom.css` together. The phone shows the light or
-dark variant its own setting asks for, whichever the desktop shows, so a
-theme meant for phones too should style both `data-appearance` variants. A
-built-in theme with one appearance only is shown in that one. The rest of the
-stylesheets is applied there too; see [On a phone](#on-a-phone).
+dark variant its own setting asks for, or the one picked in its "Aa" panel,
+whichever the desktop shows, so a theme meant for phones too should style both
+`data-appearance` variants. A built-in theme with one appearance only is shown
+in that one. The rest of the stylesheets is applied there too; see
+[On a phone](#on-a-phone).
 Every token must resolve to a color (hex, `rgb()`, `hsl()`, `lab()`,
 `lch()`, `oklab()`, `oklch()`, `color()` or `color-mix()`); if one does not,
 the phone keeps its previous colors and the desktop's developer console says
@@ -306,7 +307,7 @@ colors above. It has fewer parts than the desktop:
 | `status-bar`         | The counts, at the bottom of the content panel                           |
 | `audio-player-bar`   | Audio player                                                             |
 | `media-card`         | A file's thumbnail in the grid, without its name; on Home the whole card |
-| `media-row`          | A file in the list                                                       |
+| `media-row`          | A file in the list, and in a list on a tablet's Home                     |
 | `modal-panel`        | The open file, on a tablet                                               |
 | `home-view`          | Home, without the bar above it                                           |
 | `home-module`        | One module, with `data-query` and `data-view` as on the desktop          |

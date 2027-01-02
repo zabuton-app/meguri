@@ -149,6 +149,8 @@ describe("tablet layout", () => {
             startOnHome: false,
             resumePlayback: true,
             unreadable: [],
+            layout: null,
+            collections: [],
           }
         : answer(channel, args);
     render(<App />);
@@ -555,6 +557,12 @@ describe("tablet collections", () => {
           .getAttribute("aria-current"),
       ).toBe("true"),
     );
+    expect(
+      within(screen.getByRole("navigation"))
+        .getByRole("button", { name: "Watch Later" })
+        .querySelector(".lucide-clock")!
+        .getAttribute("class"),
+    ).not.toContain("fill-current");
   });
 
   it("groups the digits of a collection's count in the tile's tooltip", async () => {

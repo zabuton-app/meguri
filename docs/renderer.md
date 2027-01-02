@@ -163,6 +163,10 @@ were when it was opened. A See all is `LibraryPage` with a `preset`, shown in
 Home's place under a history entry of its own. Only files from Continue watching
 start at their resume point, and nothing is written back.
 
+A phone shows `PHONE_MODULES`. A tablet (`useWide`) shows the desktop's layout
+out of `home_get`, settled as the desktop does and placed by a plain CSS grid, or
+in one column under `STACK_BELOW`. It is arranged only on the desktop.
+
 **Discovery on the phone page** (`src/phone/discover/`) is a screen of its own
 over the library or Home: a full-screen feed of files, side by side, with
 the desktop's orders, reasons and list of files shown this session

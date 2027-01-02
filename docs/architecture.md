@@ -870,7 +870,8 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   re-sent when the theme changes. The appearance the window is not showing is
   read in a hidden iframe that copies the page's CSS text and carries that
   variant's `data-theme` / `data-appearance`, so the window never changes. The
-  phone shows the set matching its own `prefers-color-scheme`. The main process only keeps the
+  phone shows the set matching its own `prefers-color-scheme`, or the appearance
+  picked in its "Aa" panel. The main process only keeps the
   latest one ([theme.ts](../electron/remote/theme.ts)).
   `theme_css_get` returns the picked CSS theme and `custom.css` as text, read
   from disk on each call, for the phone to apply over those colors. It is
@@ -878,7 +879,10 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   `home_get`, `phoneOnly` too, returns what the phone's Home follows: "Show
   Home", "Start on Home", "Resume where you left off" and the shared workspaces whose
   folder the last scan could not read. "Resume where you left off" is kept by the window,
-  which reports it over `remote_resume_report`, as it does the theme.
+  which reports it over `remote_resume_report`, as it does the theme. For a
+  tablet it also has the layout of the desktop's Home and the smart collections
+  that layout uses, with their conditions. One limited to a folder is left out,
+  and so is one that holds a workspace path, which would fail the whole answer.
   `theme_css_get` is apart from `theme_get` so that a stylesheet the path scan below refuses
   does not cost the phone its colors. The output is parsed through the
   entry's output schema, which drops fields by omission, and then scanned for

@@ -2001,6 +2001,7 @@ export const ja = {
   "phone.ratingAtLeast": "★{count}以上",
   "phone.viewList": "リスト",
   "phone.viewGrid": "グリッド",
+  "phone.display": "表示",
   "phone.textSize": "文字の大きさ",
   "phone.textSmaller": "小さく",
   "phone.textLarger": "大きく",

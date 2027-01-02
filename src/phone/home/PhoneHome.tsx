@@ -1,16 +1,26 @@
-// Home on a phone (#1146): what the desktop's shows, in one column. In the
-// place of LibraryPage while Home is selected.
+// Home on a phone (#1146), in the place of LibraryPage while Home is selected:
+// modules of its own, in one column. A tablet shows those arranged on the
+// desktop, where they were put.
 import {
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type MutableRefObject,
   type ReactNode,
 } from "react";
 import { ChevronDown } from "lucide-react";
-import type { RemoteHome } from "@shared/ipc/schema";
-import { boxWidth } from "@/home/metrics";
-import type { HomeQueryId } from "@/home/modules";
+import { HOME_COLUMNS, type RemoteHome } from "@shared/ipc/schema";
+import { settled } from "@/home/layout";
+import {
+  boxWidth,
+  COLUMN_GAP,
+  outerWidth,
+  ROW_GAP,
+  ROW_HEIGHT,
+  STACK_BELOW,
+} from "@/home/metrics";
+import { DEFAULT_LAYOUT, type HomeQueryId } from "@/home/modules";
 import { useWatchLater } from "@/hooks/useWatchLater";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { FileRow } from "@/ipc/types";
@@ -19,7 +29,7 @@ import {
   DiscoverButton,
 } from "../discover/DiscoverButton";
 import { Panel, SCREEN_SCROLL } from "../Frame";
-import { ScaleMenu } from "../ScaleMenu";
+import { DisplayMenu } from "../DisplayMenu";
 import { useFileMenu } from "../useFileMenu";
 import { useWide } from "../useWide";
 import { PHONE_MODULES } from "./modules";
@@ -54,6 +64,13 @@ export function PhoneHome({
   const columnRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState<number | null>(null);
   const measured = width !== null;
+  const { layout } = home;
+  const modules = useMemo(
+    () => (wide ? settled(layout ?? DEFAULT_LAYOUT) : PHONE_MODULES),
+    [wide, layout],
+  );
+  // One grid for both, so that the modules stay as a tablet is turned.
+  const placed = wide && measured && width >= STACK_BELOW;
 
   useLayoutEffect(() => {
     const column = columnRef.current;
@@ -88,16 +105,35 @@ export function PhoneHome({
       <div className="overflow-x-clip p-3">
         <div
           ref={columnRef}
-          className="flex flex-col gap-4"
-          style={{ paddingBottom: DISCOVER_BUTTON_ROOM }}
+          className="grid"
+          style={{
+            paddingBottom: DISCOVER_BUTTON_ROOM,
+            columnGap: COLUMN_GAP,
+            rowGap: ROW_GAP,
+            gridTemplateColumns: `repeat(${placed ? HOME_COLUMNS : 1}, minmax(0, 1fr))`,
+            gridAutoRows: placed ? ROW_HEIGHT : undefined,
+          }}
         >
+          {modules.length === 0 && (
+            <p className="col-span-full py-16 text-center text-sm text-muted">
+              {t("home.empty")}
+            </p>
+          )}
           {measured &&
-            PHONE_MODULES.map((spec) => (
+            modules.map((spec) => (
               <PhoneHomeModule
                 key={spec.id}
                 spec={spec}
-                width={boxWidth(width)}
-                unreadable={home.unreadable}
+                width={boxWidth(placed ? outerWidth(spec.w, width) : width)}
+                style={
+                  placed
+                    ? {
+                        gridColumn: `${spec.x + 1} / span ${spec.w}`,
+                        gridRow: `${spec.y + 1} / span ${spec.h}`,
+                      }
+                    : undefined
+                }
+                home={home}
                 watchLater={watchLater}
                 onOpen={onOpen}
                 onSeeAll={onSeeAll}
@@ -120,7 +156,7 @@ export function PhoneHome({
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border p-3">
           <h1 className="truncate text-lg font-semibold">{title}</h1>
           <div className="relative shrink-0">
-            <ScaleMenu />
+            <DisplayMenu />
           </div>
         </header>
         {body}
@@ -150,7 +186,7 @@ export function PhoneHome({
           <h1 className="truncate text-lg font-semibold">{title}</h1>
         )}
         <div className="relative shrink-0">
-          <ScaleMenu />
+          <DisplayMenu />
         </div>
       </Panel>
       <Panel
