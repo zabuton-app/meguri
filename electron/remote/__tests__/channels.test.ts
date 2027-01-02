@@ -16,7 +16,9 @@ import type {
   RemoteTheme,
   RemoteThemes,
   RemoteCss,
+  HomeModule,
   RemoteHome,
+  SmartCollection,
   SearchQuery,
   SearchResult,
   SharedPeer,
@@ -106,6 +108,8 @@ beforeEach(() => {
     startOnHome: false,
     resumePlayback: true,
     unreadable: [],
+    layout: null,
+    collections: [],
   };
   playbackAllowed = false;
   playbackState.mockReset().mockReturnValue(null);
@@ -169,6 +173,8 @@ describe("callRemote", () => {
       resumePlayback: false,
       // Of these only "a" is shared.
       unreadable: ["a", "b"],
+      layout: null,
+      collections: [],
     };
     expect(await call("home_get", {})).toEqual({
       status: 200,
@@ -177,10 +183,87 @@ describe("callRemote", () => {
         startOnHome: true,
         resumePlayback: false,
         unreadable: ["a"],
+        layout: null,
+        collections: [],
       },
     });
     expect(await callRemote(fx.deps, "home_get", {}, shared, "pc")).toEqual({
       status: 404,
+    });
+  });
+
+  describe("home_get's layout", () => {
+    const module = (query: HomeModule["query"], y: number): HomeModule => ({
+      id: query,
+      query,
+      view: "grid",
+      x: 0,
+      y,
+      w: 4,
+      h: 1,
+    });
+    const saved = (
+      id: string,
+      name: string,
+      query: SmartCollection["query"],
+    ): SmartCollection => ({ id, name, query, createdAt: 1, updatedAt: 1 });
+    const answer = async () => {
+      const r = await call("home_get", {});
+      expect(r.status).toBe(200);
+      return (r as { body: RemoteHome }).body;
+    };
+
+    it("comes with the smart collections it uses, and no others", async () => {
+      home.layout = [module("saved:x", 0), module("favorites", 1)];
+      home.collections = [
+        saved("x", "Trips", { q: "sea" }),
+        saved("y", "Other", { q: "hill" }),
+      ];
+      expect(await answer()).toMatchObject({
+        layout: home.layout,
+        collections: [{ id: "x", name: "Trips", query: { q: "sea" } }],
+      });
+      expect(Object.keys((await answer()).collections[0]).sort()).toEqual([
+        "id",
+        "name",
+        "query",
+      ]);
+    });
+
+    it("leaves out a smart collection limited to a folder", async () => {
+      home.layout = [module("saved:x", 0)];
+      home.collections = [
+        saved("x", "Trips", { folder: { path: "trips", recursive: true } }),
+      ];
+      const { layout, collections } = await answer();
+      expect(layout).toEqual(home.layout);
+      expect(collections).toEqual([]);
+    });
+
+    it.each([
+      ["name", saved("x", `in ${ROOT}`, { q: "sea" })],
+      ["conditions", saved("x", "Trips", { q: `${ROOT}/sea` })],
+      // Of a workspace that is not shared.
+      ["name, unshared", saved("x", "/other/root", { q: "sea" })],
+    ])("leaves out only one with a host path: %s", async (_, leaky) => {
+      home.layout = [module("saved:x", 0), module("saved:z", 1)];
+      home.collections = [leaky, saved("z", "Hills", { q: "hill" })];
+      expect((await answer()).collections.map((c) => c.id)).toEqual(["z"]);
+    });
+
+    it("names no smart collection while no Home is shown", async () => {
+      home.layout = [module("saved:x", 0)];
+      home.collections = [saved("x", "Trips", { q: "sea" })];
+      home.show = false;
+      expect((await answer()).collections).toEqual([]);
+      home.show = true;
+      shared = [];
+      expect((await answer()).collections).toEqual([]);
+    });
+
+    it("is null while it was never changed", async () => {
+      home.collections = [saved("x", "Trips", { q: "sea" })];
+      expect(await answer()).toMatchObject({ layout: null, collections: [] });
     });
   });
 
@@ -978,6 +1061,8 @@ describe("callRemote with ALL_ID", () => {
         startOnHome: false,
         resumePlayback: true,
         unreadable: [],
+        layout: null,
+        collections: [],
       }),
       logo: () => "data:image/png;base64,AAA",
       isScanning: () => false,
@@ -1158,6 +1243,8 @@ describe("callRemote with a collection", () => {
         startOnHome: false,
         resumePlayback: true,
         unreadable: [],
+        layout: null,
+        collections: [],
       }),
       logo: () => "data:image/png;base64,AAA",
       isScanning: () => false,
