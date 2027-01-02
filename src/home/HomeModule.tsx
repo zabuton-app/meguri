@@ -71,6 +71,8 @@ export function HomeModule({
     return key ? files.find((f) => mediaSortId(f) === key) : undefined;
   };
   const touch = (e: SyntheticEvent) => {
+    // The card's own buttons open nothing.
+    if ((e.target as Element).closest("button")) return;
     const file = fileOf(e);
     if (file) onTouch(file, files);
   };

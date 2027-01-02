@@ -17,6 +17,7 @@ import {
   useNavigate,
 } from "react-router";
 import {
+  useMutation,
   useQuery,
   useQueryClient,
   type InfiniteData,
@@ -25,7 +26,9 @@ import { toast } from "sonner";
 import { FolderPlus, PlayCircle, Sparkles } from "lucide-react";
 import { api, events, type ThumbDone } from "@/ipc/client";
 import {
+  ALL_ID,
   COLLECTION_ID_PREFIX,
+  HOME_ID,
   WATCH_LATER_ID,
   spansEveryWorkspace,
 } from "@shared/workspaceIds";
@@ -128,6 +131,15 @@ import {
 } from "./utils";
 import { scrollListByPage, turnListPage } from "./pageScroll";
 import { appName } from "@/lib/appName";
+import { invalidateWorkspaceScoped } from "@/lib/workspaceScope";
+import { recallRecentSearch } from "@/lib/recentSearches";
+import {
+  QUERY_FILTERS,
+  SUGGESTIONS_KEY,
+  type HomeQueryId,
+} from "@/home/modules";
+import { useHomeNav } from "@/home/useHomeNav";
+import { useSuggestions } from "@/home/useModuleFiles";
 import { isTyping } from "@/lib/keyTarget";
 
 // The graph view carries WebGL and graph libraries the list views never need,
@@ -135,6 +147,12 @@ import { isTyping } from "@/lib/keyTarget";
 const GraphView = lazy(() =>
   import("@/graph/GraphView").then((m) => ({ default: m.GraphView })),
 );
+
+const HomeView = lazy(() => import("@/home/HomeView"));
+
+// What Home is narrowed by: nothing. The list's conditions are kept for the
+// next list, and not shown meanwhile.
+const NO_CONDITIONS: SearchQuery = {};
 
 // A second Esc within this window (ms) confirms closing to tray.
 const ESC_CLOSE_CONFIRM_MS = 2000;
@@ -180,20 +198,28 @@ export default function Home() {
   }
   // What the list queries run on: `filter` with its free text held back while
   // it is being typed (see useSettledFilter). The filter bar shows `filter`.
-  const queryFilter = useSettledFilter(filter);
+  const status = useAppStatus();
+  // Home is the active workspace: its modules are shown in place of the list,
+  // which waits, its conditions and its view included.
+  const homeActive = status.data?.workspaceId === HOME_ID;
+  const queryFilter = useSettledFilter(
+    filter,
+    status.data?.workspaceId ?? null,
+  );
   const manualScanJobs = useRef(new Map<string, ManualScanMode>());
   const { notifyScanDone, notifyRootUnreadable } = useScanNotices();
-  const [view, setViewMode] = useLocalStorage<ViewMode>(
+  const [listView, setViewMode] = useLocalStorage<ViewMode>(
     VIEW_KEY,
     "grid",
     parseViewMode,
   );
+  // No view of the list has anything to load or draw on Home.
+  const view = homeActive ? "grid" : listView;
   const [byFolder, setByFolder] = useLocalStorage<boolean>(
     BY_FOLDER_KEY,
     false,
     (raw) => raw === "true",
   );
-  const status = useAppStatus();
   const remote = useActiveRemote();
   // A paired PC's workspace names itself in the search box and the menu.
   const searchPlaceholder = remote
@@ -301,6 +327,27 @@ export default function Home() {
       setByFolder: showByFolder,
     });
   const heatmap = useHeatmapFilter({ filterValue, onFilterChange });
+
+  // Out of Home to a list: All, on these conditions and nothing else. They
+  // change only once the switch is made, so a failed one changes nothing.
+  const { mutate: goToAll } = useMutation({
+    mutationFn: async (next: SearchQuery) => {
+      await api.workspaceSwitch(ALL_ID);
+      setFilter(next);
+      // The timeline and the graph have an order of their own.
+      if (next.sort)
+        setViewMode((v) => (v === "timeline" || v === "graph" ? "grid" : v));
+    },
+    onSuccess: () => invalidateWorkspaceScoped(qc),
+  });
+  const homeNav = useHomeNav();
+  const suggested = useSuggestions(false).data;
+  // For listeners registered once: set while a search has to leave Home.
+  const leaveHomeRef = useRef<((next: SearchQuery) => void) | null>(null);
+  useEffect(() => {
+    leaveHomeRef.current = homeActive ? goToAll : null;
+  }, [homeActive, goToAll]);
+
   // For listeners registered once (see onShowMatchingFiles below).
   const onFilterChangeRef = useRef(onFilterChange);
   useEffect(() => {
@@ -321,7 +368,7 @@ export default function Home() {
   const search = useFilesSearch(
     status.data?.workspaceId,
     searchQuery,
-    status.data?.ready ?? false,
+    (status.data?.ready ?? false) && !homeActive,
     timeline.anchor,
     true, // keepWhileTyping: the fetch callbacks below hold paging meanwhile
   );
@@ -352,7 +399,7 @@ export default function Home() {
       (folderView && !folderSearching && folderListing.isLoading)) &&
     (status.data?.ready ?? false);
   useStartupTimings(status.data, {
-    shown: search.isSuccess && !listLoading,
+    shown: homeActive || (search.isSuccess && !listLoading),
     failed: search.isError,
   });
   // Picking a folder selects every file below it (see SelectionContext).
@@ -378,7 +425,8 @@ export default function Home() {
   // nothing narrowing it, the whole scope (null: the status bar's total).
   const browsing =
     folderView && !folderSearching && listedPath === folderNav.path;
-  const narrowed = folderView || hasFilterConditions(queryFilter);
+  const narrowed =
+    !homeActive && (folderView || hasFilterConditions(queryFilter));
   const listCounts = useMemo<ListCounts>(
     () =>
       browsing && folderListing.data
@@ -418,7 +466,9 @@ export default function Home() {
   // player or queue that opens onto an empty screen (spec FR-016). The two
   // buttons share it: they draw from the same pool.
   const hasPool =
-    (status.data?.ready ?? false) && (subtreeCount ?? items.length) > 0;
+    (status.data?.ready ?? false) &&
+    (homeActive ? (suggested?.length ?? 0) : (subtreeCount ?? items.length)) >
+      0;
 
   // The playlist's order while browsing by folder: everything below the
   // folder, in the list's chosen sort — by name when none is chosen, which
@@ -440,6 +490,9 @@ export default function Home() {
     browsing,
     playing,
   });
+
+  // Discovery covers what the list does, and on Home everything.
+  const discoverHref = discoverPath(homeActive ? NO_CONDITIONS : subtreeFilter);
 
   // Drag-to-reorder edits the collection's own item order, so it is offered only
   // where that order is both stored (a collection) and visible (manual sort).
@@ -619,12 +672,22 @@ export default function Home() {
     else setFilter(next);
   }, []);
 
+  // After a scan, whether the list or Home shows the files. refetch() runs a
+  // disabled query too, so it is not for Home. Of Home's random draws only the
+  // suggestions: Discovery may be open on one of its own.
+  const { refetch: refetchSearch } = search;
+  const refreshFiles = useCallback(() => {
+    if (!homeActive) void refetchSearch();
+    void qc.invalidateQueries({ queryKey: ["files_search", HOME_ID] });
+    void qc.invalidateQueries({ queryKey: SUGGESTIONS_KEY });
+  }, [homeActive, refetchSearch, qc]);
+
   // Refresh search results for every scan path (startup, workspace add/switch, manual scan).
   useEffect(() => {
     const unlisten = events.onScanDone((done) => {
       setScanning(false);
       void status.refetch();
-      void search.refetch();
+      refreshFiles();
       // Folders appear, fill up and empty out with a scan like files do.
       void qc.invalidateQueries({ queryKey: ["folders_list"] });
       void qc.invalidateQueries({ queryKey: ["graph_build"] });
@@ -648,10 +711,10 @@ export default function Home() {
       .then((ids) => ids.forEach(notifyRootUnreadable))
       .catch(() => {});
     return unlisten;
-    // search/status are react-query results; only their stable `refetch` is used.
-    // Depending on the whole objects would re-subscribe the listener every render.
+    // status is a react-query result; only its stable `refetch` is used.
+    // Depending on the whole object would re-subscribe the listener every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search.refetch, status.refetch, notifyScanDone, notifyRootUnreadable]);
+  }, [refreshFiles, status.refetch, notifyScanDone, notifyRootUnreadable]);
 
   // Empty-state add button (the rail's "+" lives in WorkspaceRail). Mirror its
   // toast + scan-job tracking so the first workspace also notifies on add/sync.
@@ -682,7 +745,7 @@ export default function Home() {
         rebuild ? "rebuild" : includeExcluded ? "resync" : "scan",
       );
       // Reflect into the list shortly after the walk (items appear gradually as the walk completes, so poll lightly).
-      setTimeout(() => void search.refetch(), 800);
+      setTimeout(refreshFiles, 800);
     } catch (error) {
       setScanning(false);
       toast.error(t("home.scanStartFailed"), {
@@ -703,8 +766,17 @@ export default function Home() {
   };
 
   const openDiscover = useCallback(() => {
-    void navigate(discoverPath(subtreeFilter));
-  }, [subtreeFilter, navigate]);
+    void navigate(discoverHref);
+  }, [discoverHref, navigate]);
+
+  const onSeeAll = useCallback(
+    (query: HomeQueryId) => {
+      const conditions = QUERY_FILTERS[query];
+      if (conditions) goToAll(conditions);
+      else openDiscover();
+    },
+    [goToAll, openDiscover],
+  );
 
   const openTags = useCallback(() => {
     void navigate("/tags");
@@ -869,15 +941,25 @@ export default function Home() {
     const unShortcuts = onOpenShortcuts(() => setHelpOpen(true));
     // The tag screen is a child route, so it asks the list to filter rather than
     // reaching into this component's state.
-    const unApplyTags = onApplyTagFilter((tokens) =>
-      setFilter((f) => addSearchTokens(f, tokens)),
-    );
-    const unSearch = onSearchLibrary((tokens) =>
-      setFilter((f) => replaceSearchTokens(f, tokens)),
-    );
+    // From Home, which shows none of the list's conditions, it starts afresh.
+    const unApplyTags = onApplyTagFilter((tokens) => {
+      const leave = leaveHomeRef.current;
+      if (leave) leave(addSearchTokens(NO_CONDITIONS, tokens));
+      else setFilter((f) => addSearchTokens(f, tokens));
+    });
+    const unSearch = onSearchLibrary((tokens) => {
+      const leave = leaveHomeRef.current;
+      if (leave) leave(replaceSearchTokens(NO_CONDITIONS, tokens));
+      else setFilter((f) => replaceSearchTokens(f, tokens));
+    });
     // Through onFilterChange, which leaves the folder browsed for the root
     // when the folder is not part of what it is handed.
     const unShow = onShowMatchingFiles((tokens) => {
+      const leave = leaveHomeRef.current;
+      if (leave) {
+        leave(replaceSearchTokens(NO_CONDITIONS, tokens));
+        return;
+      }
       const { sort, sortDir } = filterRef.current;
       onFilterChangeRef.current(replaceSearchTokens({ sort, sortDir }, tokens));
     });
@@ -959,6 +1041,7 @@ export default function Home() {
   return (
     <div className="flex h-full flex-col">
       <HomeHeader
+        home={homeActive}
         root={status.data?.root}
         rootFetched={status.isFetched}
         collection={activeCollection}
@@ -977,8 +1060,8 @@ export default function Home() {
         onRebuild={() => void onRebuild()}
         search={
           <SearchTrigger
-            value={filterValue}
-            onChange={onFilterChange}
+            value={homeActive ? NO_CONDITIONS : filterValue}
+            onChange={homeActive ? goToAll : onFilterChange}
             placeholder={searchPlaceholder}
           />
         }
@@ -999,21 +1082,23 @@ export default function Home() {
         </div>
       )}
 
-      <FilterBar
-        value={filterValue}
-        onChange={onFilterChange}
-        manualSortAvailable={!!collectionScopeId}
-        sortNote={view === "timeline" ? t("timeline.sortLocked") : undefined}
-        workspaceId={folderAvailable ? workspaceId : null}
-        onApplySaved={onApplySaved}
-        onToggleHeatmap={heatmap.toggle}
-        heatmapOpen={heatmap.open}
-      />
+      {!homeActive && (
+        <FilterBar
+          value={filterValue}
+          onChange={onFilterChange}
+          manualSortAvailable={!!collectionScopeId}
+          sortNote={view === "timeline" ? t("timeline.sortLocked") : undefined}
+          workspaceId={folderAvailable ? workspaceId : null}
+          onApplySaved={onApplySaved}
+          onToggleHeatmap={heatmap.toggle}
+          heatmapOpen={heatmap.open}
+        />
+      )}
 
       {/* The heatmap: a panel under the filter bar, over whichever view is
           shown. It counts what the list would hold (the folder shown
           included) and writes the days picked into the filter. */}
-      {heatmap.open && (status.data?.ready ?? false) && (
+      {!homeActive && heatmap.open && (status.data?.ready ?? false) && (
         // Under the list's state screen while a paired PC can't be reached.
         <RemoteStateGate quiet>
           <HeatmapView
@@ -1082,7 +1167,13 @@ export default function Home() {
           in usePeekResize); the two must agree. */}
           <main
             id={LIST_MAIN_ID}
-            className="min-h-0 min-w-60 flex-1"
+            // Home lies under the peek instead: narrowed to what the peek
+            // leaves, its modules would rearrange with every file opened.
+            // `isolate`: what its cards stack stays below the peek.
+            className={cn(
+              "min-h-0",
+              homeActive ? "absolute inset-0 isolate" : "min-w-60 flex-1",
+            )}
             onMouseUp={onListMouseUp}
           >
             {/* A paired PC that can't be used explains itself here, in place
@@ -1101,6 +1192,15 @@ export default function Home() {
                     {t("home.addFromSidebar")}
                   </p>
                 </div>
+              ) : homeActive ? (
+                <Suspense fallback={null}>
+                  <HomeView
+                    mediaBase={status.data?.mediaBase ?? ""}
+                    active={navActive}
+                    onSeeAll={onSeeAll}
+                    onTouch={homeNav.touch}
+                  />
+                </Suspense>
               ) : view === "graph" ? (
                 // Keyed by scope: another workspace or collection is another
                 // graph, with its own positions and camera.
@@ -1217,7 +1317,7 @@ export default function Home() {
           {/* The /file/:id detail overlays here — as a modal over the window or as
           a side peek docked to this list area (the list stays mounted either
           way). Share the current list order so the detail can step prev/next. */}
-          <MediaNavProvider value={mediaNav}>
+          <MediaNavProvider value={homeActive ? homeNav.nav : mediaNav}>
             <PlaylistNavProvider value={playlistNav}>
               <Outlet />
             </PlaylistNavProvider>
@@ -1253,13 +1353,25 @@ export default function Home() {
           onSettings={openSettings}
           onHelp={() => setHelpOpen(true)}
           onOpenDevTools={openDevTools}
-          onApplySearch={onApplyRecent}
-          onApplySaved={onApplySaved}
-          onSearch={(q) =>
-            onFilterChange({ ...filterValue, q: q || undefined })
+          listActions={!homeActive}
+          onApplySearch={
+            homeActive
+              ? (query) => goToAll(recallRecentSearch(query, NO_CONDITIONS))
+              : onApplyRecent
           }
-          filter={filterValue}
-          onFilterChange={onFilterChange}
+          onApplySaved={(saved) => {
+            // One with a folder opens in the folder's workspace, as from a list.
+            if (homeActive && !saved.query.folder) goToAll(saved.query);
+            else onApplySaved(saved);
+          }}
+          onSearch={(q) =>
+            homeActive
+              ? goToAll(q ? { q } : NO_CONDITIONS)
+              : onFilterChange({ ...filterValue, q: q || undefined })
+          }
+          onSearchNext={homeActive ? (q) => setFilter({ q }) : undefined}
+          filter={homeActive ? NO_CONDITIONS : filterValue}
+          onFilterChange={homeActive ? goToAll : onFilterChange}
           fileActionsAvailable={location.pathname === "/"}
           searchPlaceholder={searchPlaceholder}
         />
@@ -1274,25 +1386,28 @@ export default function Home() {
           Browsing by folder it plays the whole folder instead (PlaylistNav).
           Accent-filled like the discovery button beside it: both start a way of
           watching, and neither is subordinate to the other. */}
-        <Link
-          to="/play"
-          title={t("playlist.start")}
-          aria-label={t("playlist.start")}
-          aria-disabled={!hasPool}
-          tabIndex={hasPool ? undefined : -1}
-          className={cn(
-            // Stacked above the discovery button; both lift together when the
-            // audio player bar is showing, and both move left of the detail
-            // side peek while it is docked (each variable is 0 otherwise).
-            "fixed bottom-[calc(6rem+var(--meguri-player-bar-inset))] right-[calc(1.25rem+var(--meguri-peek-inset))] z-30 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl shadow-black/25 transition hover:scale-105 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            !hasPool && "pointer-events-none opacity-45",
-          )}
-        >
-          <PlayCircle className="size-6" />
-        </Link>
+        {/* Not on Home, which has no single list to play. */}
+        {!homeActive && (
+          <Link
+            to="/play"
+            title={t("playlist.start")}
+            aria-label={t("playlist.start")}
+            aria-disabled={!hasPool}
+            tabIndex={hasPool ? undefined : -1}
+            className={cn(
+              // Stacked above the discovery button; both lift together when the
+              // audio player bar is showing, and both move left of the detail
+              // side peek while it is docked (each variable is 0 otherwise).
+              "fixed bottom-[calc(6rem+var(--meguri-player-bar-inset))] right-[calc(1.25rem+var(--meguri-peek-inset))] z-30 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl shadow-black/25 transition hover:scale-105 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              !hasPool && "pointer-events-none opacity-45",
+            )}
+          >
+            <PlayCircle className="size-6" />
+          </Link>
+        )}
 
         <Link
-          to={discoverPath(subtreeFilter)}
+          to={discoverHref}
           data-tour="discover"
           title={t("discover.title")}
           aria-label={t("discover.title")}

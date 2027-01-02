@@ -39,8 +39,8 @@ export interface HomeViewScreenProps {
   /** Home is in front: its keys work. */
   active: boolean;
   onSeeAll: (query: HomeQueryId, files: FileRow[]) => void;
-  /** A card was pressed or had a key pressed on it: the files of its module,
-   *  in order. */
+  /** A card was pressed or had a key pressed on it, which may open it: the
+   *  files of its module, in order. */
   onTouch: (file: FileRow, files: FileRow[]) => void;
 }
 

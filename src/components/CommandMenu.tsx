@@ -76,7 +76,7 @@ import { useReadOnly } from "@/hooks/useReadOnly";
 import { useI18n, type Lang, type TFunc } from "@/i18n/I18nProvider";
 import type { TranslationKey } from "@/i18n/locales/ja";
 import { api, ALL_ID, collectionTarget } from "@/ipc/client";
-import type { FileRow, SearchQuery } from "@/ipc/types";
+import type { AppStatus, FileRow, SearchQuery } from "@/ipc/types";
 import { commandMenuShortcut } from "@/lib/platform";
 import { fileNameOf } from "@/lib/relPath";
 import { recentSearchKey } from "@/lib/recentSearches";
@@ -147,6 +147,13 @@ interface CommandMenuProps {
   onApplySaved: (collection: SmartCollection) => void;
   /** Sets the search to `q`: the field's chips and its text. */
   onSearch: (q: string) => void;
+  /**
+   * Sets it for the workspace about to be switched to, where `onSearch` goes
+   * somewhere itself (on Home, to All). `onSearch` otherwise.
+   */
+  onSearchNext?: (q: string) => void;
+  /** A list is on screen: its views, folders and heatmap have commands. */
+  listActions?: boolean;
   /** The conditions on screen, which "Clear all filters" resets. */
   filter: SearchQuery;
   onFilterChange: (query: SearchQuery) => void;
@@ -245,7 +252,7 @@ function action(
 }
 
 export function CommandMenu(props: CommandMenuProps) {
-  const { open, onOpenChange, onSearch, filter } = props;
+  const { open, onOpenChange, onSearch, onSearchNext, filter } = props;
   const { t } = useI18n();
   const { refresh } = useSelection();
   const qc = useQueryClient();
@@ -267,8 +274,14 @@ export function CommandMenu(props: CommandMenuProps) {
     // set in: set after the switch, it would carry the old view's folder into
     // the new one. The text typed there replaces the field's, as "Search for"
     // does; the chips go along.
-    if (text) onSearch(joinQueryChips(draft.chips, text));
-    if (!item.active) switchTo.mutate(item.switchId);
+    if (text) (onSearchNext ?? onSearch)(joinQueryChips(draft.chips, text));
+    // Home has no list to search: All covers the same files.
+    const target = text && item.switchId === HOME_ID ? ALL_ID : item.switchId;
+    const active =
+      target === item.switchId
+        ? item.active
+        : qc.getQueryData<AppStatus>(["app_status"])?.workspaceId === target;
+    if (!active) switchTo.mutate(target);
     // Back to the list even when nothing switches: the menu may have been
     // opened over another screen.
     if (window.location.hash !== "#/") window.location.hash = "/";
@@ -444,6 +457,7 @@ function CommandMenuBody({
   onFilterChange,
   fileActionsAvailable = true,
   searchPlaceholder,
+  listActions = true,
   focused,
   pageState,
   setPageState,
@@ -799,6 +813,7 @@ function CommandMenuBody({
               folderView={folderView}
               folderAvailable={folderAvailable}
               heatmapOpen={heatmapOpen}
+              listActions={listActions}
               canDiscover={canDiscover}
               closeThen={closeThen}
               filter={filter}
@@ -1588,6 +1603,7 @@ function FixedGroups({
   folderView,
   folderAvailable,
   heatmapOpen,
+  listActions,
   canDiscover,
   closeThen,
   filter,
@@ -1614,6 +1630,7 @@ function FixedGroups({
   folderView: boolean;
   folderAvailable: boolean;
   heatmapOpen: boolean;
+  listActions: boolean;
   canDiscover: boolean;
   closeThen: (fn: () => void) => void;
   filter: SearchQuery;
@@ -1725,7 +1742,7 @@ function FixedGroups({
         }),
       ];
 
-  const view = [
+  const listViews = [
     action(t, "view.grid", {
       id: "view-grid",
       icon: Grid3X3,
@@ -1764,6 +1781,9 @@ function FixedGroups({
       icon: CalendarDays,
       run: () => closeThen(onToggleHeatmap),
     }),
+  ];
+  const view = [
+    ...(listActions ? listViews : []),
     // The header's toggle: the counterpart in the current theme family.
     action(
       t,

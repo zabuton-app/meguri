@@ -9,6 +9,7 @@ import {
   FolderOpen,
   FolderTree,
   History,
+  House,
   Check,
   LayoutGrid,
   List,
@@ -81,6 +82,7 @@ function useWidth(): [number, (el: HTMLElement | null) => void] {
 }
 
 export function HomeHeader({
+  home = false,
   root,
   rootFetched,
   collection,
@@ -102,6 +104,8 @@ export function HomeHeader({
   remoteWorkspaceId,
   t,
 }: {
+  /** Home is active: it has a name rather than a folder, and no views. */
+  home?: boolean;
   root: string | null | undefined;
   rootFetched: boolean;
   /** The active user collection, when one is selected (null for a normal workspace). */
@@ -169,7 +173,14 @@ export function HomeHeader({
         className="flex min-w-0 flex-1 items-center gap-3 pr-2"
       >
         <div className="flex min-w-0 flex-[1_1_120px] items-center">
-          {remote ? (
+          {home ? (
+            <span className="flex min-w-0 items-center gap-1.5 text-xs text-fg">
+              <House className="size-3.5 shrink-0" />
+              <span className="truncate font-medium">
+                {t("workspace.home")}
+              </span>
+            </span>
+          ) : remote ? (
             <RemoteChip remote={remote} workspaceId={remoteWorkspaceId} />
           ) : collection ? (
             <span className="flex min-w-0 items-center gap-1.5 text-xs text-fg">
@@ -249,7 +260,7 @@ export function HomeHeader({
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="min-w-48">
-                {foldViews && (
+                {foldViews && !home && (
                   <>
                     <DropdownMenuGroup>
                       {views.map(({ mode, label, Icon }) => (
@@ -314,7 +325,7 @@ export function HomeHeader({
               </Link>
             ))
           )}
-          {!foldViews && (
+          {!foldViews && !home && (
             <>
               <div
                 data-tour="view-mode"

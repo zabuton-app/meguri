@@ -8,7 +8,8 @@
 // keystroke: only what is queried waits.
 //
 // Only a change of the text alone waits. A change that also moves anything
-// else (a saved search applied, "Clear all") is taken at once, text included:
+// else (a saved search applied, "Clear all", another workspace) is taken at
+// once, text included:
 // holding its text back would query the new conditions with the old text, a
 // list nobody asked for.
 import { useEffect, useMemo, useState } from "react";
@@ -18,13 +19,16 @@ import type { SearchQuery } from "@/ipc/types";
 /** How long the search text has to stay unchanged before it is queried. */
 export const QUERY_TEXT_SETTLE_MS = 200;
 
-/** Everything about a filter except its free text, comparable by value. */
-function restKeyOf(filter: SearchQuery): string {
-  return hashKey([{ ...filter, q: undefined }]);
+/** Everything about a search except its free text, comparable by value. */
+function restKeyOf(filter: SearchQuery, workspaceId: string | null): string {
+  return hashKey([workspaceId, { ...filter, q: undefined }]);
 }
 
-export function useSettledFilter(filter: SearchQuery): SearchQuery {
-  const restKey = restKeyOf(filter);
+export function useSettledFilter(
+  filter: SearchQuery,
+  workspaceId: string | null,
+): SearchQuery {
+  const restKey = restKeyOf(filter, workspaceId);
   const [settled, setSettled] = useState({ text: filter.q, restKey });
   if (settled.restKey !== restKey) {
     // React's "adjust state when a prop changes" pattern: the render restarts
