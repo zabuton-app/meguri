@@ -7,6 +7,7 @@ import {
 } from "react";
 import { withStreamSeek } from "@/lib/mediaSrc";
 import { NORMAL_SPEED } from "@/lib/playbackSpeed";
+import type { PlayReport } from "../recording";
 
 /** Presses within this window make one remux reload instead of one each. */
 export const REMUX_SEEK_DELAY_MS = 300;
@@ -22,6 +23,8 @@ export interface PlayerOptions {
   /** Seconds to start at. Read when the file changes: a later value does not
    *  move one that is open. */
   startAt?: number;
+  /** Hears of the plays and the positions, to record them. */
+  report?: PlayReport;
 }
 
 export interface Player {
@@ -113,6 +116,8 @@ export function usePlayer(opts: PlayerOptions): Player {
   const remuxedRef = useRef(remuxed);
   // Spent on the first load, or by a pause before it.
   const autoPlayRef = useRef(opts.autoPlay ?? false);
+  const reportRef = useRef(opts.report);
+  const durationRef = useRef<number | null>(null);
 
   const clearTimer = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -163,20 +168,35 @@ export function usePlayer(opts: PlayerOptions): Player {
       playingRef.current = false;
       setPlaying(false);
     };
+    const sample = () => ({
+      position: offsetRef.current + el.currentTime,
+      duration: durationRef.current,
+    });
     const offs = [
-      on("timeupdate", () => setTime(offsetRef.current + el.currentTime)),
+      on("timeupdate", () => {
+        const now = sample();
+        setTime(now.position);
+        reportRef.current?.onTime(now);
+      }),
       on("durationchange", readDuration),
       on("play", () => {
         playingRef.current = true;
         setPlaying(true);
       }),
-      on("pause", stopPlaying),
+      on("pause", () => {
+        stopPlaying();
+        reportRef.current?.onPause(sample());
+      }),
+      on("ended", () => reportRef.current?.onEnded(sample())),
       on("error", () => {
         stopPlaying();
         setPlayFailed(true);
       }),
       // A retry can fire play before the browser knows it can play the file.
-      on("playing", () => setPlayFailed(false)),
+      on("playing", () => {
+        setPlayFailed(false);
+        reportRef.current?.onPlaying();
+      }),
       on("loadedmetadata", () => {
         readDuration();
         el.playbackRate = speedRef.current;
@@ -198,6 +218,10 @@ export function usePlayer(opts: PlayerOptions): Player {
       : remuxed
         ? null
         : elDuration;
+  useLayoutEffect(() => {
+    reportRef.current = opts.report;
+    durationRef.current = duration;
+  });
   const canSeek = !remuxed || duration !== null;
   const position = pending ?? time;
 

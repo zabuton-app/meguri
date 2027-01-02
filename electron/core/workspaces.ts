@@ -721,8 +721,9 @@ export class Workspaces {
    *
    * Callers deliberately do not broadcast workspace:changed for this: refetching
    * the list while the detail view is open would drop the file being viewed out
-   * of the prev/next order. The renderer refreshes on close instead. The boolean
-   * return reports whether the file was actually listed (used by tests).
+   * of the prev/next order. The renderer refreshes on close instead. A play on
+   * a phone is broadcast: no window has that file's play to refresh after. The
+   * boolean return reports whether the file was actually listed.
    */
   removeFromWatchLater(workspaceId: string, fileId: number): boolean {
     const watchLater = this.userCollections.find(

@@ -916,6 +916,13 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   exists. `RemoteDeps.edits` then tells the window: `workspace:changed` for
   Watch Later, `file:meta-changed` for a favorite or rating
   ([useFileMetaSync.ts](../src/hooks/useFileMetaSync.ts)).
+- **What a phone opens and plays** (#1156) is recorded as if it had been on the
+  desktop, with no setting, through three more `write` channels:
+  `file_record_open`, `file_record_play` (which takes the file off Watch Later)
+  and `file_save_position` (through the desktop's own `PositionWriter`, so that
+  clearing the history leaves nothing held). `file_get` records nothing, since a
+  paired PC reads it too. The window hears of each over `file:meta-changed`, but
+  of a position only when it settles (a pause, the end, closing).
 - **A phone's control of playback** (#851). `playback_get` and
   `playback_command` are global channels marked `control` (and `phoneOnly`):
   a `pc` caller gets `404`, and so does every phone while the
@@ -982,8 +989,8 @@ What a remote channel must never do:
 - open a workspace other than its target (`byId()` for another ID, or
   `list()` followed by opening each);
 - write to a workspace DB, including bookkeeping such as `recordAccess`, unless
-  it is marked `write`. Such a channel is an edit the privacy policy and
-  Settings name, takes only the values it needs, and checks that the file
+  it is marked `write`. Such a channel is an edit or a record the privacy
+  policy and Settings name, takes only the values it needs, and checks that the file
   exists before it stores anything;
 - return a host path, a file system listing, or anything that lets a device
   name a path (it names a file by ID only).

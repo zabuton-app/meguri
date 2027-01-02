@@ -160,8 +160,9 @@ host Home is no workspace: the phone keeps `HOME_ID` as its selection, and
 `selectedWorkspace.scope()` (`bridge.ts`) sends its calls to All, or to the one
 workspace that is shared. Stepping from a file follows the module's files as they
 were when it was opened. A See all is `LibraryPage` with a `preset`, shown in
-Home's place under a history entry of its own. Only files from Continue watching
-start at their resume point, and nothing is written back.
+Home's place under a history entry of its own. Every file starts at
+its resume point, wherever it was opened from, as on the desktop: played from the
+start it would overwrite that point.
 
 A phone shows `PHONE_MODULES`. A tablet (`useWide`) shows the desktop's layout
 out of `home_get`, settled as the desktop does and placed by a plain CSS grid, or
@@ -170,8 +171,13 @@ in one column under `STACK_BELOW`. It is arranged only on the desktop.
 The **phone page** has a player of its own that follows the same rules: one
 `<audio>` element in `AudioProvider` (`src/phone/player/AudioProvider.tsx`),
 above the library, the file view and the workspace picker, and `AudioBar` over
-the library while no file is open. It does not reuse `AudioPlayerProvider`,
-which records plays and resume points: a phone may not write those on the host.
+the library while no file is open. It does not reuse `AudioPlayerProvider`
+or `usePlaybackPosition`, which read the lists again while a file is open: here
+the next swipe goes by the list under the file. `src/phone/recording.ts` sends
+what was opened, played and where it stopped (#1156), and the lists are read
+again once the file closes and the host has answered. The position goes out every
+few seconds, and at once on a pause, at the end, on leaving the file and when the
+page is hidden, since a phone may never run it again after that.
 
 The phone can also drive the **host's own playback** (#851), through the
 channels in [Remote access](architecture.md#remote-access).

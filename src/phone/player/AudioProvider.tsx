@@ -1,8 +1,8 @@
 // The phone's one <audio> element. It sits above the library and the file
 // view, so audio plays on when the file closes or the workspace changes.
 //
-// Not the desktop's AudioPlayerProvider: that one records plays and resume
-// points, which a phone may not write on the host.
+// Not the desktop's AudioPlayerProvider, which reads the lists again while a
+// file is open (see recording.ts).
 import {
   useCallback,
   useLayoutEffect,
@@ -26,6 +26,7 @@ import {
 import { connectAnalyser } from "./analyser";
 import { useSpectrumChoice } from "./spectrumChoice";
 import { playElement, usePlayer } from "./usePlayer";
+import { usePlayRecording } from "../recording";
 
 export function AudioProvider({ children }: { children: ReactNode }) {
   // A new object for every open(), so opening the loaded file again plays it.
@@ -37,11 +38,13 @@ export function AudioProvider({ children }: { children: ReactNode }) {
   const [stepper, setStepperState] = useState<Stepper | null>(null);
   const file = opened?.file ?? null;
   // The file's own workspace is in the URL, so it outlives a switch.
+  const report = usePlayRecording(file);
   const player = usePlayer({
     src: file ? mediaSrcOf(location.origin, file.workspaceId, file.id) : "",
     remuxed: false,
     duration: file?.duration ?? null,
     startAt: opened?.startAt,
+    report,
   });
 
   const elRef = useRef<HTMLAudioElement | null>(null);

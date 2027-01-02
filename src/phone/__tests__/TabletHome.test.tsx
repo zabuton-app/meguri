@@ -401,14 +401,14 @@ describe("See all of a smart collection", () => {
     return el.currentTime;
   };
 
-  it("starts its files at the beginning, as its module does", async () => {
+  it("starts its files where they were left, as its module does", async () => {
     await open({ inProgress: true });
     fireEvent.click(await screen.findByRole("button", { name: /^file11\./ }));
-    expect(await startOf()).toBe(0);
+    expect(await startOf()).toBe(42);
     cleanup();
     history.replaceState(null, "", "/");
     render(<App />);
     fireEvent.click((await files("Trips"))[0]);
-    expect(await startOf()).toBe(0);
+    expect(await startOf()).toBe(42);
   });
 });

@@ -1156,8 +1156,13 @@ export function startApp(options: AppOptions): void {
             else ws.removeFromCollection(WATCH_LATER_ID, workspaceId, id);
             emit("workspace:changed", { activeId: ws.activeId });
           },
+          played: (workspaceId, id) => {
+            if (ws.removeFromWatchLater(workspaceId, id))
+              emit("workspace:changed", { activeId: ws.activeId });
+          },
           metaChanged: (change) => emit("file:meta-changed", change),
         },
+        positions,
       },
       mediaBase: mediaOrigin,
       mediaToken: () => mediaToken,

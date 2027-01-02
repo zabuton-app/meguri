@@ -11,8 +11,6 @@ export interface ResultsHandle {
   hasMore: boolean;
   /** Fetches the next page; resolves with the whole flattened list after it. */
   loadMore(): Promise<readonly FileRow[]>;
-  /** Its files start where they were left (Continue watching). */
-  resume?: boolean;
 }
 
 /** The open file's row among the loaded results, or null when it is not there. */

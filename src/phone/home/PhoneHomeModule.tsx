@@ -36,7 +36,7 @@ export function PhoneHomeModule({
   style?: CSSProperties;
   home: RemoteHome;
   watchLater: WatchLaterMembership;
-  onOpen: (file: FileRow, files: FileRow[], query: HomeQueryId) => void;
+  onOpen: (file: FileRow, files: FileRow[]) => void;
   onSeeAll: (query: HomeQueryId) => void;
   onMenu: (file: FileRow) => void;
 }) {
@@ -109,7 +109,7 @@ export function PhoneHomeModule({
                 detail={detailLine(query, file, t, lang)}
                 variant={variant}
                 queued={watchLater.has(file.workspaceId, file.id)}
-                onOpen={() => onOpen(file, files, query)}
+                onOpen={() => onOpen(file, files)}
                 onMenu={() => onMenu(file)}
               />
             )}

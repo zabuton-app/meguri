@@ -37,8 +37,8 @@ A phone or tablet paired through [remote access](remote.md) has Home too, first 
 
 - It follows the settings on this PC: **Show Home**, **Start on Home** and **Resume where you left off**.
 - A tablet only shows the arrangement: change it on this PC. Where there is no room for four columns, the modules are in one.
-- **Continue watching** and **Recently opened** list what was played and opened on this PC. What you open on the phone is not added to them.
-- A file from **Continue watching** starts where you left it on this PC.
+- **Continue watching** and **Recently opened** list what was played and opened, on this PC or on a phone.
+- A file starts where you left it, on this PC or on a phone.
 - **See all** opens the library with that selection's name among the filters. Tap the name to remove it.
 
 ## Settings

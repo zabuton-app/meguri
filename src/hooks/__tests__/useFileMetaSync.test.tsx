@@ -88,3 +88,38 @@ it.each([
     .map(([name]) => name);
   expect(stale).toEqual(lists);
 });
+
+it.each([
+  [{ lastAccessedAt: 9 }, ["opened", "played", "history", "duplicates"]],
+  [
+    { resumePosition: 30, progress: 0.3 },
+    ["continue", "history", "duplicates"],
+  ],
+])("reads again the lists %o moves a file in", (patch, lists) => {
+  const qc = new QueryClient();
+  const keys = {
+    plain: ["files_search", "a", {}],
+    opened: ["files_search", "__home__", { sort: "accessed" }],
+    played: ["files_search", "a", { played: false }],
+    continue: ["files_search", "__home__", { inProgress: true }],
+    history: ["history_list", "a"],
+    duplicates: ["duplicates_list", "a"],
+  };
+  for (const key of Object.values(keys))
+    qc.setQueryData(key, { pages: [], pageParams: [] });
+  const file = { id: 1, workspaceId: "a", lastAccessedAt: null };
+  qc.setQueryData(["file_get", "a", 1], file);
+  renderHook(() => useFileMetaSync(), {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+    ),
+  });
+
+  act(() => sent.cb?.({ workspaceId: "a", id: 1, ...patch }));
+
+  const stale = Object.entries(keys)
+    .filter(([, key]) => qc.getQueryState(key)?.isInvalidated)
+    .map(([name]) => name);
+  expect(stale).toEqual(lists);
+  expect(qc.getQueryData(["file_get", "a", 1])).toEqual({ ...file, ...patch });
+});

@@ -442,7 +442,43 @@ describe("FileView", () => {
     expect(screen.queryByRole("button", { name: "Play on PC" })).toBeNull();
   });
 
-  it("only reads the file", async () => {
+  it("starts a file opened by a link where it was left", async () => {
+    state.file = detail({ codec: "h264", resumePosition: 30 });
+    render(<App />);
+    await screen.findByText("clip.mp4");
+    const el = document.querySelector("video")!;
+    fireEvent.loadedMetadata(el);
+    expect(el.currentTime).toBe(30);
+  });
+
+  it("starts where the PC left it since it was last open here", async () => {
+    state.file = detail({ codec: "h264", resumePosition: 30 });
+    const client = new QueryClient();
+    const show = () =>
+      render(
+        <QueryClientProvider client={client}>
+          <I18nProvider>
+            <AudioProvider>
+              <RemoteProvider>
+                <FileView workspaceId="a" fileId={5} onBack={() => {}} resume />
+              </RemoteProvider>
+            </AudioProvider>
+          </I18nProvider>
+        </QueryClientProvider>,
+      );
+    const first = show();
+    await screen.findByText("clip.mp4");
+    first.unmount();
+    await new Promise((r) => setTimeout(r, 0));
+    state.file = detail({ codec: "h264", resumePosition: 50 });
+    show();
+    await screen.findByText("clip.mp4");
+    const el = document.querySelector("video")!;
+    fireEvent.loadedMetadata(el);
+    expect(el.currentTime).toBe(50);
+  });
+
+  it("only reads the file, and records that it was opened", async () => {
     render(<App />);
     await screen.findByText("clip.mp4");
     // workspace_stats: the library's status bar, under the open file.
@@ -454,6 +490,7 @@ describe("FileView", () => {
       "workspaces_list",
       "files_search",
       "file_get",
+      "file_record_open",
       "workspace_stats",
     ];
     expect(state.calls.filter((c) => !known.includes(c))).toEqual([]);

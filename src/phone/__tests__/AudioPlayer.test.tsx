@@ -7,6 +7,7 @@ import {
   render,
   screen,
 } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nProvider } from "@/i18n/I18nProvider";
 import type { FileRow } from "@/ipc/types";
 import { AudioPlayer } from "../player/AudioPlayer";
@@ -75,19 +76,22 @@ function Actions() {
   }, [current]);
   return null;
 }
+const queryClient = new QueryClient();
 const view = (open: boolean, cover?: string, playing = false) => (
-  <I18nProvider>
-    <AudioProvider>
-      <Actions />
-      {open && (
-        <AudioPlayer
-          player={{ ...player, playing }}
-          cover={cover}
-          bookmarks={[]}
-        />
-      )}
-    </AudioProvider>
-  </I18nProvider>
+  <QueryClientProvider client={queryClient}>
+    <I18nProvider>
+      <AudioProvider>
+        <Actions />
+        {open && (
+          <AudioPlayer
+            player={{ ...player, playing }}
+            cover={cover}
+            bookmarks={[]}
+          />
+        )}
+      </AudioProvider>
+    </I18nProvider>
+  </QueryClientProvider>
 );
 function show(cover?: string, playing?: boolean) {
   const shown = render(view(true, cover, playing));

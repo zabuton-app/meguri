@@ -652,12 +652,13 @@ describe("where a file starts", () => {
     expect(await startOf("video")).toBe(90);
   });
 
-  it("is the beginning from another module", async () => {
+  // Playing it from the start would overwrite where it was left on the PC.
+  it("is where it was left from another module too", async () => {
     host.favorites = [video(11)];
     render(<App />);
     fireEvent.click(await card("Favorites", 11));
     await openName("file11.mp4");
-    expect(await startOf("video")).toBe(0);
+    expect(await startOf("video")).toBe(90);
   });
 
   it("is the beginning with Resume playback off on the desktop", async () => {

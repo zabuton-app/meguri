@@ -897,12 +897,16 @@ export const ThumbDoneSchema = z.object({
 });
 export type ThumbDone = z.infer<typeof ThumbDoneSchema>;
 
-/** A file's favorite or rating was changed from a phone. */
+/** A file's favorite or rating was changed from a phone, or it was opened or
+ *  played there. Only what changed is set. */
 export const FileMetaChangedSchema = z.object({
   workspaceId: z.string(),
   id: z.number(),
   favorite: z.union([z.literal(0), z.literal(1)]).optional(),
   rating: z.number().optional(),
+  lastAccessedAt: z.number().optional(),
+  resumePosition: z.number().nullable().optional(),
+  progress: z.number().nullable().optional(),
 });
 export type FileMetaChanged = z.infer<typeof FileMetaChangedSchema>;
 
