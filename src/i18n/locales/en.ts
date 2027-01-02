@@ -1843,7 +1843,7 @@ export const en: Catalog = {
     "Type here to narrow the list to the tags whose names contain what you type.",
   "tour.tagsManageTitle": "Rename, merge or delete",
   "tour.tagsManageBody":
-    "Rename a tag on its own row, or select tags to merge or delete them. A rename, a merge or a deletion changes every file with that tag.",
+    "In the list, rename a tag on its own row, or select tags to merge or delete them. This changes every file with that tag. Automatic tags are read-only.",
   "tour.progress": "{current} / {total}",
   "tour.skip": "Skip",
   "tour.prev": "Back",

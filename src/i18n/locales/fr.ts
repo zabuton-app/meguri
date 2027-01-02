@@ -1925,10 +1925,10 @@ export const fr: Catalog = {
   "tour.autoTagApplyBody":
     "Avec « Appliquer lors de l’analyse » activé, les fichiers nouveaux ou modifiés reçoivent les leurs pendant une analyse. Pour les fichiers déjà présents, appuie sur « Appliquer aux fichiers existants ».",
   "tour.tagsDescription":
-    "À quoi sert l’écran des tags, et comment renommer, fusionner et supprimer des tags",
+    "À quoi sert l’écran des tags, et comment renommer, fusionner ou supprimer des tags",
   "tour.tagsIntroTitle": "Tous les tags au même endroit",
   "tour.tagsIntroBody":
-    "Cet écran liste les tags de ta bibliothèque et le nombre de fichiers qui portent chacun. Ouvre-le avec le bouton des tags dans l’en-tête de la liste. C’est un bon endroit pour ranger tes tags.",
+    "Cet écran liste les tags de ta bibliothèque et, pour chacun, le nombre de fichiers qui le portent. Ouvre-le avec le bouton des tags dans l’en-tête de la liste. C’est un bon endroit pour ranger tes tags.",
   "tour.tagsViewTitle": "Liste ou nuage",
   "tour.tagsViewBody":
     "La liste montre chaque tag avec son nombre de fichiers. Passe à Nuage pour voir les tags dimensionnés selon le nombre de fichiers qui les portent.",
@@ -1937,7 +1937,7 @@ export const fr: Catalog = {
     "Tape ici pour réduire la liste aux tags dont le nom contient ce que tu tapes.",
   "tour.tagsManageTitle": "Renommer, fusionner ou supprimer",
   "tour.tagsManageBody":
-    "Renomme un tag sur sa propre ligne, ou sélectionne des tags pour les fusionner ou les supprimer. Un renommage, une fusion ou une suppression change tous les fichiers qui portent ce tag.",
+    "Dans la liste, renomme un tag sur sa propre ligne, ou sélectionne des tags pour les fusionner ou les supprimer. Cela change tous les fichiers qui portent ce tag. Les tags automatiques sont en lecture seule.",
   "tour.progress": "{current} / {total}",
   "tour.skip": "Passer",
   "tour.prev": "Retour",

@@ -24,7 +24,7 @@ import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useConfirm } from "@/components/ConfirmDialog";
 import type { ModalSize } from "@/routes/MediaDetail/MediaModal";
 import { HistoryModal } from "@/routes/History/HistoryModal";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -327,10 +327,6 @@ export default function Tags() {
           </span>
         )}
         <div className="ml-auto flex items-center gap-2">
-          <TourButton
-            screen="tags"
-            className="flex h-7 items-center rounded-control px-2 text-fg transition hover:bg-fg/10 hover:text-bright-fg"
-          />
           <div data-tour="tags-view">
             <SegmentedControl
               value={view}
@@ -382,6 +378,10 @@ export default function Tags() {
               </Button>
             </ButtonGroup>
           )}
+          <TourButton
+            screen="tags"
+            className={buttonVariants({ variant: "ghost", size: "compact" })}
+          />
           <Button
             variant="ghost"
             size="compact"
