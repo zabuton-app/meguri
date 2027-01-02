@@ -80,6 +80,7 @@ import {
   type PlaybackCommand,
   type PlaybackState,
   RemoteHomeSchema,
+  SAVED_QUERY_PREFIX,
   type RemoteHome,
   type RemotePlaybackCommandEvent,
 } from "../../shared/ipc/schema.js";
@@ -91,7 +92,8 @@ export interface RemoteDeps {
   theme: () => RemoteThemes | null;
   /** The desktop's CSS theme and custom.css, or null before any report. */
   css: () => RemoteCss | null;
-  /** The desktop's Home; its workspaces are filtered per call. */
+  /** The desktop's Home, with every smart collection; what a phone gets of it
+   *  is filtered per call. */
   home: () => RemoteHome;
   /** The app logo picked on the desktop, as a PNG data URL. */
   logo: () => string;
@@ -280,10 +282,24 @@ export const REMOTE_CHANNELS = {
     phoneOnly: true,
     run: (_core, _id, _input, deps, shared) => {
       const home = deps.home();
+      const show = home.show && shared.length > 0;
+      // Their names can tell of any workspace: none without a Home to show.
+      const used = new Set<string>(
+        show ? home.layout?.map((m) => m.query) : undefined,
+      );
+      const roots = hostRoots(deps.ws);
       return {
         ...home,
-        show: home.show && shared.length > 0,
+        show,
         unreadable: home.unreadable.filter((id) => shared.includes(id)),
+        collections: home.collections.filter(
+          (c) =>
+            used.has(`${SAVED_QUERY_PREFIX}${c.id}`) &&
+            // A folder lies in one workspace, and Home draws on them all.
+            !c.query.folder &&
+            // The path scan would refuse the whole answer, and Home with it.
+            !containsHostPath(c, roots),
+        ),
       };
     },
   },

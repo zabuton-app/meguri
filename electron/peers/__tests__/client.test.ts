@@ -102,6 +102,8 @@ async function start(over: Partial<RemoteServerOptions> = {}) {
       startOnHome: false,
       resumePlayback: true,
       unreadable: [],
+      layout: null,
+      collections: [],
     }),
     logo: () => "data:image/png;base64,AAA",
     isScanning: () => false,

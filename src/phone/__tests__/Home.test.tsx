@@ -155,6 +155,8 @@ beforeEach(() => {
       startOnHome: false,
       resumePlayback: true,
       unreadable: [],
+      layout: null,
+      collections: [],
     },
     suggestions: [row(1), row(2)],
     continued: [row(11), row(12)],

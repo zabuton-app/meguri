@@ -149,6 +149,8 @@ describe("tablet layout", () => {
             startOnHome: false,
             resumePlayback: true,
             unreadable: [],
+            layout: null,
+            collections: [],
           }
         : answer(channel, args);
     render(<App />);

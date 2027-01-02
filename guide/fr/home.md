@@ -33,9 +33,10 @@ Dans une fenêtre étroite, les modules sont empilés sur une colonne et ne peuv
 
 ## L'accueil sur votre téléphone
 
-Un téléphone ou une tablette associés par l'[accès à distance](remote.md) ont aussi l'accueil, en tête de leur liste d'espaces de travail. Il présente les quatre mêmes sélections sur une colonne, tirées des espaces de travail que vous partagez. Touchez un fichier pour l'ouvrir, ou appuyez longuement dessus pour À regarder plus tard, les favoris et la note. Balayer un fichier ouvert parcourt la sélection dont il vient.
+Un téléphone ou une tablette associés par l'[accès à distance](remote.md) ont aussi l'accueil, en tête de leur liste d'espaces de travail. Il présente des fichiers des espaces de travail que vous partagez : sur un téléphone, **Suggestions**, **Reprendre la lecture**, **Favoris** et **Ouverts récemment** sur une colonne ; sur une tablette, l'accueil tel que vous l'avez disposé sur ce PC. Touchez un fichier pour l'ouvrir, ou appuyez longuement dessus pour À regarder plus tard, les favoris et la note. Balayer un fichier ouvert parcourt la sélection dont il vient.
 
 - Il suit les réglages de ce PC : **Afficher l'accueil**, **Démarrer sur l'accueil** et **Reprendre là où vous en étiez**.
+- Une tablette ne fait qu'afficher la disposition : elle se modifie sur ce PC. Faute de place pour quatre colonnes, tout tient sur une seule.
 - **Reprendre la lecture** et **Ouverts récemment** présentent ce qui a été lu et ouvert sur ce PC. Ce que vous ouvrez sur le téléphone n'y est pas ajouté.
 - Un fichier de **Reprendre la lecture** démarre là où vous l'avez laissé sur ce PC.
 - **Tout voir** ouvre la bibliothèque avec le nom de cette sélection parmi les filtres. Touchez le nom pour le retirer.

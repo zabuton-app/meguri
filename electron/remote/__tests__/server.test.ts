@@ -150,6 +150,8 @@ async function start(
       startOnHome: false,
       resumePlayback: true,
       unreadable: [],
+      layout: null,
+      collections: [],
     }),
     logo: () => "data:image/png;base64,AAA",
     isScanning: () => false,
