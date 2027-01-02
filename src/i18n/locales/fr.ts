@@ -2177,6 +2177,7 @@ export const fr: Catalog = {
   "phone.textLarger": "Plus grand",
   "phone.textReset": "Réinitialiser",
   "phone.view": "Affichage",
+  "phone.sort": "Trier",
   "phone.colName": "Nom",
   "phone.colFolder": "Dossier",
   "phone.colRating": "Note",

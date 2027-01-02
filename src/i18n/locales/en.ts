@@ -2073,6 +2073,7 @@ export const en: Catalog = {
   "phone.textLarger": "Larger",
   "phone.textReset": "Reset",
   "phone.view": "View",
+  "phone.sort": "Sort",
   "phone.colName": "Name",
   "phone.colFolder": "Folder",
   "phone.colRating": "Rating",

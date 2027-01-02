@@ -1904,6 +1904,7 @@ export const ja = {
   "phone.textLarger": "大きく",
   "phone.textReset": "元に戻す",
   "phone.view": "表示",
+  "phone.sort": "並べ替え",
   "phone.colName": "名前",
   "phone.colFolder": "フォルダー",
   "phone.colRating": "レート",
