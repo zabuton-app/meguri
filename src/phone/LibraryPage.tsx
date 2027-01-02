@@ -273,13 +273,16 @@ export function LibraryPage({
           <header className="flex items-center gap-3">
             <h1 className="truncate text-lg font-semibold">{label}</h1>
             {searchField("ml-auto w-full max-w-[520px]")}
-            <SortMenu
-              workspaceId={workspaceId}
-              value={sort}
-              onChange={setSort}
-            />
-            <ScaleMenu />
-            <ViewToggle value={view} onChange={setView} />
+            {/* relative: the sort panel hangs from the group's right edge. */}
+            <div className="relative flex shrink-0 items-center gap-3">
+              <SortMenu
+                workspaceId={workspaceId}
+                value={sort}
+                onChange={setSort}
+              />
+              <ScaleMenu />
+              <ViewToggle value={view} onChange={setView} />
+            </div>
           </header>
           <FilterBar value={filters} onChange={setFilters} />
         </div>
@@ -326,7 +329,9 @@ export function LibraryPage({
           ) : (
             <h1 className="truncate text-lg font-semibold">{label}</h1>
           )}
-          <div className="flex shrink-0 items-center gap-2">
+          {/* relative: the sort panel hangs from the group's right edge, so
+              it stays on a narrow screen. */}
+          <div className="relative flex shrink-0 items-center gap-2">
             <SortMenu
               workspaceId={workspaceId}
               value={sort}

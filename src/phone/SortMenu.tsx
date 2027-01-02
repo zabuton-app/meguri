@@ -51,7 +51,9 @@ export function SortMenu({
     "flex min-h-11 items-center gap-2 rounded-[10px] px-2 text-left text-sm";
 
   return (
-    <div ref={ref} className="relative shrink-0">
+    // The panel hangs from the whole button group, which is relative, so its
+    // right edge lines up with the last control on a narrow screen.
+    <div ref={ref} className="shrink-0">
       <button
         type="button"
         aria-label={t("phone.sort")}
@@ -72,7 +74,9 @@ export function SortMenu({
             background:
               "linear-gradient(var(--c-bg), var(--c-bg)), var(--phone-page-bg, var(--c-bg))",
           }}
-          className="absolute right-0 top-full z-20 mt-2 flex w-56 flex-col gap-1 rounded-xl border border-border p-3 text-fg shadow-lg"
+          // A height taken from the viewport needs dividing by the phone's
+          // text scale, and the panel must still scroll in landscape.
+          className="absolute top-full right-0 z-20 mt-2 flex max-h-[calc(100dvh/var(--phone-scale,1)-90px)] w-56 flex-col gap-1 overflow-y-auto rounded-xl border border-border p-3 text-fg shadow-lg"
         >
           <span className="text-xs text-muted">{t("phone.sort")}</span>
           {keys.map((key) => (
@@ -101,7 +105,9 @@ export function SortMenu({
           {!manual && (
             <button
               type="button"
-              aria-label={t("phone.sortDirection")}
+              // The label names the direction it switches to, as the desktop
+              // does, so a screen reader reads the same as the visible text.
+              aria-label={t(dir === "asc" ? "sort.asc" : "sort.desc")}
               onClick={() =>
                 onChange({
                   sort: value.sort,

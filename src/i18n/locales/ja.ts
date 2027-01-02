@@ -1903,7 +1903,6 @@ export const ja = {
   "phone.textReset": "元に戻す",
   "phone.view": "表示",
   "phone.sort": "並べ替え",
-  "phone.sortDirection": "並べ替えの向き",
   "phone.colName": "名前",
   "phone.colFolder": "フォルダー",
   "phone.colRating": "レート",

@@ -536,12 +536,14 @@ describe("the phone's sort", () => {
         searches().some((q) => q.sort === "name" && q.sortDir === "asc"),
       ).toBe(true),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Sort direction" }));
+    // The label names the direction it switches to, as on the desktop.
+    fireEvent.click(screen.getByRole("button", { name: "Ascending" }));
     await waitFor(() =>
       expect(
         searches().some((q) => q.sort === "name" && q.sortDir === "desc"),
       ).toBe(true),
     );
+    expect(screen.getByRole("button", { name: "Descending" })).toBeTruthy();
   });
 
   it("a collection opens in its own order", async () => {
