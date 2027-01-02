@@ -67,7 +67,8 @@ export const HomeCard = memo(function HomeCard({
 
   return (
     <div
-      data-slot="home-card"
+      // The name of a file in the list, so that a theme for those fits here.
+      data-slot="media-card"
       data-file-key={mediaSortId(file)}
       onMouseEnter={handlers.onMouseEnter}
       onMouseLeave={handlers.onMouseLeave}
@@ -79,7 +80,7 @@ export const HomeCard = memo(function HomeCard({
         handlers.onBlur(e);
         if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
       }}
-      className="group relative flex h-full flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card transition-[border-color,box-shadow] duration-200 hover:border-border-strong hover:shadow-card-hover"
+      className="group relative flex h-full flex-col overflow-hidden rounded-card border border-border bg-surface transition-colors hover:border-border-strong"
     >
       <HashLink
         to={fileHref(file.id, file.workspaceId)}
@@ -88,17 +89,17 @@ export const HomeCard = memo(function HomeCard({
         draggable={false}
         aria-label={name}
         // The ring is drawn over the picture (see MediaCard).
-        className="flex min-h-0 flex-1 flex-col outline-none after:pointer-events-none after:absolute after:inset-0 after:rounded-card after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary"
+        className="flex min-h-0 flex-1 flex-col rounded-[inherit] outline-none after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary"
       >
         <span
           data-slot="home-card-picture"
-          className="group/thumb relative block min-h-0 flex-1 overflow-hidden bg-overlay text-muted after:pointer-events-none after:absolute after:inset-0 after:shadow-picture after:content-['']"
+          className="group/thumb relative block min-h-0 flex-1 overflow-hidden bg-overlay text-muted"
         >
           <MediaThumbnail file={file} mediaBase={mediaBase} />
           {hasTimeline(file.kind) && !!file.duration && (
             <span
               className={cn(
-                "absolute z-10 rounded-item bg-bg/70 px-1 text-2xs text-fg shadow-sm",
+                "absolute rounded-item bg-bg/70 px-1 text-2xs text-fg",
                 variant === "overlay" ? "left-1 top-1" : "bottom-1 right-1",
               )}
             >

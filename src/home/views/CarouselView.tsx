@@ -44,8 +44,8 @@ export function CarouselView({ files, renderCard }: HomeViewProps) {
       onKeyDownCapture={undefined}
     >
       <CarouselContent
-        // Cut off at the sides only: the cards cast a shadow below them.
-        containerClassName="h-full overflow-x-clip overflow-y-visible"
+        // Cut off at the sides, with room for the shadow a theme may give cards.
+        containerClassName="h-full overflow-visible [clip-path:inset(-1rem_-0.5rem_-1rem_0)]"
         className="-ml-3 h-full"
       >
         {files.map((file, i) => (

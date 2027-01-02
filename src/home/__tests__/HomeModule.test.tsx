@@ -111,7 +111,7 @@ describe("a module of Home", () => {
     await waitFor(() =>
       expect(
         document.querySelector(
-          `${module}[data-query="favorites"][data-view="grid"] [data-slot="home-card"]`,
+          `${module}[data-query="favorites"][data-view="grid"] [data-slot="media-card"]`,
         ),
       ).not.toBeNull(),
     );

@@ -260,7 +260,7 @@ describe("the suggestions", () => {
 
 describe("Home from the keyboard", () => {
   const tabStops = () =>
-    [...document.querySelectorAll('[data-slot="home-card"] a')]
+    [...document.querySelectorAll('[data-slot="media-card"] a')]
       .filter((a) => a.getAttribute("tabindex") === "0")
       .map((a) => a.getAttribute("aria-label"));
 

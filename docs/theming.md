@@ -169,7 +169,7 @@ These parts carry a `data-slot` attribute.
 | `search-trigger`   | The search in the title bar                     |
 | `status-bar`       | Footer                                          |
 | `audio-player-bar` | Audio player at the bottom                      |
-| `media-card`       | A file in the grid                              |
+| `media-card`       | A file in the grid, and on Home                 |
 | `media-row`        | A file in the list                              |
 | `folder-card`      | A folder in the grid                            |
 | `folder-row`       | A folder in the list                            |
@@ -244,18 +244,18 @@ Radius, spacing, `outline` and `filter` are free to change.
 
 ## Home
 
-Home is made of modules, each with a heading and a few cards.
+Home is made of modules, each with a heading and a few cards. A card is a
+`media-card`, as in the grid, so what a theme does to those applies here too.
 
-| `data-slot`          | Part                                          |
-| -------------------- | --------------------------------------------- |
-| `home-view`          | Everything on Home                            |
-| `home-module`        | A module                                      |
-| `home-module-header` | Its heading and the buttons beside it         |
-| `home-module-title`  | The heading                                   |
-| `home-module-body`   | The box its cards fill                        |
-| `home-card`          | A file                                        |
-| `home-card-picture`  | Its thumbnail; `::after` draws the inner edge |
-| `home-card-caption`  | Its name and the line under it                |
+| `data-slot`          | Part                                  |
+| -------------------- | ------------------------------------- |
+| `home-view`          | Everything on Home                    |
+| `home-module`        | A module                              |
+| `home-module-header` | Its heading and the buttons beside it |
+| `home-module-title`  | The heading                           |
+| `home-module-body`   | The box its cards fill                |
+| `home-card-picture`  | Its thumbnail                         |
+| `home-card-caption`  | Its name and the line under it        |
 
 A module also says what it shows and how:
 
@@ -265,25 +265,24 @@ A module also says what it shows and how:
 - `data-view` is `wall`, `carousel` or `grid`.
 
 ```css
-/* Deeper shadows, and rounder cards */
-[data-slot="home-card"] {
-  border-radius: 14px;
-  box-shadow: 0 8px 18px -6px rgb(0 0 0 / 0.7);
+/* Every card, in the grid and on Home: an outline and a hard shadow */
+[data-slot="media-card"] {
+  border-width: 2px;
+  border-radius: 16px;
+  filter: drop-shadow(4px 4px 0 #2b2622);
 }
-/* No light or shade on the pictures */
-[data-slot="home-card-picture"]::after {
-  box-shadow: none;
+[data-slot="media-card"]:not([data-selected], [aria-current]) {
+  border-color: #2b2622;
 }
-/* Only the wall of suggestions */
-[data-slot="home-module"][data-query="suggestions"] [data-slot="home-card"] {
-  border-color: transparent;
+/* Only the suggestions on Home */
+[data-slot="home-module"][data-query="suggestions"] [data-slot="media-card"] {
+  border-radius: 8px;
 }
 ```
 
 The places and sizes of the modules are set by arranging Home, and how many
 cards fit is worked out from them. Leave the `width`, `height`, `margin` and
 `padding` of the modules and their bodies alone, or the cards no longer fit.
-The focus ring of a card is not its `box-shadow`, which is free to change.
 
 ## On a phone
 

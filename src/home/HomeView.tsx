@@ -234,12 +234,12 @@ function useHomeKeys(
       ...root.querySelectorAll<HTMLElement>('[data-slot="home-module"]'),
     ]
       .map((m) => [
-        ...m.querySelectorAll<HTMLElement>('[data-slot="home-card"] > a'),
+        ...m.querySelectorAll<HTMLElement>('[data-slot="media-card"] > a'),
       ])
       .filter((links) => links.length > 0);
 
     const at = document.activeElement;
-    const card = at?.closest('[data-slot="home-card"]');
+    const card = at?.closest('[data-slot="media-card"]');
     const row = modules.findIndex((links) =>
       links.some((link) => link.parentElement === card),
     );
