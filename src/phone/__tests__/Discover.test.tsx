@@ -438,4 +438,56 @@ describe("a video in the feed", () => {
     fireEvent.click(openButton(1));
     await waitFor(() => expect(el.querySelector("video")).toBeNull());
   });
+
+  describe("once opened", () => {
+    /** Opens the one on screen, and says where it starts once loaded. */
+    const startOf = async (tag: "video" | "audio") => {
+      fireEvent.click(openButton(1));
+      const el = await waitFor(() => {
+        const found = [
+          ...document.querySelectorAll<HTMLMediaElement>(tag),
+        ].find((e) => e.src && !feed()?.contains(e));
+        if (!found) throw new Error(`no ${tag}`);
+        return found;
+      });
+      act(() => void fireEvent.loadedMetadata(el));
+      return el.currentTime;
+    };
+    const serveFile = (file: Row) => {
+      draws = [[file]];
+      state.handler = (channel, args) =>
+        channel === "file_get"
+          ? { ...(serve(channel, args) as object), ...file }
+          : serve(channel, args);
+    };
+    const left = { resumePosition: 300 };
+
+    it("carries on from where the feed is, not where it was left", async () => {
+      serveFile({ ...video(1), ...left });
+      render(<App />);
+      await fromLibrary();
+      await slide(1);
+      const el = videos()[0];
+      el.currentTime = 42;
+      fireEvent.timeUpdate(el);
+      expect(await startOf("video")).toBe(42);
+    });
+
+    it("starts where it was left if the feed has not played it", async () => {
+      serveFile({ ...video(1), ...left });
+      render(<App />);
+      await fromLibrary();
+      await slide(1);
+      expect(await startOf("video")).toBe(300);
+    });
+
+    it("starts audio where it was left", async () => {
+      const over = { relPath: "dir/file1.mp3", kind: "audio", ext: "mp3" };
+      serveFile({ ...video(1), ...over, ...left });
+      render(<App />);
+      await fromLibrary();
+      await slide(1);
+      expect(await startOf("audio")).toBe(300);
+    });
+  });
 });

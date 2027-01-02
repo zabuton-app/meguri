@@ -44,12 +44,12 @@ export function DiscoverSlide({
   muted: boolean;
   onSoundRefused: () => void;
   watchLater: WatchLaterMembership;
-  /** `at` is where its video is, in seconds. */
-  onOpen: (at: number) => void;
+  /** `at` is where its video is, in seconds; absent when it has not played. */
+  onOpen: (at?: number) => void;
 }) {
   const { t } = useI18n();
   const reducedMotion = usePrefersReducedMotion();
-  const position = useRef(0);
+  const position = useRef<number>(undefined);
   const { id, workspaceId } = file;
   const cover = hasThumbFile(file)
     ? thumbUrl(location.origin, workspaceId, id)
@@ -62,7 +62,7 @@ export function DiscoverSlide({
         type="button"
         data-slot="discover-media"
         aria-label={fileLabel(t, file, watchLater.has(workspaceId, id))}
-        onClick={() => onOpen(plays ? position.current : 0)}
+        onClick={() => onOpen(plays ? position.current : undefined)}
         className="absolute inset-0 block h-full w-full"
       >
         {cover && (
