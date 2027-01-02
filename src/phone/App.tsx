@@ -5,12 +5,8 @@ import "@/ipc/client";
 import type { FileRow } from "@/ipc/types";
 import { I18nProvider, useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
-import {
-  QUERY_FILTERS,
-  QUERY_TITLES,
-  type BuiltInQuery,
-  type HomeQueryId,
-} from "@/home/modules";
+import type { HomeQueryId } from "@/home/modules";
+import { homeQueryOf } from "@/home/useHomeQuery";
 import { ThemeProvider } from "@/themes/ThemeProvider";
 import { resolveStartAt } from "@shared/resume";
 import { ALL_ID, HOME_ID } from "@shared/workspaceIds";
@@ -369,6 +365,17 @@ function Library({
     (workspace === HOME_ID &&
       entries?.find((w) => w.id === selectedWorkspace.scope())) ||
     current;
+  // None for a smart collection deleted on the desktop since: Home says so.
+  const all =
+    seeAll && homeQueryOf(seeAll, hostHome.data?.collections ?? [], t);
+  const preset =
+    all && all.filter
+      ? {
+          title: all.title,
+          query: all.filter,
+          resume: seeAll === "continue",
+        }
+      : undefined;
   const switchWorkspace = (entries?.length ?? 0) > 1 ? onSwitch : undefined;
   return (
     <>
@@ -399,7 +406,7 @@ function Library({
               }}
             />
           )}
-          {workspace === HOME_ID && !seeAll && hostHome.data ? (
+          {workspace === HOME_ID && !preset && hostHome.data ? (
             <PhoneHome
               home={hostHome.data}
               onOpen={openFromHome}
@@ -415,14 +422,7 @@ function Library({
               label={
                 library.id === ALL_ID ? t("workspace.all") : entryLabel(library)
               }
-              preset={
-                seeAll
-                  ? {
-                      title: t(QUERY_TITLES[seeAll as BuiltInQuery]),
-                      query: QUERY_FILTERS[seeAll as BuiltInQuery] ?? {},
-                    }
-                  : undefined
-              }
+              preset={preset}
               peer={peer}
               onOpen={openFromList}
               resultsRef={resultsRef}

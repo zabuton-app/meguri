@@ -3,10 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   act,
   cleanup,
+  fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
 import type { HomeModule, SearchQuery } from "@/ipc/types";
 import { App } from "../App";
 import { selectedWorkspace } from "../bridge";
@@ -269,5 +272,87 @@ describe("Home on a tablet", () => {
     expect(await region("Recently added")).toBe(before);
     expect(await files("Recently added")).toHaveLength(2);
     expect(searches).toHaveLength(asked);
+  });
+});
+
+describe("See all of a smart collection", () => {
+  const open = async (query: SearchQuery) => {
+    home.layout = [module("saved:x")];
+    home.collections = [collection(query)];
+    render(<App />);
+    await files("Trips");
+    searches = [];
+    fireEvent.click(
+      within(await region("Trips")).getByRole("button", { name: "See all" }),
+    );
+    return screen.findByRole("button", { name: "Remove Trips" });
+  };
+  const last = () => searches.at(-1);
+
+  it("opens the library with its conditions, under its name", async () => {
+    const chip = await open({ q: "sea", kinds: ["video"] });
+    expect(chip.textContent).toBe("Trips");
+    await waitFor(() =>
+      expect(last()).toMatchObject({ q: "sea", kinds: ["video"] }),
+    );
+  });
+
+  it("gives way to what is typed, and comes back without it", async () => {
+    await open({ q: "sea" });
+    const field = screen.getByPlaceholderText("Search files");
+    fireEvent.change(field, { target: { value: "hill" } });
+    await waitFor(() => expect(last()).toMatchObject({ q: "hill" }));
+    searches = [];
+    fireEvent.change(field, { target: { value: "" } });
+    await waitFor(() =>
+      expect(
+        document.querySelectorAll('[data-slot^="media-"]').length,
+      ).toBeGreaterThan(0),
+    );
+    // Cached, or searched for again: never without its own text.
+    await waitFor(() => expect(last()?.q ?? "sea").toBe("sea"));
+  });
+
+  it("keeps the module's order when it was saved without one", async () => {
+    localStorage.setItem(
+      "meguri-phone-sort",
+      JSON.stringify({ __all__: { sort: "name", dir: "asc" } }),
+    );
+    await open({ q: "sea" });
+    await waitFor(() => expect(last()).toMatchObject({ sort: "added" }));
+    expect(searches.every((q) => q.sort === "added")).toBe(true);
+  });
+
+  it("returns to Home when it is deleted on the desktop", async () => {
+    await open({ q: "sea" });
+    home = { ...home, collections: [] };
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    focusManager.setFocused(undefined);
+    await region("Deleted smart collection");
+    expect(screen.queryByRole("button", { name: "Remove Trips" })).toBeNull();
+  });
+
+  const startOf = async () => {
+    const el = await waitFor(() => {
+      const found = document.querySelector("video");
+      if (!found) throw new Error("no video yet");
+      return found;
+    });
+    act(() => void fireEvent.loadedMetadata(el));
+    return el.currentTime;
+  };
+
+  it("starts its files at the beginning, as its module does", async () => {
+    await open({ inProgress: true });
+    fireEvent.click(await screen.findByRole("button", { name: /^file11\./ }));
+    expect(await startOf()).toBe(0);
+    cleanup();
+    history.replaceState(null, "", "/");
+    render(<App />);
+    fireEvent.click((await files("Trips"))[0]);
+    expect(await startOf()).toBe(0);
   });
 });

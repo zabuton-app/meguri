@@ -40,7 +40,12 @@ interface Props {
   peer?: SharedPeer;
   /** What a See all on Home opens it with: conditions and an order, until the
    *  chip that names them is removed. */
-  preset?: { title: string; query: SearchQuery };
+  preset?: {
+    title: string;
+    query: SearchQuery;
+    /** Its files start where they were left. */
+    resume: boolean;
+  };
   onOpen: (file: OpenFile) => void;
   /** Given only when more than one workspace is shared. */
   onSwitchWorkspace?: () => void;
@@ -82,8 +87,9 @@ export function LibraryPage({
   const [preset, setPreset] = useState(opened);
   // Its own, so that an order picked under the chip is not kept as the library's.
   const [presetSort, setPresetSort] = useState<Sort | null>(
-    opened?.query.sort
-      ? { sort: opened.query.sort, dir: opened.query.sortDir }
+    opened
+      ? // Without one, the order its module had: the host's own.
+        { sort: opened.query.sort ?? "added", dir: opened.query.sortDir }
       : null,
   );
   const sort = (preset && presetSort) || ownSort;
@@ -174,7 +180,7 @@ export function LibraryPage({
     resultsRef.current = {
       files,
       hasMore: search.hasNextPage,
-      resume: preset?.query.inProgress,
+      resume: preset?.resume,
       loadMore: async () => {
         // Not while the previous text's rows stand in: their pages belong to the
         // other query. Joins a fetch the list already started instead of
