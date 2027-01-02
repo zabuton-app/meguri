@@ -166,6 +166,8 @@ describe("phone App", () => {
     startOnHome: false,
     resumePlayback: true,
     unreadable: [],
+    layout: null,
+    collections: [],
   };
   const buttons = () => screen.getAllByRole("button").map((b) => b.textContent);
 

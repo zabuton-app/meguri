@@ -879,7 +879,10 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   `home_get`, `phoneOnly` too, returns what the phone's Home follows: "Show
   Home", "Start on Home", "Resume where you left off" and the shared workspaces whose
   folder the last scan could not read. "Resume where you left off" is kept by the window,
-  which reports it over `remote_resume_report`, as it does the theme.
+  which reports it over `remote_resume_report`, as it does the theme. For a
+  tablet it also has the layout of the desktop's Home and the smart collections
+  that layout uses, with their conditions. One limited to a folder is left out,
+  and so is one that holds a workspace path, which would fail the whole answer.
   `theme_css_get` is apart from `theme_get` so that a stylesheet the path scan below refuses
   does not cost the phone its colors. The output is parsed through the
   entry's output schema, which drops fields by omission, and then scanned for

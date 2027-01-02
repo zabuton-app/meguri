@@ -1079,6 +1079,13 @@ export const RemoteHomeSchema = z.object({
   resumePlayback: z.boolean(),
   /** The shared workspaces whose folder the last scan could not read. */
   unreadable: z.array(z.string()),
+  /** As arranged on the desktop; null while it was never changed. */
+  layout: HomeLayoutSchema.nullable(),
+  /** The smart collections the layout uses, but for those that find nothing on
+   *  a phone. */
+  collections: z.array(
+    SmartCollectionSchema.pick({ id: true, name: true, query: true }),
+  ),
 });
 export type RemoteHome = z.infer<typeof RemoteHomeSchema>;
 

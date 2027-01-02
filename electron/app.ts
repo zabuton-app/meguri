@@ -23,6 +23,7 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { DEFAULT_LOGO, loadAutoTag, loadConfig } from "./core/appConfig.js";
+import { listSmartCollections } from "./core/smartCollectionStore.js";
 import { startCrashReports } from "./core/crashReports.js";
 import { installChannel } from "./core/installChannel.js";
 import log, { setupLogger } from "./core/logger.js";
@@ -1120,6 +1121,8 @@ export function startApp(options: AppOptions): void {
           ...ws.home(),
           resumePlayback,
           unreadable: scans.unreadableWorkspaces(),
+          layout: loadConfig().homeLayout,
+          collections: listSmartCollections().collections,
         }),
         logo: () =>
           `data:image/png;base64,${options.logos.app[loadConfig().logo]}`,

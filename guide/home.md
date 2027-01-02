@@ -33,9 +33,10 @@ In a narrow window the modules are stacked in one column and cannot be arranged.
 
 ## Home on your phone
 
-A phone or tablet paired through [remote access](remote.md) has Home too, first in its list of workspaces. It shows the same four selections in one column, from the workspaces you share with it. Tap a file to open it, or long press it for Watch Later, favorites and ratings. Swiping an open file follows the selection it came from.
+A phone or tablet paired through [remote access](remote.md) has Home too, first in its list of workspaces. It shows files from the workspaces you share with it: on a phone **Suggestions**, **Continue watching**, **Favorites** and **Recently opened** in one column, on a tablet Home as you arranged it on this PC. Tap a file to open it, or long press it for Watch Later, favorites and ratings. Swiping an open file follows the selection it came from.
 
 - It follows the settings on this PC: **Show Home**, **Start on Home** and **Resume where you left off**.
+- A tablet only shows the arrangement: change it on this PC. Where there is no room for four columns, the modules are in one.
 - **Continue watching** and **Recently opened** list what was played and opened on this PC. What you open on the phone is not added to them.
 - A file from **Continue watching** starts where you left it on this PC.
 - **See all** opens the library with that selection's name among the filters. Tap the name to remove it.
