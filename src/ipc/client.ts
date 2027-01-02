@@ -322,6 +322,10 @@ export const api = {
   logoSet: (logo: LogoId) => invoke("logo_set", { logo }),
   /** The in-app logo of each variant, as a data URL. */
   logoImages: () => invoke("logo_images"),
+  homeSettingsGet: () => invoke("home_settings_get"),
+  /** Change one or both; resolves to what was stored. */
+  homeSettingsSet: (patch: ChannelInput<"home_settings_set">) =>
+    invoke("home_settings_set", patch),
   /** The Markdown a new note starts from, "" for none (#345). */
   noteTemplateGet: () => invoke("note_template_get"),
   /** Store the note template; resolves to what was stored. */

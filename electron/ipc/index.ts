@@ -12,6 +12,7 @@ import { registerCustomCssHandlers } from "./customCss.js";
 import { registerFileHandlers } from "./files.js";
 import { registerFolderHandlers } from "./folders.js";
 import { registerGraphHandlers } from "./graph.js";
+import { registerHomeHandlers } from "./home.js";
 import { registerLogoHandlers } from "./logo.js";
 import { registerNoteTemplateHandlers } from "./noteTemplate.js";
 import { registerPeerHandlers } from "./peers.js";
@@ -33,6 +34,7 @@ export type { IpcContext } from "./context.js";
 export function registerIpc(ctx: IpcContext): void {
   registerStatusHandlers(ctx);
   registerWorkspaceHandlers(ctx);
+  registerHomeHandlers(ctx);
   registerScanHandlers(ctx);
   registerFileHandlers(ctx);
   registerFolderHandlers(ctx);

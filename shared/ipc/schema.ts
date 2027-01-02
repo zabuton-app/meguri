@@ -713,6 +713,15 @@ export const AppStatusSchema = z.object({
 });
 export type AppStatus = z.infer<typeof AppStatusSchema>;
 
+/** Home, the virtual workspace of modules: whether it is shown and started on. */
+export const HomeSettingsSchema = z.object({
+  /** Listed in the rail. */
+  show: z.boolean(),
+  /** Active at startup, whatever was active last. No effect while not shown. */
+  startOnHome: z.boolean(),
+});
+export type HomeSettings = z.infer<typeof HomeSettingsSchema>;
+
 export const WorkspaceInfoSchema = z.object({
   id: z.string(),
   path: z.string(),

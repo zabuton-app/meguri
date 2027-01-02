@@ -16,6 +16,7 @@ import {
   LogoIdSchema,
   type LogoId,
   type ConfigProblem,
+  type HomeSettings,
 } from "../../shared/ipc/schema.js";
 import {
   MAX_AUTO_TAG_KEYWORD_TERMS,
@@ -47,13 +48,7 @@ import log from "./logger.js";
 import { libraryDbPath } from "./paths.js";
 import { NOTE_MAX_MARKDOWN, normalizeNote } from "../../shared/note.js";
 
-/** Home, the virtual workspace of modules. */
-export interface HomeConfig {
-  /** Listed in the rail. */
-  show: boolean;
-  /** Active at startup, whatever was active last. No effect while not shown. */
-  startOnHome: boolean;
-}
+export type HomeConfig = HomeSettings;
 
 export interface AppConfig {
   /** Registered roots (absolute paths, normalized). */

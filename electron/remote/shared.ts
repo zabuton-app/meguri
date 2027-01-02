@@ -1,15 +1,20 @@
 import type { UserCollection } from "../../shared/ipc/schema.js";
-import { ALL_ID, WATCH_LATER_ID } from "../../shared/workspaceIds.js";
+import {
+  WATCH_LATER_ID,
+  spansEveryWorkspace,
+} from "../../shared/workspaceIds.js";
 import type { RemoteAccessConfig } from "../core/appConfig.js";
 import type { FileRef, UserCollectionConfig } from "../core/collectionStore.js";
 
 /** The workspace IDs a paired phone may reach: every registered workspace
- *  (never ALL_ID) when shareAll, else the checked ones that still exist. */
+ *  (never ALL_ID or HOME_ID) when shareAll, else the checked ones that still exist. */
 export function sharedIds(
   config: Pick<RemoteAccessConfig, "shareAll" | "sharedWorkspaceIds">,
   workspaces: readonly { id: string }[],
 ): string[] {
-  const ids = workspaces.map((w) => w.id).filter((id) => id !== ALL_ID);
+  const ids = workspaces
+    .map((w) => w.id)
+    .filter((id) => !spansEveryWorkspace(id));
   if (config.shareAll) return ids;
   const checked = new Set(config.sharedWorkspaceIds);
   return ids.filter((id) => checked.has(id));

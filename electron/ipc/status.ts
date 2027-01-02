@@ -2,7 +2,7 @@ import { app } from "electron";
 import { handle } from "../core/ipcHandler.js";
 import log from "../core/logger.js";
 import type { WorkspaceStats } from "../core/types.js";
-import { ALL_ID } from "../core/workspaces.js";
+import { HOME_ID } from "../core/workspaces.js";
 import { configLoadProblem } from "../core/appConfig.js";
 import { VIDEO_DECODE_MAX_PARALLEL } from "../core/mediaConcurrency.js";
 import type { IpcContext } from "./context.js";
@@ -46,12 +46,12 @@ export function registerStatusHandlers(ctx: IpcContext): void {
     const configProblem = configLoadProblem() ?? undefined;
     if (ws.isAll()) {
       return {
-        root: "All",
+        root: ws.activeId === HOME_ID ? "Home" : "All",
         ready: ws.allCores().length > 0,
         initError: null,
         initErrorKind: null,
         mediaBase: ctx.mediaBase(),
-        workspaceId: ALL_ID,
+        workspaceId: ws.activeId,
         devMode: ctx.isDevMode(),
         decodeSlots: VIDEO_DECODE_MAX_PARALLEL,
         libraryMergeFailed,
