@@ -13,6 +13,14 @@ const { loadConfig, updateConfig } = await import("../appConfig.js");
 const { ALL_ID, HOME_ID } = await import("../../../shared/workspaceIds.js");
 
 let roots: string[] = [];
+const opened: InstanceType<typeof Workspaces>[] = [];
+
+/** Closed after the test: Windows cannot delete a database that is open. */
+function open() {
+  const ws = new Workspaces();
+  opened.push(ws);
+  return ws;
+}
 
 beforeEach(() => {
   userData = fs.mkdtempSync(path.join(os.tmpdir(), "meguri-home-"));
@@ -22,26 +30,31 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  for (const ws of opened.splice(0)) ws.closeAll();
   fs.rmSync(userData, { recursive: true, force: true });
   for (const r of roots) fs.rmSync(r, { recursive: true, force: true });
 });
 
 function setup() {
-  const ws = new Workspaces();
+  const ws = open();
   const stored = roots.map((r) => ws.addRoot(r).path);
   ws.setActive(stored[0]);
   return { ws, stored };
 }
 
 function restart(cliRoot: string | null = null) {
-  const ws = new Workspaces();
+  const ws = open();
   ws.bootstrap(cliRoot);
   return ws;
 }
 
 describe("Home as a workspace", () => {
   it("is listed before All only while it is on and a workspace exists", () => {
-    expect(new Workspaces().list().map((w) => w.id)).toEqual([ALL_ID]);
+    expect(
+      open()
+        .list()
+        .map((w) => w.id),
+    ).toEqual([ALL_ID]);
     const { ws } = setup();
     expect(
       ws
@@ -86,7 +99,7 @@ describe("Home as a workspace", () => {
   });
 
   it("is not activated without a workspace", () => {
-    const ws = new Workspaces();
+    const ws = open();
     ws.setActive(HOME_ID);
     expect(ws.activeId).toBeNull();
   });
@@ -133,7 +146,7 @@ describe("the workspace at startup", () => {
   });
 
   it("is none with Start on Home and no workspace", () => {
-    new Workspaces().setHome({ startOnHome: true });
+    open().setHome({ startOnHome: true });
     expect(restart().activeId).toBeNull();
   });
 

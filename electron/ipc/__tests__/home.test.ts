@@ -59,6 +59,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // Windows cannot delete a database that is open.
+  ws.closeAll();
   fs.rmSync(userData, { recursive: true, force: true });
   fs.rmSync(root, { recursive: true, force: true });
 });
