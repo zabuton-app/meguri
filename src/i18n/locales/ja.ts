@@ -1594,6 +1594,15 @@ export const ja = {
     "テーマや言語はここで変えられるよ。この案内も「アプリ」タブからもう一度見られるよ",
   "tour.doneTitle": "準備完了",
   "tour.doneBody": "案内はこれでおしまい。楽しんでね！",
+  "help.screen": "この画面の使い方",
+  "tour.discoveryIntroTitle": "何を見るか迷ったら",
+  "tour.discoveryIntroBody":
+    "ライブラリからランダムに選んで、1つずつ見せるよ。一覧の右下のキラキラのボタンから開けるよ",
+  "tour.discoveryOrderTitle": "並べ方を選ぶ",
+  "tour.discoveryOrderBody":
+    "「忘れていたもの優先」は、しばらく開いていないものを多めに出すよ。ランダムや、最近開いたものにも変えられるよ",
+  "tour.discoveryReshuffleTitle": "引き直す",
+  "tour.discoveryReshuffleBody": "気になるものがなければ、ここで引き直してね",
   "tour.progress": "{current} / {total}",
   "tour.skip": "スキップ",
   "tour.prev": "戻る",

@@ -1728,6 +1728,15 @@ export const en: Catalog = {
     "Change the theme, the language and more here. You can replay this tour from the App tab.",
   "tour.doneTitle": "You're all set",
   "tour.doneBody": "That's the tour. Enjoy!",
+  "help.screen": "How to use this screen",
+  "tour.discoveryIntroTitle": "Find something to watch",
+  "tour.discoveryIntroBody":
+    "I pick files from your library at random and show them one at a time. Open it with the sparkle button at the bottom right of the list.",
+  "tour.discoveryOrderTitle": "Choose the order",
+  "tour.discoveryOrderBody":
+    "Forgotten first favors files you have not opened in a while. You can also pick at random, or go back over recent ones.",
+  "tour.discoveryReshuffleTitle": "Draw again",
+  "tour.discoveryReshuffleBody": "Nothing you like? Press this for a new set.",
   "tour.progress": "{current} / {total}",
   "tour.skip": "Skip",
   "tour.prev": "Back",

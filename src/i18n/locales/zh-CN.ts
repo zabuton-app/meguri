@@ -1524,6 +1524,15 @@ export const zhCN: Catalog = {
     "可以在这里更改主题、语言等。也可以在“应用”标签页重新查看本教程",
   "tour.doneTitle": "准备就绪",
   "tour.doneBody": "介绍到此结束。祝你使用愉快！",
+  "help.screen": "如何使用此界面",
+  "tour.discoveryIntroTitle": "不知道看什么时",
+  "tour.discoveryIntroBody":
+    "我会从媒体库中随机挑选文件，一个一个给你看。点击列表右下角的闪光按钮就能打开",
+  "tour.discoveryOrderTitle": "选择顺序",
+  "tour.discoveryOrderBody":
+    "“优先显示遗忘的”会多展示一些许久没打开的文件。也可以改为随机，或回顾最近打开的文件",
+  "tour.discoveryReshuffleTitle": "重新抽取",
+  "tour.discoveryReshuffleBody": "没有喜欢的？点这里换一批",
   "tour.progress": "{current} / {total}",
   "tour.skip": "跳过",
   "tour.prev": "上一步",

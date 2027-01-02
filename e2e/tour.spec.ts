@@ -1,5 +1,6 @@
 import { test, expect } from "./fixtures/app";
 import {
+  openDiscover,
   openSettingsTab,
   searchTrigger,
   waitForIndexedMedia,
@@ -82,5 +83,26 @@ test.describe("Tour", () => {
     ).toBeVisible();
     await ready.getByRole("button", { name: "Skip" }).click();
     await expect(ready.locator("[data-tour-bubble]")).toHaveCount(0);
+  });
+
+  test("a screen's own button plays its tour over the screen", async ({
+    ready,
+  }) => {
+    const discover = await openDiscover(ready);
+    await ready.getByRole("button", { name: "How to use this screen" }).click();
+    await expect(
+      ready.getByRole("dialog", { name: "Find something to watch" }),
+    ).toBeVisible();
+    // A click that lands shows the pet is above the screen's modal.
+    const bubble = ready.locator("[data-pet] [data-tour-bubble]");
+    await bubble.getByRole("button", { name: "Next" }).click();
+    await expect(
+      ready.getByRole("dialog", { name: "Choose the order" }),
+    ).toBeVisible();
+
+    // Esc ends the tour only.
+    await ready.keyboard.press("Escape");
+    await expect(bubble).toHaveCount(0);
+    await expect(discover).toBeVisible();
   });
 });

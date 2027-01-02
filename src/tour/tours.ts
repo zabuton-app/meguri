@@ -10,10 +10,11 @@ import type { TranslationKey } from "../i18n/locales/ja";
 
 export interface TourStep {
   /**
-   * The `data-tour` value of the element to highlight. Without one the step
-   * is shown in the middle of the screen; with one whose element is not on
-   * screen when the tour starts (an empty library, the pet put away), the
-   * step is left out.
+   * The `data-tour` value of the element to highlight. Point at something that
+   * is there as soon as the screen opens (its header, its tabs). Without a
+   * target, or while it is not on screen (a narrow window folds it into a
+   * menu), nothing is highlighted; a tour with `skipMissingTargets` leaves
+   * such a step out instead.
    */
   target?: string;
   title: TranslationKey;
@@ -103,8 +104,30 @@ export const FIRST_LAUNCH_TOUR: Tour = {
   ],
 };
 
+const DISCOVERY_TOUR: Tour = {
+  id: "discovery",
+  name: "discover.title",
+  screen: "discover",
+  steps: [
+    {
+      title: "tour.discoveryIntroTitle",
+      body: "tour.discoveryIntroBody",
+    },
+    {
+      target: "discover-order",
+      title: "tour.discoveryOrderTitle",
+      body: "tour.discoveryOrderBody",
+    },
+    {
+      target: "discover-reshuffle",
+      title: "tour.discoveryReshuffleTitle",
+      body: "tour.discoveryReshuffleBody",
+    },
+  ],
+};
+
 /** The tours the help list offers, in its order. */
-export const HELP_TOURS: readonly Tour[] = [FIRST_LAUNCH_TOUR];
+export const HELP_TOURS: readonly Tour[] = [FIRST_LAUNCH_TOUR, DISCOVERY_TOUR];
 
 /** Tours that start on their own once, after an update, oldest first. */
 export const FEATURE_TOURS: readonly Tour[] = [];

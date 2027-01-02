@@ -1588,6 +1588,16 @@ export const ko: Catalog = {
     "테마나 언어는 여기서 바꿀 수 있어. 이 안내도 앱 탭에서 다시 볼 수 있어",
   "tour.doneTitle": "준비 완료",
   "tour.doneBody": "안내는 여기까지야. 즐겨 줘!",
+  "help.screen": "이 화면 사용법",
+  "tour.discoveryIntroTitle": "무엇을 볼지 고민될 때",
+  "tour.discoveryIntroBody":
+    "라이브러리에서 무작위로 골라 하나씩 보여 줄게. 목록 오른쪽 아래의 반짝이 버튼으로 열 수 있어",
+  "tour.discoveryOrderTitle": "순서 고르기",
+  "tour.discoveryOrderBody":
+    "“잊은 것 먼저”은 한동안 열지 않은 파일을 더 많이 보여 줘. 무작위나 최근에 연 파일로도 바꿀 수 있어",
+  "tour.discoveryReshuffleTitle": "다시 뽑기",
+  "tour.discoveryReshuffleBody":
+    "마음에 드는 게 없으면 여기를 눌러 다시 뽑아 봐",
   "tour.progress": "{current} / {total}",
   "tour.skip": "건너뛰기",
   "tour.prev": "이전",

@@ -1813,6 +1813,15 @@ export const es: Catalog = {
     "Aquí puedes cambiar el tema, el idioma y más. Puedes repetir este recorrido desde la pestaña Aplicación.",
   "tour.doneTitle": "¡Todo listo!",
   "tour.doneBody": "Eso es todo. ¡Disfruta!",
+  "help.screen": "Cómo usar esta pantalla",
+  "tour.discoveryIntroTitle": "Encuentra qué ver",
+  "tour.discoveryIntroBody":
+    "Elijo archivos de tu biblioteca al azar y te los muestro uno a uno. Ábrela con el botón de destellos, abajo a la derecha de la lista.",
+  "tour.discoveryOrderTitle": "Elige el orden",
+  "tour.discoveryOrderBody":
+    "«Olvidados primero» da prioridad a los archivos que llevas tiempo sin abrir. También puedes elegir al azar o repasar los recientes.",
+  "tour.discoveryReshuffleTitle": "Volver a sacar",
+  "tour.discoveryReshuffleBody": "¿Nada te gusta? Pulsa aquí para sacar otros.",
   "tour.progress": "{current} / {total}",
   "tour.skip": "Omitir",
   "tour.prev": "Atrás",

@@ -192,12 +192,18 @@ function usePageVisible(): boolean {
 
 function VisiblePet({
   character,
-  active: foreground,
+  active: listInFront,
   hasPool,
   onDiscover,
 }: PetProps & { character: PetCharacter }) {
+  // During a tour the pet is the one explaining: it stays put above the
+  // overlay and says each step (TourBubble) instead of its own lines.
+  const tourStep = useTour().step?.index ?? null;
   // Covered by a modal or out of sight, the pet rests: no timers, no frames.
   const pageVisible = usePageVisible();
+  // A tour of another screen brings it out over that screen's modal.
+  const touring = tourStep != null;
+  const foreground = listInFront || touring;
   const active = foreground && pageVisible;
   const { t } = useI18n();
   const navigate = useNavigate();
@@ -213,10 +219,6 @@ function VisiblePet({
   const [menuOpen, setMenuOpen] = useState(false);
   const [parkedKey, setParkedKey] = useState<string | null>(null);
   const [bubble, setBubble] = useState<Bubble | null>(null);
-  // During a tour the pet is the one explaining: it stays put above the
-  // overlay and says each step (TourBubble) instead of its own lines.
-  const tourStep = useTour().step?.index ?? null;
-  const touring = tourStep != null;
 
   const lastTouch = useRef(0);
   const touch = () => {

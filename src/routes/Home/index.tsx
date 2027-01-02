@@ -806,13 +806,13 @@ export default function Home() {
       })
     : undefined;
 
-  // Tours run on the bare list only: no routed modal, overlay or menu on top
+  // The list's tours run on the bare list only: no routed modal, overlay or menu on top
   // (the same condition as the views' keyboard navigation, navActive).
-  const { setHostReady: setTourHostReady } = useTour();
+  const { reportScreen } = useTour();
   useEffect(() => {
-    setTourHostReady(navActive);
-    return () => setTourHostReady(false);
-  }, [navActive, setTourHostReady]);
+    reportScreen("home", navActive);
+    return () => reportScreen("home", false);
+  }, [navActive, reportScreen]);
   useEffect(() => {
     if (!listShortcutsActive) return;
     const onKey = (e: KeyboardEvent) => {
