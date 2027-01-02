@@ -69,7 +69,19 @@ https://github.com/user-attachments/assets/4f8890ff-a869-4a1d-864a-23fb45df1e51
   <img src="../assets/phone.gif" alt="スマホからのリモートアクセス。動画を開き、フレームを見ながらシークし、スワイプで次のファイルへ" width="260">
 </p>
 
-このほか、テーマ、画像の比較、コマンドの実行なども使えます。画面は日本語、英語、スペイン語、フランス語、韓国語、簡体字中国語に対応しています。
+このほか、画像の比較、コマンドの実行なども使えます。画面は日本語、英語、スペイン語、フランス語、韓国語、簡体字中国語に対応しています。
+
+## 好きな見た目に
+
+色だけでなく、Meguriの見た目をまるごと着せ替えられます。組み込みのテーマ（gruvbox、solarized、nord、catppuccinなど）のほかに、夜空や1990年代のデスクトップ、海の底など、雰囲気ごと変わるCSSテーマがあります。どのテーマにもダークとライトがあり、ペアリングしたスマホの見た目も一緒に変わります。
+
+|                                                          Candy                                                           |                                                       Aurora                                                        |                                                         Cyberpunk                                                         |
+| :----------------------------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------------------------: |
+|    [![Candyテーマ（ダーク）のMeguri](../assets/themes/candy-dark.png)](https://zabuton-app.github.io/meguri-themes/)     | [![Auroraテーマ（ダーク）のMeguri](../assets/themes/aurora-dark.png)](https://zabuton-app.github.io/meguri-themes/) | [![Cyberpunkテーマ（ダーク）のMeguri](../assets/themes/cyberpunk-dark.png)](https://zabuton-app.github.io/meguri-themes/) |
+|                                                       **Retro OS**                                                       |                                                      **Fuji**                                                       |                                                       **Aquarium**                                                        |
+| [![Retro OSテーマ（ライト）のMeguri](../assets/themes/retro-os-light.png)](https://zabuton-app.github.io/meguri-themes/) |  [![Fujiテーマ（ライト）のMeguri](../assets/themes/fuji-light.png)](https://zabuton-app.github.io/meguri-themes/)   | [![Aquariumテーマ（ライト）のMeguri](../assets/themes/aquarium-light.png)](https://zabuton-app.github.io/meguri-themes/)  |
+
+ほかのテーマも[テーマギャラリー](https://zabuton-app.github.io/meguri-themes/)から無料でダウンロードできます。自分で作ることもできます（[Theming Meguri with CSS](../theming.md)、英語）。
 
 ## ダウンロード
 

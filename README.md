@@ -198,6 +198,23 @@ you can play them and **Download** one to this PC, not change them.
 Meguri connects only to the PCs you paired, and remembers each one's
 certificate, so a different machine answering at the same address is refused.
 
+## Make it yours
+
+Change the whole look of Meguri, not only its colors. Pick one of the
+built-in themes (gruvbox, solarized, nord, catppuccin, and more), or put on a
+CSS theme: a night sky, a 1990s desktop, the bottom of the sea. Every one of
+them comes in dark and light, and a paired phone follows the desktop.
+
+|                                                               Candy                                                               |                                                           Aurora                                                            |                                                             Cyberpunk                                                             |
+| :-------------------------------------------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------------------------------------: |
+|     [![Meguri with the Candy theme, dark](./docs/assets/themes/candy-dark.png)](https://zabuton-app.github.io/meguri-themes/)     | [![Meguri with the Aurora theme, dark](./docs/assets/themes/aurora-dark.png)](https://zabuton-app.github.io/meguri-themes/) | [![Meguri with the Cyberpunk theme, dark](./docs/assets/themes/cyberpunk-dark.png)](https://zabuton-app.github.io/meguri-themes/) |
+|                                                           **Retro OS**                                                            |                                                          **Fuji**                                                           |                                                           **Aquarium**                                                            |
+| [![Meguri with the Retro OS theme, light](./docs/assets/themes/retro-os-light.png)](https://zabuton-app.github.io/meguri-themes/) |  [![Meguri with the Fuji theme, light](./docs/assets/themes/fuji-light.png)](https://zabuton-app.github.io/meguri-themes/)  | [![Meguri with the Aquarium theme, light](./docs/assets/themes/aquarium-light.png)](https://zabuton-app.github.io/meguri-themes/) |
+
+These and more are in the [theme gallery](https://zabuton-app.github.io/meguri-themes/),
+free to download, and themes from the community are welcome there. To write
+your own, see [Theming Meguri with CSS](./docs/theming.md).
+
 ## And more
 
 - **Playback that just works** — most formats play in the app, and clips or
@@ -212,12 +229,6 @@ certificate, so a different machine answering at the same address is refused.
   ProRes 422) with the bundled ffmpeg, or run your own programs on files
 - **Compare two images** — see what differs between an edit and its original
 - **Drag to other apps** and **copy images to the clipboard**
-- **Themes** — base16 themes in dark and light (gruvbox, solarized, nord,
-  catppuccin, and more), and CSS themes that restyle the whole app: download
-  ready-made ones (Sky, Fuji, Snow, Cyberpunk, and more) from the
-  [theme gallery](https://zabuton-app.github.io/meguri-themes/), where themes
-  from the community are welcome too, or write your own (see
-  [Theming Meguri with CSS](docs/theming.md))
 - **Six languages** — English, Japanese, Spanish, French, Korean, and
   Simplified Chinese
 

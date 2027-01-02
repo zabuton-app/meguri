@@ -69,7 +69,19 @@ https://github.com/user-attachments/assets/4f8890ff-a869-4a1d-864a-23fb45df1e51
   <img src="../assets/phone.gif" alt="手机远程访问——打开视频，拖动进度时预览画面，滑动切换到下一个文件" width="260">
 </p>
 
-此外还有主题、图片对比、运行命令等功能。界面支持简体中文、英语、日语、西班牙语、法语和韩语。
+此外还有图片对比、运行命令等功能。界面支持简体中文、英语、日语、西班牙语、法语和韩语。
+
+## 换上喜欢的外观
+
+不只是颜色，Meguri 的整个外观都可以更换。你可以选择内置主题（gruvbox、solarized、nord、catppuccin 等），也可以换上 CSS 主题：夜空、1990 年代的桌面，或是海底世界。每个主题都有深色和浅色两种变体，配对的手机也会跟随桌面端的主题。
+
+|                                                            Candy                                                            |                                                         Aurora                                                         |                                                          Cyberpunk                                                           |
+| :-------------------------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------------: |
+|    [![使用 Candy 主题（深色）的 Meguri](../assets/themes/candy-dark.png)](https://zabuton-app.github.io/meguri-themes/)     | [![使用 Aurora 主题（深色）的 Meguri](../assets/themes/aurora-dark.png)](https://zabuton-app.github.io/meguri-themes/) | [![使用 Cyberpunk 主题（深色）的 Meguri](../assets/themes/cyberpunk-dark.png)](https://zabuton-app.github.io/meguri-themes/) |
+|                                                        **Retro OS**                                                         |                                                        **Fuji**                                                        |                                                         **Aquarium**                                                         |
+| [![使用 Retro OS 主题（浅色）的 Meguri](../assets/themes/retro-os-light.png)](https://zabuton-app.github.io/meguri-themes/) |  [![使用 Fuji 主题（浅色）的 Meguri](../assets/themes/fuji-light.png)](https://zabuton-app.github.io/meguri-themes/)   | [![使用 Aquarium 主题（浅色）的 Meguri](../assets/themes/aquarium-light.png)](https://zabuton-app.github.io/meguri-themes/)  |
+
+更多主题可以在[主题库](https://zabuton-app.github.io/meguri-themes/)免费下载。你也可以自己制作，请参阅 [Theming Meguri with CSS](../theming.md)（英文）。
 
 ## 下载
 
