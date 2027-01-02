@@ -323,6 +323,16 @@ describe("See all of a smart collection", () => {
     expect(searches.every((q) => q.sort === "added")).toBe(true);
   });
 
+  // The desktop saves an order picked from its menu without a direction.
+  it("shows the direction its order has by default, and reverses it at once", async () => {
+    await open({ sort: "rating" });
+    fireEvent.click(screen.getByRole("button", { name: /^Sort/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Descending" }));
+    await waitFor(() =>
+      expect(last()).toMatchObject({ sort: "rating", sortDir: "asc" }),
+    );
+  });
+
   it("returns to Home when it is deleted on the desktop", async () => {
     await open({ q: "sea" });
     home = { ...home, collections: [] };
