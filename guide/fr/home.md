@@ -37,8 +37,8 @@ Un téléphone ou une tablette associés par l'[accès à distance](remote.md) o
 
 - Il suit les réglages de ce PC : **Afficher l'accueil**, **Démarrer sur l'accueil** et **Reprendre là où vous en étiez**.
 - Une tablette ne fait qu'afficher la disposition : elle se modifie sur ce PC. Faute de place pour quatre colonnes, tout tient sur une seule.
-- **Reprendre la lecture** et **Ouverts récemment** présentent ce qui a été lu et ouvert sur ce PC. Ce que vous ouvrez sur le téléphone n'y est pas ajouté.
-- Un fichier de **Reprendre la lecture** démarre là où vous l'avez laissé sur ce PC.
+- **Reprendre la lecture** et **Ouverts récemment** présentent ce qui a été lu et ouvert, sur ce PC ou sur un téléphone.
+- Un fichier démarre là où vous l'avez laissé, sur ce PC ou sur un téléphone.
 - **Tout voir** ouvre la bibliothèque avec le nom de cette sélection parmi les filtres. Touchez le nom pour le retirer.
 
 ## Paramètres

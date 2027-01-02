@@ -13,6 +13,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { PositionWriter } from "../../core/positionWriter.js";
 import type { RemoteAccessConfig, RemoteDevice } from "../../core/appConfig.js";
 import { loadOrCreateCert, type HostCert } from "../../remote/cert.js";
 import type { RemoteDeps } from "../../remote/channels.js";
@@ -109,7 +110,8 @@ async function start(over: Partial<RemoteServerOptions> = {}) {
     isScanning: () => false,
     collections: () => [],
     peers: { shared: () => [], forward: vi.fn() },
-    edits: { setWatchLater: vi.fn(), metaChanged: vi.fn() },
+    edits: { setWatchLater: vi.fn(), played: vi.fn(), metaChanged: vi.fn() },
+    positions: new PositionWriter(() => {}),
     hostName: () => "host",
     playback: { allowed: () => false, state: () => null, command: () => null },
   };

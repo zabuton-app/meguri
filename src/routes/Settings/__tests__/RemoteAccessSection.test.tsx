@@ -169,7 +169,7 @@ describe("RemoteAccessSection", () => {
     renderWithProviders(<RemoteAccessSection />);
     expect(
       await screen.findByText(
-        "Paired phones can edit Watch Later, favorites and ratings in the shared workspaces.",
+        "Paired phones can edit Watch Later, favorites and ratings in the shared workspaces. What they open and play is added to this PC's history.",
       ),
     ).toBeTruthy();
   });

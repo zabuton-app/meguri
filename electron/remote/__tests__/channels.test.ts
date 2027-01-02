@@ -2,6 +2,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MAX_MEDIA_SEC } from "../../../shared/resume.js";
+import { PositionWriter } from "../../core/positionWriter.js";
 import { REMOTE_THEME_TOKENS } from "../../../shared/remoteTheme.js";
 import {
   ALL_ID,
@@ -77,7 +79,8 @@ function setup() {
     logo: () => logoUrl,
     isScanning: (id) => scanning.has(id),
     peers: { shared: () => peerList, forward: peerForward },
-    edits: { setWatchLater: vi.fn(), metaChanged: vi.fn() },
+    edits: { setWatchLater: vi.fn(), played: vi.fn(), metaChanged: vi.fn() },
+    positions: new PositionWriter(() => {}),
     hostName: () => "LIVING-PC",
     playback: {
       allowed: () => playbackAllowed,
@@ -325,6 +328,9 @@ describe("callRemote", () => {
       "duplicates_list",
       "file_get",
       "file_photo_details",
+      "file_record_open",
+      "file_record_play",
+      "file_save_position",
       "file_set_favorite",
       "file_set_rating",
       "file_subtitles",
@@ -884,6 +890,9 @@ describe("a phone's edits", () => {
     ["file_set_rating", { rating: 4 }],
     ["collection_add_file", { collectionId: WATCH_LATER_ID }],
     ["collection_remove_file", { collectionId: WATCH_LATER_ID }],
+    ["file_record_open", {}],
+    ["file_record_play", { via: "browser" }],
+    ["file_save_position", { position: 30, duration: 100, urgent: true }],
   ] as const;
   let id: number;
   beforeEach(() => {
@@ -908,9 +917,18 @@ describe("a phone's edits", () => {
   const expectUntouched = () => {
     expect(fx.deps.edits.setWatchLater).not.toHaveBeenCalled();
     expect(fx.deps.edits.metaChanged).not.toHaveBeenCalled();
+    expect(fx.deps.edits.played).not.toHaveBeenCalled();
     expect(peerForward).not.toHaveBeenCalled();
-    expect(fileDetail(fx.db, id)).toMatchObject({ favorite: 0, rating: 0 });
+    expect(fileDetail(fx.db, id)).toMatchObject({
+      favorite: 0,
+      rating: 0,
+      lastAccessedAt: null,
+      resumePosition: null,
+    });
+    expect(plays()).toEqual([]);
   };
+  const plays = () =>
+    fx.db.prepare("SELECT via, position FROM play_history").all();
 
   it("sets the favorite and the rating, and reports each", async () => {
     const ok = { status: 200, body: null };
@@ -946,6 +964,77 @@ describe("a phone's edits", () => {
     expect(setWatchLater).toHaveBeenLastCalledWith("a", id, true);
     expect(await edit("collection_remove_file", input)).toEqual(ok);
     expect(setWatchLater).toHaveBeenLastCalledWith("a", id, false);
+  });
+
+  it("records an opened file, without a play", async () => {
+    expect(await edit("file_record_open", {})).toEqual({
+      status: 200,
+      body: null,
+    });
+    const at = fileDetail(fx.db, id)?.lastAccessedAt;
+    expect(at).toEqual(expect.any(Number));
+    expect(plays()).toEqual([]);
+    expect(fx.deps.edits.played).not.toHaveBeenCalled();
+    expect(fx.deps.edits.metaChanged).toHaveBeenCalledWith({
+      workspaceId: "a",
+      id,
+      lastAccessedAt: at,
+    });
+  });
+
+  it("records a play as the desktop's player does", async () => {
+    await edit("file_record_play", { via: "browser" });
+    expect(plays()).toEqual([{ via: "browser", position: null }]);
+    const at = fileDetail(fx.db, id)?.lastAccessedAt;
+    expect(at).toEqual(expect.any(Number));
+    expect(fx.deps.edits.played).toHaveBeenCalledWith("a", id);
+    expect(fx.deps.edits.metaChanged).toHaveBeenCalledWith({
+      workspaceId: "a",
+      id,
+      lastAccessedAt: at,
+    });
+  });
+
+  it("saves where playback stopped, and clears it at the end", async () => {
+    fx.db.prepare("UPDATE files SET duration = 100 WHERE id = ?").run(id);
+    await edit("file_record_play", { via: "browser" });
+    const at = { duration: 100, urgent: true };
+    await edit("file_save_position", { position: 30, ...at });
+    expect(plays()).toEqual([{ via: "browser", position: 30 }]);
+    expect(fileDetail(fx.db, id)?.resumePosition).toBe(30);
+    expect(fx.deps.edits.metaChanged).toHaveBeenLastCalledWith({
+      workspaceId: "a",
+      id,
+      resumePosition: 30,
+      progress: 0.3,
+    });
+    await edit("file_save_position", { position: 100, ended: true, ...at });
+    expect(fileDetail(fx.db, id)?.resumePosition).toBeNull();
+    expect(fx.deps.edits.metaChanged).toHaveBeenLastCalledWith({
+      workspaceId: "a",
+      id,
+      resumePosition: null,
+      progress: null,
+    });
+  });
+
+  it("holds a routine position for the next one, and tells no window", async () => {
+    await edit("file_save_position", { position: 30, duration: 100 });
+    expect(fileDetail(fx.db, id)?.resumePosition).toBeNull();
+    fx.deps.positions.flush();
+    expect(fileDetail(fx.db, id)?.resumePosition).toBe(30);
+    expect(fx.deps.edits.metaChanged).not.toHaveBeenCalled();
+  });
+
+  it("refuses a play elsewhere and a position out of range", async () => {
+    expect(await edit("file_record_play", { via: "external" })).toEqual({
+      status: 400,
+    });
+    for (const position of [-1, MAX_MEDIA_SEC + 1])
+      expect(await edit("file_save_position", { position })).toEqual({
+        status: 400,
+      });
+    expectUntouched();
   });
 
   it.each(WRITES)("%s is 404 for a paired PC", async (channel, input) => {
@@ -1068,7 +1157,8 @@ describe("callRemote with ALL_ID", () => {
       isScanning: () => false,
       collections: () => [],
       peers: { shared: () => [], forward: vi.fn() },
-      edits: { setWatchLater: vi.fn(), metaChanged: vi.fn() },
+      edits: { setWatchLater: vi.fn(), played: vi.fn(), metaChanged: vi.fn() },
+      positions: new PositionWriter(() => {}),
       hostName: fx.deps.hostName,
       playback: fx.deps.playback,
     };
@@ -1252,7 +1342,8 @@ describe("callRemote with a collection", () => {
         { id: "c1", name: "Mix", items, createdAt: 1, updatedAt: 2 },
       ],
       peers: { shared: () => [], forward: vi.fn() },
-      edits: { setWatchLater: vi.fn(), metaChanged: vi.fn() },
+      edits: { setWatchLater: vi.fn(), played: vi.fn(), metaChanged: vi.fn() },
+      positions: new PositionWriter(() => {}),
       hostName: fx.deps.hostName,
       playback: fx.deps.playback,
     };

@@ -1750,7 +1750,7 @@ export const zhCN: Catalog = {
   "settings.remoteFingerprint": "指纹",
   "settings.remoteDevices": "已配对的设备",
   "settings.remoteDevicesNote":
-    "已配对的手机可以更改共享工作区中的稍后观看、收藏和评分。",
+    "已配对的手机可以更改共享工作区中的稍后观看、收藏和评分。在手机上打开和播放的内容会计入这台电脑的历史。",
   "settings.remoteNoDevices": "没有已配对的设备",
   "settings.remotePairedAt": "配对时间：{date}",
   "settings.remoteLastSeen": "上次连接：{date}",

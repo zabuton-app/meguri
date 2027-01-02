@@ -14,6 +14,7 @@ import { PhoneDiscover } from "./discover/PhoneDiscover";
 import { PhoneHome } from "./home/PhoneHome";
 import { useHostHome } from "./home/useHostHome";
 import { visit } from "./home/visit";
+import { holdLists, refreshAfterRecords } from "./recording";
 import { createPhoneQueryClient } from "./queryClient";
 import { PhoneToaster } from "./PhoneToaster";
 import { PairPage } from "./PairPage";
@@ -157,7 +158,6 @@ function Library({
       ? {
           title: all.title,
           query: all.filter,
-          resume: seeAll === "continue",
         }
       : undefined;
   // A smart collection can leave Home on the desktop while its See all is shown
@@ -198,15 +198,24 @@ function Library({
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
-  // Read again as a file closes: what was opened on the desktop moves on.
+  // Read again as a file closes: what was opened here or on the desktop moves
+  // on.
   const queryClient = useQueryClient();
   const wasOpen = useRef(false);
   useEffect(() => {
-    if (wasOpen.current && !openId && workspace === HOME_ID)
-      void queryClient.invalidateQueries({
-        queryKey: ["files_search", HOME_ID],
+    const open = openId !== null;
+    holdLists(open);
+    if (wasOpen.current && !open)
+      void refreshAfterRecords(queryClient).then((refreshed) => {
+        if (refreshed && workspace === HOME_ID)
+          void queryClient.invalidateQueries({
+            queryKey: ["files_search", HOME_ID],
+            // The others are being read already.
+            predicate: (query) => !query.state.isInvalidated,
+          });
       });
-    wasOpen.current = openId !== null;
+    wasOpen.current = open;
+    return () => holdLists(false);
   }, [openId, workspace, queryClient]);
 
   const resultsRef = useRef<ResultsHandle | null>(null);
@@ -220,15 +229,16 @@ function Library({
     openRef.current = openId;
   });
 
-  const resumePlayback = hostHome.data?.resumePlayback === true;
-  // Where a file opened from the results on screen starts.
-  const [startAt, setStartAt] = useState(0);
+  // On until the host says otherwise, as on the desktop: a file played from the
+  // start loses where it was left.
+  const resumePlayback = hostHome.data?.resumePlayback ?? true;
+  // Where audio starts, which plays before its file view has loaded it.
   const startOf = useCallback(
     (file: FileRow | null) =>
       resolveStartAt({
         explicit: null,
         resume: file?.resumePosition,
-        enabled: resumePlayback && resultsRef.current?.resume === true,
+        enabled: resumePlayback,
       }).startAt,
     [resumePlayback],
   );
@@ -270,9 +280,7 @@ function Library({
         setOpenId(opened);
         setOpenRow(next);
         setPlayOnOpen(play ? opened : null);
-        const start = startOf(next);
-        setStartAt(start);
-        if (next.kind === "audio") openAudio(next, play, start);
+        if (next.kind === "audio") openAudio(next, play, startOf(next));
         // Now, not after the commit: a held key's next press may come first.
         openRef.current = opened;
         if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
@@ -299,25 +307,18 @@ function Library({
       setOpenId(file);
       setOpenRow(opened);
       // Here, inside the tap, rather than once the file view has loaded it.
-      const start = startOf(opened);
-      setStartAt(start);
-      if (opened?.kind === "audio") openAudio(opened, true, start);
+      if (opened?.kind === "audio") openAudio(opened, true, startOf(opened));
     },
     [openAudio, startOf],
   );
 
-  const openFromHome = (
-    file: FileRow,
-    files: FileRow[],
-    query: HomeQueryId,
-  ) => {
+  const openFromHome = (file: FileRow, files: FileRow[]) => {
     // As they are now: a step keeps to what was on screen, whatever the module
     // lists by then.
     resultsRef.current = {
       files,
       hasMore: false,
       loadMore: () => Promise.resolve(files),
-      resume: query === "continue",
     };
     history.pushState(
       { f: file.id },
@@ -535,8 +536,7 @@ function Library({
               row={row}
               peek={peek}
               autoPlay={playOnOpen === openId}
-              // The row is there for a file the results opened, not for a link.
-              startAt={row ? startAt : undefined}
+              resume={resumePlayback}
             />
           </div>
         </div>

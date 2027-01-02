@@ -12,6 +12,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { PositionWriter } from "../../core/positionWriter.js";
 import { encodePeerCode } from "../../../shared/peerCode.js";
 import type { RemoteAccessConfig } from "../../core/appConfig.js";
 import { loadOrCreateCert, type HostCert } from "../../remote/cert.js";
@@ -117,7 +118,8 @@ async function startHost(
     isScanning: () => false,
     collections: () => [],
     peers: { shared: () => [], forward: vi.fn() },
-    edits: { setWatchLater: vi.fn(), metaChanged: vi.fn() },
+    edits: { setWatchLater: vi.fn(), played: vi.fn(), metaChanged: vi.fn() },
+    positions: new PositionWriter(() => {}),
     hostName: () => "host",
     playback: { allowed: () => false, state: () => null, command: () => null },
   };

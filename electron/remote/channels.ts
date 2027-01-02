@@ -1,6 +1,7 @@
 // The only channels a paired phone can reach, and the scrubbing around them.
 // Each entry is read-only unless marked `write`: the few edits a phone (never a
-// paired PC) can make to a file in one of this host's shared workspaces.
+// paired PC) can make to a file in one of this host's shared workspaces, and the
+// record of what it opens and plays there.
 // An entry is bound to one shared workspace, or, for a channel
 // marked `all`, to ALL_ID: every shared workspace at once, offered only while
 // two or more are shared, or to `collection:<id>`: a host collection's files
@@ -16,6 +17,7 @@ import type { ZodType } from "zod";
 import { z } from "zod";
 import { Core } from "../core/index.js";
 import log from "../core/logger.js";
+import type { PositionWriter } from "../core/positionWriter.js";
 import * as q from "../core/queries.js";
 import type { QueryWorkerClient } from "../core/queryWorkerClient.js";
 import type { Workspaces } from "../core/workspaces.js";
@@ -116,9 +118,13 @@ export interface RemoteDeps {
   edits: {
     /** Adds the file to Watch Later or takes it off, and tells the window. */
     setWatchLater: (workspaceId: string, id: number, on: boolean) => void;
-    /** Tells the window that a favorite or rating was changed. */
+    /** Takes a played file off Watch Later, and tells the window if it was on. */
+    played: (workspaceId: string, id: number) => void;
+    /** Tells the window what was changed or recorded. */
     metaChanged: (change: FileMetaChanged) => void;
   };
+  /** The desktop's own, so that a clear of the history holds nothing back. */
+  positions: PositionWriter;
   /** This PC's name (its host name), for the phone to say which PC it is. */
   hostName: () => string;
   /** The desktop's playback (playback.ts). */
@@ -220,6 +226,23 @@ function assertFile(core: Core, id: number): void {
 const WatchLaterInput = ChannelInputs.collection_add_file.extend({
   collectionId: z.literal(WATCH_LATER_ID),
 });
+
+/** Plays on the phone itself. Where one got to comes with file_save_position. */
+const RecordPlayInput = ChannelInputs.file_record_play
+  .omit({ position: true })
+  .extend({ via: z.literal("browser") });
+
+/** Tells the window when the file was last opened, as just recorded. */
+function tellAccessed(
+  core: Core,
+  workspaceId: string,
+  id: number,
+  deps: RemoteDeps,
+): void {
+  const at = q.fileDetail(core.db, id)?.lastAccessedAt;
+  if (at != null)
+    deps.edits.metaChanged({ workspaceId, id, lastAccessedAt: at });
+}
 
 /** The command as the renderer gets it: a play_file is checked against the
  *  shared workspaces and given its file's kind. Only this host's own shared
@@ -502,7 +525,8 @@ export const REMOTE_CHANNELS = {
   file_get: {
     input: ChannelInputs.file_get,
     output: FileDetailSchema.omit({ absPath: true }).nullable(),
-    // No recordAccess: the remote API never writes to a workspace DB.
+    // No recordAccess: a paired PC reads this too, and it is no write. A phone
+    // sends file_record_open.
     // The query layer leaves workspaceId to the IPC layer; the output schema needs it.
     run: (core: Core, id, input: z.infer<typeof ChannelInputs.file_get>) => {
       const file = q.fileDetail(core.db, input.id);
@@ -571,6 +595,75 @@ export const REMOTE_CHANNELS = {
     ) => {
       assertFile(core, id);
       deps.edits.setWatchLater(workspaceId, id, false);
+      return null;
+    },
+  },
+  // What was opened and played on the phone counts as on the desktop (#1156).
+  file_record_open: {
+    input: ChannelInputs.file_get,
+    output: z.null(),
+    write: true,
+    run: (
+      core: Core,
+      workspaceId,
+      { id }: z.infer<typeof ChannelInputs.file_get>,
+      deps,
+    ) => {
+      assertFile(core, id);
+      q.recordAccess(core.db, id);
+      tellAccessed(core, workspaceId, id, deps);
+      return null;
+    },
+  },
+  file_record_play: {
+    input: RecordPlayInput,
+    output: z.null(),
+    write: true,
+    run: (
+      core: Core,
+      workspaceId,
+      { id, via }: z.infer<typeof RecordPlayInput>,
+      deps,
+    ) => {
+      assertFile(core, id);
+      q.recordPlay(core.db, id, via, null);
+      deps.edits.played(workspaceId, id);
+      tellAccessed(core, workspaceId, id, deps);
+      return null;
+    },
+  },
+  file_save_position: {
+    input: ChannelInputs.file_save_position,
+    output: z.null(),
+    write: true,
+    run: (
+      core: Core,
+      workspaceId,
+      {
+        id,
+        position,
+        duration,
+        ended,
+        urgent,
+      }: z.infer<typeof ChannelInputs.file_save_position>,
+      deps,
+    ) => {
+      assertFile(core, id);
+      deps.positions.queue(
+        `${workspaceId}:${id}`,
+        () => {
+          // Looked up now: a held write can outlive the workspace.
+          const db = deps.ws.byId(workspaceId)?.db;
+          if (!db) return;
+          q.savePlayPosition(db, id, { position, duration, ended });
+          // While it plays on, the window's progress bars need not creep along.
+          const file = urgent && q.fileDetail(db, id);
+          if (!file) return;
+          const { resumePosition, progress } = file;
+          deps.edits.metaChanged({ workspaceId, id, resumePosition, progress });
+        },
+        urgent,
+      );
       return null;
     },
   },

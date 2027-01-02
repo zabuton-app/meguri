@@ -2092,7 +2092,7 @@ export const fr: Catalog = {
   "settings.remoteFingerprint": "Empreinte",
   "settings.remoteDevices": "Appareils associés",
   "settings.remoteDevicesNote":
-    "Les téléphones associés peuvent modifier À regarder plus tard, les favoris et les notes dans les espaces de travail partagés.",
+    "Les téléphones associés peuvent modifier À regarder plus tard, les favoris et les notes dans les espaces de travail partagés. Ce qu'ils ouvrent et lisent s'ajoute à l'historique de ce PC.",
   "settings.remoteNoDevices": "Aucun appareil associé",
   "settings.remotePairedAt": "Associé le {date}",
   "settings.remoteLastSeen": "Dernière connexion : {date}",

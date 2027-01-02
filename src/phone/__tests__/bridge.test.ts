@@ -50,6 +50,15 @@ describe("remote bridge", () => {
     });
   });
 
+  it("lets a saved position outlive the page", async () => {
+    const { fetch, bridge } = setup();
+    await bridge.invoke("file_save_position", { id: 5, workspaceId: "b" });
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/call/file_save_position",
+      expect.objectContaining({ keepalive: true }),
+    );
+  });
+
   it("sends the input's workspaceId when it names one", async () => {
     const { fetch, bridge } = setup();
     await bridge.invoke("file_get", { id: 5, workspaceId: "b" });

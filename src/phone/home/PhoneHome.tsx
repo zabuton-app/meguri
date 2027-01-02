@@ -45,8 +45,8 @@ export function PhoneHome({
   scrollTop,
 }: {
   home: RemoteHome;
-  /** With the module's files as they are now, and its query. */
-  onOpen: (file: FileRow, files: FileRow[], query: HomeQueryId) => void;
+  /** With the module's files as they are now. */
+  onOpen: (file: FileRow, files: FileRow[]) => void;
   onSeeAll: (query: HomeQueryId) => void;
   onDiscover: () => void;
   /** Given only when there is something else to switch to. */

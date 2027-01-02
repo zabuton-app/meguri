@@ -405,7 +405,8 @@ a device of your own.
   ratings, and photo locations (EXIF), and nothing else: no absolute paths,
   nothing from other workspaces, and of your settings only this PC's name and
   whether phones may control playback. It can change three things:
-  Watch Later, favorites and ratings. It cannot change anything else, and it
+  Watch Later, favorites and ratings. What it opens and plays from those
+  workspaces is added to this PC's history, as if played here. It cannot change anything else, and it
   cannot delete, move or rename files. Only if you also turn on **Let phones
   control playback** (off by default) can a paired phone play a file of a
   shared workspace on this PC, and play, pause, seek and change Meguri's

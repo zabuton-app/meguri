@@ -1828,7 +1828,7 @@ export const ko: Catalog = {
   "settings.remoteFingerprint": "지문",
   "settings.remoteDevices": "페어링한 기기",
   "settings.remoteDevicesNote":
-    "페어링한 휴대폰은 공유한 워크스페이스의 나중에 보기, 즐겨찾기, 별점을 바꿀 수 있습니다.",
+    "페어링한 휴대폰은 공유한 워크스페이스의 나중에 보기, 즐겨찾기, 별점을 바꿀 수 있습니다. 휴대폰에서 열거나 재생한 것은 이 PC의 기록에 추가됩니다.",
   "settings.remoteNoDevices": "페어링한 기기가 없습니다",
   "settings.remotePairedAt": "페어링: {date}",
   "settings.remoteLastSeen": "마지막 접속: {date}",

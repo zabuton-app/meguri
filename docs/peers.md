@@ -311,7 +311,7 @@ keys are exactly `INVOKE_CHANNELS` and `PRELOAD_INVOKE_CHANNELS`.
   "nothing", without a call. A reader with no remote channel (`folders_list`,
   `tags_list`, `files_by_ids`, `graph_layout_get`, ...) and the player's
   bookkeeping (`file_record_play`, `file_save_position`): no play history is
-  kept for a remote file on either side. `scan_start` answers `""`.
+  kept for a remote file on either side (a phone's plays on its own host are). `scan_start` answers `""`.
 - **`local`**: always the local handler. Settings, the window, the global
   channels, and those that work on local workspaces by their own IDs.
 - **`refuse`**: a call that targets a remote workspace throws "Not available on

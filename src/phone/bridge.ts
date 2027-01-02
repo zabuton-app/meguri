@@ -50,6 +50,8 @@ export function createRemoteBridge(
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json", "X-Meguri": "1" },
+        // The last one is sent as the page goes away, and must outlive it.
+        ...(channel === "file_save_position" && { keepalive: true }),
         body: JSON.stringify({
           // A call about one file names its workspace; the host refuses a body
           // workspace that differs from the input's. Otherwise (a search, which

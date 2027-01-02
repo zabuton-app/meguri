@@ -1989,7 +1989,7 @@ export const en: Catalog = {
   "settings.remoteFingerprint": "Fingerprint",
   "settings.remoteDevices": "Paired devices",
   "settings.remoteDevicesNote":
-    "Paired phones can edit Watch Later, favorites and ratings in the shared workspaces.",
+    "Paired phones can edit Watch Later, favorites and ratings in the shared workspaces. What they open and play is added to this PC's history.",
   "settings.remoteNoDevices": "No paired devices",
   "settings.remotePairedAt": "Paired {date}",
   "settings.remoteLastSeen": "Last connected: {date}",

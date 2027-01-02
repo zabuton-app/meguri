@@ -37,8 +37,8 @@ Un teléfono o una tableta vinculados mediante el [acceso remoto](remote.md) tam
 
 - Sigue los ajustes de este PC: **Mostrar Inicio**, **Empezar en Inicio** y **Continuar donde lo dejaste**.
 - En una tableta solo se ve la disposición: se cambia en este PC. Si no hay sitio para cuatro columnas, todo va en una.
-- **Seguir viendo** y **Abiertos recientemente** muestran lo que se reprodujo y abrió en este PC. Lo que abres en el teléfono no se añade.
-- Un archivo de **Seguir viendo** empieza donde lo dejaste en este PC.
+- **Seguir viendo** y **Abiertos recientemente** muestran lo que se reprodujo y abrió, en este PC o en un teléfono.
+- Un archivo empieza donde lo dejaste, en este PC o en un teléfono.
 - **Ver todo** abre la biblioteca con el nombre de esa selección entre los filtros. Toca el nombre para quitarlo.
 
 ## Ajustes

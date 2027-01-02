@@ -16,6 +16,7 @@ import { mediaSrcOf } from "@/lib/mediaSrc";
 import { hasThumbFile, thumbUrl } from "@/lib/thumbUrl";
 import { fileNameOf, folderPathOf } from "@/lib/relPath";
 import type { FileDetail, FileRow } from "@/ipc/types";
+import { resolveStartAt } from "@shared/resume";
 import { isRemuxedVideo } from "@shared/playbackTracks";
 import { LoadFailed } from "./WorkspacePicker";
 import { Panel } from "./Frame";
@@ -33,6 +34,7 @@ import { MediaStage } from "./MediaStage";
 import { Thumb } from "./Thumb";
 import { canPlayOnPc } from "./remote/canPlayOnPc";
 import { useRemote } from "./remote/remoteContext";
+import { usePlayRecording, useRecordView } from "./recording";
 
 interface Props {
   workspaceId: string;
@@ -52,8 +54,8 @@ interface Props {
   peek?: (dir: StepDir) => FileRow | "more" | null;
   /** Start a video once loaded: a step from the OS controls while playing. */
   autoPlay?: boolean;
-  /** Seconds a video starts at. */
-  startAt?: number;
+  /** Start where the file was left. */
+  resume?: boolean;
 }
 
 export function FileView({
@@ -65,7 +67,7 @@ export function FileView({
   row,
   peek,
   autoPlay,
-  startAt,
+  resume = false,
 }: Props) {
   const { t } = useI18n();
   const wide = useWide();
@@ -74,19 +76,31 @@ export function FileView({
   const q = useQuery({
     queryKey: ["file_get", workspaceId, fileId],
     queryFn: () => api.fileGet(fileId, workspaceId),
+    // Read anew each time: it may have been played on the PC since, and would
+    // otherwise start at an older place and overwrite the newer one.
+    gcTime: 0,
   });
   const file = q.data;
+  useRecordView(file && { workspaceId, id: fileId, kind: file.kind });
   const playable = file && file.kind !== "image" ? file : null;
   const src = mediaSrcOf(location.origin, workspaceId, fileId);
   const video = playable?.kind === "video" ? playable : null;
   // Here rather than in the player: the scene strip under the file info
   // drives the same player as the media box.
+  const { startAt } = resolveStartAt({
+    explicit: null,
+    resume: playable?.resumePosition,
+    enabled: resume,
+  });
+  const report = usePlayRecording(video && { workspaceId, id: fileId });
   const videoPlayer = usePlayer({
-    src,
+    // Nothing before the file is here: where it starts comes with it.
+    src: video ? src : "",
     remuxed: !!video && isRemuxedVideo(video.codec, video.ext),
     duration: playable?.duration ?? null,
     autoPlay,
     startAt,
+    report,
   });
 
   // Audio plays in the app's one element, so that it outlives this view. The
@@ -98,8 +112,9 @@ export function FileView({
   const audioLoaded =
     audio.file?.id === fileId && audio.file.workspaceId === workspaceId;
   useEffect(() => {
-    if (audioFile && !audioLoaded) open({ ...audioFile, workspaceId });
-  }, [audioFile, audioLoaded, open, workspaceId]);
+    if (audioFile && !audioLoaded)
+      open({ ...audioFile, workspaceId }, true, startAt);
+  }, [audioFile, audioLoaded, open, workspaceId, startAt]);
   const stepsAudio = audioFile !== null && onStep !== undefined;
   useEffect(() => {
     if (!stepsAudio) return;

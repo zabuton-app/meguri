@@ -15,6 +15,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { PositionWriter } from "../../core/positionWriter.js";
 import type { RemoteAccessConfig, RemoteDevice } from "../../core/appConfig.js";
 import type { LogoId } from "../../../shared/ipc/schema.js";
 import type { Core } from "../../core/index.js";
@@ -157,7 +158,8 @@ async function start(
     isScanning: () => false,
     collections: () => [],
     peers: { shared: () => [], forward: vi.fn() },
-    edits: { setWatchLater: vi.fn(), metaChanged: vi.fn() },
+    edits: { setWatchLater: vi.fn(), played: vi.fn(), metaChanged: vi.fn() },
+    positions: new PositionWriter(() => {}),
     hostName: () => "host",
     playback: { allowed: () => false, state: () => null, command: () => null },
   };

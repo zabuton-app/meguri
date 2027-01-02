@@ -45,8 +45,6 @@ interface Props {
   preset?: {
     title: string;
     query: SearchQuery;
-    /** Its files start where they were left. */
-    resume: boolean;
   };
   onOpen: (file: OpenFile) => void;
   /** Opens Discovery on the files the conditions leave. */
@@ -191,7 +189,6 @@ export function LibraryPage({
     resultsRef.current = {
       files,
       hasMore: search.hasNextPage,
-      resume: preset?.resume,
       loadMore: async () => {
         // Not while the previous text's rows stand in: their pages belong to the
         // other query. Joins a fetch the list already started instead of
