@@ -26,7 +26,7 @@ import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useFileShellActions } from "@/hooks/useFileShellActions";
 import { useReadOnly } from "@/hooks/useReadOnly";
 import { useActivateFile } from "@/audio/useActivateFile";
-import type { DiscoverReason, FileRow } from "@/ipc/types";
+import type { FileRow } from "@/ipc/types";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { FavoriteButton } from "@/components/FavoriteButton";
@@ -37,6 +37,7 @@ import { useHoverFramePreview } from "@/hooks/useHoverFramePreview";
 import { usePreferences } from "@/settings/PreferencesProvider";
 import { formatDuration, formatSize } from "@/lib/format";
 import { formatDate } from "@/lib/dates";
+import { discoverReasonLabel } from "@/lib/discoverReason";
 import type { Lang } from "@/i18n/I18nProvider";
 import { LIST_HIDDEN_SOURCES } from "@shared/tags";
 import { isRemuxedVideo, switchesToPreview } from "@shared/playbackTracks";
@@ -567,25 +568,6 @@ function DiscoverPreview({
 }
 
 /** Small translucent meta chip used in the bottom overlay. */
-function discoverReasonLabel(t: TFunc, reason: DiscoverReason): string {
-  switch (reason.kind) {
-    case "neverOpened":
-      return t("discover.reason.neverOpened");
-    case "notOpened":
-      return t("discover.reason.notOpened", { count: reason.months ?? 1 });
-    case "staleFavorite":
-      return t("discover.reason.staleFavorite");
-    case "favorite":
-      return t("discover.reason.favorite");
-    case "opened": {
-      const days = reason.days ?? 0;
-      if (days === 0) return t("discover.reason.openedToday");
-      if (days === 1) return t("discover.reason.openedYesterday");
-      return t("discover.reason.openedDaysAgo", { count: days });
-    }
-  }
-}
-
 function Chip({
   children,
   interactive,

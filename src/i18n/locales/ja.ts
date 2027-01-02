@@ -272,6 +272,7 @@ export const ja = {
   "home.removeChip": "この条件を削除",
   "home.clearAll": "すべてクリア",
   "home.noWorkspace": "動画ディレクトリが追加されていません。",
+  "home.minutesLeft": "残り{count}分",
   "home.query.suggestions": "おすすめ",
   "home.query.continue": "続きから見る",
   "home.query.favorites": "お気に入り",

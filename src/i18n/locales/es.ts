@@ -292,6 +292,7 @@ export const es: Catalog = {
   "home.removeChip": "Quitar este filtro",
   "home.clearAll": "Borrar todo",
   "home.noWorkspace": "No se ha añadido ningún directorio de vídeo.",
+  "home.minutesLeft": "Quedan {count} min",
   "home.query.suggestions": "Sugerencias",
   "home.query.continue": "Seguir viendo",
   "home.query.favorites": "Favoritos",

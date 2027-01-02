@@ -284,6 +284,7 @@ export const en: Catalog = {
   "home.removeChip": "Remove this filter",
   "home.clearAll": "Clear all",
   "home.noWorkspace": "No video directory has been added.",
+  "home.minutesLeft": "{count} min left",
   "home.query.suggestions": "Suggestions",
   "home.query.continue": "Continue watching",
   "home.query.favorites": "Favorites",

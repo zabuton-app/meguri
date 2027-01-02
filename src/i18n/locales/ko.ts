@@ -270,6 +270,7 @@ export const ko: Catalog = {
   "home.removeChip": "이 조건 제거",
   "home.clearAll": "모두 지우기",
   "home.noWorkspace": "동영상 디렉터리가 추가되지 않았습니다.",
+  "home.minutesLeft": "{count}분 남음",
   "home.query.suggestions": "추천",
   "home.query.continue": "이어서 보기",
   "home.query.favorites": "즐겨찾기",

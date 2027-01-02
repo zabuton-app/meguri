@@ -257,6 +257,7 @@ export const zhCN: Catalog = {
   "home.removeChip": "移除此筛选条件",
   "home.clearAll": "全部清除",
   "home.noWorkspace": "尚未添加视频目录。",
+  "home.minutesLeft": "剩余 {count} 分钟",
   "home.query.suggestions": "推荐",
   "home.query.continue": "继续观看",
   "home.query.favorites": "收藏",
