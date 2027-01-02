@@ -9,7 +9,7 @@ import { PHONE_SORTS, isCollection, pickSort, type Sort } from "./sort";
 /**
  * The sort button and its panel: the sorts the phone offers, and the direction
  * to read them in. A collection also offers its own manual order. It has the
- * shape of ScaleMenu, so the header keeps its one row of buttons.
+ * shape of DisplayMenu, so the header keeps its one row of buttons.
  */
 export function SortMenu({
   workspaceId,

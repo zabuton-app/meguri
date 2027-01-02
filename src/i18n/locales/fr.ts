@@ -2279,6 +2279,7 @@ export const fr: Catalog = {
   },
   "phone.viewList": "Liste",
   "phone.viewGrid": "Grille",
+  "phone.display": "Affichage",
   "phone.textSize": "Taille du texte",
   "phone.textSmaller": "Plus petit",
   "phone.textLarger": "Plus grand",

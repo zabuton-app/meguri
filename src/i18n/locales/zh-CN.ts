@@ -1910,6 +1910,7 @@ export const zhCN: Catalog = {
   "phone.ratingAtLeast": "{count}星及以上",
   "phone.viewList": "列表",
   "phone.viewGrid": "网格",
+  "phone.display": "显示",
   "phone.textSize": "文字大小",
   "phone.textSmaller": "缩小",
   "phone.textLarger": "放大",

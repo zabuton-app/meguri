@@ -12,6 +12,7 @@ import {
   cacheTheme,
   loadCachedCss,
   loadCachedTheme,
+  setAppearance,
   useHostTheme,
 } from "../theme";
 
@@ -52,6 +53,7 @@ beforeEach(() => {
   invoke.mockReset();
   darkPhone = false;
   schemeListeners.clear();
+  setAppearance("system");
   vi.spyOn(window, "matchMedia").mockImplementation(
     (query: string) =>
       ({
@@ -160,6 +162,61 @@ describe("phone theme", () => {
     expect(document.documentElement.style.getPropertyValue("--c-bg")).toBe(
       "#0a0b0c",
     );
+  });
+
+  it("keeps to the appearance picked by hand, whatever the phone's setting", async () => {
+    invoke.mockResolvedValue(themes("#010203", "#0a0b0c"));
+    renderHook(() => useHostTheme(true), { wrapper });
+    const bg = () => document.documentElement.style.getPropertyValue("--c-bg");
+    await waitFor(() => expect(bg()).toBe("#010203"));
+    setAppearance("dark");
+    expect(bg()).toBe("#0a0b0c");
+    expect(document.documentElement.dataset.appearance).toBe("dark");
+    setAppearance("light");
+    setPhoneDark(true);
+    expect(bg()).toBe("#010203");
+    setAppearance("system");
+    expect(bg()).toBe("#0a0b0c");
+  });
+
+  it("keeps the page's own background through a change of the phone's setting", async () => {
+    invoke.mockResolvedValue(themes("#010203", "#0a0b0c"));
+    renderHook(() => useHostTheme(true), { wrapper });
+    const root = document.documentElement;
+    await waitFor(() => expect(root.style.backgroundColor).toBe("#010203"));
+    setAppearance("light");
+    setPhoneDark(true);
+    expect(root.style.backgroundColor).toBe("#010203");
+    expect(root.dataset.theme).toBe("gruvbox-light");
+  });
+
+  it("shows the pick in the default theme without the host's colors", () => {
+    applyCachedTheme();
+    renderHook(() => useHostTheme(false), { wrapper });
+    const root = document.documentElement;
+    expect(root.dataset.theme).toBe("gruvbox-light");
+    setAppearance("dark");
+    expect(root.dataset.theme).toBe("gruvbox-dark");
+  });
+
+  it("starts in the appearance picked on the last visit", async () => {
+    cacheTheme(themes("#010203", "#0a0b0c"));
+    localStorage.setItem("meguri-phone-appearance", "dark");
+    vi.resetModules();
+    const fresh = await import("../theme");
+    fresh.applyCachedTheme();
+    expect(document.documentElement.style.getPropertyValue("--c-bg")).toBe(
+      "#0a0b0c",
+    );
+  });
+
+  it("follows the phone when the stored appearance is not one", async () => {
+    localStorage.setItem("meguri-phone-appearance", "sepia");
+    vi.resetModules();
+    const fresh = await import("../theme");
+    expect(fresh.resolvedAppearance()).toBe("light");
+    setPhoneDark(true);
+    expect(fresh.resolvedAppearance()).toBe("dark");
   });
 
   it("keeps the previous colors when the host returns null or an invalid theme", async () => {

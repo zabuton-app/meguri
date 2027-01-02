@@ -15,7 +15,7 @@ import { useWatchLater } from "@/hooks/useWatchLater";
 import { statusText } from "@/lib/remote";
 import { ChevronDown, Search } from "lucide-react";
 import { FilterBar, ViewToggle } from "./FilterBar";
-import { ScaleMenu } from "./ScaleMenu";
+import { DisplayMenu } from "./DisplayMenu";
 import { SortMenu } from "./SortMenu";
 import { StatusBar } from "./StatusBar";
 import { NO_FILTERS, toSearchQuery, type LibraryFilters } from "./filters";
@@ -282,14 +282,14 @@ export function LibraryPage({
           <header className="flex items-center gap-3">
             <h1 className="truncate text-lg font-semibold">{label}</h1>
             {searchField("ml-auto w-full max-w-[520px]")}
-            {/* relative: the sort panel hangs from the group's right edge. */}
+            {/* relative: the menus' panels hang from the group's right edge. */}
             <div className="relative flex shrink-0 items-center gap-3">
               <SortMenu
                 workspaceId={workspaceId}
                 value={sort}
                 onChange={setSort}
               />
-              <ScaleMenu />
+              <DisplayMenu />
               <ViewToggle value={view} onChange={setView} />
             </div>
           </header>
@@ -338,15 +338,15 @@ export function LibraryPage({
           ) : (
             <h1 className="truncate text-lg font-semibold">{label}</h1>
           )}
-          {/* relative: the sort panel hangs from the group's right edge, so
-              it stays on a narrow screen. */}
+          {/* relative: the menus' panels hang from the group's right edge, so
+              they stay on a narrow screen. */}
           <div className="relative flex shrink-0 items-center gap-2">
             <SortMenu
               workspaceId={workspaceId}
               value={sort}
               onChange={setSort}
             />
-            <ScaleMenu />
+            <DisplayMenu />
             <ViewToggle value={view} onChange={setView} />
           </div>
         </header>
