@@ -47,4 +47,15 @@ describe("detailLine", () => {
       "",
     );
   });
+
+  it("dates when a file was added, and when music was opened", () => {
+    const file = row({ addedAt: 1_600_000_000, lastAccessedAt: 1_700_000_000 });
+    const date = (at: number) => formatDate(new Date(at * 1000), "en");
+    expect(detailLine("added", file, t, "en")).toBe(date(1_600_000_000));
+    expect(detailLine("music", file, t, "en")).toBe(date(1_700_000_000));
+  });
+
+  it("gives the rating in a smart collection", () => {
+    expect(detailLine("saved:x", row({ rating: 3 }), t, "en")).toBe("★★★");
+  });
 });

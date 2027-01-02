@@ -1,23 +1,16 @@
 // Home's modules. Each pairs a query (which files) with a view (how they are
 // arranged) at a place on a grid of four columns; queries and views know
 // nothing of each other.
-import type { SearchQuery } from "@/ipc/types";
+import type { HomeModule, SearchQuery } from "@/ipc/types";
 import type { TranslationKey } from "@/i18n/locales/ja";
+import type { HOME_QUERY_IDS } from "@shared/ipc/schema";
 import { HOME_ID } from "@shared/workspaceIds";
 
-export type HomeQueryId = "suggestions" | "continue" | "favorites" | "opened";
-export type HomeViewId = "wall" | "carousel" | "grid";
-
-export interface HomeModuleSpec {
-  id: string;
-  query: HomeQueryId;
-  view: HomeViewId;
-  /** Column and row it starts at, and how many it takes of each. */
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
+export type HomeModuleSpec = HomeModule;
+export type HomeViewId = HomeModule["view"];
+/** A built-in query, or "saved:" and the ID of a smart collection. */
+export type HomeQueryId = HomeModule["query"];
+export type BuiltInQuery = (typeof HOME_QUERY_IDS)[number];
 
 /** The most files a query asks for: enough for the tallest module. */
 export const HOME_QUERY_LIMIT = 60;
@@ -55,19 +48,23 @@ export const DEFAULT_LAYOUT: readonly HomeModuleSpec[] = [
 
 /** What each query searches for, which is also what its "See all" opens.
  *  Suggestions are drawn rather than searched for: null. */
-export const QUERY_FILTERS: Record<HomeQueryId, SearchQuery | null> = {
+export const QUERY_FILTERS: Record<BuiltInQuery, SearchQuery | null> = {
   suggestions: null,
   continue: { inProgress: true, sort: "accessed", sortDir: "desc" },
   // When a file became a favorite is not recorded: the newest in the library.
   favorites: { favorite: true, sort: "addedAt", sortDir: "desc" },
   opened: { sort: "accessed", sortDir: "desc" },
+  added: { sort: "addedAt", sortDir: "desc" },
+  music: { kinds: ["audio"], sort: "accessed", sortDir: "desc" },
 };
 
-export const QUERY_TITLES: Record<HomeQueryId, TranslationKey> = {
+export const QUERY_TITLES: Record<BuiltInQuery, TranslationKey> = {
   suggestions: "home.query.suggestions",
   continue: "home.query.continue",
   favorites: "home.query.favorites",
   opened: "home.query.opened",
+  added: "home.query.added",
+  music: "home.query.music",
 };
 
 /** Under "files_random", so the cache helpers patch these rows too, but apart

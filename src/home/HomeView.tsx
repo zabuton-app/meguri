@@ -15,17 +15,13 @@ import { useNavigate } from "react-router";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { getFocusedFile } from "@/hooks/useFocusedFile";
 import { useWatchLater } from "@/hooks/useWatchLater";
-import type { FileRow } from "@/ipc/types";
+import type { FileRow, SearchQuery } from "@/ipc/types";
 import { fileHref } from "@/lib/fileHref";
 import { isLayerOnTop, isTyping } from "@/lib/keyTarget";
 import { GRID_BINDINGS, matchAny } from "@/settings/keybindings";
 import { usePreferences } from "@/settings/PreferencesProvider";
 import { HEADER_HEIGHT, HomeModule } from "./HomeModule";
-import {
-  DEFAULT_LAYOUT,
-  type HomeModuleSpec,
-  type HomeQueryId,
-} from "./modules";
+import { DEFAULT_LAYOUT, type HomeModuleSpec } from "./modules";
 
 const COLUMNS = 4;
 const COLUMN_GAP = 16;
@@ -38,7 +34,7 @@ export interface HomeViewScreenProps {
   mediaBase: string;
   /** Home is in front: its keys work. */
   active: boolean;
-  onSeeAll: (query: HomeQueryId, files: FileRow[]) => void;
+  onSeeAll: (conditions: SearchQuery | null, files: FileRow[]) => void;
   /** A card was pressed or had a key pressed on it, which may open it: the
    *  files of its module, in order. */
   onTouch: (file: FileRow, files: FileRow[]) => void;

@@ -11,13 +11,14 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { WatchLaterMembership } from "@/hooks/useWatchLater";
 import { useI18n } from "@/i18n/I18nProvider";
-import type { FileRow } from "@/ipc/types";
+import type { FileRow, SearchQuery } from "@/ipc/types";
 import { mediaSortId } from "@/lib/mediaSortId";
 import { cn } from "@/lib/utils";
 import { markShown } from "@/routes/Discover/utils";
 import { detailLine } from "./detailLine";
 import { HomeCard } from "./HomeCard";
-import { QUERY_TITLES, type HomeModuleSpec, type HomeQueryId } from "./modules";
+import type { HomeModuleSpec } from "./modules";
+import { useHomeQuery } from "./useHomeQuery";
 import { useModuleFiles } from "./useModuleFiles";
 import { HOME_VIEWS } from "./views";
 
@@ -34,7 +35,8 @@ interface Props {
   mediaBase: string;
   active: boolean;
   watchLater: WatchLaterMembership;
-  onSeeAll: (query: HomeQueryId, files: FileRow[]) => void;
+  /** To all of what the module lists: null for Discovery. */
+  onSeeAll: (conditions: SearchQuery | null, files: FileRow[]) => void;
   onTouch: (file: FileRow, files: FileRow[]) => void;
 }
 
@@ -52,7 +54,11 @@ export function HomeModule({
   const { t, lang } = useI18n();
   const titleId = useId();
   const { query } = spec;
-  const { files, loading, error, reload, reloading } = useModuleFiles(query);
+  const { title, filter, missing } = useHomeQuery(query);
+  const { files, loading, error, reload, reloading } = useModuleFiles(
+    query,
+    filter,
+  );
   const suggested = query === "suggestions";
   const View = HOME_VIEWS[spec.view];
 
@@ -92,7 +98,7 @@ export function HomeModule({
           id={titleId}
           className="truncate text-base font-semibold leading-7 text-bright-fg"
         >
-          {t(QUERY_TITLES[query])}
+          {title}
         </h2>
         {suggested && (
           <Button
@@ -107,17 +113,19 @@ export function HomeModule({
             <RefreshCw className={cn(reloading && "animate-spin")} />
           </Button>
         )}
-        <Button
-          variant="ghost"
-          size="compact"
-          className="ml-auto gap-1 text-muted"
-          onClick={() => onSeeAll(query, files)}
-          // Discovery would open on nothing.
-          disabled={suggested && files.length === 0}
-        >
-          {t(suggested ? "home.openInDiscovery" : "home.seeAll")}
-          <ChevronRight />
-        </Button>
+        {!missing && (
+          <Button
+            variant="ghost"
+            size="compact"
+            className="ml-auto gap-1 text-muted"
+            onClick={() => onSeeAll(filter, files)}
+            // Discovery would open on nothing.
+            disabled={suggested && files.length === 0}
+          >
+            {t(suggested ? "home.openInDiscovery" : "home.seeAll")}
+            <ChevronRight />
+          </Button>
+        )}
       </div>
       <div
         className="min-h-0"
@@ -182,7 +190,7 @@ export function HomeModule({
                 </Button>
               </>
             ) : (
-              <p>{t("home.moduleEmpty")}</p>
+              <p>{t(missing ? "home.savedSearchGone" : "home.moduleEmpty")}</p>
             )}
           </div>
         )}

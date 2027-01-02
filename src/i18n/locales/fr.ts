@@ -303,6 +303,10 @@ export const fr: Catalog = {
   "home.query.continue": "Reprendre la lecture",
   "home.query.favorites": "Favoris",
   "home.query.opened": "Ouverts récemment",
+  "home.query.added": "Ajoutés récemment",
+  "home.query.music": "Musique ouverte récemment",
+  "home.query.deleted": "Collection intelligente supprimée",
+  "home.savedSearchGone": "Cette collection intelligente n’est plus disponible",
   "home.addDirectory": "Ajouter un dossier",
   "home.addFromSidebar":
     "Vous pouvez aussi ajouter ou changer depuis la barre latérale gauche.",

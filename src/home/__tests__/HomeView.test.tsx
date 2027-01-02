@@ -184,13 +184,13 @@ describe("Home's modules", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Open in Discovery" }));
     expect(
-      onSeeAll.mock.calls.map(([query, files]) => [
-        query as string,
+      onSeeAll.mock.calls.map(([conditions, files]) => [
+        conditions as SearchQuery | null,
         (files as FileRow[]).map((f) => f.id),
       ]),
     ).toEqual([
-      ["favorites", FAVORITES],
-      ["suggestions", SUGGESTED],
+      [{ favorite: true, sort: "addedAt", sortDir: "desc" }, FAVORITES],
+      [null, SUGGESTED],
     ]);
   });
 });

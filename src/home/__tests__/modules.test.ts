@@ -19,6 +19,8 @@ describe("Home's default modules", () => {
       continue: { inProgress: true, sort: "accessed", sortDir: "desc" },
       favorites: { favorite: true, sort: "addedAt", sortDir: "desc" },
       opened: { sort: "accessed", sortDir: "desc" },
+      added: { sort: "addedAt", sortDir: "desc" },
+      music: { kinds: ["audio"], sort: "accessed", sortDir: "desc" },
     });
   });
 });

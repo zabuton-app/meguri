@@ -302,6 +302,10 @@ export const es: Catalog = {
   "home.query.continue": "Seguir viendo",
   "home.query.favorites": "Favoritos",
   "home.query.opened": "Abiertos recientemente",
+  "home.query.added": "Añadidos recientemente",
+  "home.query.music": "Música abierta recientemente",
+  "home.query.deleted": "Colección inteligente eliminada",
+  "home.savedSearchGone": "Esta colección inteligente ya no está disponible",
   "home.addDirectory": "Añadir directorio",
   "home.addFromSidebar":
     "También puedes añadir o cambiar desde la barra lateral izquierda.",

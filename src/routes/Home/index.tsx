@@ -136,10 +136,8 @@ import { invalidateWorkspaceScoped } from "@/lib/workspaceScope";
 import { recallRecentSearch } from "@/lib/recentSearches";
 import {
   HOME_QUERY_LIMIT,
-  QUERY_FILTERS,
   SUGGESTIONS_KEY,
   UNREADABLE_KEY,
-  type HomeQueryId,
 } from "@/home/modules";
 import { clearHomeOrder, openFromHome } from "@/routes/Discover/utils";
 import { useHomeNav } from "@/home/useHomeNav";
@@ -784,8 +782,7 @@ export default function Home() {
   }, [discoverHref, navigate]);
 
   const onSeeAll = useCallback(
-    (query: HomeQueryId, files: FileRow[]) => {
-      const conditions = QUERY_FILTERS[query];
+    (conditions: SearchQuery | null, files: FileRow[]) => {
       if (conditions) {
         goToAll(conditions);
         return;
