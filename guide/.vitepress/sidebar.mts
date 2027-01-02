@@ -16,6 +16,7 @@ export const SECTIONS: { key: SectionKey; pages: string[] }[] = [
   {
     key: "wander",
     pages: [
+      "home",
       "discovery",
       "playlist",
       "browsing",

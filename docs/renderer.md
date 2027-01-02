@@ -642,6 +642,35 @@ the Discover main media); the `hoverPreview` preference in
 
 Styling is Tailwind CSS v4 (`@tailwindcss/vite`). `@/*` is an alias for `src/*`.
 
+### Home
+
+While Home is the active workspace, `src/routes/Home/` (the route, which keeps
+its older name) shows `HomeView` (`src/home/`) in place of the list. The list's
+filter and view mode are kept but neither shown nor searched with; the ways out
+(a module's "See all", a search, a tag) switch to `All` with conditions of
+their own (`goToAll`).
+
+- **Modules** (`modules.ts`). A module pairs a query (which files) with a view
+  (how they are arranged), a size and a place on a grid of four columns. The
+  layout is the constant `DEFAULT_LAYOUT`. Under 900 px of width the modules
+  stack in one column.
+- **Queries** (`useModuleFiles.ts`). Each but Suggestions is a `files_search`
+  of one page, cached under `["files_search", HOME_ID, ...]`, so the helpers
+  that patch or invalidate search results reach it. `QUERY_FILTERS` is both
+  what a module searches for and what its "See all" opens.
+- **Suggestions** are a `files_random` draw that has to stay put while the app
+  runs. The query is disabled once it has files: an invalidation passes over a
+  disabled query, while the refresh button's `refetch()` still draws again. An
+  empty draw stays enabled, so it fills after the first scan. "Open in
+  Discovery" puts the same files in Discovery's own queue (`openFromHome`).
+- **Views** (`views/`) are given files and a box, and show as many as fit; none
+  knows which query it draws.
+- **Previous and next** (`useHomeNav.ts`) follow the files of the module a file
+  was opened from, as they were then: opening a file reorders "Recently
+  opened". Home's searches are read again once the file is left.
+- The side peek lies over Home rather than narrowing it, or the modules would
+  rearrange with every file opened.
+
 ## Internationalization
 
 i18n lives in `src/i18n/` (`I18nProvider` plus `t("key", { params })`, persisted

@@ -16,6 +16,7 @@ export const es: Labels = {
     timeline: "Vista de cronología",
     filmstrip: "Vista de tira",
     graph: "Vista de grafo",
+    home: "Inicio",
     discovery: "Descubrir",
     playing: "Reproducir vídeos y ver fotos",
     "photo-details": "Datos de la foto",

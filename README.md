@@ -95,6 +95,8 @@ zoom, and shuffle and repeat are one click away.
 
 There is more than one way to wander:
 
+- **Home** — a few selections from every workspace: suggestions, what you left
+  partway, your favorites, and what you opened last
 - **Timeline** — the library by date, a section per day, with a rail of every
   month to drag straight to any of them
 - **Filmstrip** — each file laid out along its length, so you see what a clip
