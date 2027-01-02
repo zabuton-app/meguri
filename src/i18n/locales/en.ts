@@ -1730,6 +1730,8 @@ export const en: Catalog = {
   "tour.doneBody": "That's the tour. Enjoy!",
   "help.title": "Help",
   "help.description": "Pick a feature and the pet shows you around it.",
+  "help.guide": "Open the guide: {name}",
+  "help.guideFailed": "Could not open the guide",
   "help.screen": "How to use this screen",
   "tour.discoveryIntroTitle": "Find something to watch",
   "tour.discoveryIntroBody":
@@ -1776,6 +1778,7 @@ export const en: Catalog = {
   "tour.skip": "Skip",
   "tour.prev": "Back",
   "tour.next": "Next",
+  "tour.guide": "Read more in the guide",
   "tour.done": "Done",
   "settings.tour": "Tutorial",
   "settings.tourDesc": "Show the first-launch tour again",

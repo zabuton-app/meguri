@@ -1590,6 +1590,8 @@ export const ko: Catalog = {
   "tour.doneBody": "안내는 여기까지야. 즐겨 줘!",
   "help.title": "도움말",
   "help.description": "알고 싶은 기능을 고르면 펫이 안내해 줍니다",
+  "help.guide": "가이드 열기: {name}",
+  "help.guideFailed": "가이드를 열 수 없습니다",
   "help.screen": "이 화면 사용법",
   "tour.discoveryIntroTitle": "무엇을 볼지 고민될 때",
   "tour.discoveryIntroBody":
@@ -1637,6 +1639,7 @@ export const ko: Catalog = {
   "tour.skip": "건너뛰기",
   "tour.prev": "이전",
   "tour.next": "다음",
+  "tour.guide": "가이드에서 자세히 보기",
   "tour.done": "완료",
   "settings.tour": "튜토리얼",
   "settings.tourDesc": "처음 실행할 때 나오는 사용법 안내를 다시 표시합니다",

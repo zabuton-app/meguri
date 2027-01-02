@@ -1,5 +1,7 @@
 // Checks every tour's definition, so that one added later needs no test of its
 // own. What a tour points at is checked by e2e/tour.spec.ts.
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { compareVersions } from "@shared/version";
 import {
@@ -32,6 +34,20 @@ describe("tour definitions", () => {
       if (from) expect(from).toMatch(VERSION);
       if (until) expect(until).toMatch(VERSION);
       if (from && until) expect(compareVersions(from, until)).toBeLessThan(0);
+    },
+  );
+
+  // The guide's own check keeps the other languages to the same pages.
+  it.each(ALL.flatMap((tour) => (tour.guide ? [[tour.id, tour.guide]] : [])))(
+    "%s links to a page the guide has: %s",
+    (_id, guide) => {
+      if (guide.startsWith("https://")) return;
+      const [page, heading] = guide.split("#");
+      const file = path.join(process.cwd(), "guide", `${page}.md`);
+      expect(fs.existsSync(file), `guide/${page}.md`).toBe(true);
+      if (heading) {
+        expect(fs.readFileSync(file, "utf8")).toContain(`{#${heading}}`);
+      }
     },
   );
 

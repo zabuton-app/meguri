@@ -1823,6 +1823,8 @@ export const fr: Catalog = {
   "help.title": "Aide",
   "help.description":
     "Choisissez une fonction et le compagnon vous la fait découvrir.",
+  "help.guide": "Ouvrir le guide : {name}",
+  "help.guideFailed": "Impossible d'ouvrir le guide",
   "help.screen": "Comment utiliser cet écran",
   "tour.discoveryIntroTitle": "Trouver quoi regarder",
   "tour.discoveryIntroBody":
@@ -1870,6 +1872,7 @@ export const fr: Catalog = {
   "tour.skip": "Passer",
   "tour.prev": "Retour",
   "tour.next": "Suivant",
+  "tour.guide": "En savoir plus dans le guide",
   "tour.done": "Terminé",
   "settings.tour": "Tutoriel",
   "settings.tourDesc": "Affiche à nouveau la visite du premier lancement",

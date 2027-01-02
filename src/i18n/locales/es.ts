@@ -1815,6 +1815,8 @@ export const es: Catalog = {
   "tour.doneBody": "Eso es todo. ¡Disfruta!",
   "help.title": "Ayuda",
   "help.description": "Elige una función y la mascota te la enseña.",
+  "help.guide": "Abrir la guía: {name}",
+  "help.guideFailed": "No se pudo abrir la guía",
   "help.screen": "Cómo usar esta pantalla",
   "tour.discoveryIntroTitle": "Encuentra qué ver",
   "tour.discoveryIntroBody":
@@ -1861,6 +1863,7 @@ export const es: Catalog = {
   "tour.skip": "Omitir",
   "tour.prev": "Atrás",
   "tour.next": "Siguiente",
+  "tour.guide": "Más información en la guía",
   "tour.done": "Hecho",
   "settings.tour": "Tutorial",
   "settings.tourDesc": "Vuelve a mostrar el recorrido del primer inicio",

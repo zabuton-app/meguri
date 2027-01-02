@@ -1526,6 +1526,8 @@ export const zhCN: Catalog = {
   "tour.doneBody": "介绍到此结束。祝你使用愉快！",
   "help.title": "使用帮助",
   "help.description": "选择想了解的功能，宠物会为你介绍",
+  "help.guide": "打开指南：{name}",
+  "help.guideFailed": "无法打开指南",
   "help.screen": "如何使用此界面",
   "tour.discoveryIntroTitle": "不知道看什么时",
   "tour.discoveryIntroBody":
@@ -1569,6 +1571,7 @@ export const zhCN: Catalog = {
   "tour.skip": "跳过",
   "tour.prev": "上一步",
   "tour.next": "下一步",
+  "tour.guide": "在指南中了解更多",
   "tour.done": "完成",
   "settings.tour": "教程",
   "settings.tourDesc": "再次显示首次启动时的使用教程",

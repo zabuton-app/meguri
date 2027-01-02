@@ -6,6 +6,12 @@ import { PreferencesProvider } from "@/settings/PreferencesProvider";
 import { TourProvider, useTour } from "@/tour/TourProvider";
 import { FIRST_LAUNCH_TOUR_ID, type TourScreen } from "@/tour/tours";
 
+const openUrl = vi.hoisted(() => vi.fn());
+vi.mock("@/ipc/client", async (original) => {
+  const client = await original<typeof import("@/ipc/client")>();
+  return { ...client, api: { ...client.api, openUrl } };
+});
+
 const LS_KEY = "meguri.tours";
 
 interface HostProps {
@@ -275,5 +281,24 @@ describe("TourProvider", () => {
       advance();
       expect(screen.queryByRole("dialog")).toBeNull();
     });
+  });
+
+  it("offers the guide page on the last step only", () => {
+    openUrl.mockResolvedValue(undefined);
+    renderTour();
+    advance();
+    const link = () => screen.queryByRole("button", { name: /in the guide/ });
+    expect(progress()).toBe("1 / 4");
+    expect(link()).toBeNull();
+    for (let i = 0; i < 3; i++) {
+      fireEvent.keyDown(window, { key: "ArrowRight" });
+    }
+    expect(progress()).toBe("4 / 4");
+    fireEvent.click(link()!);
+    expect(openUrl).toHaveBeenCalledExactlyOnceWith(
+      "https://zabuton-app.github.io/meguri/guide/getting-started",
+    );
+    // Reading on does not end the tour.
+    expect(progress()).toBe("4 / 4");
   });
 });

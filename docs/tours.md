@@ -21,6 +21,7 @@ The steps below add a tour of the list's filters as an example.
      id: "filters",
      name: "tour.filtersName",
      screen: "home",
+     guide: "search",
      steps: [
        { title: "tour.filtersIntroTitle", body: "tour.filtersIntroBody" },
        {
@@ -34,6 +35,8 @@ The steps below add a tour of the list's filters as an example.
 
    The `id` is stored on people's machines, so it never changes once released.
    `name` can be a string the app already has, such as the screen's title.
+   `guide` is the feature's page in the [user guide](../guide/), if it has one
+   (see [Link to the guide](#link-to-the-guide)).
 
 2. **Mark what it points at** with a `data-tour` attribute that has the same
    value as the step's `target`:
@@ -72,6 +75,23 @@ and name the step whose target they cannot find.
   and tabs, not at what loads later or depends on the user's files. When a
   target is not on screen (a narrow window folds the view buttons into a menu),
   the step is shown with nothing highlighted, so the text has to work alone.
+
+## Link to the guide
+
+With `guide` set, the help list and the tour's last step open that page in the
+browser. Leave it out when there is no page, and no link is shown.
+
+```ts
+guide: "auto-tag", // guide/auto-tag.md, in the language the app is in
+guide: "getting-started#apt", // one of its headings, by its {#id}
+guide: "https://example.com/page", // a page outside the guide
+```
+
+Write the page, not the address of the site: that is in one place,
+`GUIDE_URL` in [src/tour/guide.ts](../src/tour/guide.ts). `npm test` fails when
+the guide does not have the page, so renaming one means changing the tours that
+link to it. Versions already released keep opening the old address, so leave a
+redirect there when a page is renamed or the site moves.
 
 ## Put a tour on another screen
 

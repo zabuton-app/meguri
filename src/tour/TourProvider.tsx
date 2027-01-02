@@ -50,6 +50,8 @@ export interface ActiveTourStep {
   title: TranslationKey;
   body: TranslationKey;
   picker?: TourStep["picker"];
+  /** The tour's guide page, on the last step only. */
+  guide?: string;
   index: number;
   total: number;
 }
@@ -307,10 +309,12 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const step = useMemo<ActiveTourStep | null>(() => {
     if (!running) return null;
     const s = running.steps[running.index];
+    const isLast = running.index === running.steps.length - 1;
     return {
       title: s.title,
       body: s.body,
       picker: s.picker,
+      guide: isLast ? findTour(running.tourId)?.guide : undefined,
       index: running.index,
       total: running.steps.length,
     };

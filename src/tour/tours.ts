@@ -47,6 +47,13 @@ export interface Tour {
   name: TranslationKey;
   /** The one screen it runs on. */
   screen: TourScreen;
+  /**
+   * The user guide's page on the feature, linked from the help list and the
+   * last step: its file name in guide/ without ".md" ("auto-tag"), with a
+   * heading if need be ("getting-started#apt"). A page elsewhere is a full
+   * https:// URL.
+   */
+  guide?: string;
   /** Versions that show it; every version when left out. */
   versions?: TourVersions;
   /** Leave out a step whose target is not on screen (see TourStep.target). */
@@ -60,6 +67,7 @@ export const FIRST_LAUNCH_TOUR: Tour = {
   id: FIRST_LAUNCH_TOUR_ID,
   name: "tour.firstLaunchName",
   screen: "home",
+  guide: "getting-started",
   skipMissingTargets: true,
   steps: [
     // The language comes first, so the rest of the tour is in the one chosen.
@@ -105,6 +113,7 @@ const VIEWS_TOUR: Tour = {
   id: "views",
   name: "tour.viewsName",
   screen: "home",
+  guide: "browsing",
   steps: [
     {
       target: "view-mode",
@@ -138,6 +147,7 @@ const DISCOVERY_TOUR: Tour = {
   id: "discovery",
   name: "discover.title",
   screen: "discover",
+  guide: "discovery",
   steps: [
     {
       title: "tour.discoveryIntroTitle",
@@ -160,6 +170,7 @@ const AUTO_TAG_TOUR: Tour = {
   id: "auto-tag",
   name: "autoTag.title",
   screen: "auto-tag",
+  guide: "auto-tag",
   steps: [
     {
       title: "tour.autoTagIntroTitle",

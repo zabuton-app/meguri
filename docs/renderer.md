@@ -276,7 +276,8 @@ Guided tours (`src/tour/`) highlight an element and have the pet explain it.
   (`HelpDialog.tsx`, the rail's "?"), which opens the tour's screen
   (`TOUR_SCREENS`) and calls `play(id)`. `TourButton`, in a screen's header,
   plays that screen's tour. `availability.ts` leaves out the tours whose version
-  range does not include the running version (`window.api.appVersion`).
+  range does not include the running version (`window.api.appVersion`). A tour's
+  `guide` page opens from its row and from the last step (`guide.ts`).
 - **Running**: `TourProvider` uses driver.js only for the dimmed overlay and
   the cut-out (`highlight()`, with no popover of its own) and keeps the step
   itself. While a tour runs it takes the keyboard (Esc skips, the arrow keys

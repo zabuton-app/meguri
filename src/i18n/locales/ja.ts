@@ -1596,6 +1596,8 @@ export const ja = {
   "tour.doneBody": "案内はこれでおしまい。楽しんでね！",
   "help.title": "使い方",
   "help.description": "知りたいものを選ぶと、ペットが案内します",
+  "help.guide": "ガイドを開く: {name}",
+  "help.guideFailed": "ガイドを開けませんでした",
   "help.screen": "この画面の使い方",
   "tour.discoveryIntroTitle": "何を見るか迷ったら",
   "tour.discoveryIntroBody":
@@ -1642,6 +1644,7 @@ export const ja = {
   "tour.skip": "スキップ",
   "tour.prev": "戻る",
   "tour.next": "次へ",
+  "tour.guide": "ガイドで詳しく見る",
   "tour.done": "完了",
   "settings.tour": "チュートリアル",
   "settings.tourDesc": "初回起動時の使い方案内をもう一度表示します",

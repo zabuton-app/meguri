@@ -10,6 +10,11 @@ import { TourButton } from "@/tour/TourButton";
 import { TourProvider } from "@/tour/TourProvider";
 import { FIRST_LAUNCH_TOUR_ID } from "@/tour/tours";
 
+const openUrl = vi.hoisted(() => vi.fn());
+vi.mock("@/ipc/client", async (original) => {
+  const client = await original<typeof import("@/ipc/client")>();
+  return { ...client, api: { ...client.api, openUrl } };
+});
 vi.mock("@/lib/appVersion", () => ({ appVersion: vi.fn(() => "1.0.0") }));
 vi.mock("@/tour/tours", async (original) => {
   const tours = await original<typeof import("@/tour/tours")>();
@@ -18,7 +23,9 @@ vi.mock("@/tour/tours", async (original) => {
     HELP_TOURS: tours.HELP_TOURS.map((tour) =>
       tour.id === "discovery"
         ? { ...tour, versions: { until: "2.0.0" } }
-        : tour,
+        : tour.id === "views"
+          ? { ...tour, guide: undefined }
+          : tour,
     ),
   };
 });
@@ -63,6 +70,7 @@ const rows = () =>
 describe("HelpDialog", () => {
   beforeEach(() => {
     vi.mocked(appVersion).mockReturnValue("1.0.0");
+    openUrl.mockReset().mockResolvedValue(undefined);
     localStorage.setItem(
       "meguri.tours",
       JSON.stringify([FIRST_LAUNCH_TOUR_ID]),
@@ -128,5 +136,23 @@ describe("HelpDialog", () => {
     );
     fireEvent.keyDown(dialog, { key: "Escape" });
     await waitFor(() => expect(document.activeElement).toBe(opener));
+  });
+
+  it("opens a feature's guide page, and stays open", () => {
+    setup();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open the guide: Discovery" }),
+    );
+    expect(openUrl).toHaveBeenCalledExactlyOnceWith(
+      "https://zabuton-app.github.io/meguri/guide/discovery",
+    );
+    expect(screen.getByRole("dialog", { name: "Help" })).toBeTruthy();
+  });
+
+  it("has no guide button for a tour without a page", () => {
+    setup();
+    expect(
+      screen.queryByRole("button", { name: "Open the guide: Views" }),
+    ).toBeNull();
   });
 });
