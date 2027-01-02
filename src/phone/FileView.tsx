@@ -54,6 +54,8 @@ interface Props {
   peek?: (dir: StepDir) => FileRow | "more" | null;
   /** Start a video once loaded: a step from the OS controls while playing. */
   autoPlay?: boolean;
+  /** Seconds to start at, rather than where the file was left. */
+  startAt?: number;
   /** Start where the file was left. */
   resume?: boolean;
 }
@@ -67,6 +69,7 @@ export function FileView({
   row,
   peek,
   autoPlay,
+  startAt: explicitStart,
   resume = false,
 }: Props) {
   const { t } = useI18n();
@@ -88,7 +91,7 @@ export function FileView({
   // Here rather than in the player: the scene strip under the file info
   // drives the same player as the media box.
   const { startAt } = resolveStartAt({
-    explicit: null,
+    explicit: explicitStart,
     resume: playable?.resumePosition,
     enabled: resume,
   });

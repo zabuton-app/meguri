@@ -52,7 +52,7 @@ export function PhoneDiscover({
   /** A file is open over it. */
   covered: boolean;
   /** `at` is where the file's video is, in seconds. */
-  onOpen: (file: FileRow, at: number) => void;
+  onOpen: (file: FileRow, at?: number) => void;
   onClose: () => void;
 }) {
   const { t } = useI18n();
@@ -158,7 +158,7 @@ function Feed({
   covered: boolean;
   muted: boolean;
   onSoundRefused: () => void;
-  onOpen: (file: FileRow, at: number) => void;
+  onOpen: (file: FileRow, at?: number) => void;
 }) {
   const { t } = useI18n();
   const watchLater = useWatchLater();

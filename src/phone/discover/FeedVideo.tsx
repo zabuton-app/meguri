@@ -17,7 +17,7 @@ export function FeedVideo({
   /** The browser only plays this one without sound. */
   onSoundRefused: () => void;
   /** Kept at where it is, in seconds, for the file view to carry on from. */
-  positionRef: { current: number };
+  positionRef: { current: number | undefined };
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false);

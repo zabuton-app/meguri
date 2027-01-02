@@ -108,7 +108,10 @@ function Library({
   const { t } = useI18n();
   const wide = useWide();
   const { open: openAudio } = useAudioActions();
-  const [openId, setOpenId] = useState(openFromUrl);
+  // `at`, in seconds, is where Discovery's feed had its video, to carry on from.
+  const [openId, setOpenId] = useState<(OpenFile & { at?: number }) | null>(
+    openFromUrl,
+  );
   // The open file's result row, for its thumbnail while it loads. Set when the
   // list or a step opens it; a file opened by a link has none.
   const [openRow, setOpenRow] = useState<FileRow | null>(null);
@@ -345,8 +348,8 @@ function Library({
 
   // Not through resultsRef: the library under Discovery keeps its own rows
   // there. So a swipe does not step from the file, and back is to its place.
-  const openFromDiscovery = (file: FileRow, at: number) => {
-    const opened = { workspaceId: file.workspaceId, id: file.id };
+  const openFromDiscovery = (file: FileRow, at?: number) => {
+    const opened = { workspaceId: file.workspaceId, id: file.id, at };
     history.pushState(
       { f: file.id },
       "",
@@ -355,8 +358,7 @@ function Library({
     setPlayOnOpen(opened);
     setOpenId(opened);
     setOpenRow(file);
-    setStartAt(at);
-    if (file.kind === "audio") openAudio(file, true);
+    if (file.kind === "audio") openAudio(file, true, startOf(file));
   };
   const closeDiscovery = useCallback(() => history.back(), []);
 
@@ -536,6 +538,7 @@ function Library({
               row={row}
               peek={peek}
               autoPlay={playOnOpen === openId}
+              startAt={openId.at}
               resume={resumePlayback}
             />
           </div>
