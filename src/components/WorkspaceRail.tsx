@@ -547,7 +547,8 @@ function WatchLaterButton({
       {collection.emoji ? (
         <span className="text-xl leading-none">{collection.emoji}</span>
       ) : (
-        <Clock className={cn("size-5", collection.active && "fill-current")} />
+        // Not filled while selected: its hands would be lost.
+        <Clock className="size-5" />
       )}
     </button>
   );

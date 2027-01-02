@@ -134,7 +134,8 @@ export function PeerRailGroupView({
                 <Icon
                   className={cn(
                     "size-4.5",
-                    c.id === activeId && "fill-current",
+                    // A filled clock loses its hands.
+                    c.id === activeId && !watchLater && "fill-current",
                   )}
                 />
               ),

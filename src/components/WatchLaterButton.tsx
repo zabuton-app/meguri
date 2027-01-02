@@ -108,12 +108,11 @@ export function WatchLaterButton({
           showFx && (fx.variant === "add" ? "fx-pop" : "fx-settle"),
         )}
       >
+        {/* Never filled, unlike the heart: its hands would be lost in a disc of
+            their own color. The button's color tells the states apart. */}
         <Clock
           style={{ width: size, height: size }}
-          className={cn(
-            "transition-transform hover:scale-110",
-            included && "fill-current",
-          )}
+          className="transition-transform hover:scale-110"
         />
       </span>
       {showFx && fx.variant === "add" && (

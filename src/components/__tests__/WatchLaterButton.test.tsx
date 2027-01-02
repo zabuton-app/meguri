@@ -58,6 +58,13 @@ describe("WatchLaterButton", () => {
     mocks.collectionRemoveFile.mockReset().mockResolvedValue(undefined);
   });
 
+  // Filled, its hands would be lost in a disc of their own color (#1162).
+  it("keeps the clock's hands once the file is queued", () => {
+    setup(true);
+    const clock = screen.getByRole("button").querySelector(".lucide-clock")!;
+    expect(clock.getAttribute("class")).not.toContain("fill-current");
+  });
+
   it("plays the celebratory burst + pop when queueing a file", async () => {
     setup(false);
     expect(burst().length).toBe(0);
