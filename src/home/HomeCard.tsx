@@ -13,6 +13,7 @@ import { useHoverActivation } from "@/hooks/useHoverActivation";
 import { useWatchLaterHotkey } from "@/hooks/useWatchLaterHotkey";
 import type { WatchLaterMembership } from "@/hooks/useWatchLater";
 import type { FileRow } from "@/ipc/types";
+import { useFavoriteFxLive } from "@/lib/fileFxStore";
 import { fileHref } from "@/lib/fileHref";
 import { formatDuration } from "@/lib/format";
 import { hasTimeline } from "@/lib/mediaKind";
@@ -35,8 +36,7 @@ interface Props {
   onShown?: (file: FileRow) => void;
 }
 
-const BUTTON =
-  "card-control-in absolute right-1 z-10 rounded-item bg-bg/70 p-1";
+const BUTTON = "absolute right-1 z-10 rounded-item bg-bg/70 p-1";
 
 export const HomeCard = memo(function HomeCard({
   file,
@@ -53,6 +53,9 @@ export const HomeCard = memo(function HomeCard({
   const [focused, setFocused] = useState(false);
   const watchLaterRef = useRef<HTMLButtonElement>(null);
   useWatchLaterHotkey({ active: active && focused, buttonRef: watchLaterRef });
+  // A heart a menu just took off stays for its settle (see lib/fileFxStore).
+  const favoriteFxLive = useFavoriteFxLive(file);
+  const pinnedFavorite = !!file.favorite || favoriteFxLive;
   const name = fileNameOf(file.relPath);
 
   const shown = useEffectEvent(() => onShown?.(file));
@@ -140,24 +143,25 @@ export const HomeCard = memo(function HomeCard({
           </span>
         </span>
       </HashLink>
-      {/* Only while in use, even for a favorite: a module is one tab stop, and
-          a button on every card would be one each. */}
+      {/* A module is one tab stop, so a favorite's heart, which is always
+          there, is out of the tab order until the card is in use. */}
+      {(hot || pinnedFavorite) && (
+        <FavoriteButton
+          fileId={file.id}
+          workspaceId={file.workspaceId}
+          favorite={file.favorite}
+          tabIndex={hot ? undefined : -1}
+          className={cn(BUTTON, "top-1", !pinnedFavorite && "card-control-in")}
+        />
+      )}
       {hot && (
-        <>
-          <FavoriteButton
-            fileId={file.id}
-            workspaceId={file.workspaceId}
-            favorite={file.favorite}
-            className={cn(BUTTON, "top-1")}
-          />
-          <WatchLaterButton
-            ref={watchLaterRef}
-            fileId={file.id}
-            workspaceId={file.workspaceId}
-            watchLater={watchLater}
-            className={cn(BUTTON, "top-9")}
-          />
-        </>
+        <WatchLaterButton
+          ref={watchLaterRef}
+          fileId={file.id}
+          workspaceId={file.workspaceId}
+          watchLater={watchLater}
+          className={cn(BUTTON, "card-control-in top-9")}
+        />
       )}
       {/* A picture of the wall is left clear until it is rated or in use. */}
       {(variant === "caption" || file.rating > 0 || hot) && (

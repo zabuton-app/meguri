@@ -123,14 +123,23 @@ describe("HomeCard", () => {
   });
 
   // A module is one tab stop: a heart on every favorite would be one each.
-  it("has its buttons only while it is pointed at or focused", () => {
+  it("keeps a favorite's heart, out of the tab order until it is in use", () => {
     setup({ favorite: 1 });
+    const heart = screen.getByRole("button", { name: "Remove from favorites" });
+    expect(heart.tabIndex).toBe(-1);
+    act(() => screen.getByRole("link").focus());
+    expect(heart.isConnected).toBe(true);
+    expect(heart.tabIndex).toBe(0);
+  });
+
+  it("has its other buttons only while it is pointed at or focused", () => {
+    setup({ favorite: 0 });
     expect(screen.queryAllByRole("button")).toEqual([]);
     act(() => screen.getByRole("link").focus());
     expect(
       screen.getAllByRole("button").map((b) => b.getAttribute("aria-label")),
     ).toEqual([
-      "Remove from favorites",
+      "Add to favorites",
       "Add to Watch Later",
       ...[1, 2, 3, 4, 5].map((n) => `${n} stars`),
     ]);
