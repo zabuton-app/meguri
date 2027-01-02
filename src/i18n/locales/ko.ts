@@ -1557,6 +1557,7 @@ export const ko: Catalog = {
 
   // Guided tours
   "tour.firstLaunchName": "처음 시작하기",
+  "tour.firstLaunchDescription": "폴더 추가, 컬렉션, 명령 메뉴 등 기본 사용법",
   "tour.languageTitle": "언어를 골라 줘",
   "tour.languageBody":
     "사용할 언어를 골라 줘. 이 안내도 그 언어로 진행할게. 나중에 설정에서 바꿀 수도 있어",
@@ -1590,9 +1591,11 @@ export const ko: Catalog = {
   "tour.doneBody": "안내는 여기까지야. 즐겨 줘!",
   "help.title": "도움말",
   "help.description": "알고 싶은 기능을 고르면 펫이 안내해 줍니다",
-  "help.guide": "가이드 열기: {name}",
+  "help.play": "재생",
   "help.guideFailed": "가이드를 열 수 없습니다",
   "help.screen": "이 화면 사용법",
+  "tour.discoveryDescription":
+    "한동안 열지 않은 파일을 하나씩 다시 만나는 방법",
   "tour.discoveryIntroTitle": "무엇을 볼지 고민될 때",
   "tour.discoveryIntroBody":
     "라이브러리에서 무작위로 골라 하나씩 보여 줄게. 목록 오른쪽 아래의 반짝이 버튼으로 열 수 있어",
@@ -1603,6 +1606,7 @@ export const ko: Catalog = {
   "tour.discoveryReshuffleBody":
     "마음에 드는 게 없으면 여기를 눌러 다시 뽑아 봐",
   "tour.viewsName": "보기",
+  "tour.viewsDescription": "그리드, 타임라인, 그래프 등 목록을 보는 여러 방법",
   "tour.viewsModesTitle": "다섯 가지 보기",
   "tour.viewsModesBody":
     "헤더의 버튼으로 라이브러리의 배치를 바꿀 수 있어(창이 좁으면 “…” 안에 있어). 훑어볼 때는 그리드, 자세히 볼 때는 리스트가 좋아",
@@ -1617,6 +1621,8 @@ export const ko: Catalog = {
   "tour.viewsFolderTitle": "폴더별",
   "tour.viewsFolderBody":
     "그리드와 리스트를 폴더별로 보여 줘. 워크스페이스를 하나만 열었을 때 쓸 수 있어",
+  "tour.autoTagDescription":
+    "파일 이름이나 폴더로 태그를 붙이는 조건을 정하는 방법",
   "tour.autoTagIntroTitle": "이름으로 태그 붙이기",
   "tour.autoTagIntroBody":
     "파일 이름과 폴더로 태그를 붙이는 조건을 정하는 화면이야. 목록 헤더의 반짝이 버튼으로 열 수 있어. 둘러보기만 해서는 아무것도 바뀌지 않으니 안심해",

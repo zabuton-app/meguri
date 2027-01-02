@@ -1788,6 +1788,8 @@ export const fr: Catalog = {
 
   // Guided tours
   "tour.firstLaunchName": "Premiers pas",
+  "tour.firstLaunchDescription":
+    "Les bases : ajouter un dossier, les collections et le menu de commandes",
   "tour.languageTitle": "Choisis ta langue",
   "tour.languageBody":
     "Choisis la langue à utiliser. La suite de la visite l'utilisera, et tu pourras la changer plus tard dans les paramètres.",
@@ -1823,9 +1825,11 @@ export const fr: Catalog = {
   "help.title": "Aide",
   "help.description":
     "Choisissez une fonction et le compagnon vous la fait découvrir.",
-  "help.guide": "Ouvrir le guide : {name}",
+  "help.play": "Lancer",
   "help.guideFailed": "Impossible d'ouvrir le guide",
   "help.screen": "Comment utiliser cet écran",
+  "tour.discoveryDescription":
+    "Comment redécouvrir, un par un, les fichiers pas ouverts depuis longtemps",
   "tour.discoveryIntroTitle": "Trouver quoi regarder",
   "tour.discoveryIntroBody":
     "Je choisis des fichiers au hasard dans ta bibliothèque et je te les montre un par un. Ouvre cet écran avec le bouton à étincelles, en bas à droite de la liste.",
@@ -1836,6 +1840,8 @@ export const fr: Catalog = {
   "tour.discoveryReshuffleBody":
     "Rien ne te plaît ? Appuie ici pour un nouveau tirage.",
   "tour.viewsName": "Vues",
+  "tour.viewsDescription":
+    "Les façons de présenter la bibliothèque : grille, chronologie, graphe…",
   "tour.viewsModesTitle": "Cinq vues",
   "tour.viewsModesBody":
     "Change la disposition de ta bibliothèque avec les boutons de l'en-tête (sous … quand la fenêtre est étroite). La grille est idéale pour parcourir du regard, la liste pour les détails.",
@@ -1850,6 +1856,8 @@ export const fr: Catalog = {
   "tour.viewsFolderTitle": "Par dossier",
   "tour.viewsFolderBody":
     "Affiche la grille ou la liste selon tes dossiers. Ouvre un seul espace de travail pour l'utiliser.",
+  "tour.autoTagDescription":
+    "Comment définir les conditions qui étiquettent les fichiers selon leur nom ou leur dossier",
   "tour.autoTagIntroTitle": "Des étiquettes tirées des noms",
   "tour.autoTagIntroBody":
     "Définis ici les conditions qui transforment les noms de fichiers et les dossiers en étiquettes. Ouvre cet écran avec le bouton à étincelles dans l'en-tête de la liste. Regarder ne change rien.",

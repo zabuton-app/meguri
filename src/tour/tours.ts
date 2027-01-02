@@ -45,6 +45,8 @@ export interface Tour {
   id: string;
   /** What the help list calls it. */
   name: TranslationKey;
+  /** One short line under the name there: what the tour covers. */
+  description: TranslationKey;
   /** The one screen it runs on. */
   screen: TourScreen;
   /**
@@ -66,6 +68,7 @@ export const FIRST_LAUNCH_TOUR_ID = "first-launch";
 export const FIRST_LAUNCH_TOUR: Tour = {
   id: FIRST_LAUNCH_TOUR_ID,
   name: "tour.firstLaunchName",
+  description: "tour.firstLaunchDescription",
   screen: "home",
   guide: "getting-started",
   skipMissingTargets: true,
@@ -112,6 +115,7 @@ export const FIRST_LAUNCH_TOUR: Tour = {
 const VIEWS_TOUR: Tour = {
   id: "views",
   name: "tour.viewsName",
+  description: "tour.viewsDescription",
   screen: "home",
   guide: "browsing",
   steps: [
@@ -146,6 +150,7 @@ const VIEWS_TOUR: Tour = {
 const DISCOVERY_TOUR: Tour = {
   id: "discovery",
   name: "discover.title",
+  description: "tour.discoveryDescription",
   screen: "discover",
   guide: "discovery",
   steps: [
@@ -169,6 +174,7 @@ const DISCOVERY_TOUR: Tour = {
 const AUTO_TAG_TOUR: Tour = {
   id: "auto-tag",
   name: "autoTag.title",
+  description: "tour.autoTagDescription",
   screen: "auto-tag",
   guide: "auto-tag",
   steps: [

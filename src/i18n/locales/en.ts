@@ -1698,6 +1698,8 @@ export const en: Catalog = {
 
   // Guided tours
   "tour.firstLaunchName": "Getting started",
+  "tour.firstLaunchDescription":
+    "The basics: adding a folder, collections and the command menu",
   "tour.languageTitle": "Choose your language",
   "tour.languageBody":
     "Pick the language to use. The rest of this tour follows it, and you can change it later in Settings.",
@@ -1730,9 +1732,11 @@ export const en: Catalog = {
   "tour.doneBody": "That's the tour. Enjoy!",
   "help.title": "Help",
   "help.description": "Pick a feature and the pet shows you around it.",
-  "help.guide": "Open the guide: {name}",
+  "help.play": "Play",
   "help.guideFailed": "Could not open the guide",
   "help.screen": "How to use this screen",
+  "tour.discoveryDescription":
+    "How to rediscover files you have not opened in a while, one at a time",
   "tour.discoveryIntroTitle": "Find something to watch",
   "tour.discoveryIntroBody":
     "I pick files from your library at random and show them one at a time. Open it with the sparkle button at the bottom right of the list.",
@@ -1742,6 +1746,8 @@ export const en: Catalog = {
   "tour.discoveryReshuffleTitle": "Draw again",
   "tour.discoveryReshuffleBody": "Nothing you like? Press this for a new set.",
   "tour.viewsName": "Views",
+  "tour.viewsDescription":
+    "Ways to lay out your library: grid, timeline, graph and more",
   "tour.viewsModesTitle": "Five views",
   "tour.viewsModesBody":
     "Change how your library is laid out with the buttons in the header (under … when the window is narrow). Grid is good for browsing by eye, List for details.",
@@ -1756,6 +1762,8 @@ export const en: Catalog = {
   "tour.viewsFolderTitle": "By folder",
   "tour.viewsFolderBody":
     "Show the grid or the list as your folders. Open a single workspace to use it.",
+  "tour.autoTagDescription":
+    "How to set the conditions that tag files by their name or folder",
   "tour.autoTagIntroTitle": "Tags from file names",
   "tour.autoTagIntroBody":
     "Set the conditions that turn file names and folders into tags. Open this with the sparkle button in the header of the list. Just looking around changes nothing.",

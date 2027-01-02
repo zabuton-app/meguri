@@ -11,6 +11,7 @@ const LS_KEY = "meguri.tours";
 const feature = (id: string): Tour => ({
   id,
   name: "tour.viewTitle",
+  description: "tour.viewBody",
   screen: "home",
   steps: [],
 });

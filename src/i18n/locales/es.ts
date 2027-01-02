@@ -1781,6 +1781,8 @@ export const es: Catalog = {
 
   // Guided tours
   "tour.firstLaunchName": "Primeros pasos",
+  "tour.firstLaunchDescription":
+    "Lo básico: añadir una carpeta, las colecciones y el menú de comandos",
   "tour.languageTitle": "Elige tu idioma",
   "tour.languageBody":
     "Elige el idioma que quieres usar. El resto del recorrido lo seguirá, y puedes cambiarlo luego en Ajustes.",
@@ -1815,9 +1817,11 @@ export const es: Catalog = {
   "tour.doneBody": "Eso es todo. ¡Disfruta!",
   "help.title": "Ayuda",
   "help.description": "Elige una función y la mascota te la enseña.",
-  "help.guide": "Abrir la guía: {name}",
+  "help.play": "Reproducir",
   "help.guideFailed": "No se pudo abrir la guía",
   "help.screen": "Cómo usar esta pantalla",
+  "tour.discoveryDescription":
+    "Cómo redescubrir, uno a uno, los archivos que llevas tiempo sin abrir",
   "tour.discoveryIntroTitle": "Encuentra qué ver",
   "tour.discoveryIntroBody":
     "Elijo archivos de tu biblioteca al azar y te los muestro uno a uno. Ábrela con el botón de destellos, abajo a la derecha de la lista.",
@@ -1827,6 +1831,8 @@ export const es: Catalog = {
   "tour.discoveryReshuffleTitle": "Volver a sacar",
   "tour.discoveryReshuffleBody": "¿Nada te gusta? Pulsa aquí para sacar otros.",
   "tour.viewsName": "Vistas",
+  "tour.viewsDescription":
+    "Formas de ver tu biblioteca: cuadrícula, cronología, grafo y más",
   "tour.viewsModesTitle": "Cinco vistas",
   "tour.viewsModesBody":
     "Cambia la disposición de tu biblioteca con los botones de la cabecera (en … cuando la ventana es estrecha). La cuadrícula va bien para mirar; la lista, para los detalles.",
@@ -1841,6 +1847,8 @@ export const es: Catalog = {
   "tour.viewsFolderTitle": "Por carpetas",
   "tour.viewsFolderBody":
     "Muestra la cuadrícula o la lista según tus carpetas. Abre un solo espacio de trabajo para usarlo.",
+  "tour.autoTagDescription":
+    "Cómo definir las condiciones que etiquetan los archivos por su nombre o carpeta",
   "tour.autoTagIntroTitle": "Etiquetas a partir de los nombres",
   "tour.autoTagIntroBody":
     "Define aquí las condiciones que convierten los nombres de archivo y las carpetas en etiquetas. Ábrela con el botón de destellos de la cabecera de la lista. Mirar no cambia nada.",

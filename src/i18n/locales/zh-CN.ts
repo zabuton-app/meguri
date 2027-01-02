@@ -1496,6 +1496,7 @@ export const zhCN: Catalog = {
 
   // Guided tours
   "tour.firstLaunchName": "新手引导",
+  "tour.firstLaunchDescription": "添加文件夹、收藏集和命令菜单等基本操作",
   "tour.languageTitle": "选择语言",
   "tour.languageBody":
     "选择要使用的语言。接下来的教程也会使用该语言，之后也可以在设置中更改",
@@ -1526,9 +1527,10 @@ export const zhCN: Catalog = {
   "tour.doneBody": "介绍到此结束。祝你使用愉快！",
   "help.title": "使用帮助",
   "help.description": "选择想了解的功能，宠物会为你介绍",
-  "help.guide": "打开指南：{name}",
+  "help.play": "播放",
   "help.guideFailed": "无法打开指南",
   "help.screen": "如何使用此界面",
+  "tour.discoveryDescription": "如何逐个重新发现许久没打开的文件",
   "tour.discoveryIntroTitle": "不知道看什么时",
   "tour.discoveryIntroBody":
     "我会从媒体库中随机挑选文件，一个一个给你看。点击列表右下角的闪光按钮就能打开",
@@ -1538,6 +1540,7 @@ export const zhCN: Catalog = {
   "tour.discoveryReshuffleTitle": "重新抽取",
   "tour.discoveryReshuffleBody": "没有喜欢的？点这里换一批",
   "tour.viewsName": "视图",
+  "tour.viewsDescription": "网格、时间线、图谱等不同的排列方式",
   "tour.viewsModesTitle": "五种视图",
   "tour.viewsModesBody":
     "用标题栏里的按钮切换媒体库的排列方式（窗口较窄时在“…”里）。随意浏览用网格，查看详情用列表",
@@ -1550,6 +1553,7 @@ export const zhCN: Catalog = {
   "tour.viewsGraphBody": "把文件和标签的关系画成网络。标签越多越有意思",
   "tour.viewsFolderTitle": "按文件夹",
   "tour.viewsFolderBody": "让网格和列表按文件夹显示。打开单个工作区时可以使用",
+  "tour.autoTagDescription": "如何设置条件，根据文件名或文件夹添加标签",
   "tour.autoTagIntroTitle": "从文件名添加标签",
   "tour.autoTagIntroBody":
     "在这里设置条件，根据文件名和文件夹添加标签。点击列表标题栏里的闪光按钮就能打开。只是看看不会改动任何东西，请放心",

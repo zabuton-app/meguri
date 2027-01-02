@@ -1563,6 +1563,7 @@ export const ja = {
 
   // ガイドツアー
   "tour.firstLaunchName": "はじめての案内",
+  "tour.firstLaunchDescription": "フォルダの追加や検索など、最初に知りたい基本",
   "tour.languageTitle": "言語を選んでね",
   "tour.languageBody":
     "使う言語を選んでね。この案内もこの言語で進むよ。あとから設定でも変えられるよ",
@@ -1596,9 +1597,10 @@ export const ja = {
   "tour.doneBody": "案内はこれでおしまい。楽しんでね！",
   "help.title": "使い方",
   "help.description": "知りたいものを選ぶと、ペットが案内します",
-  "help.guide": "ガイドを開く: {name}",
+  "help.play": "再生",
   "help.guideFailed": "ガイドを開けませんでした",
   "help.screen": "この画面の使い方",
+  "tour.discoveryDescription": "忘れていたファイルを1つずつ見返す方法",
   "tour.discoveryIntroTitle": "何を見るか迷ったら",
   "tour.discoveryIntroBody":
     "ライブラリからランダムに選んで、1つずつ見せるよ。一覧の右下のキラキラのボタンから開けるよ",
@@ -1608,6 +1610,7 @@ export const ja = {
   "tour.discoveryReshuffleTitle": "引き直す",
   "tour.discoveryReshuffleBody": "気になるものがなければ、ここで引き直してね",
   "tour.viewsName": "ビュー",
+  "tour.viewsDescription": "グリッドやタイムラインなど、一覧の見え方",
   "tour.viewsModesTitle": "5つのビュー",
   "tour.viewsModesBody":
     "ヘッダーのボタンで並べ方を変えられるよ（狭いときは「…」の中にあるよ）。眺めるならグリッド、詳しく見るならリストがおすすめ",
@@ -1622,6 +1625,7 @@ export const ja = {
   "tour.viewsFolderTitle": "フォルダごと",
   "tour.viewsFolderBody":
     "グリッドとリストをフォルダごとに表示するよ。ワークスペースを1つ開いているときに使えるよ",
+  "tour.autoTagDescription": "名前やフォルダからタグを付ける条件の決め方",
   "tour.autoTagIntroTitle": "名前からタグを付ける",
   "tour.autoTagIntroBody":
     "名前やフォルダをもとに、タグを付ける条件を決める画面だよ。一覧のヘッダーのキラキラのボタンから開けるよ。見て回るだけなら何も変わらないから安心してね",

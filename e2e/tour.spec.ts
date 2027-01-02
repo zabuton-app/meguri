@@ -108,6 +108,28 @@ test.describe("Tour", () => {
     await expect(discover).toBeVisible();
   });
 
+  test("the help list scrolls in a small window, between its title and the shortcuts", async ({
+    app,
+    ready,
+  }) => {
+    await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0].setSize(640, 480),
+    );
+    await ready.getByRole("button", { name: "Help" }).click();
+    const help = ready.getByRole("dialog", { name: "Help" });
+    const last = help.locator("[data-tour-id]").last();
+    await expect(last).not.toBeInViewport();
+    await help.locator("[data-tour-id]").first().hover();
+    await ready.mouse.wheel(0, 2000);
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await expect(help.getByRole("heading", { name: "Help" })).toBeInViewport({
+      ratio: 1,
+    });
+    await expect(
+      help.getByRole("button", { name: "Keyboard shortcuts" }),
+    ).toBeInViewport({ ratio: 1 });
+  });
+
   // Covers every tour in the list, so a new one needs no test of its own.
   for (const tour of HELP_TOURS) {
     test(`the help list plays "${tour.id}" to the end`, async ({

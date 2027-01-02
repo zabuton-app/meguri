@@ -20,6 +20,7 @@ The steps below add a tour of the list's filters as an example.
    const FILTERS_TOUR: Tour = {
      id: "filters",
      name: "tour.filtersName",
+     description: "tour.filtersDescription",
      screen: "home",
      guide: "search",
      steps: [
@@ -35,6 +36,8 @@ The steps below add a tour of the list's filters as an example.
 
    The `id` is stored on people's machines, so it never changes once released.
    `name` can be a string the app already has, such as the screen's title.
+   `description` is the line under it in the help list: in a few words, what the
+   tour covers.
    `guide` is the feature's page in the [user guide](../guide/), if it has one
    (see [Link to the guide](#link-to-the-guide)).
 
