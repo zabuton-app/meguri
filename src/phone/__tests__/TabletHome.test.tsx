@@ -1,0 +1,273 @@
+// Home on a tablet: the modules arranged on the desktop.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import type { HomeModule, SearchQuery } from "@/ipc/types";
+import { App } from "../App";
+import { selectedWorkspace } from "../bridge";
+
+// As in App.test.tsx: the client captures window.api on import.
+const state = vi.hoisted(
+  (): { handler: (channel: string, args?: unknown) => unknown } => ({
+    handler: () => undefined,
+  }),
+);
+const stub = vi.hoisted(() => () => {
+  (globalThis as unknown as { api: unknown }).api = {
+    invoke: async (channel: string, args?: unknown) =>
+      state.handler(channel, args),
+    on: () => () => {},
+  };
+});
+vi.hoisted(() => stub());
+
+const row = (id: number, over: object = {}) => ({
+  id,
+  workspaceId: "a",
+  relPath: `dir/file${id}.mp4`,
+  kind: "video",
+  ext: "mp4",
+  size: 1,
+  duration: 300,
+  resumePosition: 42,
+  rating: 0,
+  favorite: 0,
+  addedAt: 1_700_000_000,
+  lastAccessedAt: 1_700_000_000,
+  thumbStatus: "done",
+  hasThumb: 1,
+  ...over,
+});
+const module = (
+  query: HomeModule["query"],
+  place: Partial<HomeModule> = {},
+): HomeModule => ({
+  id: query,
+  query,
+  view: "grid",
+  x: 0,
+  y: 0,
+  w: 4,
+  h: 1,
+  ...place,
+});
+const collection = (query: SearchQuery, id = "x") => ({
+  id,
+  name: "Trips",
+  query,
+});
+
+let home: {
+  show: boolean;
+  startOnHome: boolean;
+  resumePlayback: boolean;
+  unreadable: string[];
+  layout: HomeModule[] | null;
+  collections: ReturnType<typeof collection>[];
+};
+let searches: SearchQuery[];
+let wide: boolean;
+let width: number;
+let observers: (() => void)[];
+
+beforeEach(() => {
+  stub();
+  searches = [];
+  wide = true;
+  width = 1100;
+  observers = [];
+  home = {
+    show: true,
+    startOnHome: false,
+    resumePlayback: true,
+    unreadable: [],
+    layout: null,
+    collections: [],
+  };
+  state.handler = (channel, args) => {
+    switch (channel) {
+      case "home_get":
+        return home;
+      case "workspaces_list":
+        return {
+          workspaces: ["__all__", "a", "b"].map((id) => ({
+            id,
+            path: `/p/${id}`,
+            label: id,
+            active: false,
+          })),
+          collections: [],
+        };
+      case "files_random":
+        return [row(1), row(2)];
+      case "files_search":
+        searches.push((args as { query: SearchQuery }).query);
+        return { items: [row(11), row(12)], nextCursor: null };
+      case "file_get":
+        return {
+          ...row((args as { id: number }).id),
+          width: 1,
+          height: 1,
+          tags: [],
+          bookmarks: [],
+          note: "",
+        };
+      default:
+        return undefined;
+    }
+  };
+  vi.stubGlobal("matchMedia", () => ({
+    matches: wide,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(callback: () => void) {
+        observers.push(callback);
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(
+    () => width,
+  );
+  localStorage.clear();
+  sessionStorage.clear();
+  history.replaceState(null, "", "/");
+  selectedWorkspace.set("__home__");
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const region = (name: string) => screen.findByRole("region", { name });
+const files = async (name: string) =>
+  within(await region(name)).findAllByRole("button", { name: /^file/ });
+const titles = () =>
+  screen
+    .getAllByRole("region")
+    .flatMap((r) => r.querySelector("h2")?.textContent ?? []);
+const placeOf = (el: HTMLElement) => [el.style.gridColumn, el.style.gridRow];
+
+describe("Home on a tablet", () => {
+  it("is the desktop's first layout while that was never changed", async () => {
+    render(<App />);
+    await files("Recently opened");
+    expect(titles()).toEqual([
+      "Suggestions",
+      "Continue watching",
+      "Favorites",
+      "Recently opened",
+    ]);
+    expect(placeOf(await region("Suggestions"))).toEqual([
+      "1 / span 4",
+      "1 / span 2",
+    ]);
+    expect(placeOf(await region("Favorites"))).toEqual([
+      "3 / span 2",
+      "3 / span 1",
+    ]);
+  });
+
+  it("closes a gap above a module, as the desktop does", async () => {
+    home.layout = [
+      module("favorites"),
+      module("added", { x: 1, y: 3, w: 2, h: 3 }),
+    ];
+    render(<App />);
+    await files("Recently added");
+    expect(placeOf(await region("Recently added"))).toEqual([
+      "2 / span 2",
+      "2 / span 3",
+    ]);
+  });
+
+  it("is one column in reading order where there is no room for more", async () => {
+    width = 700;
+    home.layout = [
+      module("added", { x: 2, w: 2 }),
+      module("favorites", { w: 2 }),
+    ];
+    render(<App />);
+    await files("Recently added");
+    expect(titles()).toEqual(["Favorites", "Recently added"]);
+    expect(placeOf(await region("Recently added"))).toEqual(["", ""]);
+  });
+
+  it("is not the layout on a phone", async () => {
+    wide = false;
+    width = 374;
+    home.layout = [module("added")];
+    render(<App />);
+    await files("Recently opened");
+    expect(titles()).toEqual([
+      "Suggestions",
+      "Continue watching",
+      "Favorites",
+      "Recently opened",
+    ]);
+  });
+
+  it.each(["list", "list-medium", "list-large"] as const)(
+    "lists the files of a %s",
+    async (view) => {
+      home.layout = [module("music", { view })];
+      render(<App />);
+      const [first] = await files("Recently opened music");
+      expect(first.dataset.slot).toBe("media-row");
+    },
+  );
+
+  it("shows a smart collection under its name", async () => {
+    home.layout = [module("saved:x")];
+    home.collections = [collection({ q: "sea", kinds: ["video"] })];
+    render(<App />);
+    await files("Trips");
+    expect(searches).toHaveLength(1);
+    expect(searches[0]).toMatchObject({ q: "sea", kinds: ["video"] });
+  });
+
+  it("says so when a smart collection is gone, and searches for nothing", async () => {
+    home.layout = [module("saved:x")];
+    render(<App />);
+    const gone = await region("Deleted smart collection");
+    within(gone).getByText("This smart collection is no longer available");
+    expect(within(gone).queryByRole("button")).toBeNull();
+    expect(searches).toEqual([]);
+  });
+
+  it("says so when the desktop's Home has no modules", async () => {
+    home.layout = [];
+    render(<App />);
+    await screen.findByText("There is nothing on Home yet.");
+  });
+
+  it("keeps the modules and their files as it is turned", async () => {
+    home.layout = [
+      module("favorites", { w: 2 }),
+      module("added", { x: 2, w: 2 }),
+    ];
+    render(<App />);
+    await files("Recently added");
+    const before = await region("Recently added");
+    expect(placeOf(before)[0]).toBe("3 / span 2");
+    const asked = searches.length;
+    width = 700;
+    act(() => observers.forEach((measure) => measure()));
+    expect(placeOf(before)[0]).toBe("");
+    expect(await region("Recently added")).toBe(before);
+    expect(await files("Recently added")).toHaveLength(2);
+    expect(searches).toHaveLength(asked);
+  });
+});
