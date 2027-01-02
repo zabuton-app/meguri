@@ -1,6 +1,14 @@
 // The app's shell while Home is the active workspace: what it shows, what it
 // leaves alone, and the ways out.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  beforeAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import {
   act,
   fireEvent,
@@ -196,6 +204,11 @@ const withDefaultSearch = (query: SearchQuery) =>
     defaultId: "s",
     needsImport: false,
   });
+
+// The route loads it when it is first shown, which the first test would wait for.
+beforeAll(async () => {
+  await import("@/home/HomeView");
+});
 
 describe("the shell on Home", () => {
   it("shows the modules without the list's controls", async () => {

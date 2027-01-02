@@ -125,7 +125,11 @@ export default function HomeView({
 
   return (
     <ScrollArea className="h-full" fillViewport>
-      <div data-slot="home-view" className="min-w-0 p-4 pt-2">
+      <div
+        data-slot="home-view"
+        // A module on its way to a new place is no reason to scroll sideways.
+        className="min-w-0 overflow-x-clip p-4 pt-2"
+      >
         <div ref={rootRef}>
           {width !== null && modules && (
             <>

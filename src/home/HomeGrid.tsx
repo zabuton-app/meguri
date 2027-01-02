@@ -88,7 +88,8 @@ export function HomeGrid({
         }}
         resizeConfig={{
           enabled: editing,
-          handles: ["e", "s", "se"],
+          // It would only hide them.
+          handles: editing ? ["e", "s", "se"] : [],
           handleComponent: resizeHandle,
         }}
         onDragStart={begin}

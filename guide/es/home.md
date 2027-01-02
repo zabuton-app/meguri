@@ -13,6 +13,20 @@ Haz clic en un archivo para abrirlo. Los botones anterior y siguiente recorren e
 
 Un archivo que guardas en varios sitios aparece una sola vez en Inicio. **Ver todo** muestra todas las copias.
 
+## Organizar Inicio
+
+Inicio está formado por módulos, como Sugerencias o Favoritos. Pulsa **Editar Inicio**, arriba a la derecha, para organizarlos, y **Listo** al terminar. Cada cambio se guarda en el momento.
+
+- **Mover**: arrastra un módulo por su encabezado. El marco discontinuo indica dónde quedará.
+- **Cambiar el tamaño**: arrastra el borde derecho, el inferior o la esquina entre ambos. El ancho va en cuartos de la ventana.
+- **Qué muestra y cómo**: el primer menú del encabezado cambia el contenido y el segundo la forma de mostrarlo: mural de fotos, carrusel o cuadrícula. Además de las selecciones anteriores, puedes elegir **Añadidos recientemente**, **Música abierta recientemente** y tus [colecciones inteligentes](collections.md), salvo las limitadas a una carpeta.
+- **Añadir** coloca un módulo nuevo en el primer hueco libre. La **×** de un encabezado quita ese módulo.
+- **Restablecer** recupera la disposición original.
+
+El botón de las cuatro flechas del encabezado mueve el módulo y cambia su tamaño sin arrastrar, así que también sirve con el teclado.
+
+En una ventana estrecha los módulos se apilan en una columna y no se pueden organizar. Tu disposición vuelve cuando la ventana es lo bastante ancha.
+
 ## Ajustes
 
 En **Ajustes**, en la sección **Inicio**:

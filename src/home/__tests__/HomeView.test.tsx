@@ -380,9 +380,13 @@ describe("editing Home", () => {
   it("starts and ends with its buttons", async () => {
     setup();
     await ready();
+    const handles = () =>
+      document.querySelectorAll('[data-slot="home-resize-handle"]').length;
     expect(pickers()).toBe(0);
+    expect(handles()).toBe(0);
     await edit();
     expect(pickers()).toBe(8);
+    expect(handles()).toBe(12);
     expect(screen.queryByRole("button", { name: "Edit Home" })).toBeNull();
     fireEvent.click(button("Done"));
     expect(pickers()).toBe(0);
