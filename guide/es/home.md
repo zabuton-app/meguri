@@ -7,11 +7,25 @@
 - **Favoritos**: tus archivos favoritos, primero los más nuevos de la biblioteca.
 - **Abiertos recientemente**: los últimos archivos que abriste.
 
-Haz clic en un archivo para abrirlo. Los botones anterior y siguiente recorren entonces la selección desde la que lo abriste. Pasa el ratón por una tarjeta para añadir el archivo a tus favoritos o a Ver más tarde. Con el teclado, las flechas mueven entre las tarjetas e Intro abre una.
+Haz clic en un archivo para abrirlo. Los botones anterior y siguiente recorren entonces la selección desde la que lo abriste. Cada tarjeta muestra un corazón si el archivo es favorito, un reloj si está en Ver más tarde, y sus estrellas; en el mural de fotos, las estrellas solo si lo has valorado. Pasa el ratón por una tarjeta para valorar el archivo o añadirlo a tus favoritos o a Ver más tarde. Con el teclado, las flechas mueven entre las tarjetas e Intro abre una.
 
 **Ver todo** te lleva de Inicio al espacio de trabajo **Todo**, filtrado por esa selección. **Abrir en Descubrir** muestra las sugerencias de una en una en [Descubrir](discovery.md). Buscar desde Inicio o hacer clic en una etiqueta también te lleva a **Todo**.
 
 Un archivo que guardas en varios sitios aparece una sola vez en Inicio. **Ver todo** muestra todas las copias.
+
+## Organizar Inicio
+
+Inicio está formado por módulos, como Sugerencias o Favoritos. Pulsa el lápiz junto a **Inicio** en la barra de título (**Editar Inicio**) para organizarlos, y **Listo** al terminar. Cada cambio se guarda en el momento.
+
+- **Mover**: arrastra un módulo por su encabezado. El marco discontinuo indica dónde quedará.
+- **Cambiar el tamaño**: arrastra el borde derecho, el inferior o la esquina entre ambos. El ancho va en cuartos de la ventana.
+- **Qué muestra y cómo**: el primer menú del encabezado cambia el contenido y el segundo la forma de mostrarlo: mural de fotos, carrusel o cuadrícula. Además de las selecciones anteriores, puedes elegir **Añadidos recientemente**, **Música abierta recientemente** y tus [colecciones inteligentes](collections.md), salvo las limitadas a una carpeta.
+- **Añadir** coloca un módulo nuevo en el primer hueco libre. La **×** de un encabezado quita ese módulo.
+- **Restablecer** recupera la disposición original.
+
+El botón de las cuatro flechas del encabezado mueve el módulo y cambia su tamaño sin arrastrar, así que también sirve con el teclado.
+
+En una ventana estrecha los módulos se apilan en una columna y no se pueden organizar. Tu disposición vuelve cuando la ventana es lo bastante ancha.
 
 ## Ajustes
 

@@ -1,6 +1,14 @@
 // Home's suggestions opened in Discovery: the same files, whatever order was
 // last picked there.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  beforeAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { Route, Routes } from "react-router";
 import type { FileRow } from "@/ipc/types";
@@ -28,6 +36,7 @@ vi.mock("@/ipc/client", () => ({
     smartCollectionsList: () =>
       Promise.resolve({ collections: [], defaultId: null, needsImport: false }),
     scanUnreadableWorkspaces: () => Promise.resolve([]),
+    homeLayoutGet: () => Promise.resolve(null),
     peersGet: () =>
       Promise.resolve({
         enabled: false,
@@ -92,6 +101,11 @@ beforeEach(() => {
   );
 });
 afterEach(() => localStorage.clear());
+
+// The route loads it when it is first shown, which the first test would wait for.
+beforeAll(async () => {
+  await import("@/home/HomeView");
+});
 
 describe("Discovery opened from Home's suggestions", () => {
   it("shows them in their order, and leaves the order picked there", async () => {

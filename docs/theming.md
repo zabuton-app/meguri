@@ -169,11 +169,13 @@ These parts carry a `data-slot` attribute.
 | `search-trigger`   | The search in the title bar                     |
 | `status-bar`       | Footer                                          |
 | `audio-player-bar` | Audio player at the bottom                      |
-| `media-card`       | A file in the grid                              |
+| `media-card`       | A file in the grid, and on Home                 |
 | `media-row`        | A file in the list                              |
 | `folder-card`      | A folder in the grid                            |
 | `folder-row`       | A folder in the list                            |
 | `modal-panel`      | Full-size windows (settings, file details, ...) |
+
+[Home](#home) has parts of its own.
 
 The title bar and the rail are one frame, and the content panel is set into
 it with rounded corners. To recolor the frame, set `--c-chrome` rather than
@@ -239,6 +241,48 @@ To change one of them anyway, leave the selected items out with
 `:not([data-selected])`.
 
 Radius, spacing, `outline` and `filter` are free to change.
+
+## Home
+
+Home is made of modules, each with a heading and a few cards. A card is a
+`media-card`, as in the grid, so what a theme does to those applies here too.
+
+| `data-slot`          | Part                                  |
+| -------------------- | ------------------------------------- |
+| `home-view`          | Everything on Home                    |
+| `home-module`        | A module                              |
+| `home-module-header` | Its heading and the buttons beside it |
+| `home-module-title`  | The heading                           |
+| `home-module-body`   | The box its cards fill                |
+| `home-card-picture`  | Its thumbnail                         |
+| `home-card-caption`  | Its name and the line under it        |
+
+A module also says what it shows and how:
+
+- `data-query` is `suggestions`, `continue` (continue watching), `favorites`,
+  `opened` (recently opened), `added` (recently added) or `music` (recently
+  opened music), or `saved:` and an ID for a smart collection.
+- `data-view` is `wall`, `carousel` or `grid`.
+
+```css
+/* Every card, in the grid and on Home: an outline and a hard shadow */
+[data-slot="media-card"] {
+  border-width: 2px;
+  border-radius: 16px;
+  filter: drop-shadow(4px 4px 0 #2b2622);
+}
+[data-slot="media-card"]:not([data-selected], [aria-current]) {
+  border-color: #2b2622;
+}
+/* Only the suggestions on Home */
+[data-slot="home-module"][data-query="suggestions"] [data-slot="media-card"] {
+  border-radius: 8px;
+}
+```
+
+The places and sizes of the modules are set by arranging Home, and how many
+cards fit is worked out from them. Leave the `width`, `height`, `margin` and
+`padding` of the modules and their bodies alone, or the cards no longer fit.
 
 ## On a phone
 

@@ -1,6 +1,14 @@
 // The app's shell while Home is the active workspace: what it shows, what it
 // leaves alone, and the ways out.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  beforeAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import {
   act,
   fireEvent,
@@ -43,6 +51,7 @@ const mocks = vi.hoisted(() => ({
   smartCollectionsList: vi.fn<() => Promise<unknown>>(),
   scanStart: vi.fn<() => Promise<unknown>>(),
   scanUnreadableWorkspaces: vi.fn<() => Promise<string[]>>(),
+  homeLayoutGet: () => Promise.resolve(null),
 }));
 const scanDone = vi.hoisted(() => ({
   handlers: new Set<(done: unknown) => void>(),
@@ -196,6 +205,11 @@ const withDefaultSearch = (query: SearchQuery) =>
     needsImport: false,
   });
 
+// The route loads it when it is first shown, which the first test would wait for.
+beforeAll(async () => {
+  await import("@/home/HomeView");
+});
+
 describe("the shell on Home", () => {
   it("shows the modules without the list's controls", async () => {
     await setup();
@@ -279,6 +293,22 @@ describe("the shell on Home", () => {
 });
 
 describe("leaving Home", () => {
+  it("ends arranging it, which the title bar starts", async () => {
+    const qc = await setup();
+    const pencil = () => screen.queryByRole("button", { name: "Edit Home" });
+    const header = document.querySelector('[data-slot="home-header"]');
+    expect(header?.contains(pencil())).toBe(true);
+    fireEvent.click(pencil()!);
+    expect(screen.getByRole("button", { name: "Done" })).toBeTruthy();
+    for (const id of [WS_ID, HOME_ID]) {
+      active = id;
+      await act(() => qc.refetchQueries({ queryKey: ["app_status"] }));
+      await (id === HOME_ID ? card(31) : listShown());
+      expect(pencil() !== null).toBe(id === HOME_ID);
+    }
+    expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
+  });
+
   it.each(["grid", "timeline", "graph"])(
     "opens All on what a module lists, from the %s view",
     async (view) => {

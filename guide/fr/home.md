@@ -7,11 +7,25 @@
 - **Favoris** : vos fichiers favoris, les plus récents de la bibliothèque en premier.
 - **Ouverts récemment** : les derniers fichiers que vous avez ouverts.
 
-Cliquez sur un fichier pour l'ouvrir. Les boutons précédent et suivant parcourent alors la sélection d'où vous l'avez ouvert. Survolez une carte pour ajouter le fichier à vos favoris ou à la liste À regarder plus tard. Au clavier, les flèches passent d'une carte à l'autre et Entrée en ouvre une.
+Cliquez sur un fichier pour l'ouvrir. Les boutons précédent et suivant parcourent alors la sélection d'où vous l'avez ouvert. Chaque carte affiche un cœur si le fichier est un favori, une horloge s'il est dans À regarder plus tard, et ses étoiles ; sur le mur de photos, les étoiles seulement s'il est noté. Survolez une carte pour noter le fichier, ou l'ajouter à vos favoris ou à la liste À regarder plus tard. Au clavier, les flèches passent d'une carte à l'autre et Entrée en ouvre une.
 
 **Tout voir** quitte l'accueil pour l'espace de travail **Tout**, filtré selon cette sélection. **Ouvrir dans Découverte** montre les suggestions une par une dans [Découverte](discovery.md). Une recherche lancée depuis l'accueil ou un clic sur une étiquette mène aussi à **Tout**.
 
 Un fichier conservé à plusieurs endroits n'apparaît qu'une fois sur l'accueil. **Tout voir** affiche toutes les copies.
+
+## Organiser l'accueil
+
+L'accueil est composé de modules, comme Suggestions ou Favoris. Cliquez sur le crayon à côté de **Accueil** dans la barre de titre (**Modifier l'accueil**) pour les organiser, puis sur **Terminé**. Chaque changement est enregistré aussitôt.
+
+- **Déplacer** : faites glisser un module par son en-tête. Le cadre en pointillés montre où il se placera.
+- **Redimensionner** : faites glisser le bord droit, le bord inférieur ou l'angle entre les deux. La largeur va par quarts de la fenêtre.
+- **Contenu et affichage** : le premier menu de l'en-tête change le contenu, le second la façon de l'afficher : mur de photos, carrousel ou grille. En plus des sélections ci-dessus, vous pouvez choisir **Ajoutés récemment**, **Musique ouverte récemment** et vos [collections intelligentes](collections.md), sauf celles limitées à un dossier.
+- **Ajouter** place un nouveau module au premier endroit libre. La **×** d'un en-tête retire ce module.
+- **Réinitialiser** rétablit la disposition d'origine.
+
+Le bouton aux quatre flèches de l'en-tête déplace et redimensionne le module sans glisser : il fonctionne donc aussi au clavier.
+
+Dans une fenêtre étroite, les modules sont empilés sur une colonne et ne peuvent pas être organisés. Votre disposition revient dès que la fenêtre est assez large.
 
 ## Paramètres
 

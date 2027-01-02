@@ -22,6 +22,7 @@ interface Props {
   favorite: boolean | number;
   size?: number;
   className?: string;
+  tabIndex?: number;
 }
 
 export function FavoriteButton({
@@ -30,6 +31,7 @@ export function FavoriteButton({
   favorite,
   size = 16,
   className,
+  tabIndex,
 }: Props) {
   const { t } = useI18n();
   // A paired PC's file. Read from the ID rather than useReadOnly: a list
@@ -53,6 +55,7 @@ export function FavoriteButton({
   return (
     <button
       type="button"
+      tabIndex={tabIndex}
       // Prevent the surrounding Link / row click from navigating.
       onClick={(e) => {
         e.preventDefault();

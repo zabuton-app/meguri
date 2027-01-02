@@ -658,9 +658,18 @@ filter and view mode are kept but neither shown nor searched with; the ways out
 their own (`goToAll`).
 
 - **Modules** (`modules.ts`). A module pairs a query (which files) with a view
-  (how they are arranged), a size and a place on a grid of four columns. The
-  layout is the constant `DEFAULT_LAYOUT`. Under 900 px of width the modules
-  stack in one column.
+  (how they are arranged), a size and a place on a grid of four columns. Under
+  900 px of width the modules stack in one column.
+- **The layout** (`useHomeLayout.ts`) is the setting `homeLayout`, a list of
+  modules. It is null until the user changes something, and `DEFAULT_LAYOUT`
+  is shown, so a better default reaches everyone who never edited. An empty
+  list is a Home whose modules were all removed.
+- **Edit mode** is started from the pencil beside Home's name in the title bar
+  (`HomeEditButton`), so its state is the shell's; leaving Home ends it. `HomeGrid.tsx`
+  places the modules with react-grid-layout in and out of edit mode, which
+  only turns dragging and resizing on. Each finished change is saved at once.
+  The menu of a module does the same without a pointer, through the functions
+  in `layout.ts`, as the library has no keyboard support.
 - **Queries** (`useModuleFiles.ts`). Each but Suggestions is a `files_search`
   of one page, cached under `["files_search", HOME_ID, ...]`, so the helpers
   that patch or invalidate search results reach it. `QUERY_FILTERS` is both

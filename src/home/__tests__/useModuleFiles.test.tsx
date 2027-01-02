@@ -24,7 +24,7 @@ vi.mock("@/ipc/client", () => ({
 }));
 
 const { useModuleFiles } = await import("../useModuleFiles");
-const { SUGGESTIONS_KEY } = await import("../modules");
+const { QUERY_FILTERS, SUGGESTIONS_KEY } = await import("../modules");
 
 const row = (id: number, over: Partial<FileRow> = {}): FileRow => ({
   ...sampleFileRow,
@@ -35,13 +35,18 @@ const row = (id: number, over: Partial<FileRow> = {}): FileRow => ({
 const ids = (files: FileRow[]) => files.map((f) => f.id);
 
 function setup(
-  query: Parameters<typeof useModuleFiles>[0],
+  query: keyof typeof QUERY_FILTERS,
   qc: QueryClient = createTestQueryClient(),
 ) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={qc}>{children}</QueryClientProvider>
   );
-  return { qc, ...renderHook(() => useModuleFiles(query), { wrapper }) };
+  return {
+    qc,
+    ...renderHook(() => useModuleFiles(query, QUERY_FILTERS[query]), {
+      wrapper,
+    }),
+  };
 }
 
 beforeEach(() => {
@@ -69,14 +74,17 @@ describe("a module's files", () => {
     ]);
   });
 
-  it("leave out files never opened from Recently opened", async () => {
-    mocks.filesSearch.mockResolvedValue({
-      items: [row(1), row(2, { lastAccessedAt: null })],
-      nextCursor: null,
-    });
-    const { result } = setup("opened");
-    await waitFor(() => expect(ids(result.current.files)).toEqual([1]));
-  });
+  it.each(["opened", "music"] as const)(
+    "leave out files never opened from %s",
+    async (query) => {
+      mocks.filesSearch.mockResolvedValue({
+        items: [row(1), row(2, { lastAccessedAt: null })],
+        nextCursor: null,
+      });
+      const { result } = setup(query);
+      await waitFor(() => expect(ids(result.current.files)).toEqual([1]));
+    },
+  );
 
   describe("with one content in several places", () => {
     const copies = [
@@ -184,5 +192,19 @@ describe("the suggestions", () => {
     expect(result.current.files).toEqual([]);
     await act(() => qc.invalidateQueries({ queryKey: SUGGESTIONS_KEY }));
     await waitFor(() => expect(result.current.files).toHaveLength(2));
+  });
+
+  it("are none for a deleted smart collection, whatever another one found", async () => {
+    const qc = createTestQueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+    );
+    // No condition of its own: the same search as having none at all.
+    const all = renderHook(() => useModuleFiles("saved:all", {}), { wrapper });
+    await waitFor(() => expect(all.result.current.files).toHaveLength(1));
+    const gone = renderHook(() => useModuleFiles("saved:gone", null), {
+      wrapper,
+    });
+    expect(gone.result.current.files).toEqual([]);
   });
 });

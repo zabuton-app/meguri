@@ -22,6 +22,7 @@ vi.mock("electron", () => ({
 const { Workspaces } = await import("../../core/workspaces.js");
 const { ALL_ID, HOME_ID } = await import("../../../shared/workspaceIds.js");
 const { setRendererIndex } = await import("../../core/appUrl.js");
+const { updateConfig, withSettings } = await import("../../core/appConfig.js");
 const { registerHomeHandlers } = await import("../home.js");
 const { registerStatusHandlers } = await import("../status.js");
 const { registerWorkspaceHandlers } = await import("../workspaces.js");
@@ -98,5 +99,58 @@ describe("Home over IPC", () => {
     expect(emit).toHaveBeenCalledWith("workspace:changed", {
       activeId: ALL_ID,
     });
+  });
+});
+
+describe("Home's layout", () => {
+  const a = { id: "a", query: "added", view: "grid", x: 0, y: 0, w: 2, h: 1 };
+  const unknown = { ...a, id: "b", view: "hologram" };
+  const store = (layout: unknown) =>
+    withSettings((db) =>
+      db
+        .prepare("INSERT OR REPLACE INTO app_settings VALUES (?, ?)")
+        .run("homeLayout", JSON.stringify(layout)),
+    );
+  const stored = () =>
+    withSettings((db) =>
+      JSON.parse(
+        db
+          .prepare("SELECT value FROM app_settings WHERE key = 'homeLayout'")
+          .pluck()
+          .get() as string,
+      ),
+    )?.value as unknown;
+
+  it("is null until it is changed", async () => {
+    expect(await invoke("home_layout_get")).toBeNull();
+  });
+
+  it("is kept, an empty one too", async () => {
+    for (const layout of [[a, { ...a, id: "s", query: "saved:x" }], [], null]) {
+      await invoke("home_layout_set", layout);
+      expect(await invoke("home_layout_get")).toEqual(layout);
+    }
+  });
+
+  it("loses only the modules that cannot be read, and only when read", async () => {
+    const layout = [a, unknown, { ...a, id: "c", x: 3 }, { ...a }];
+    store(layout);
+    expect(await invoke("home_layout_get")).toEqual([a]);
+    // A newer version wrote it: changing something else leaves it alone.
+    updateConfig((c) => ({ ...c, noteTemplate: "x" }));
+    expect(stored()).toEqual(layout);
+  });
+
+  it("is the default again when no module can be read", async () => {
+    store([unknown]);
+    expect(await invoke("home_layout_get")).toBeNull();
+    store("nonsense");
+    expect(await invoke("home_layout_get")).toBeNull();
+  });
+
+  it("refuses a layout that does not fit", async () => {
+    await expect(invoke("home_layout_set", [{ ...a, w: 5 }])).rejects.toThrow();
+    await expect(invoke("home_layout_set", [{ ...a, x: 3 }])).rejects.toThrow();
+    await expect(invoke("home_layout_set", [a, a])).rejects.toThrow();
   });
 });

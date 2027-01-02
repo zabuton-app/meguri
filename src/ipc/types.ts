@@ -16,6 +16,8 @@ export type {
   HistoryEntryRow,
   HistoryPage,
   HistoryQuery,
+  HomeLayout,
+  HomeModule,
   HomeSettings,
   Kind,
   MissingFileRow,

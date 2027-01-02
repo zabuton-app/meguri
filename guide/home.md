@@ -7,11 +7,25 @@
 - **Favorites** — your favorite files, the newest in the library first.
 - **Recently opened** — the files you opened last.
 
-Click a file to open it. The previous and next buttons then follow the selection you opened it from. Point at a card to add the file to your favorites or to Watch Later. With the keyboard, the arrow keys move between the cards and Enter opens one.
+Click a file to open it. The previous and next buttons then follow the selection you opened it from. Each card shows a heart if the file is a favorite, a clock if it is in Watch Later, and its stars; on the photo wall, the stars only once it is rated. Point at a card to rate the file, or to add it to your favorites or to Watch Later. With the keyboard, the arrow keys move between the cards and Enter opens one.
 
 **See all** leaves Home for the **All** workspace, with that selection as its filter. **Open in Discovery** shows the suggestions one at a time in [Discovery](discovery.md). Searching from Home, or clicking a tag, also takes you to **All**.
 
 A file you keep in several places appears only once on Home. **See all** lists every copy.
+
+## Arrange Home
+
+Home is made of modules, such as Suggestions or Favorites. Press the pencil beside **Home** in the title bar (**Edit Home**) to arrange them, and **Done** when you are finished. Every change is saved as you make it.
+
+- **Move** a module by dragging its header. The dashed frame shows where it will land.
+- **Resize** it by dragging its right edge, its bottom edge or the corner between them. The width goes in quarters of the window.
+- **Change what it shows** with the first menu in its header, and **how** with the second: a photo wall, a carousel or a grid. Besides the selections above you can choose **Recently added**, **Recently opened music**, and your [smart collections](collections.md), except those limited to a folder.
+- **Add** puts a new module in the first free place. The **×** in a header removes that module.
+- **Reset to default** brings the original arrangement back.
+
+The button with the four arrows in a header moves and resizes the module without dragging, so it works from the keyboard too.
+
+In a narrow window the modules are stacked in one column and cannot be arranged. Your arrangement returns once the window is wide enough.
 
 ## Settings
 

@@ -11,31 +11,35 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { WatchLaterMembership } from "@/hooks/useWatchLater";
 import { useI18n } from "@/i18n/I18nProvider";
-import type { FileRow } from "@/ipc/types";
+import type { FileRow, SearchQuery } from "@/ipc/types";
 import { mediaSortId } from "@/lib/mediaSortId";
 import { cn } from "@/lib/utils";
 import { markShown } from "@/routes/Discover/utils";
 import { detailLine } from "./detailLine";
 import { HomeCard } from "./HomeCard";
-import { QUERY_TITLES, type HomeModuleSpec, type HomeQueryId } from "./modules";
+import { HEADER_HEIGHT } from "./metrics";
+import { ModuleEditHeader, type ModuleEdit } from "./ModuleEditHeader";
+import type { HomeModuleSpec } from "./modules";
+import { useHomeQuery } from "./useHomeQuery";
 import { useModuleFiles } from "./useModuleFiles";
 import { HOME_VIEWS } from "./views";
-
-/** The heading, above the view's box. */
-export const HEADER_HEIGHT = 36;
 
 interface Props {
   spec: HomeModuleSpec;
   /** The view's box, in pixels. */
   width: number;
   height: number;
-  /** Where the module goes. */
-  style: CSSProperties;
+  /** Its height, where no grid gives it one. */
+  style?: CSSProperties;
   mediaBase: string;
   active: boolean;
   watchLater: WatchLaterMembership;
-  onSeeAll: (query: HomeQueryId, files: FileRow[]) => void;
+  /** To all of what the module lists: null for Discovery. */
+  onSeeAll: (conditions: SearchQuery | null, files: FileRow[]) => void;
   onTouch: (file: FileRow, files: FileRow[]) => void;
+  onRemove: () => void;
+  /** While Home is being edited. */
+  edit?: ModuleEdit;
 }
 
 export function HomeModule({
@@ -48,11 +52,17 @@ export function HomeModule({
   watchLater,
   onSeeAll,
   onTouch,
+  onRemove,
+  edit,
 }: Props) {
   const { t, lang } = useI18n();
   const titleId = useId();
   const { query } = spec;
-  const { files, loading, error, reload, reloading } = useModuleFiles(query);
+  const { title, filter, missing } = useHomeQuery(query);
+  const { files, loading, error, reload, reloading } = useModuleFiles(
+    query,
+    filter,
+  );
   const suggested = query === "suggestions";
   const View = HOME_VIEWS[spec.view];
 
@@ -80,47 +90,71 @@ export function HomeModule({
   return (
     <section
       data-slot="home-module"
+      data-query={query}
+      data-view={spec.view}
       aria-labelledby={titleId}
       style={style}
-      className="flex min-w-0 flex-col"
+      className="flex h-full min-w-0 flex-col"
     >
       <div
+        data-slot="home-module-header"
         className="flex shrink-0 items-start gap-1"
         style={{ height: HEADER_HEIGHT }}
       >
         <h2
           id={titleId}
-          className="truncate text-base font-semibold leading-7 text-bright-fg"
+          data-slot="home-module-title"
+          className={
+            edit
+              ? "sr-only"
+              : "truncate text-base font-semibold leading-7 text-bright-fg"
+          }
         >
-          {t(QUERY_TITLES[query])}
+          {title}
         </h2>
-        {suggested && (
-          <Button
-            variant="ghost"
-            size="compact"
-            className="w-7 px-0 text-muted"
-            title={t("home.refreshSuggestions")}
-            aria-label={t("home.refreshSuggestions")}
-            onClick={reload}
-            disabled={reloading}
-          >
-            <RefreshCw className={cn(reloading && "animate-spin")} />
-          </Button>
+        {edit ? (
+          <ModuleEditHeader
+            spec={spec}
+            title={title}
+            edit={edit}
+            onRemove={onRemove}
+          />
+        ) : (
+          <>
+            {suggested && (
+              <Button
+                variant="ghost"
+                size="compact"
+                className="w-7 px-0 text-muted"
+                title={t("home.refreshSuggestions")}
+                aria-label={t("home.refreshSuggestions")}
+                onClick={reload}
+                disabled={reloading}
+              >
+                <RefreshCw className={cn(reloading && "animate-spin")} />
+              </Button>
+            )}
+            {(suggested || filter) && (
+              <Button
+                variant="ghost"
+                size="compact"
+                className="ml-auto gap-1 text-muted"
+                onClick={() => onSeeAll(filter, files)}
+                // Discovery would open on nothing.
+                disabled={suggested && files.length === 0}
+              >
+                {t(suggested ? "home.openInDiscovery" : "home.seeAll")}
+                <ChevronRight />
+              </Button>
+            )}
+          </>
         )}
-        <Button
-          variant="ghost"
-          size="compact"
-          className="ml-auto gap-1 text-muted"
-          onClick={() => onSeeAll(query, files)}
-          // Discovery would open on nothing.
-          disabled={suggested && files.length === 0}
-        >
-          {t(suggested ? "home.openInDiscovery" : "home.seeAll")}
-          <ChevronRight />
-        </Button>
       </div>
       <div
-        className="min-h-0"
+        data-slot="home-module-body"
+        className={cn("min-h-0", edit && "opacity-60")}
+        // Arranging must not open a file.
+        inert={edit !== undefined}
         style={{ height }}
         onPointerDownCapture={touch}
         onKeyDownCapture={touch}
@@ -182,7 +216,16 @@ export function HomeModule({
                 </Button>
               </>
             ) : (
-              <p>{t("home.moduleEmpty")}</p>
+              <>
+                <p>
+                  {t(missing ? "home.savedSearchGone" : "home.moduleEmpty")}
+                </p>
+                {missing && (
+                  <Button variant="outline" size="compact" onClick={onRemove}>
+                    {t("home.removeModule")}
+                  </Button>
+                )}
+              </>
             )}
           </div>
         )}

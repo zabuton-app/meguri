@@ -136,13 +136,23 @@ export function defaultQueryOf(
   const collection = defaultId
     ? collections.find((c) => c.id === defaultId)
     : undefined;
-  if (!collection) return null;
+  return collection ? conditionsOf(collection) : null;
+}
+
+/** Without the manual order, which only a collection has. */
+function conditionsOf(collection: SmartCollection): SearchQuery {
   const query = cleanConditions(collection.query);
   if (query.sort === MANUAL_SORT) {
     delete query.sort;
     delete query.sortDir;
   }
   return query;
+}
+
+/** What a saved search finds over every workspace, as Home lists it. Null for
+ *  one limited to a folder, which lies in a single workspace. */
+export function savedFilter(collection: SmartCollection): SearchQuery | null {
+  return collection.query.folder ? null : conditionsOf(collection);
 }
 
 /**

@@ -312,8 +312,8 @@ holding the workspace's generated files.
   settings: `roots`, `activePath` and `workspaceEmojis` (owned by
   `Workspaces`), plus `update`, `logo`, `autoTag`, `customCss`,
   `cssTheme`, `scanExclusions`, `noteTemplate` (the Markdown a new note
-  starts from, #345) and `home` (the two settings of Home). They live in the library's `app_settings`
-  table (see
+  starts from, #345), `home` and `homeLayout` (the two settings of Home, and
+  its modules). They live in the library's `app_settings` table (see
   [Data Model](data-model.md#app-settings)), one row per field, so they share
   its daily backup, check and restore. Each owner writes only its own fields
   through `updateConfig()`, which reads the stored settings, applies the change

@@ -2,12 +2,13 @@
 // by the app's shell (routes/Home) in place of the list while Home is the
 // active workspace.
 import {
+  useCallback,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -15,48 +16,47 @@ import { useNavigate } from "react-router";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { getFocusedFile } from "@/hooks/useFocusedFile";
 import { useWatchLater } from "@/hooks/useWatchLater";
-import type { FileRow } from "@/ipc/types";
+import { useI18n } from "@/i18n/I18nProvider";
+import type { FileRow, SearchQuery } from "@/ipc/types";
 import { fileHref } from "@/lib/fileHref";
 import { isLayerOnTop, isTyping } from "@/lib/keyTarget";
 import { GRID_BINDINGS, matchAny } from "@/settings/keybindings";
 import { usePreferences } from "@/settings/PreferencesProvider";
-import { HEADER_HEIGHT, HomeModule } from "./HomeModule";
+import { AddModuleMenu, HomeEditBar } from "./HomeEditBar";
+import type { HomeEditing } from "./HomeEditButton";
+import { HomeGrid } from "./HomeGrid";
+import { HomeModule } from "./HomeModule";
+import { addModule, arrange, fromGrid, removeModule, settled } from "./layout";
 import {
-  DEFAULT_LAYOUT,
-  type HomeModuleSpec,
-  type HomeQueryId,
-} from "./modules";
+  HEADER_HEIGHT,
+  outerHeight,
+  outerWidth,
+  ROW_GAP,
+  STACK_BELOW,
+} from "./metrics";
+import type { ModuleEdit } from "./ModuleEditHeader";
+import type { HomeModuleSpec, HomeQueryId } from "./modules";
+import { useHomeLayout } from "./useHomeLayout";
 
-const COLUMNS = 4;
-const COLUMN_GAP = 16;
-const ROW_HEIGHT = 210;
-const ROW_GAP = 30;
-/** Below this the modules stack in one column, in reading order. */
-const STACK_BELOW = 900;
-
-export interface HomeViewScreenProps {
+export interface HomeViewScreenProps extends HomeEditing {
   mediaBase: string;
   /** Home is in front: its keys work. */
   active: boolean;
-  onSeeAll: (query: HomeQueryId, files: FileRow[]) => void;
+  onSeeAll: (conditions: SearchQuery | null, files: FileRow[]) => void;
   /** A card was pressed or had a key pressed on it, which may open it: the
    *  files of its module, in order. */
   onTouch: (file: FileRow, files: FileRow[]) => void;
 }
 
-const outerHeight = (rows: number) => ROW_HEIGHT * rows + ROW_GAP * (rows - 1);
-
-function outerWidth(columns: number, width: number): number {
-  const column = (width - COLUMN_GAP * (COLUMNS - 1)) / COLUMNS;
-  return column * columns + COLUMN_GAP * (columns - 1);
-}
-
 export default function HomeView({
   mediaBase,
   active,
+  editing,
+  onEdit,
   onSeeAll,
   onTouch,
 }: HomeViewScreenProps): ReactNode {
+  const { t } = useI18n();
   const watchLater = useWatchLater();
   const rootRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState<number | null>(null);
@@ -71,51 +71,150 @@ export default function HomeView({
     return () => observer.disconnect();
   }, []);
 
-  useHomeKeys(rootRef, active);
-
   const stacked = width !== null && width < STACK_BELOW;
-  const styleOf = ({ x, y, w, h }: HomeModuleSpec): CSSProperties =>
-    stacked
-      ? { height: outerHeight(h) }
-      : {
-          gridColumn: `${x + 1} / span ${w}`,
-          gridRow: `${y + 1} / span ${h}`,
-        };
+  const { modules: stored, save } = useHomeLayout();
+  const modules = useMemo(() => stored && settled(stored), [stored]);
+  const arranging = editing && !stacked;
+  useHomeKeys(rootRef, active && !arranging);
+  useFocusOnEditing(rootRef, editing);
+  const focusAfterRemoving = useFocusAfterRemoving(rootRef, modules);
+
+  const onAdd = (query: HomeQueryId) => {
+    if (!modules) return;
+    save(addModule(modules, query, crypto.randomUUID()));
+    onEdit(true);
+  };
+  const onRemove = (id: string) => {
+    if (!modules) return;
+    focusAfterRemoving(modules.findIndex((m) => m.id === id));
+    save(removeModule(modules, id));
+  };
+  const editOf = (id: string): ModuleEdit | undefined =>
+    modules && arranging
+      ? {
+          onChange: (patch) =>
+            save(modules.map((m) => (m.id === id ? { ...m, ...patch } : m))),
+          onArrange: (how) => {
+            const next = arrange(modules, id, how);
+            if (next) save(next);
+          },
+          canArrange: (how) => arrange(modules, id, how) !== null,
+        }
+      : undefined;
+
+  const moduleOf = (spec: HomeModuleSpec, width: number) => (
+    <HomeModule
+      key={spec.id}
+      spec={spec}
+      style={stacked ? { height: outerHeight(spec.h) } : undefined}
+      width={stacked ? width : outerWidth(spec.w, width)}
+      height={outerHeight(spec.h) - HEADER_HEIGHT}
+      mediaBase={mediaBase}
+      active={active}
+      watchLater={watchLater}
+      onSeeAll={onSeeAll}
+      onTouch={onTouch}
+      onRemove={() => onRemove(spec.id)}
+      edit={editOf(spec.id)}
+    />
+  );
 
   return (
     <ScrollArea className="h-full" fillViewport>
-      <div data-slot="home-view" className="min-w-0 p-4">
-        <div
-          ref={rootRef}
-          className={stacked ? "flex flex-col" : "grid"}
-          style={{
-            columnGap: COLUMN_GAP,
-            rowGap: ROW_GAP,
-            ...(!stacked && {
-              gridTemplateColumns: `repeat(${COLUMNS}, minmax(0, 1fr))`,
-              gridAutoRows: ROW_HEIGHT,
-            }),
-          }}
-        >
-          {width !== null &&
-            DEFAULT_LAYOUT.map((spec) => (
-              <HomeModule
-                key={spec.id}
-                spec={spec}
-                style={styleOf(spec)}
-                width={stacked ? width : outerWidth(spec.w, width)}
-                height={outerHeight(spec.h) - HEADER_HEIGHT}
-                mediaBase={mediaBase}
-                active={active}
-                watchLater={watchLater}
-                onSeeAll={onSeeAll}
-                onTouch={onTouch}
-              />
-            ))}
+      <div
+        data-slot="home-view"
+        // A module on its way to a new place is no reason to scroll sideways.
+        className="min-w-0 overflow-x-clip p-4 pt-3"
+      >
+        <div ref={rootRef}>
+          {width !== null && modules && (
+            <>
+              {editing && (
+                <HomeEditBar
+                  stacked={stacked}
+                  onDone={() => onEdit(false)}
+                  onAdd={onAdd}
+                  onReset={() => save(null)}
+                />
+              )}
+              {modules.length === 0 ? (
+                <div className="flex flex-col items-center gap-3 py-16 text-sm text-muted">
+                  <p>{t("home.empty")}</p>
+                  {!arranging && <AddModuleMenu onAdd={onAdd} />}
+                </div>
+              ) : stacked ? (
+                <div className="flex flex-col" style={{ rowGap: ROW_GAP }}>
+                  {modules.map((spec) => moduleOf(spec, width))}
+                </div>
+              ) : (
+                <HomeGrid
+                  modules={modules}
+                  width={width}
+                  editing={arranging}
+                  onArranged={(layout) => {
+                    const next = fromGrid(modules, layout);
+                    if (JSON.stringify(next) !== JSON.stringify(modules))
+                      save(next);
+                  }}
+                >
+                  {modules.map((spec) => (
+                    <div key={spec.id}>{moduleOf(spec, width)}</div>
+                  ))}
+                </HomeGrid>
+              )}
+            </>
+          )}
         </div>
       </div>
     </ScrollArea>
   );
+}
+
+/** The focus goes to the edit mode's bar as it starts, and back to the button in
+ *  the title bar as it ends: the one pressed for that goes with the bar. */
+function useFocusOnEditing(
+  rootRef: RefObject<HTMLDivElement | null>,
+  editing: boolean,
+) {
+  const before = useRef(editing);
+  useEffect(() => {
+    if (before.current === editing) return;
+    before.current = editing;
+    const next = editing
+      ? rootRef.current?.querySelector<HTMLElement>(
+          '[data-slot="home-edit-bar"] button',
+        )
+      : editButton();
+    next?.focus();
+  }, [rootRef, editing]);
+}
+
+const editButton = () =>
+  document.querySelector<HTMLElement>('[data-slot="home-edit"]');
+
+/** A removed module takes the focused button with it: the focus goes to the
+ *  module now in its place, or to what adds one. */
+function useFocusAfterRemoving(
+  rootRef: RefObject<HTMLDivElement | null>,
+  modules: readonly HomeModuleSpec[] | undefined,
+): (index: number) => void {
+  const removed = useRef<number | null>(null);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (removed.current === null || !root) return;
+    const menus = root.querySelectorAll<HTMLElement>(
+      '[data-slot="home-module-menu"]',
+    );
+    const next =
+      menus[Math.min(removed.current, menus.length - 1)] ??
+      root.querySelector<HTMLElement>('[data-slot="home-add"]') ??
+      editButton();
+    removed.current = null;
+    next?.focus();
+  }, [rootRef, modules]);
+  return useCallback((index) => {
+    removed.current = index;
+  }, []);
 }
 
 /**
@@ -138,12 +237,12 @@ function useHomeKeys(
       ...root.querySelectorAll<HTMLElement>('[data-slot="home-module"]'),
     ]
       .map((m) => [
-        ...m.querySelectorAll<HTMLElement>('[data-slot="home-card"] > a'),
+        ...m.querySelectorAll<HTMLElement>('[data-slot="media-card"] > a'),
       ])
       .filter((links) => links.length > 0);
 
     const at = document.activeElement;
-    const card = at?.closest('[data-slot="home-card"]');
+    const card = at?.closest('[data-slot="media-card"]');
     const row = modules.findIndex((links) =>
       links.some((link) => link.parentElement === card),
     );

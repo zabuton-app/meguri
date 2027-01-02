@@ -33,9 +33,10 @@ describe("detailLine", () => {
     expect(at(null, 360)).toBe("");
   });
 
-  it("gives a favorite's rating", () => {
-    expect(detailLine("favorites", row({ rating: 4 }), t, "en")).toBe("★★★★");
-    expect(detailLine("favorites", row({ rating: 0 }), t, "en")).toBe("");
+  // The card shows the rating itself, whatever the query.
+  it("adds nothing for a favorite or in a smart collection", () => {
+    expect(detailLine("favorites", row({ rating: 4 }), t, "en")).toBe("");
+    expect(detailLine("saved:x", row({ rating: 3 }), t, "en")).toBe("");
   });
 
   it("dates when a file was opened", () => {
@@ -46,5 +47,12 @@ describe("detailLine", () => {
     expect(detailLine("opened", row({ lastAccessedAt: null }), t, "en")).toBe(
       "",
     );
+  });
+
+  it("dates when a file was added, and when music was opened", () => {
+    const file = row({ addedAt: 1_600_000_000, lastAccessedAt: 1_700_000_000 });
+    const date = (at: number) => formatDate(new Date(at * 1000), "en");
+    expect(detailLine("added", file, t, "en")).toBe(date(1_600_000_000));
+    expect(detailLine("music", file, t, "en")).toBe(date(1_700_000_000));
   });
 });

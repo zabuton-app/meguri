@@ -17,6 +17,7 @@ import type {
   FolderFilesResult,
   FolderListing,
   HistoryPage,
+  HomeLayout,
   HomeSettings,
   LogoId,
   MissingFilesResult,
@@ -55,6 +56,7 @@ import {
   type PeerCodeInspection,
   type PeersState,
   TagRefSchema,
+  HomeLayoutSchema,
   HomeSettingsSchema,
 } from "./schema.js";
 import {
@@ -690,6 +692,8 @@ export const ChannelInputs = {
   logo_images: z.void(),
   home_settings_get: z.void(),
   home_settings_set: HomeSettingsSchema.partial(),
+  home_layout_get: z.void(),
+  home_layout_set: HomeLayoutSchema.nullable(),
   note_template_get: z.void(),
   // The whole template as Markdown; text that is only whitespace clears it.
   note_template_set: z.object({
@@ -982,6 +986,9 @@ export interface ChannelOutputs {
   home_settings_get: HomeSettings;
   // Echoes what was stored, so the switches show what main kept.
   home_settings_set: HomeSettings;
+  // Null while the default modules are in place.
+  home_layout_get: HomeLayout | null;
+  home_layout_set: void;
   // The Markdown a new note starts from, "" for none (#345).
   note_template_get: string;
   // Echoes the stored template, so the renderer caches what main kept.

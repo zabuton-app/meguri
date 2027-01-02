@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   act,
@@ -6,7 +7,12 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import type { FileRow, SearchQuery, WorkspacesList } from "@/ipc/types";
+import type {
+  FileRow,
+  HomeLayout,
+  SearchQuery,
+  WorkspacesList,
+} from "@/ipc/types";
 import { resetShownForTest, shownThisSession } from "@/routes/Discover/utils";
 import { defaultWorkspacesList, sampleFileRow, WS_ID } from "@/test/fixtures";
 import { renderWithProviders } from "@/test/renderWithProviders";
@@ -16,6 +22,10 @@ const mocks = vi.hoisted(() => ({
   filesRandom: vi.fn<(...a: unknown[]) => Promise<FileRow[]>>(),
   workspacesList: vi.fn<() => Promise<WorkspacesList>>(),
   collectionAddFile: vi.fn<(...a: unknown[]) => Promise<unknown>>(),
+  homeLayoutGet: vi.fn<() => Promise<HomeLayout | null>>(),
+  homeLayoutSet: vi.fn<(layout: HomeLayout | null) => Promise<void>>(),
+  scanUnreadableWorkspaces: vi.fn<() => Promise<string[]>>(),
+  smartCollectionsList: vi.fn<() => Promise<unknown>>(),
 }));
 vi.mock("@/ipc/client", () => ({
   api: mocks,
@@ -24,6 +34,8 @@ vi.mock("@/ipc/client", () => ({
 }));
 
 const { default: HomeView } = await import("../HomeView");
+const { HomeEditButton } = await import("../HomeEditButton");
+const { DEFAULT_LAYOUT } = await import("../modules");
 
 const TITLES = [
   "Suggestions",
@@ -48,22 +60,44 @@ const answer = (q: SearchQuery) =>
   page(q.inProgress ? CONTINUED : q.favorite ? FAVORITES : OPENED);
 
 let width = 1200;
+const observers = new Set<(entries: unknown[]) => void>();
+/** The window changes width. */
+const resize = (to: number) =>
+  act(() => {
+    width = to;
+    observers.forEach((notify) => notify([]));
+  });
 
-function setup(props: Partial<Parameters<typeof HomeView>[0]> = {}) {
-  const onSeeAll = vi.fn();
-  const onTouch = vi.fn();
-  renderWithProviders(
-    <HomeView
-      mediaBase="http://media"
-      active
-      onSeeAll={onSeeAll}
-      onTouch={onTouch}
-      {...props}
-    />,
+type Props = Parameters<typeof HomeView>[0];
+
+/** Home with its button, which the title bar has. */
+function Shell(props: Partial<Props> & Pick<Props, "onSeeAll" | "onTouch">) {
+  const [editing, setEditing] = useState(false);
+  const edit = { editing, onEdit: setEditing };
+  return (
+    <>
+      <HomeEditButton {...edit} />
+      <HomeView mediaBase="http://media" active {...edit} {...props} />
+    </>
   );
-  return { onSeeAll, onTouch };
 }
 
+function setup(props: Partial<Props> = {}) {
+  const onSeeAll = vi.fn();
+  const onTouch = vi.fn();
+  const { unmount } = renderWithProviders(
+    <Shell onSeeAll={onSeeAll} onTouch={onTouch} {...props} />,
+  );
+  return { onSeeAll, onTouch, unmount };
+}
+
+/** Where the grid puts a module, and how large. */
+const place = (module: HTMLElement) => {
+  const { transform, width, height } =
+    module.closest<HTMLElement>(".react-grid-item")!.style;
+  const [x, y] = transform.match(/-?[\d.]+(?=px)/g)!;
+  return `${x},${y} ${parseFloat(width)}x${parseFloat(height)}`;
+};
 const region = (name: string) => screen.getByRole("region", { name });
 const link = (id: number) =>
   screen.findByRole("link", { name: `file-${id}.mp4` });
@@ -79,6 +113,28 @@ beforeEach(() => {
   vi.clearAllMocks();
   resetShownForTest();
   width = 1200;
+  observers.clear();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private readonly notify: (entries: unknown[]) => void) {
+        observers.add(notify);
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {
+        observers.delete(this.notify);
+      }
+    },
+  );
+  mocks.homeLayoutGet.mockResolvedValue(null);
+  mocks.homeLayoutSet.mockResolvedValue(undefined);
+  mocks.scanUnreadableWorkspaces.mockResolvedValue([]);
+  mocks.smartCollectionsList.mockResolvedValue({
+    collections: [],
+    defaultId: null,
+    needsImport: false,
+  });
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(
     () => width,
   );
@@ -100,7 +156,10 @@ beforeEach(() => {
     ],
   });
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe("Home's modules", () => {
   it("are regions named by their titles, where the layout puts them", async () => {
@@ -110,16 +169,12 @@ describe("Home's modules", () => {
       screen
         .getAllByRole("region")
         .filter((r) => r.dataset.slot === "home-module")
-        .map((r) => [
-          within(r).getByRole("heading").textContent,
-          r.style.gridColumn,
-          r.style.gridRow,
-        ]),
+        .map((r) => [within(r).getByRole("heading").textContent, place(r)]),
     ).toEqual([
-      ["Suggestions", "1 / span 4", "1 / span 2"],
-      ["Continue watching", "1 / span 2", "3 / span 1"],
-      ["Favorites", "3 / span 2", "3 / span 1"],
-      ["Recently opened", "1 / span 4", "4 / span 1"],
+      ["Suggestions", "0,0 1200x450"],
+      ["Continue watching", "0,480 592x210"],
+      ["Favorites", "608,480 592x210"],
+      ["Recently opened", "0,720 1200x210"],
     ]);
   });
 
@@ -128,7 +183,7 @@ describe("Home's modules", () => {
     setup();
     await ready();
     const modules = TITLES.map(region);
-    expect(modules.map((m) => m.style.gridColumn)).toEqual(["", "", "", ""]);
+    expect(document.querySelector(".react-grid-item")).toBeNull();
     expect(modules.map((m) => m.style.height)).toEqual([
       "450px",
       "210px",
@@ -173,7 +228,7 @@ describe("Home's modules", () => {
     setup();
     await link(1);
     expect(await screen.findAllByText("Nothing here yet")).toHaveLength(3);
-    expect(region("Favorites").style.gridRow).toBe("3 / span 1");
+    expect(place(region("Favorites"))).toBe("608,480 592x210");
   });
 
   it("lead to all of their files", async () => {
@@ -184,13 +239,13 @@ describe("Home's modules", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Open in Discovery" }));
     expect(
-      onSeeAll.mock.calls.map(([query, files]) => [
-        query as string,
+      onSeeAll.mock.calls.map(([conditions, files]) => [
+        conditions as SearchQuery | null,
         (files as FileRow[]).map((f) => f.id),
       ]),
     ).toEqual([
-      ["favorites", FAVORITES],
-      ["suggestions", SUGGESTED],
+      [{ favorite: true, sort: "addedAt", sortDir: "desc" }, FAVORITES],
+      [null, SUGGESTED],
     ]);
   });
 });
@@ -215,7 +270,7 @@ describe("the suggestions", () => {
 
 describe("Home from the keyboard", () => {
   const tabStops = () =>
-    [...document.querySelectorAll('[data-slot="home-card"] a')]
+    [...document.querySelectorAll('[data-slot="media-card"] a')]
       .filter((a) => a.getAttribute("tabindex") === "0")
       .map((a) => a.getAttribute("aria-label"));
 
@@ -317,4 +372,188 @@ describe("a card in use", () => {
       [11, CONTINUED],
     ]);
   });
+});
+
+describe("editing Home", () => {
+  const button = (name: string) => screen.getByRole("button", { name });
+  const edit = async () => {
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Home" }));
+  };
+  const pickers = () => screen.queryAllByRole("combobox").length;
+  const add = async (title: string) => {
+    fireEvent.pointerDown(button("Add"), { button: 0, ctrlKey: false });
+    fireEvent.click(await screen.findByRole("menuitem", { name: title }));
+  };
+  const saved = () => mocks.homeLayoutSet.mock.calls.map(([layout]) => layout);
+  const [suggestions, continued, favorites, opened] = DEFAULT_LAYOUT;
+
+  it("starts and ends with its buttons", async () => {
+    setup();
+    await ready();
+    const handles = () =>
+      document.querySelectorAll('[data-slot="home-resize-handle"]').length;
+    expect(pickers()).toBe(0);
+    expect(handles()).toBe(0);
+    await edit();
+    expect(pickers()).toBe(8);
+    expect(handles()).toBe(12);
+    expect(button("Edit Home").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(button("Done"));
+    expect(pickers()).toBe(0);
+    await edit();
+    expect(pickers()).toBe(8);
+    await edit();
+    expect(pickers()).toBe(0);
+    expect(saved()).toEqual([]);
+  });
+
+  it("adds a module in the first free place", async () => {
+    setup();
+    await edit();
+    await add("Recently added");
+    await screen.findByRole("region", { name: "Recently added" });
+    expect(saved()).toEqual([
+      [
+        ...DEFAULT_LAYOUT,
+        {
+          id: expect.any(String) as string,
+          query: "added",
+          view: "grid",
+          x: 0,
+          y: 4,
+          w: 1,
+          h: 1,
+        },
+      ],
+    ]);
+  });
+
+  it("removes modules, keeping the focus at hand", async () => {
+    mocks.homeLayoutGet.mockResolvedValue([favorites, opened]);
+    setup();
+    await edit();
+    fireEvent.click(button("Remove Favorites"));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        button("Move or resize Recently opened"),
+      ),
+    );
+    expect(saved()).toEqual([[{ ...opened, y: 0 }]]);
+    fireEvent.click(button("Remove Recently opened"));
+    await waitFor(() => expect(document.activeElement).toBe(button("Add")));
+    expect(saved()[1]).toEqual([]);
+  });
+
+  it("moves a module from its menu", async () => {
+    setup();
+    await edit();
+    fireEvent.pointerDown(button("Move or resize Suggestions"), {
+      button: 0,
+      ctrlKey: false,
+    });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Narrower" }));
+    await waitFor(() =>
+      expect(place(region("Suggestions"))).toBe("0,0 896x450"),
+    );
+    expect(saved()).toEqual([
+      [{ ...suggestions, w: 3 }, continued, favorites, opened],
+    ]);
+  });
+
+  it("puts the default back once it is confirmed", async () => {
+    mocks.homeLayoutGet.mockResolvedValue([{ ...opened, y: 0 }]);
+    setup();
+    await edit();
+    fireEvent.click(button("Reset to default"));
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(saved()).toEqual([]);
+    fireEvent.click(button("Reset to default"));
+    fireEvent.click(await screen.findByRole("button", { name: "Reset" }));
+    await screen.findByRole("region", { name: "Suggestions" });
+    expect(saved()).toEqual([null]);
+  });
+
+  it("waits for a window wide enough, and saves nothing meanwhile", async () => {
+    setup();
+    await ready();
+    await edit();
+    resize(800);
+    expect(pickers()).toBe(0);
+    expect(screen.getByText("Widen the window to arrange Home.")).toBeTruthy();
+    resize(1200);
+    expect(pickers()).toBe(8);
+    expect(saved()).toEqual([]);
+  });
+
+  it("keeps the focus at hand as it starts and ends", async () => {
+    setup();
+    await edit();
+    expect(document.activeElement).toBe(button("Add"));
+    fireEvent.click(button("Done"));
+    expect(document.activeElement).toBe(button("Edit Home"));
+  });
+
+  it("starts each change from the one before", async () => {
+    setup();
+    await edit();
+    for (let i = 0; i < 2; i++) {
+      fireEvent.pointerDown(button("Move or resize Suggestions"), {
+        button: 0,
+        ctrlKey: false,
+      });
+      fireEvent.click(
+        await screen.findByRole("menuitem", { name: "Narrower" }),
+      );
+      await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    }
+    expect(saved().map((layout) => layout?.[0].w)).toEqual([3, 2]);
+  });
+
+  it("closes the gap of a module that could not be read", async () => {
+    mocks.homeLayoutGet.mockResolvedValue([suggestions, { ...opened, y: 5 }]);
+    setup();
+    await edit();
+    // Where it is shown is where its menu starts from.
+    expect(place(region("Recently opened"))).toBe("0,480 1200x210");
+    fireEvent.pointerDown(button("Move or resize Recently opened"), {
+      button: 0,
+      ctrlKey: false,
+    });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Move up" }));
+    await waitFor(() =>
+      expect(place(region("Recently opened"))).toBe("0,0 1200x210"),
+    );
+  });
+
+  it("offers a module when there is none", async () => {
+    mocks.homeLayoutGet.mockResolvedValue([]);
+    setup();
+    await screen.findByText("There is nothing on Home yet.");
+    await add("Favorites");
+    await link(21);
+    expect(saved()).toHaveLength(1);
+  });
+});
+
+it("searches for nothing until the layout is read", async () => {
+  let answerLayout: (layout: HomeLayout | null) => void = () => {};
+  mocks.homeLayoutGet.mockReturnValue(
+    new Promise((resolve) => (answerLayout = resolve)),
+  );
+  setup();
+  await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+  expect(mocks.filesSearch).not.toHaveBeenCalled();
+  expect(mocks.filesRandom).not.toHaveBeenCalled();
+  answerLayout(null);
+  await ready();
+});
+
+it("keeps the modules in reading order for Tab", async () => {
+  mocks.homeLayoutGet.mockResolvedValue([...DEFAULT_LAYOUT].reverse());
+  setup();
+  await ready();
+  expect(
+    screen.getAllByRole("heading").map((heading) => heading.textContent),
+  ).toEqual(TITLES);
 });

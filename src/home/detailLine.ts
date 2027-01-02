@@ -23,11 +23,15 @@ export function detailLine(
         count: Math.max(1, Math.round(seconds / 60)),
       });
     }
-    case "favorites":
-      return "★".repeat(file.rating);
     case "opened":
+    case "music":
       return file.lastAccessedAt == null
         ? ""
         : formatDate(new Date(file.lastAccessedAt * 1000), lang);
+    case "added":
+      return formatDate(new Date(file.addedAt * 1000), lang);
+    // Favorites and the smart collections.
+    default:
+      return "";
   }
 }

@@ -10,7 +10,6 @@ import { shownThisSession } from "@/routes/Discover/utils";
 import { HOME_ID } from "@shared/workspaceIds";
 import {
   HOME_QUERY_LIMIT,
-  QUERY_FILTERS,
   SUGGESTIONS_KEY,
   UNREADABLE_KEY,
   type HomeQueryId,
@@ -29,12 +28,18 @@ export interface ModuleFiles {
 
 const NONE: FileRow[] = [];
 
-export function useModuleFiles(query: HomeQueryId): ModuleFiles {
-  const filter = QUERY_FILTERS[query];
+/** `filter` is what the query searches for (useHomeQuery). */
+export function useModuleFiles(
+  query: HomeQueryId,
+  filter: SearchQuery | null,
+): ModuleFiles {
+  const suggested = query === "suggestions";
   const search = useModuleSearch(filter);
-  const suggestions = useSuggestions(filter === null);
-  const source = filter ? search : suggestions;
-  const rows = source.data;
+  const suggestions = useSuggestions(suggested);
+  const source = suggested ? suggestions : search;
+  // With nothing to search for the disabled query still shares the cache of one
+  // without conditions.
+  const rows = suggested || filter ? source.data : undefined;
 
   // A removed workspace's files would stay among the suggestions, which are
   // not drawn again by themselves.
@@ -53,7 +58,7 @@ export function useModuleFiles(query: HomeQueryId): ModuleFiles {
       (f) =>
         (!known || known.has(f.workspaceId)) &&
         // The sort puts files never opened last, rather than leaving them out.
-        (query !== "opened" || f.lastAccessedAt != null),
+        ((query !== "opened" && query !== "music") || f.lastAccessedAt != null),
     );
     return oncePerContent(shown, unreadable ?? []);
   }, [rows, list, unreadable, query]);

@@ -23,6 +23,7 @@ interface Props {
   watchLater: WatchLaterMembership;
   size?: number;
   className?: string;
+  tabIndex?: number;
   /**
    * Skip the collection-search invalidation on success. The detail view sets
    * this: refetching a collection-scoped list while a file is open drops that
@@ -47,6 +48,7 @@ export function WatchLaterButton({
   watchLater,
   size = 16,
   className,
+  tabIndex,
   deferListRefresh = false,
   ref,
 }: Props) {
@@ -77,6 +79,7 @@ export function WatchLaterButton({
     <button
       ref={ref}
       type="button"
+      tabIndex={tabIndex}
       // Prevent the surrounding Link / row click from navigating.
       onClick={(e) => {
         e.preventDefault();

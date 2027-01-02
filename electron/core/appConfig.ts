@@ -16,6 +16,8 @@ import {
   LogoIdSchema,
   type LogoId,
   type ConfigProblem,
+  HomeModuleSchema,
+  type HomeLayout,
   type HomeSettings,
 } from "../../shared/ipc/schema.js";
 import {
@@ -57,6 +59,8 @@ export interface AppConfig {
   activePath: string | null;
   /** Whether Home is listed, and started on. */
   home: HomeConfig;
+  /** Home's modules; null while the default ones are in place. */
+  homeLayout: HomeLayout | null;
   /** Optional per-workspace emoji icon, keyed by workspace ID (hash of root path). */
   workspaceEmojis: Record<string, string>;
   /** Update-check preferences (GitHub Releases). */
@@ -204,6 +208,7 @@ const FIELD_SET: Record<keyof AppConfig, true> = {
   roots: true,
   activePath: true,
   home: true,
+  homeLayout: true,
   workspaceEmojis: true,
   update: true,
   logo: true,
@@ -256,6 +261,7 @@ function defaultConfig(): AppConfig {
     roots: [],
     activePath: null,
     home: parseHome(undefined),
+    homeLayout: null,
     workspaceEmojis: {},
     update: { ...DEFAULT_UPDATE_CONFIG },
     logo: DEFAULT_LOGO,
@@ -430,6 +436,7 @@ function parseConfig(c: Record<string, unknown>): AppConfig {
       : [],
     activePath: typeof c.activePath === "string" ? c.activePath : null,
     home: parseHome(c.home),
+    homeLayout: parseHomeLayout(c.homeLayout),
     workspaceEmojis: parseEmojiMap(c.workspaceEmojis),
     update: parseUpdateConfig(c.update),
     logo: parseLogo(c.logo),
@@ -545,6 +552,21 @@ function parseHome(value: unknown): HomeConfig {
     unknown
   >;
   return { show: v.show !== false, startOnHome: v.startOnHome === true };
+}
+
+/**
+ * Module by module: one that cannot be read (a view from a newer version, say)
+ * is dropped and the rest stay. With none left the default is better than an
+ * empty Home, which is only for a user who removed them all.
+ */
+function parseHomeLayout(value: unknown): HomeLayout | null {
+  if (!Array.isArray(value)) return null;
+  const modules = new Map<string, HomeLayout[number]>();
+  for (const entry of value) {
+    const { data } = HomeModuleSchema.safeParse(entry);
+    if (data && !modules.has(data.id)) modules.set(data.id, data);
+  }
+  return modules.size > 0 || value.length === 0 ? [...modules.values()] : null;
 }
 
 function parseRemoteAccess(value: unknown): RemoteAccessConfig {
