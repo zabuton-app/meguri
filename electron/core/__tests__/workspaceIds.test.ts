@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ChannelInputs } from "../../../shared/ipc/channels.js";
 import {
   ALL_ID,
+  HOME_ID,
   MAX_WORKSPACE_ID,
   collectionIdOf,
   collectionTarget,
@@ -9,6 +10,7 @@ import {
   WATCH_LATER_ID,
   parseRemoteWorkspaceId,
   remoteWorkspaceId,
+  spansEveryWorkspace,
 } from "../../../shared/workspaceIds.js";
 
 const PEER = "6f1c2d3e-4a5b-4c6d-8e7f-0123456789ab";
@@ -78,5 +80,21 @@ describe("isCollectionId", () => {
     expect(isCollectionId(PEER.toUpperCase())).toBe(false);
     expect(isCollectionId("ab12")).toBe(false);
     expect(isCollectionId("")).toBe(false);
+  });
+});
+
+describe("spansEveryWorkspace", () => {
+  it("is true for Home and All alone", () => {
+    expect(spansEveryWorkspace(HOME_ID)).toBe(true);
+    expect(spansEveryWorkspace(ALL_ID)).toBe(true);
+    for (const id of [
+      "ab12",
+      collectionTarget(WATCH_LATER_ID),
+      remoteWorkspaceId(PEER, ALL_ID),
+      null,
+      undefined,
+    ]) {
+      expect(spansEveryWorkspace(id)).toBe(false);
+    }
   });
 });

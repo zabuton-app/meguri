@@ -16,6 +16,7 @@ import {
   cleanupStaleTemp,
   normalizeDir,
   type AppConfig,
+  type HomeConfig,
 } from "./appConfig.js";
 import * as collectionStore from "./collectionStore.js";
 import type {
@@ -55,15 +56,18 @@ export interface WorkspaceInfo {
 export {
   ALL_ID,
   COLLECTION_ID_PREFIX,
+  HOME_ID,
   WATCH_LATER_ID,
   collectionTarget,
 } from "../../shared/workspaceIds.js";
 import {
   ALL_ID,
   COLLECTION_ID_PREFIX,
+  HOME_ID,
   WATCH_LATER_ID,
   collectionTarget,
   parseRemoteWorkspaceId,
+  spansEveryWorkspace,
 } from "../../shared/workspaceIds.js";
 
 export type InitErrorKind = "schema_mismatch" | "unknown";
@@ -119,11 +123,12 @@ export class Workspaces {
    * Every write below goes through here rather than calling saveConfig directly.
    */
   private persist(): void {
-    const { roots, activePath, workspaceEmojis } = this.config;
+    const { roots, activePath, home, workspaceEmojis } = this.config;
     updateConfig((c) => ({
       ...c,
       roots,
       activePath,
+      home,
       workspaceEmojis,
     }));
   }
@@ -173,7 +178,13 @@ export class Workspaces {
   }
 
   list(): WorkspaceInfo[] {
-    // The virtual "All" workspace is always listed first.
+    // Home, when shown, then the virtual "All" are always listed first.
+    const home: WorkspaceInfo = {
+      id: HOME_ID,
+      path: "",
+      label: "Home",
+      active: this.config.activePath === HOME_ID,
+    };
     const all: WorkspaceInfo = {
       id: ALL_ID,
       path: "",
@@ -181,6 +192,7 @@ export class Workspaces {
       active: this.config.activePath === ALL_ID,
     };
     return [
+      ...(this.homeAvailable() ? [home] : []),
       all,
       ...this.config.roots.map((p) => {
         const id = Workspaces.idFor(p);
@@ -193,6 +205,24 @@ export class Workspaces {
         };
       }),
     ];
+  }
+
+  home(): HomeConfig {
+    return { ...this.config.home };
+  }
+
+  /** Change Home's settings. Hiding it while it is active leaves for "All". */
+  setHome(patch: Partial<HomeConfig>): void {
+    this.config.home = { ...this.config.home, ...patch };
+    if (!this.config.home.show && this.config.activePath === HOME_ID) {
+      this.config.activePath = ALL_ID;
+    }
+    this.persist();
+  }
+
+  /** Home needs to be on, and something to draw on. */
+  private homeAvailable(): boolean {
+    return this.config.home.show && this.config.roots.length > 0;
   }
 
   collections() {
@@ -210,7 +240,7 @@ export class Workspaces {
   get activeId(): string | null {
     const collectionId = activeCollectionId(this.config.activePath);
     if (collectionId) return collectionTarget(collectionId);
-    if (this.config.activePath === ALL_ID) return ALL_ID;
+    if (this.isAll()) return this.config.activePath;
     // A peer's workspace: the ID is stored as is (it is not a root path).
     if (this.activeRemote()) return this.config.activePath;
     return this.config.activePath
@@ -218,9 +248,9 @@ export class Workspaces {
       : null;
   }
 
-  /** Whether the virtual "All" (cross-workspace) view is active. */
+  /** Whether a view over every workspace is active: "All", or Home. */
   isAll(): boolean {
-    return this.config.activePath === ALL_ID;
+    return spansEveryWorkspace(this.config.activePath);
   }
 
   /** The peer workspace that is active, or null. */
@@ -391,11 +421,11 @@ export class Workspaces {
     return p ? this.coreForPath(p) : null;
   }
 
-  /** The active workspace's initialization error (if any). "All" has none of its own. */
+  /** The active workspace's initialization error (if any). "All" and Home have none of their own. */
   initError(): string | null {
     if (
       !this.config.activePath ||
-      this.config.activePath === ALL_ID ||
+      this.isAll() ||
       this.isCollection() ||
       this.activeRemote()
     )
@@ -409,7 +439,7 @@ export class Workspaces {
   initErrorKind(): InitErrorKind | null {
     if (
       !this.config.activePath ||
-      this.config.activePath === ALL_ID ||
+      this.isAll() ||
       this.isCollection() ||
       this.activeRemote()
     )
@@ -481,11 +511,8 @@ export class Workspaces {
     collectionStore.removeWorkspaceItems(id, null, null);
     if (this.config.activePath === p) {
       this.config.activePath = this.config.roots[0] ?? null;
-    } else if (
-      this.config.activePath === ALL_ID &&
-      this.config.roots.length === 0
-    ) {
-      // "All" is meaningless with no workspaces left.
+    } else if (this.isAll() && this.config.roots.length === 0) {
+      // "All" and Home are meaningless with no workspaces left.
       this.config.activePath = null;
     }
     this.persist();
@@ -856,8 +883,14 @@ export class Workspaces {
     collectionStore.moveItems(collectionId, moving, collection.updatedAt);
   }
 
-  /** Switch the active workspace (accepts the "All" sentinel). */
+  /** Switch the active workspace (accepts the "All" and Home sentinels). */
   setActive(p: string): void {
+    if (p === HOME_ID) {
+      if (!this.homeAvailable()) return;
+      this.config.activePath = HOME_ID;
+      this.persist();
+      return;
+    }
     if (p === ALL_ID) {
       this.config.activePath = ALL_ID;
       this.persist();
@@ -886,10 +919,15 @@ export class Workspaces {
     if (cliRoot) {
       const np = this.add(cliRoot);
       this.config.activePath = np;
+    } else if (this.config.home.startOnHome && this.homeAvailable()) {
+      this.config.activePath = HOME_ID;
     }
-    if (this.config.activePath === ALL_ID) {
-      // "All" is valid only when at least one workspace is registered.
+    if (this.isAll()) {
+      // Valid only when at least one workspace is registered.
       if (this.config.roots.length === 0) this.config.activePath = null;
+      // Home turned off since (a stored setting changed elsewhere).
+      else if (this.config.activePath === HOME_ID && !this.config.home.show)
+        this.config.activePath = ALL_ID;
     } else if (this.isCollection()) {
       if (!this.activeCollection())
         this.config.activePath = this.config.roots[0] ?? null;
@@ -915,10 +953,10 @@ export class Workspaces {
     if (pending.length > 0) {
       this.merge = { pending, done: 0, total: pending.length };
     }
-    // Pre-open the active workspace (the virtual "All" has no Core of its own).
+    // Pre-open the active workspace ("All" and Home have no Core of their own).
     if (
       this.config.activePath &&
-      this.config.activePath !== ALL_ID &&
+      !this.isAll() &&
       !this.isCollection() &&
       !this.activeRemote() &&
       !pending.includes(this.config.activePath)
