@@ -401,6 +401,9 @@ describe("a list on Home", () => {
       press({ code: "ArrowDown" });
       press({ code: "ArrowDown" });
       expect(document.activeElement).toBe(favorite);
+      // Back up to the row it left from, not to the top.
+      press({ code: "ArrowUp" });
+      expect(document.activeElement).toBe(rows[rows.length - 1]);
     },
   );
 });

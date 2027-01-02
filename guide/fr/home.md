@@ -7,7 +7,7 @@
 - **Favoris** : vos fichiers favoris, les plus récents de la bibliothèque en premier.
 - **Ouverts récemment** : les derniers fichiers que vous avez ouverts.
 
-Cliquez sur un fichier pour l'ouvrir. Les boutons précédent et suivant parcourent alors la sélection d'où vous l'avez ouvert. Chaque carte affiche un cœur si le fichier est un favori, une horloge s'il est dans À regarder plus tard, et ses étoiles ; sur le mur de photos, les étoiles seulement s'il est noté. Survolez une carte pour noter le fichier, ou l'ajouter à vos favoris ou à la liste À regarder plus tard. Au clavier, les flèches passent d'une carte à l'autre et Entrée en ouvre une.
+Cliquez sur un fichier pour l'ouvrir. Les boutons précédent et suivant parcourent alors la sélection d'où vous l'avez ouvert. Chaque carte affiche un cœur si le fichier est un favori, une horloge s'il est dans À regarder plus tard, et ses étoiles ; sur le mur de photos, les étoiles seulement s'il est noté. Survolez une carte pour noter le fichier, ou l'ajouter à vos favoris ou à la liste À regarder plus tard. Dans une petite liste ou une liste moyenne étroite, les étoiles laissent la place à la ligne sous le nom ; notez alors le fichier depuis son menu contextuel. Au clavier, les flèches passent d'une carte à l'autre et Entrée en ouvre une.
 
 **Tout voir** quitte l'accueil pour l'espace de travail **Tout**, filtré selon cette sélection. **Ouvrir dans Découverte** montre les suggestions une par une dans [Découverte](discovery.md). Une recherche lancée depuis l'accueil ou un clic sur une étiquette mène aussi à **Tout**.
 

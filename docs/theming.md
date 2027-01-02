@@ -245,7 +245,8 @@ Radius, spacing, `outline` and `filter` are free to change.
 ## Home
 
 Home is made of modules, each with a heading and a few cards. A card is a
-`media-card`, as in the grid, so what a theme does to those applies here too.
+`media-card`, as in the grid, and in the list views a `media-row`, as in the
+list, so what a theme does to those applies here too.
 
 | `data-slot`          | Part                                  |
 | -------------------- | ------------------------------------- |
