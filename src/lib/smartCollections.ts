@@ -10,7 +10,7 @@ import { parseQualifiedTagName } from "@shared/tags";
 import type { Lang, TFunc } from "@/i18n/I18nProvider";
 import { formatDate } from "@/lib/dates";
 import { kindLabel, normalizeKinds } from "@/lib/mediaKind";
-import { SORT_KEYS } from "@/lib/sortLabel";
+import { sortLabelKey } from "@/lib/sortLabel";
 import { tagHumanLabel } from "@/lib/tagLabel";
 
 export type { SmartCollection } from "@shared/ipc/schema";
@@ -234,7 +234,7 @@ export function describeSearchQuery(
     // Same key table the filter bar's sort dropdown reads, so a key added there
     // cannot go unlabelled here.
     parts.push(
-      `${t(SORT_KEYS[sort] ?? "sort.added")} / ${t(dir === "asc" ? "sort.asc" : "sort.desc")}`,
+      `${t(sortLabelKey(sort) ?? "sort.added")} / ${t(dir === "asc" ? "sort.asc" : "sort.desc")}`,
     );
   }
   return parts.join(" / ") || t("smartCollection.allMedia");

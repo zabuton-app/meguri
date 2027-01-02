@@ -16,7 +16,7 @@ import type { SearchQuery } from "@/ipc/types";
 import { cn } from "@/lib/utils";
 import { toggleDuplicatesPatch } from "@/lib/duplicatesFilter";
 import { MANUAL_SORT } from "@shared/sortDir";
-import { SORT_KEYS, sortLabel } from "@/lib/sortLabel";
+import { sortLabel, sortPickerKeys } from "@/lib/sortLabel";
 import { Input } from "@/components/ui/input";
 import {
   Popover,
@@ -160,9 +160,7 @@ export function MoreFiltersPopover({
   const SortDirIcon = sortDir === "asc" ? SortAsc : SortDesc;
   // Manual order is the collection's stored item order, so it is offered only
   // where such an order exists to follow.
-  const sortKeys = Object.keys(SORT_KEYS).filter(
-    (key) => key !== MANUAL_SORT || manualSortAvailable,
-  );
+  const sortKeys = sortPickerKeys(sort, !!manualSortAvailable);
   const active = collapsedCount > 0;
 
   return (

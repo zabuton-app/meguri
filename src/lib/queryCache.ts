@@ -11,7 +11,11 @@ import type {
   WorkspacesList,
 } from "@/ipc/types";
 import { COLLECTION_ID_PREFIX } from "@/ipc/client";
-import { WATCH_LATER_ID, collectionTarget } from "@shared/workspaceIds";
+import {
+  HOME_ID,
+  WATCH_LATER_ID,
+  collectionTarget,
+} from "@shared/workspaceIds";
 import {
   parseNegatedSearchToken,
   parseSearchDirective,
@@ -467,6 +471,11 @@ export function syncFileRowAcrossCaches(
   // The graph has no rows to patch: rebuild one this change can reshape.
   void qc.invalidateQueries({
     queryKey: ["graph_build"],
+    predicate: (q) => filterReads(q.queryKey, patch),
+  });
+  // So are Home's modules: a favorite belongs among Favorites at once.
+  void qc.invalidateQueries({
+    queryKey: ["files_search", HOME_ID],
     predicate: (q) => filterReads(q.queryKey, patch),
   });
   // The heatmap is left as it is, like the list under it: a row that no

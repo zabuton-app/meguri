@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { QueryClient, type InfiniteData } from "@tanstack/react-query";
-import { WATCH_LATER_ID, collectionTarget } from "@shared/workspaceIds";
+import {
+  ALL_ID,
+  HOME_ID,
+  WATCH_LATER_ID,
+  collectionTarget,
+} from "@shared/workspaceIds";
 import type {
   FileDetail,
   FileRow,
@@ -25,6 +30,20 @@ import {
 } from "@/lib/queryCache";
 
 describe("syncFileRowAcrossCaches", () => {
+  // A list keeps a row that no longer matches until it is read again; Home has
+  // no list to keep steady, and its Favorites would miss the new one.
+  it("re-reads Home's modules that filter on what changed, and no list", () => {
+    const qc = new QueryClient();
+    const page = { pages: [{ items: [], nextCursor: null }], pageParams: [] };
+    const home = ["files_search", HOME_ID, { favorite: true, limit: 60 }];
+    const opened = ["files_search", HOME_ID, { sort: "accessed", limit: 60 }];
+    const all = ["files_search", ALL_ID, { favorite: true }];
+    for (const key of [home, opened, all]) qc.setQueryData(key, page);
+    syncFileRowAcrossCaches(qc, "ws", 1, { favorite: 1 });
+    const stale = (key: unknown[]) => qc.getQueryState(key)?.isInvalidated;
+    expect([home, opened, all].map(stale)).toEqual([true, false, false]);
+  });
+
   it("patches favorite/rating across search, random, and detail caches", () => {
     const qc = new QueryClient();
     const row: FileRow = {

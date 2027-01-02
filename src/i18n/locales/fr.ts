@@ -293,6 +293,10 @@ export const fr: Catalog = {
   "home.removeChip": "Retirer ce filtre",
   "home.clearAll": "Tout effacer",
   "home.noWorkspace": "Aucun dossier vidéo n'a été ajouté.",
+  "home.query.suggestions": "Suggestions",
+  "home.query.continue": "Reprendre la lecture",
+  "home.query.favorites": "Favoris",
+  "home.query.opened": "Ouverts récemment",
   "home.addDirectory": "Ajouter un dossier",
   "home.addFromSidebar":
     "Vous pouvez aussi ajouter ou changer depuis la barre latérale gauche.",

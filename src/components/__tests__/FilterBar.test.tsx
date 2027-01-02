@@ -295,6 +295,11 @@ describe("the chip row", () => {
     ]);
   });
 
+  it("names the added date, which Home's Favorites open with", () => {
+    setup({ sort: "addedAt", sortDir: "desc" });
+    expect(chips()[0].textContent).toContain("Added date / Descending");
+  });
+
   it("restores the default sort when its chip is removed", () => {
     const { latest } = setup({
       sort: "name",
