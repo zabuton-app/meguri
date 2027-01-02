@@ -23,10 +23,19 @@ vi.mock("@/tour/tours", async (original) => {
   };
 });
 
-function Host({ onShortcuts }: { onShortcuts: () => void }) {
-  const [open, setOpen] = useState(true);
+function Host({
+  onShortcuts,
+  startOpen,
+}: {
+  onShortcuts: () => void;
+  startOpen: boolean;
+}) {
+  const [open, setOpen] = useState(startOpen);
   return (
     <TourProvider>
+      <button type="button" onClick={() => setOpen(true)}>
+        open
+      </button>
       <HelpDialog
         open={open}
         onOpenChange={setOpen}
@@ -40,9 +49,9 @@ function Host({ onShortcuts }: { onShortcuts: () => void }) {
   );
 }
 
-function setup() {
+function setup(startOpen = true) {
   const onShortcuts = vi.fn();
-  renderWithProviders(<Host onShortcuts={onShortcuts} />);
+  renderWithProviders(<Host onShortcuts={onShortcuts} startOpen={startOpen} />);
   return { onShortcuts };
 }
 
@@ -88,5 +97,36 @@ describe("HelpDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Keyboard shortcuts" }));
     await waitFor(() => expect(onShortcuts).toHaveBeenCalledOnce());
     expect(screen.queryByRole("dialog", { name: "Help" })).toBeNull();
+  });
+
+  // The list's own "?" handler, on window, would open them over this dialog.
+  it("gives way to the keyboard shortcuts on ?", async () => {
+    const appKeys = vi.fn();
+    window.addEventListener("keydown", appKeys);
+    try {
+      const { onShortcuts } = setup();
+      fireEvent.keyDown(screen.getByRole("dialog", { name: "Help" }), {
+        key: "?",
+        shiftKey: true,
+      });
+      await waitFor(() => expect(onShortcuts).toHaveBeenCalledOnce());
+      expect(screen.queryByRole("dialog", { name: "Help" })).toBeNull();
+      expect(appKeys).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener("keydown", appKeys);
+    }
+  });
+
+  it("hands focus back to what opened it", async () => {
+    setup(false);
+    const opener = screen.getByRole("button", { name: "open" });
+    opener.focus();
+    fireEvent.click(opener);
+    const dialog = screen.getByRole("dialog", { name: "Help" });
+    await waitFor(() =>
+      expect(dialog.contains(document.activeElement)).toBe(true),
+    );
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(opener));
   });
 });

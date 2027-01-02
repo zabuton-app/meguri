@@ -1821,13 +1821,13 @@ export const es: Catalog = {
     "Elijo archivos de tu biblioteca al azar y te los muestro uno a uno. Ábrela con el botón de destellos, abajo a la derecha de la lista.",
   "tour.discoveryOrderTitle": "Elige el orden",
   "tour.discoveryOrderBody":
-    "«Olvidados primero» da prioridad a los archivos que llevas tiempo sin abrir. También puedes elegir al azar o repasar los recientes.",
+    "«Olvidados primero» da prioridad a los archivos que llevas tiempo sin abrir. También puedes elegir al azar o repasar los que has abierto hace poco.",
   "tour.discoveryReshuffleTitle": "Volver a sacar",
   "tour.discoveryReshuffleBody": "¿Nada te gusta? Pulsa aquí para sacar otros.",
   "tour.viewsName": "Vistas",
   "tour.viewsModesTitle": "Cinco vistas",
   "tour.viewsModesBody":
-    "Cambia aquí la disposición de tu biblioteca. La cuadrícula va bien para mirar; la lista, para los detalles.",
+    "Cambia la disposición de tu biblioteca con los botones de la cabecera (en … cuando la ventana es estrecha). La cuadrícula va bien para mirar; la lista, para los detalles.",
   "tour.viewsTimelineTitle": "Cronología",
   "tour.viewsTimelineBody": "Los archivos por orden de fecha, día a día.",
   "tour.viewsFilmstripTitle": "Tira",
@@ -1841,7 +1841,7 @@ export const es: Catalog = {
     "Muestra la cuadrícula o la lista según tus carpetas. Abre un solo espacio de trabajo para usarlo.",
   "tour.autoTagIntroTitle": "Etiquetas a partir de los nombres",
   "tour.autoTagIntroBody":
-    "Define aquí las condiciones y los archivos que las cumplan recibirán sus etiquetas. Mirar no cambia nada.",
+    "Define aquí las condiciones que convierten los nombres de archivo y las carpetas en etiquetas. Ábrela con el botón de destellos de la cabecera de la lista. Mirar no cambia nada.",
   "tour.autoTagRegexTitle": "Regex",
   "tour.autoTagRegexBody":
     "Extrae etiquetas de los nombres con un patrón, como el código del principio.",
@@ -1850,10 +1850,13 @@ export const es: Catalog = {
     "Elige una palabra y la etiqueta para los archivos que la lleven en el nombre.",
   "tour.autoTagFoldersTitle": "Carpetas",
   "tour.autoTagFoldersBody":
-    "Etiqueta de una vez todo lo que hay en una carpeta.",
+    "Elige una carpeta y la etiqueta para los archivos que contiene, subcarpetas incluidas.",
   "tour.autoTagSuggestTitle": "Sugerencias",
   "tour.autoTagSuggestBody":
     "Palabras que se repiten en los nombres de tus archivos. Empieza por aquí si tienes dudas.",
+  "tour.autoTagApplyTitle": "Cuándo se añaden las etiquetas",
+  "tour.autoTagApplyBody":
+    "Con «Aplicar al escanear» activado, los archivos nuevos o modificados reciben las suyas durante un escaneo. Para los que ya tienes, pulsa «Aplicar a los archivos existentes».",
   "tour.progress": "{current} / {total}",
   "tour.skip": "Omitir",
   "tour.prev": "Atrás",

@@ -1538,7 +1538,7 @@ export const zhCN: Catalog = {
   "tour.viewsName": "视图",
   "tour.viewsModesTitle": "五种视图",
   "tour.viewsModesBody":
-    "在这里切换媒体库的排列方式。随意浏览用网格，查看详情用列表",
+    "用标题栏里的按钮切换媒体库的排列方式（窗口较窄时在“…”里）。随意浏览用网格，查看详情用列表",
   "tour.viewsTimelineTitle": "时间线",
   "tour.viewsTimelineBody": "按日期顺序，一天一天地排列文件",
   "tour.viewsFilmstripTitle": "胶片",
@@ -1550,17 +1550,21 @@ export const zhCN: Catalog = {
   "tour.viewsFolderBody": "让网格和列表按文件夹显示。打开单个工作区时可以使用",
   "tour.autoTagIntroTitle": "从文件名添加标签",
   "tour.autoTagIntroBody":
-    "在这里设置条件，符合的文件就会加上标签。只是看看不会改动任何东西，请放心",
+    "在这里设置条件，根据文件名和文件夹添加标签。点击列表标题栏里的闪光按钮就能打开。只是看看不会改动任何东西，请放心",
   "tour.autoTagRegexTitle": "正则",
   "tour.autoTagRegexBody": "按固定的格式从文件名中提取标签，比如开头的编号",
   "tour.autoTagKeywordsTitle": "关键词",
   "tour.autoTagKeywordsBody":
     "设定一个词，文件名中包含它的文件就会加上对应的标签",
   "tour.autoTagFoldersTitle": "文件夹",
-  "tour.autoTagFoldersBody": "给文件夹里的所有内容一次性加上标签",
+  "tour.autoTagFoldersBody":
+    "选择文件夹后，会给其中的文件（包括子文件夹）加上标签",
   "tour.autoTagSuggestTitle": "建议",
   "tour.autoTagSuggestBody":
     "列出文件名中经常出现的词。不知道从哪开始的话，就从这里开始吧",
+  "tour.autoTagApplyTitle": "什么时候添加标签",
+  "tour.autoTagApplyBody":
+    "打开“扫描时自动应用”后，新增或变更的文件会在扫描时加上标签。想给已有的文件添加，请点击“应用到现有文件”",
   "tour.progress": "{current} / {total}",
   "tour.skip": "跳过",
   "tour.prev": "上一步",

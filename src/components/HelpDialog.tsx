@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useI18n } from "@/i18n/I18nProvider";
+import { isHelpKey } from "@/settings/keybindings";
 import { helpTours } from "@/tour/availability";
 import { useTour } from "@/tour/TourProvider";
 import { TOUR_SCREENS } from "@/tour/tours";
@@ -27,8 +28,10 @@ export function HelpDialog({
   const { t } = useI18n();
   const navigate = useNavigate();
   const { play } = useTour();
-  // What was picked runs once the dialog has closed: closing hands focus back
-  // to the opener, which would take it from whatever opened in the meantime.
+  // Opened without a Radix trigger, so what to hand focus back to is kept here.
+  const opener = useRef<Element | null>(null);
+  // What was picked runs once the dialog has closed and focus is back, so that
+  // what it opens can take the focus, and hand it back in turn.
   const picked = useRef<(() => void) | null>(null);
   const pick = (action: () => void) => {
     picked.current = action;
@@ -39,9 +42,22 @@ export function HelpDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className="max-w-sm"
-        onCloseAutoFocus={() => {
+        onOpenAutoFocus={() => {
+          opener.current = document.activeElement;
+        }}
+        onCloseAutoFocus={(e) => {
+          e.preventDefault();
+          if (opener.current instanceof HTMLElement) opener.current.focus();
           picked.current?.();
           picked.current = null;
+        }}
+        onKeyDown={(e) => {
+          // Kept from the list's own handler, which would open the shortcuts
+          // over this dialog while it still holds the focus and the pointer.
+          if (!isHelpKey(e.nativeEvent)) return;
+          e.preventDefault();
+          e.stopPropagation();
+          pick(onShortcuts);
         }}
       >
         <DialogHeader className="p-5 pb-3">

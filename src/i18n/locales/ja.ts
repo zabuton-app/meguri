@@ -1608,7 +1608,7 @@ export const ja = {
   "tour.viewsName": "ビュー",
   "tour.viewsModesTitle": "5つのビュー",
   "tour.viewsModesBody":
-    "ここで並べ方を変えられるよ。眺めるならグリッド、詳しく見るならリストがおすすめ",
+    "ヘッダーのボタンで並べ方を変えられるよ（狭いときは「…」の中にあるよ）。眺めるならグリッド、詳しく見るならリストがおすすめ",
   "tour.viewsTimelineTitle": "タイムライン",
   "tour.viewsTimelineBody": "日付順に、1日ごとにまとめて並べるよ",
   "tour.viewsFilmstripTitle": "フィルムストリップ",
@@ -1622,7 +1622,7 @@ export const ja = {
     "グリッドとリストをフォルダごとに表示するよ。ワークスペースを1つ開いているときに使えるよ",
   "tour.autoTagIntroTitle": "名前からタグを付ける",
   "tour.autoTagIntroBody":
-    "ここで条件を決めると、合うファイルにタグが付くよ。見て回るだけなら何も変わらないから安心してね",
+    "名前やフォルダをもとに、タグを付ける条件を決める画面だよ。一覧のヘッダーのキラキラのボタンから開けるよ。見て回るだけなら何も変わらないから安心してね",
   "tour.autoTagRegexTitle": "正規表現",
   "tour.autoTagRegexBody":
     "先頭の記号など、名前の決まった形からタグを取り出すよ",
@@ -1630,10 +1630,14 @@ export const ja = {
   "tour.autoTagKeywordsBody":
     "言葉を決めておくと、名前にそれを含むファイルにタグを付けるよ",
   "tour.autoTagFoldersTitle": "フォルダ",
-  "tour.autoTagFoldersBody": "フォルダの中身全部に、まとめてタグを付けるよ",
+  "tour.autoTagFoldersBody":
+    "フォルダを選ぶと、サブフォルダも含めて中のファイルにタグを付けるよ",
   "tour.autoTagSuggestTitle": "候補",
   "tour.autoTagSuggestBody":
     "名前によく出てくる言葉を並べるよ。迷ったらここから始めてね",
+  "tour.autoTagApplyTitle": "タグが付くタイミング",
+  "tour.autoTagApplyBody":
+    "「スキャン時に自動適用」がオンなら、新しいファイルや変わったファイルにスキャンのとき付くよ。今あるファイルに付けるには「既存ファイルに再適用」を押してね",
   "tour.progress": "{current} / {total}",
   "tour.skip": "スキップ",
   "tour.prev": "戻る",

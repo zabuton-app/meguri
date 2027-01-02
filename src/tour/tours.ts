@@ -185,6 +185,7 @@ const AUTO_TAG_TOUR: Tour = {
       title: "tour.autoTagSuggestTitle",
       body: "tour.autoTagSuggestBody",
     },
+    { title: "tour.autoTagApplyTitle", body: "tour.autoTagApplyBody" },
   ],
 };
 

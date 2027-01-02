@@ -1829,14 +1829,14 @@ export const fr: Catalog = {
     "Je choisis des fichiers au hasard dans ta bibliothèque et je te les montre un par un. Ouvre cet écran avec le bouton à étincelles, en bas à droite de la liste.",
   "tour.discoveryOrderTitle": "Choisir l'ordre",
   "tour.discoveryOrderBody":
-    "« Oubliés d'abord » favorise les fichiers que tu n'as pas ouverts depuis longtemps. Tu peux aussi tirer au hasard ou revoir les plus récents.",
+    "« Oubliés d'abord » favorise les fichiers que tu n'as pas ouverts depuis longtemps. Tu peux aussi tirer au hasard ou revoir ceux que tu as ouverts récemment.",
   "tour.discoveryReshuffleTitle": "Tirer à nouveau",
   "tour.discoveryReshuffleBody":
     "Rien ne te plaît ? Appuie ici pour un nouveau tirage.",
   "tour.viewsName": "Vues",
   "tour.viewsModesTitle": "Cinq vues",
   "tour.viewsModesBody":
-    "Change ici la disposition de ta bibliothèque. La grille est idéale pour parcourir du regard, la liste pour les détails.",
+    "Change la disposition de ta bibliothèque avec les boutons de l'en-tête (sous … quand la fenêtre est étroite). La grille est idéale pour parcourir du regard, la liste pour les détails.",
   "tour.viewsTimelineTitle": "Chronologie",
   "tour.viewsTimelineBody": "Les fichiers par ordre de date, jour par jour.",
   "tour.viewsFilmstripTitle": "Pellicule",
@@ -1848,21 +1848,24 @@ export const fr: Catalog = {
   "tour.viewsFolderTitle": "Par dossier",
   "tour.viewsFolderBody":
     "Affiche la grille ou la liste selon tes dossiers. Ouvre un seul espace de travail pour l'utiliser.",
-  "tour.autoTagIntroTitle": "Des tags tirés des noms",
+  "tour.autoTagIntroTitle": "Des étiquettes tirées des noms",
   "tour.autoTagIntroBody":
-    "Définis les conditions ici, et les fichiers qui y répondent reçoivent leurs tags. Regarder ne change rien.",
+    "Définis ici les conditions qui transforment les noms de fichiers et les dossiers en étiquettes. Ouvre cet écran avec le bouton à étincelles dans l'en-tête de la liste. Regarder ne change rien.",
   "tour.autoTagRegexTitle": "Regex",
   "tour.autoTagRegexBody":
-    "Extrais des tags des noms avec un motif, comme le code du début.",
+    "Extrais des étiquettes des noms avec un motif, comme le code du début.",
   "tour.autoTagKeywordsTitle": "Mots-clés",
   "tour.autoTagKeywordsBody":
-    "Choisis un mot et le tag des fichiers dont le nom le contient.",
+    "Choisis un mot et l'étiquette des fichiers dont le nom le contient.",
   "tour.autoTagFoldersTitle": "Dossiers",
   "tour.autoTagFoldersBody":
-    "Ajoute un tag à tout le contenu d'un dossier en une fois.",
+    "Choisis un dossier et l'étiquette des fichiers qu'il contient, sous-dossiers compris.",
   "tour.autoTagSuggestTitle": "Suggestions",
   "tour.autoTagSuggestBody":
     "Les mots qui reviennent souvent dans tes noms de fichiers. Commence ici si tu hésites.",
+  "tour.autoTagApplyTitle": "Quand les étiquettes sont ajoutées",
+  "tour.autoTagApplyBody":
+    "Avec « Appliquer lors de l’analyse » activé, les fichiers nouveaux ou modifiés reçoivent les leurs pendant une analyse. Pour les fichiers déjà présents, appuie sur « Appliquer aux fichiers existants ».",
   "tour.progress": "{current} / {total}",
   "tour.skip": "Passer",
   "tour.prev": "Retour",

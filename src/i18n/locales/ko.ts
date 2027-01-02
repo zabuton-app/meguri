@@ -1596,14 +1596,14 @@ export const ko: Catalog = {
     "라이브러리에서 무작위로 골라 하나씩 보여 줄게. 목록 오른쪽 아래의 반짝이 버튼으로 열 수 있어",
   "tour.discoveryOrderTitle": "순서 고르기",
   "tour.discoveryOrderBody":
-    "“잊은 것 먼저”은 한동안 열지 않은 파일을 더 많이 보여 줘. 무작위나 최근에 연 파일로도 바꿀 수 있어",
+    "“잊은 것 먼저”는 한동안 열지 않은 파일을 더 많이 보여 줘. 무작위나 최근에 연 파일로도 바꿀 수 있어",
   "tour.discoveryReshuffleTitle": "다시 뽑기",
   "tour.discoveryReshuffleBody":
     "마음에 드는 게 없으면 여기를 눌러 다시 뽑아 봐",
   "tour.viewsName": "보기",
   "tour.viewsModesTitle": "다섯 가지 보기",
   "tour.viewsModesBody":
-    "여기서 라이브러리의 배치를 바꿀 수 있어. 훑어볼 때는 그리드, 자세히 볼 때는 리스트가 좋아",
+    "헤더의 버튼으로 라이브러리의 배치를 바꿀 수 있어(창이 좁으면 “…” 안에 있어). 훑어볼 때는 그리드, 자세히 볼 때는 리스트가 좋아",
   "tour.viewsTimelineTitle": "타임라인",
   "tour.viewsTimelineBody": "날짜순으로 하루씩 묶어서 보여 줘",
   "tour.viewsFilmstripTitle": "필름스트립",
@@ -1617,7 +1617,7 @@ export const ko: Catalog = {
     "그리드와 리스트를 폴더별로 보여 줘. 워크스페이스를 하나만 열었을 때 쓸 수 있어",
   "tour.autoTagIntroTitle": "이름으로 태그 붙이기",
   "tour.autoTagIntroBody":
-    "여기서 조건을 정하면 맞는 파일에 태그가 붙어. 둘러보기만 해서는 아무것도 바뀌지 않으니 안심해",
+    "파일 이름과 폴더로 태그를 붙이는 조건을 정하는 화면이야. 목록 헤더의 반짝이 버튼으로 열 수 있어. 둘러보기만 해서는 아무것도 바뀌지 않으니 안심해",
   "tour.autoTagRegexTitle": "정규식",
   "tour.autoTagRegexBody":
     "맨 앞의 코드처럼 이름의 정해진 형식에서 태그를 뽑아내",
@@ -1625,10 +1625,14 @@ export const ko: Catalog = {
   "tour.autoTagKeywordsBody":
     "단어를 정해 두면 이름에 그 단어가 있는 파일에 태그를 붙여",
   "tour.autoTagFoldersTitle": "폴더",
-  "tour.autoTagFoldersBody": "폴더 안의 모든 파일에 한꺼번에 태그를 붙여",
+  "tour.autoTagFoldersBody":
+    "폴더를 고르면 하위 폴더까지 그 안의 파일에 태그를 붙여",
   "tour.autoTagSuggestTitle": "추천",
   "tour.autoTagSuggestBody":
     "파일 이름에 자주 나오는 단어를 보여 줘. 잘 모르겠으면 여기서 시작해 봐",
+  "tour.autoTagApplyTitle": "태그가 붙는 때",
+  "tour.autoTagApplyBody":
+    "“스캔 시 자동 적용”을 켜 두면 새 파일이나 바뀐 파일에 스캔할 때 붙어. 이미 있는 파일에 붙이려면 “기존 파일에 다시 적용”을 눌러",
   "tour.progress": "{current} / {total}",
   "tour.skip": "건너뛰기",
   "tour.prev": "이전",
