@@ -25,8 +25,7 @@ describe("ScanProgress progress bar", () => {
   it("exposes value when total is known", () => {
     renderWithProviders(<ScanProgress />);
     act(() => live.emit?.({ phase: "hash", done: 3, total: 4 }));
-    const bar = screen.getByRole("progressbar");
-    expect(bar.getAttribute("aria-label")).toBeTruthy();
+    const bar = screen.getByRole("progressbar", { name: "Checking files" });
     expect(bar.getAttribute("aria-valuemin")).toBe("0");
     expect(bar.getAttribute("aria-valuemax")).toBe("100");
     expect(bar.getAttribute("aria-valuenow")).toBe("75");
@@ -35,7 +34,7 @@ describe("ScanProgress progress bar", () => {
   it("has no value while total is unknown", () => {
     renderWithProviders(<ScanProgress />);
     act(() => live.emit?.({ phase: "walk", done: 5, total: 0 }));
-    const bar = screen.getByRole("progressbar");
+    const bar = screen.getByRole("progressbar", { name: "Enumerating files" });
     expect(bar.getAttribute("aria-valuenow")).toBeNull();
   });
 });

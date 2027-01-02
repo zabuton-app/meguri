@@ -70,12 +70,15 @@ export function ScanProgress({
   // indeterminate bar and just the running count instead of a percentage.
   const indeterminate = state.total <= 0;
   const pct = indeterminate ? 0 : Math.round((state.done / state.total) * 100);
+  const phaseLabel = PHASE_KEY[state.phase]
+    ? t(PHASE_KEY[state.phase])
+    : state.phase;
 
   return (
     <div className="fixed bottom-[max(2.5rem,calc(1rem+var(--meguri-player-bar-inset)))] left-4 z-30 w-72 rounded-control border border-border bg-surface px-3 py-2 shadow-lg shadow-black/25">
       <div className="flex items-center justify-between text-xs text-muted">
         <span className="truncate">
-          {PHASE_KEY[state.phase] ? t(PHASE_KEY[state.phase]) : state.phase}{" "}
+          {phaseLabel}{" "}
           {indeterminate
             ? state.done.toLocaleString(lang)
             : `${state.done.toLocaleString(lang)}/${state.total.toLocaleString(lang)}`}
@@ -95,7 +98,14 @@ export function ScanProgress({
           </button>
         </div>
       </div>
-      <div role="progressbar" aria-label={PHASE_KEY[state.phase] ? t(PHASE_KEY[state.phase]) : state.phase} aria-valuemin={0} aria-valuemax={100} aria-valuenow={indeterminate ? undefined : pct} className="mt-1 h-1 w-full overflow-hidden rounded-full bg-overlay">
+      <div
+        role="progressbar"
+        aria-label={phaseLabel}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={indeterminate ? undefined : pct}
+        className="mt-1 h-1 w-full overflow-hidden rounded-full bg-overlay"
+      >
         {indeterminate ? (
           <div className="h-full w-1/3 animate-pulse rounded-full bg-primary" />
         ) : (
