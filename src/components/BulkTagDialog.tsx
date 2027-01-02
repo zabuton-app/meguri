@@ -198,7 +198,7 @@ export function BulkTagDialog({ open, onOpenChange, rows, onApplied }: Props) {
               disabled={atNameLimit}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   stageAdd(input, true);
                 }

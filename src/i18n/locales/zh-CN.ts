@@ -931,6 +931,8 @@ export const zhCN: Catalog = {
   "history.playCount": "已播放 {count} 次",
   "history.viaBrowser": "应用内",
   "history.viaExternal": "外部播放器",
+  "history.viaFilter": "播放方式",
+  "history.noMatch": "没有符合此筛选条件的播放记录。",
   "history.today": "今天",
   "history.yesterday": "昨天",
 
@@ -1493,6 +1495,8 @@ export const zhCN: Catalog = {
   "settings.petSizeLarge": "大",
 
   // Guided tours
+  "tour.firstLaunchName": "新手引导",
+  "tour.firstLaunchDescription": "添加文件夹、收藏集和命令菜单等基本操作",
   "tour.languageTitle": "选择语言",
   "tour.languageBody":
     "选择要使用的语言。接下来的教程也会使用该语言，之后也可以在设置中更改",
@@ -1521,10 +1525,57 @@ export const zhCN: Catalog = {
     "可以在这里更改主题、语言等。也可以在“应用”标签页重新查看本教程",
   "tour.doneTitle": "准备就绪",
   "tour.doneBody": "介绍到此结束。祝你使用愉快！",
+  "help.title": "使用帮助",
+  "help.description": "选择想了解的功能，宠物会为你介绍",
+  "help.play": "播放",
+  "help.guideFailed": "无法打开指南",
+  "help.screen": "如何使用此界面",
+  "tour.discoveryDescription": "如何逐个重新发现许久没打开的文件",
+  "tour.discoveryIntroTitle": "不知道看什么时",
+  "tour.discoveryIntroBody":
+    "我会从媒体库中随机挑选文件，一个一个给你看。点击列表右下角的闪光按钮就能打开",
+  "tour.discoveryOrderTitle": "选择顺序",
+  "tour.discoveryOrderBody":
+    "“优先显示遗忘的”会多展示一些许久没打开的文件。也可以改为随机，或回顾最近打开的文件",
+  "tour.discoveryReshuffleTitle": "重新抽取",
+  "tour.discoveryReshuffleBody": "没有喜欢的？点这里换一批",
+  "tour.viewsName": "视图",
+  "tour.viewsDescription": "网格、时间线、图谱等不同的排列方式",
+  "tour.viewsModesTitle": "五种视图",
+  "tour.viewsModesBody":
+    "用标题栏里的按钮切换媒体库的排列方式（窗口较窄时在“…”里）。随意浏览用网格，查看详情用列表",
+  "tour.viewsTimelineTitle": "时间线",
+  "tour.viewsTimelineBody": "按日期顺序，一天一天地排列文件",
+  "tour.viewsFilmstripTitle": "胶片",
+  "tour.viewsFilmstripBody":
+    "不用打开就能看到视频里的内容。点击某一帧，就从那里开始播放",
+  "tour.viewsGraphTitle": "图谱",
+  "tour.viewsGraphBody": "把文件和标签的关系画成网络。标签越多越有意思",
+  "tour.viewsFolderTitle": "按文件夹",
+  "tour.viewsFolderBody": "让网格和列表按文件夹显示。打开单个工作区时可以使用",
+  "tour.autoTagDescription": "如何设置条件，根据文件名或文件夹添加标签",
+  "tour.autoTagIntroTitle": "从文件名添加标签",
+  "tour.autoTagIntroBody":
+    "在这里设置条件，根据文件名和文件夹添加标签。点击列表标题栏里的闪光按钮就能打开。只是看看不会改动任何东西，请放心",
+  "tour.autoTagRegexTitle": "正则",
+  "tour.autoTagRegexBody": "按固定的格式从文件名中提取标签，比如开头的编号",
+  "tour.autoTagKeywordsTitle": "关键词",
+  "tour.autoTagKeywordsBody":
+    "设定一个词，文件名中包含它的文件就会加上对应的标签",
+  "tour.autoTagFoldersTitle": "文件夹",
+  "tour.autoTagFoldersBody":
+    "选择文件夹后，会给其中的文件（包括子文件夹）加上标签",
+  "tour.autoTagSuggestTitle": "建议",
+  "tour.autoTagSuggestBody":
+    "列出文件名中经常出现的词。不知道从哪开始的话，就从这里开始吧",
+  "tour.autoTagApplyTitle": "什么时候添加标签",
+  "tour.autoTagApplyBody":
+    "打开“扫描时自动应用”后，新增或变更的文件会在扫描时加上标签。想给已有的文件添加，请点击“应用到现有文件”",
   "tour.progress": "{current} / {total}",
   "tour.skip": "跳过",
   "tour.prev": "上一步",
   "tour.next": "下一步",
+  "tour.guide": "在指南中了解更多",
   "tour.done": "完成",
   "settings.tour": "教程",
   "settings.tourDesc": "再次显示首次启动时的使用教程",
@@ -1816,6 +1867,7 @@ export const zhCN: Catalog = {
   "phone.textLarger": "放大",
   "phone.textReset": "恢复默认",
   "phone.view": "视图",
+  "phone.sort": "排序",
   "phone.colName": "名称",
   "phone.colFolder": "文件夹",
   "phone.colRating": "评分",

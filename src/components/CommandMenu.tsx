@@ -707,6 +707,7 @@ function CommandMenuBody({
             {/* After `has:`, as after `tag:`, Enter takes the completion. */}
             <DirectiveCompletions
               t={t}
+              lang={lang}
               tokens={fixed}
               extCatalog={extCatalog}
               draft={draft}
@@ -717,6 +718,7 @@ function CommandMenuBody({
             {directiveValue !== null && (
               <TagCompletions
                 t={t}
+                lang={lang}
                 completions={completions}
                 namespaces={[]}
                 draft={draft}
@@ -758,6 +760,7 @@ function CommandMenuBody({
             {word !== null && (
               <TagCompletions
                 t={t}
+                lang={lang}
                 completions={completions}
                 namespaces={namespaces}
                 draft={draft}
@@ -1101,12 +1104,14 @@ function CollectionsPage({
  */
 function TagCompletions({
   t,
+  lang,
   completions: { suggestions, held },
   namespaces,
   draft,
   onPicked,
 }: {
   t: TFunc;
+  lang: Lang;
   completions: ReturnType<typeof useTagCompletions>;
   namespaces: string[];
   draft: SearchDraft;
@@ -1150,7 +1155,7 @@ function TagCompletions({
           }}
         >
           <Tag />
-          <TagSuggestionLabel t={t} tag={tag} held={held(tag)} />
+          <TagSuggestionLabel t={t} lang={lang} tag={tag} held={held(tag)} />
         </CommandItem>
       ))}
     </CommandGroup>
@@ -1164,12 +1169,14 @@ function TagCompletions({
  */
 function DirectiveCompletions({
   t,
+  lang,
   tokens,
   extCatalog,
   draft,
   onPicked,
 }: {
   t: TFunc;
+  lang: Lang;
   tokens: string[];
   extCatalog: ExtCatalog;
   draft: SearchDraft;
@@ -1217,7 +1224,7 @@ function DirectiveCompletions({
             </span>
             {ext && (
               <span className="ml-auto shrink-0 text-xs tabular-nums text-muted">
-                {ext.fileCount}
+                {ext.fileCount.toLocaleString(lang)}
               </span>
             )}
           </CommandItem>

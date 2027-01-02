@@ -221,6 +221,40 @@ scan. Embedding artwork later still gets picked up, because writing the tag
 changes the file's size/mtime and `syncFiles()` resets such rows to `'pending'`;
 a full index rebuild has the same effect.
 
+Audio without an embedded cover takes the cover stored next to it (#962,
+`electron/core/sidecarCover.ts`): an image with the same base name in the same
+folder (`Track.mp3` and `Track.jpg`), then the folder's `cover.*`, `folder.*`
+and `front.*`, in that order. Names are compared ignoring case, any image
+extension the scan supports counts, and when several match the same name `jpg`,
+`jpeg`, `png` and `webp` win, in that order, then the rest alphabetically.
+Parent folders are not searched, and a folder's cover applies to every track
+in it that has no cover of its own. Only the images the walk found are looked
+at, so no folder is read again and an image a scan exclusion leaves out is not
+used. The image goes through the image thumbnail path; it stays in the library
+as a picture of its own.
+
+The image a thumbnail came from is stored on the audio file's row
+(`cover_rel_path`, `cover_mtime`, `cover_size`). After the sync, every scan
+compares it with the image it would pick now, for the audio files whose
+thumbnail does not come from the file itself: those with a stored image, and
+those with no cover at all. When they differ (an image added, changed, moved
+or removed, or an existing library scanned for the first time since) the
+thumbnail pass takes the file too, and makes its thumbnail again, or removes it
+when nothing matches any more.
+
+The row is written only once there is a result, so a failure leaves it as it
+was and the next scan finds the same difference again:
+
+- The audio file cannot be probed: nothing changes, the stored metadata
+  included. Only when the audio file itself changed is the row marked
+  `'error'`, as its stored metadata describes the old content.
+- The image cannot be read (its folder could not be listed, or it could not be
+  stat'ed or opened): the thumbnail and its stored source stay. A new or changed
+  audio file still gets its metadata.
+- The image can be read but no thumbnail can be made from it: the failure is
+  stored with the image, so it is tried again once the image changes, not on
+  every scan.
+
 `FileRow.hasThumb` (derived from `thumb_path IS NOT NULL`) is what the renderer
 keys on, since `thumb_status` alone cannot distinguish a produced thumbnail from
 a deliberate absence.

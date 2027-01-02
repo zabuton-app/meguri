@@ -84,6 +84,11 @@ In the workspace database (`CORE_DDL`):
   images even when a video has a soundtrack, cleared by a rebuild, and filled
   once from the stored `meta` on a database from before them
   (`backfillAudioColumns()`, marked by the `audio_columns_filled` setting).
+  `cover_rel_path`, `cover_mtime` and `cover_size` describe the image next to
+  an audio file its thumbnail came from (#962), NULL when the thumbnail came
+  from the file itself or there is none, and cleared by a rebuild; a scan
+  compares them with the image it would pick now (see
+  [Metadata and thumbnails](media-pipeline.md#metadata-and-thumbnails)).
 - `tags` (library) — the tag master, unique on `(namespace, name)`. An empty namespace
   means the tag is the user's own; a non-empty one means it is owned by a
   pipeline (see [Derived tags](#derived-tags)). The constraint tells

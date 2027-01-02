@@ -530,6 +530,35 @@ describe("tablet collections", () => {
       ).toBe("true"),
     );
   });
+
+  it("groups the digits of a collection's count in the tile's tooltip", async () => {
+    state.handler = (channel) => {
+      if (channel === "workspaces_list")
+        return {
+          workspaces: [ws("a", "Videos")],
+          collections: [
+            {
+              id: "11111111-1111-4111-8111-111111111111",
+              name: "Trip",
+              active: false,
+              items: Array.from({ length: 1234 }, (_, i) => ({
+                workspaceId: "a",
+                relPath: `f${i}.jpg`,
+              })),
+              createdAt: 0,
+              updatedAt: 0,
+              locked: false,
+            },
+          ],
+        };
+      if (channel === "files_search") return { items: [], nextCursor: null };
+      return null;
+    };
+    render(<App />);
+    const rail = await screen.findByRole("navigation");
+    const tile = await within(rail).findByRole("button", { name: "Trip" });
+    expect(tile.getAttribute("title")).toBe("Trip (1,234)");
+  });
 });
 
 describe("other PCs in the tablet rail", () => {

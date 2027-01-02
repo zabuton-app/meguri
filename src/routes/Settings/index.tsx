@@ -60,6 +60,7 @@ import { FolderExclusionsSection } from "./FolderExclusionsSection";
 import { ScanExclusionsSection } from "./ScanExclusionsSection";
 import { NoteTemplateSection } from "./NoteTemplateSection";
 import { useTour } from "@/tour/TourProvider";
+import { FIRST_LAUNCH_TOUR_ID } from "@/tour/tours";
 import { useExtraSettingsSections } from "@/settings/extraSections";
 import {
   isSpectrumPattern,
@@ -212,7 +213,7 @@ export default function Settings() {
     setPetSize,
   } = usePreferences();
   const navigate = useNavigate();
-  const { replay: replayTour } = useTour();
+  const { play: playTour } = useTour();
   // Not persisted: opening settings should always land on the first tab rather
   // than wherever the previous visit happened to stop, unless the link names
   // one (the tray's "Remote access is on" opens ?tab=remote).
@@ -881,7 +882,7 @@ export default function Settings() {
                   variant="outline"
                   size="sm"
                   onClick={() => {
-                    replayTour();
+                    playTour(FIRST_LAUNCH_TOUR_ID);
                     void navigate("/");
                   }}
                 >

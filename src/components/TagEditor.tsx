@@ -113,7 +113,7 @@ export function TagEditor({
             maxLength={MAX_TAG_NAME}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") submit();
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) submit();
             }}
             placeholder={t("tag.addPlaceholder")}
             className="h-8 rounded-md border border-border-strong bg-bg px-2 text-sm outline-none focus:ring-2 focus:ring-ring"

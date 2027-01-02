@@ -44,6 +44,7 @@ import {
 } from "@/components/MediaNavContext";
 import { CollectionEditDialog } from "@/components/CollectionEditDialog";
 import { WorkspaceEditDialog } from "@/components/WorkspaceEditDialog";
+import { HelpDialog } from "@/components/HelpDialog";
 import { ShortcutsOverlay } from "@/components/ShortcutsOverlay";
 import { usePreferences } from "@/settings/PreferencesProvider";
 import { NAV_BINDINGS, isHelpKey, matchAny } from "@/settings/keybindings";
@@ -60,6 +61,7 @@ import {
   highlightSearchToken,
   onApplyTagFilter,
   onOpenCommandMenu,
+  onOpenHelp,
   onOpenShortcuts,
   onSearchLibrary,
   onShowMatchingFiles,
@@ -150,7 +152,10 @@ export default function Home() {
   const { keybindingPreset } = usePreferences();
   // Shared with the StatusBar, which App mounts outside the router.
   const scanning = useScanning();
+  /** The shortcuts overlay ("?"). */
   const [helpOpen, setHelpOpen] = useState(false);
+  /** The help list (the rail's "?" button). */
+  const [helpListOpen, setHelpListOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   // Opens on the default saved search, if one is set (see initialFilter).
   const [filter, setFilter] = useState<SearchQuery>(() => initialFilter(qc));
@@ -512,7 +517,11 @@ export default function Home() {
   // the selection bar) covers the list as a routed modal does.
   const immersiveOpen = useImmersiveViewOpen();
   const navActive =
-    location.pathname === "/" && !helpOpen && !commandOpen && !immersiveOpen;
+    location.pathname === "/" &&
+    !helpOpen &&
+    !helpListOpen &&
+    !commandOpen &&
+    !immersiveOpen;
 
   // Folder view moves (back / up), while the list is in front — a docked side
   // peek included it is not, as its player owns those keys.
@@ -806,13 +815,13 @@ export default function Home() {
       })
     : undefined;
 
-  // Tours run on the bare list only: no routed modal, overlay or menu on top
+  // The list's tours run on the bare list only: no routed modal, overlay or menu on top
   // (the same condition as the views' keyboard navigation, navActive).
-  const { setHostReady: setTourHostReady } = useTour();
+  const { reportScreen } = useTour();
   useEffect(() => {
-    setTourHostReady(navActive);
-    return () => setTourHostReady(false);
-  }, [navActive, setTourHostReady]);
+    reportScreen("home", navActive);
+    return () => reportScreen("home", false);
+  }, [navActive, reportScreen]);
   useEffect(() => {
     if (!listShortcutsActive) return;
     const onKey = (e: KeyboardEvent) => {
@@ -861,6 +870,7 @@ export default function Home() {
 
   useEffect(() => {
     const unCommand = onOpenCommandMenu(() => setCommandOpen(true));
+    const unHelp = onOpenHelp(() => setHelpListOpen(true));
     const unShortcuts = onOpenShortcuts(() => setHelpOpen(true));
     // The tag screen is a child route, so it asks the list to filter rather than
     // reaching into this component's state.
@@ -878,6 +888,7 @@ export default function Home() {
     });
     return () => {
       unCommand();
+      unHelp();
       unShortcuts();
       unApplyTags();
       unSearch();
@@ -1311,6 +1322,12 @@ export default function Home() {
         active={listShortcutsActive}
         hasPool={hasPool}
         onDiscover={openDiscover}
+      />
+
+      <HelpDialog
+        open={helpListOpen}
+        onOpenChange={setHelpListOpen}
+        onShortcuts={() => setHelpOpen(true)}
       />
 
       {helpOpen && (

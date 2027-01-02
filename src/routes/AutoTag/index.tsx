@@ -10,6 +10,7 @@ import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useModalFocus } from "@/hooks/useModalFocus";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { TranslationKey } from "@/i18n/locales/ja";
+import { TourButton } from "@/tour/TourButton";
 import { cn } from "@/lib/utils";
 import type { ModalSize } from "@/routes/MediaDetail/MediaModal";
 import { suggestCandidates } from "@shared/autoTagAnalysis";
@@ -164,13 +165,17 @@ export default function AutoTag() {
                 ` ${t("autoTag.sampled", { count: state.files.length })}`}
             </span>
           )}
+          <TourButton
+            screen="auto-tag"
+            className="ml-auto flex h-7 items-center rounded-control px-2 text-fg transition hover:bg-fg/10 hover:text-bright-fg"
+          />
           <button
             type="button"
             onClick={() => setModalSize(isSmall ? "large" : "small")}
             title={toggleLabel}
             aria-label={toggleLabel}
             aria-pressed={isSmall}
-            className="ml-auto flex h-7 items-center rounded-control px-2 text-fg transition hover:bg-fg/10 hover:text-bright-fg"
+            className="flex h-7 items-center rounded-control px-2 text-fg transition hover:bg-fg/10 hover:text-bright-fg"
           >
             {isSmall ? (
               <Maximize2 className="size-4" />
@@ -203,6 +208,7 @@ export default function AutoTag() {
                   type="button"
                   role="tab"
                   id={`auto-tag-tab-${id}`}
+                  data-tour={`auto-tag-${id}`}
                   aria-selected={active}
                   aria-controls="auto-tag-panel"
                   onClick={() => setTab(id)}

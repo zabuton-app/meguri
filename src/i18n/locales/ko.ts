@@ -962,6 +962,8 @@ export const ko: Catalog = {
   "history.playCount": "{count}회 재생",
   "history.viaBrowser": "앱 내",
   "history.viaExternal": "외부 플레이어",
+  "history.viaFilter": "재생 방식",
+  "history.noMatch": "이 필터와 일치하는 재생 기록이 없습니다.",
   "history.today": "오늘",
   "history.yesterday": "어제",
 
@@ -1554,6 +1556,8 @@ export const ko: Catalog = {
   "settings.petSizeLarge": "크게",
 
   // Guided tours
+  "tour.firstLaunchName": "처음 시작하기",
+  "tour.firstLaunchDescription": "폴더 추가, 컬렉션, 명령 메뉴 등 기본 사용법",
   "tour.languageTitle": "언어를 골라 줘",
   "tour.languageBody":
     "사용할 언어를 골라 줘. 이 안내도 그 언어로 진행할게. 나중에 설정에서 바꿀 수도 있어",
@@ -1585,10 +1589,63 @@ export const ko: Catalog = {
     "테마나 언어는 여기서 바꿀 수 있어. 이 안내도 앱 탭에서 다시 볼 수 있어",
   "tour.doneTitle": "준비 완료",
   "tour.doneBody": "안내는 여기까지야. 즐겨 줘!",
+  "help.title": "도움말",
+  "help.description": "알고 싶은 기능을 고르면 펫이 안내해 줍니다",
+  "help.play": "재생",
+  "help.guideFailed": "가이드를 열 수 없습니다",
+  "help.screen": "이 화면 사용법",
+  "tour.discoveryDescription":
+    "한동안 열지 않은 파일을 하나씩 다시 만나는 방법",
+  "tour.discoveryIntroTitle": "무엇을 볼지 고민될 때",
+  "tour.discoveryIntroBody":
+    "라이브러리에서 무작위로 골라 하나씩 보여 줄게. 목록 오른쪽 아래의 반짝이 버튼으로 열 수 있어",
+  "tour.discoveryOrderTitle": "순서 고르기",
+  "tour.discoveryOrderBody":
+    "“잊은 것 먼저”는 한동안 열지 않은 파일을 더 많이 보여 줘. 무작위나 최근에 연 파일로도 바꿀 수 있어",
+  "tour.discoveryReshuffleTitle": "다시 뽑기",
+  "tour.discoveryReshuffleBody":
+    "마음에 드는 게 없으면 여기를 눌러 다시 뽑아 봐",
+  "tour.viewsName": "보기",
+  "tour.viewsDescription": "그리드, 타임라인, 그래프 등 목록을 보는 여러 방법",
+  "tour.viewsModesTitle": "다섯 가지 보기",
+  "tour.viewsModesBody":
+    "헤더의 버튼으로 라이브러리의 배치를 바꿀 수 있어(창이 좁으면 “…” 안에 있어). 훑어볼 때는 그리드, 자세히 볼 때는 리스트가 좋아",
+  "tour.viewsTimelineTitle": "타임라인",
+  "tour.viewsTimelineBody": "날짜순으로 하루씩 묶어서 보여 줘",
+  "tour.viewsFilmstripTitle": "필름스트립",
+  "tour.viewsFilmstripBody":
+    "열지 않아도 동영상 속을 볼 수 있어. 장면을 클릭하면 거기서부터 재생해",
+  "tour.viewsGraphTitle": "그래프",
+  "tour.viewsGraphBody":
+    "파일과 태그의 연결을 그림으로 보여 줘. 태그가 많아질수록 재미있어",
+  "tour.viewsFolderTitle": "폴더별",
+  "tour.viewsFolderBody":
+    "그리드와 리스트를 폴더별로 보여 줘. 워크스페이스를 하나만 열었을 때 쓸 수 있어",
+  "tour.autoTagDescription":
+    "파일 이름이나 폴더로 태그를 붙이는 조건을 정하는 방법",
+  "tour.autoTagIntroTitle": "이름으로 태그 붙이기",
+  "tour.autoTagIntroBody":
+    "파일 이름과 폴더로 태그를 붙이는 조건을 정하는 화면이야. 목록 헤더의 반짝이 버튼으로 열 수 있어. 둘러보기만 해서는 아무것도 바뀌지 않으니 안심해",
+  "tour.autoTagRegexTitle": "정규식",
+  "tour.autoTagRegexBody":
+    "맨 앞의 코드처럼 이름의 정해진 형식에서 태그를 뽑아내",
+  "tour.autoTagKeywordsTitle": "키워드",
+  "tour.autoTagKeywordsBody":
+    "단어를 정해 두면 이름에 그 단어가 있는 파일에 태그를 붙여",
+  "tour.autoTagFoldersTitle": "폴더",
+  "tour.autoTagFoldersBody":
+    "폴더를 고르면 하위 폴더까지 그 안의 파일에 태그를 붙여",
+  "tour.autoTagSuggestTitle": "추천",
+  "tour.autoTagSuggestBody":
+    "파일 이름에 자주 나오는 단어를 보여 줘. 잘 모르겠으면 여기서 시작해 봐",
+  "tour.autoTagApplyTitle": "태그가 붙는 때",
+  "tour.autoTagApplyBody":
+    "“스캔 시 자동 적용”을 켜 두면 새 파일이나 바뀐 파일에 스캔할 때 붙어. 이미 있는 파일에 붙이려면 “기존 파일에 다시 적용”을 눌러",
   "tour.progress": "{current} / {total}",
   "tour.skip": "건너뛰기",
   "tour.prev": "이전",
   "tour.next": "다음",
+  "tour.guide": "가이드에서 자세히 보기",
   "tour.done": "완료",
   "settings.tour": "튜토리얼",
   "settings.tourDesc": "처음 실행할 때 나오는 사용법 안내를 다시 표시합니다",
@@ -1897,6 +1954,7 @@ export const ko: Catalog = {
   "phone.textLarger": "크게",
   "phone.textReset": "원래대로",
   "phone.view": "보기",
+  "phone.sort": "정렬",
   "phone.colName": "이름",
   "phone.colFolder": "폴더",
   "phone.colRating": "별점",

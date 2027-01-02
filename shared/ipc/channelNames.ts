@@ -11,6 +11,8 @@
  */
 export const APP_NAME_ARG = "--app-name=";
 export const APP_GLYPH_ARG = "--app-glyph=";
+/** The running version (window.api.appVersion), passed the same way. */
+export const APP_VERSION_ARG = "--app-version=";
 /**
  * The media server's origin (window.api.mediaOrigin). The same value as
  * app_status's mediaBase, but the renderer's CSP needs it synchronously,

@@ -9,6 +9,7 @@ import { ja } from "./labels/ja.mts";
 import { ko } from "./labels/ko.mts";
 import { zhCN } from "./labels/zh-CN.mts";
 import { sidebar } from "./sidebar.mts";
+import { restoreWidthScript } from "./sidebarWidth.mts";
 
 export default defineConfig({
   title: "Meguri",
@@ -17,7 +18,10 @@ export default defineConfig({
   // Published under the project site, next to the download page (docs/).
   base: "/meguri/guide/",
   cleanUrls: true,
-  head: [["link", { rel: "icon", href: "/meguri/guide/icon.png" }]],
+  head: [
+    ["link", { rel: "icon", href: "/meguri/guide/icon.png" }],
+    ["script", {}, restoreWidthScript],
+  ],
   vite: { plugins: [docsAssetsInDev()] },
   themeConfig: {
     logo: "/icon.png",

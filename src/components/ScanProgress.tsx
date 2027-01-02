@@ -29,7 +29,7 @@ export function ScanProgress({
   onThumbDone?: (event: ThumbDone) => void;
   wsId?: string | null;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [state, setState] = useState<ProgressState>({
     phase: "",
     done: 0,
@@ -76,7 +76,9 @@ export function ScanProgress({
       <div className="flex items-center justify-between text-xs text-muted">
         <span className="truncate">
           {PHASE_KEY[state.phase] ? t(PHASE_KEY[state.phase]) : state.phase}{" "}
-          {indeterminate ? state.done : `${state.done}/${state.total}`}
+          {indeterminate
+            ? state.done.toLocaleString(lang)
+            : `${state.done.toLocaleString(lang)}/${state.total.toLocaleString(lang)}`}
         </span>
         <div className="flex shrink-0 items-center gap-2">
           <span>{indeterminate ? "…" : `${pct}%`}</span>

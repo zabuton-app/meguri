@@ -3,8 +3,9 @@
 // Pet.tsx), or from a bubble at the bottom of the window while the pet is put
 // away.
 //
-// A tour only starts on the bare list (Home with no routed modal on top),
-// which Home reports through setHostReady. That is where every target lives.
+// A tour runs on one screen and only starts while that screen is in front:
+// Home reports the bare list (no routed modal on top) through reportScreen, and
+// the other screens do it with the TourButton in their header.
 import {
   createContext,
   useCallback,
@@ -25,8 +26,10 @@ import {
   FIRST_LAUNCH_TOUR_ID,
   findTour,
   tourSelector,
+  type TourScreen,
   type TourStep,
 } from "./tours";
+import { isTourAvailable } from "./availability";
 import {
   loadSeenTours,
   markTourSeen,
@@ -37,11 +40,18 @@ import { TourBubble } from "./TourBubble";
 
 /** Pause after the list comes to the foreground, so the layout has settled. */
 const START_DELAY_MS = 500;
+/**
+ * How long a tour asked for waits for its screen. One that does not open (a
+ * paired PC out of reach) must not leave the tour to start much later.
+ */
+const REQUEST_TTL_MS = 5000;
 
 export interface ActiveTourStep {
   title: TranslationKey;
   body: TranslationKey;
   picker?: TourStep["picker"];
+  /** The tour's guide page, on the last step only. */
+  guide?: string;
   index: number;
   total: number;
 }
@@ -53,10 +63,10 @@ interface TourContextValue {
   prev: () => void;
   /** End the tour now. It counts as seen, the same as finishing it. */
   skip: () => void;
-  /** Run the first-launch tour again, as soon as the list is in front. */
-  replay: () => void;
-  /** Home: whether the bare list is on screen, so a tour may run. */
-  setHostReady: (ready: boolean) => void;
+  /** Run a tour, seen or not, as soon as its screen is in front. */
+  play: (tourId: string) => void;
+  /** A screen: whether it is in front, so that its tours may run. */
+  reportScreen: (screen: TourScreen, front: boolean) => void;
 }
 
 const noop = () => {};
@@ -67,11 +77,12 @@ const TourContext = createContext<TourContextValue>({
   next: noop,
   prev: noop,
   skip: noop,
-  replay: noop,
-  setHostReady: noop,
+  play: noop,
+  reportScreen: noop,
 });
 
 interface Running {
+  tourId: string;
   steps: readonly TourStep[];
   index: number;
 }
@@ -100,11 +111,11 @@ export function TourProvider({ children }: { children: ReactNode }) {
   // anything: an empty storage is how a first launch is told apart.
   const [seen, setSeen] = useState(loadSeenTours);
   const [requested, setRequested] = useState<string | null>(null);
-  const [hostReady, setHostReady] = useState(false);
+  const [front, setFront] = useState<TourScreen | null>(null);
   const [running, setRunning] = useState<Running | null>(null);
   const driverRef = useRef<Driver | null>(null);
   // The running tour as the callbacks see it; `running` mirrors it for render.
-  const tourRef = useRef<(Running & { tourId: string }) | null>(null);
+  const tourRef = useRef<Running | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
 
   // driver.js only draws the overlay and its cut-out (highlight(), which adds
@@ -113,10 +124,14 @@ export function TourProvider({ children }: { children: ReactNode }) {
     const d = driverRef.current;
     const tour = tourRef.current;
     if (!d || !tour) return;
-    const target = tour.steps[index].target;
+    const step = tour.steps[index];
     tour.index = index;
-    d.highlight({ element: target ? tourSelector(target) : undefined });
-    setRunning({ steps: tour.steps, index });
+    // Without a target on screen nothing is cut out of the overlay.
+    d.highlight({
+      element:
+        step.target && isOnScreen(step) ? tourSelector(step.target) : undefined,
+    });
+    setRunning({ ...tour });
   }, []);
 
   const finish = useCallback(() => {
@@ -148,13 +163,26 @@ export function TourProvider({ children }: { children: ReactNode }) {
     if (tour && tour.index > 0) show(tour.index - 1);
   }, [show]);
 
-  const replay = useCallback(() => setRequested(FIRST_LAUNCH_TOUR_ID), []);
+  const play = useCallback((tourId: string) => setRequested(tourId), []);
 
-  // Start the requested tour, or else the next one not seen yet, once the
-  // list is in front.
-  const pending = requested ?? nextPendingTour(seen, FEATURE_TOURS);
+  const reportScreen = useCallback(
+    (screen: TourScreen, isFront: boolean) =>
+      setFront((prev) => (isFront ? screen : prev === screen ? null : prev)),
+    [],
+  );
+
+  // Start the requested tour, or else the next one not seen yet, once its
+  // screen is in front.
+  const pending =
+    requested ??
+    nextPendingTour(
+      seen,
+      FEATURE_TOURS.filter((tour) => isTourAvailable(tour)),
+    );
+  const pendingScreen = pending ? findTour(pending)?.screen : undefined;
+  const ready = pendingScreen != null && front === pendingScreen;
   useEffect(() => {
-    if (!hostReady || running || !pending) return;
+    if (!ready || running || !pending) return;
     let timer = 0;
     const tryStart = () => {
       if (overlayOpen()) {
@@ -164,7 +192,9 @@ export function TourProvider({ children }: { children: ReactNode }) {
       const tour = findTour(pending);
       setRequested(null);
       if (!tour) return;
-      const steps = tour.steps.filter(isOnScreen);
+      const steps = tour.skipMissingTargets
+        ? tour.steps.filter(isOnScreen)
+        : tour.steps;
       if (steps.length === 0) return;
       returnFocus.current =
         document.activeElement instanceof HTMLElement
@@ -187,23 +217,31 @@ export function TourProvider({ children }: { children: ReactNode }) {
     };
     timer = window.setTimeout(tryStart, START_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [hostReady, running, pending, reducedMotion, show]);
+  }, [ready, running, pending, reducedMotion, show]);
 
-  // The list left the front mid-tour (a route change the overlay could not
-  // block): stop without counting the tour as seen, and ask for it again so
-  // it picks up once the list is back — a replay included, which nothing
-  // else would bring back.
+  // The first-launch tour is for the list, which always comes back.
   useEffect(() => {
-    if (!running || hostReady) return;
+    if (!requested || requested === FIRST_LAUNCH_TOUR_ID || ready) return;
+    const timer = window.setTimeout(() => setRequested(null), REQUEST_TTL_MS);
+    return () => window.clearTimeout(timer);
+  }, [requested, ready]);
+
+  // The screen left the front mid-tour (a route change the overlay could not
+  // block): stop without counting the tour as seen. The first-launch tour is
+  // asked for again so it picks up once the list is back — a replay included,
+  // which nothing else would bring back. Any other can be played again.
+  const runningScreen = running ? findTour(running.tourId)?.screen : undefined;
+  useEffect(() => {
+    if (!runningScreen || front === runningScreen) return;
     const tourId = tourRef.current?.tourId ?? null;
     driverRef.current?.destroy();
     driverRef.current = null;
     tourRef.current = null;
     returnFocus.current = null;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reacting to the host going away
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reacting to the screen going away
     setRunning(null);
-    if (tourId) setRequested(tourId);
-  }, [running, hostReady]);
+    if (tourId === FIRST_LAUNCH_TOUR_ID) setRequested(tourId);
+  }, [runningScreen, front]);
 
   // Tear the overlay down if the provider goes away mid-tour, without
   // counting the tour as seen.
@@ -271,18 +309,20 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const step = useMemo<ActiveTourStep | null>(() => {
     if (!running) return null;
     const s = running.steps[running.index];
+    const isLast = running.index === running.steps.length - 1;
     return {
       title: s.title,
       body: s.body,
       picker: s.picker,
+      guide: isLast ? findTour(running.tourId)?.guide : undefined,
       index: running.index,
       total: running.steps.length,
     };
   }, [running]);
 
   const value = useMemo<TourContextValue>(
-    () => ({ step, next, prev, skip: finish, replay, setHostReady }),
-    [step, next, prev, finish, replay],
+    () => ({ step, next, prev, skip: finish, play, reportScreen }),
+    [step, next, prev, finish, play, reportScreen],
   );
 
   return (

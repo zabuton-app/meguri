@@ -2,7 +2,7 @@
 
 ![Una pista sonando en la barra del reproductor inferior mientras se explora la biblioteca encima](../../docs/assets/audio.png)
 
-La música y otros archivos de audio (mp3, m4a, flac, ogg, opus, wav) están en la biblioteca junto a tus vídeos y fotos, con la carátula incrustada, si la tienen, como miniatura. Al hacer clic en uno, empieza a sonar en una **barra del reproductor** en la parte inferior de la ventana en lugar de abrirse: la barra muestra la carátula, el título, una barra de reproducción y el volumen, y sigue sonando mientras te desplazas, buscas o abres otros archivos. Ciérrala con la × de su extremo derecho.
+La música y otros archivos de audio (mp3, m4a, flac, ogg, opus, wav) están en la biblioteca junto a tus vídeos y fotos, con la carátula incrustada, si la tienen, como miniatura. Un archivo que no la tiene usa la carátula guardada a su lado: una imagen con el mismo nombre en la misma carpeta (`Track.mp3` y `Track.jpg`) o, si no la hay, la imagen `cover`, `folder` o `front` de la carpeta. Si añades, cambias o eliminas esa imagen, se refleja en el siguiente escaneo. Al hacer clic en uno, empieza a sonar en una **barra del reproductor** en la parte inferior de la ventana en lugar de abrirse: la barra muestra la carátula, el título, una barra de reproducción y el volumen, y sigue sonando mientras te desplazas, buscas o abres otros archivos. Ciérrala con la × de su extremo derecho.
 
 Para editar las etiquetas y la valoración de una pista, abre su vista de detalle desde el nombre en su tarjeta o desde el título en la barra del reproductor. La vista de detalle muestra la carátula en grande con los mismos controles debajo, y al cerrarla la reproducción vuelve directamente a la barra sin cortes.
 

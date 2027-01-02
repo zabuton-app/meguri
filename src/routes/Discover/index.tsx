@@ -22,7 +22,7 @@ import { useWorkspaceLabels } from "@/hooks/useWorkspaceLabels";
 import { syncFileRowAcrossCaches } from "@/lib/queryCache";
 import { cn } from "@/lib/utils";
 import type { FileRow } from "@/ipc/types";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Carousel,
@@ -50,6 +50,7 @@ import {
   type DiscoverOrder,
 } from "@shared/discover";
 import type { TranslationKey } from "@/i18n/locales/ja";
+import { TourButton } from "@/tour/TourButton";
 import { DiscoverCard } from "./DiscoverCard";
 import { DiscoverModal } from "./DiscoverModal";
 import {
@@ -277,7 +278,7 @@ export default function Discover() {
       titleId={titleId}
     >
       {/* Header overlaid on the media; empty header space clicks through to the card. */}
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center gap-2.5 px-4 py-3">
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex flex-wrap items-center gap-2.5 px-4 py-3">
         <Sparkles className="size-4 text-primary drop-shadow-md" />
         <span
           id={titleId}
@@ -302,21 +303,24 @@ export default function Discover() {
             className="max-w-[40%]"
           />
         )}
-        <div className="pointer-events-auto ml-auto flex items-center gap-2">
-          <SegmentedControl
-            value={order}
-            options={DISCOVER_ORDERS.map((value) => ({
-              value,
-              label: t(ORDER_LABEL[value]),
-            }))}
-            onChange={setOrder}
-            label={t("discover.order.label")}
-            slot="discover-order"
-            className="border-border/60 bg-bg/50 backdrop-blur-md"
-          />
+        <div className="pointer-events-auto ml-auto flex flex-wrap items-center justify-end gap-2">
+          <div data-tour="discover-order">
+            <SegmentedControl
+              value={order}
+              options={DISCOVER_ORDERS.map((value) => ({
+                value,
+                label: t(ORDER_LABEL[value]),
+              }))}
+              onChange={setOrder}
+              label={t("discover.order.label")}
+              slot="discover-order"
+              className="border-border/60 bg-bg/50 backdrop-blur-md"
+            />
+          </div>
           <Button
             variant="outline"
             size="sm"
+            data-tour="discover-reshuffle"
             className="h-8 border-border/60 bg-bg/50 px-2.5 backdrop-blur-md"
             onClick={() => void reshuffle()}
             disabled={loading || queue.isFetching}
@@ -324,6 +328,13 @@ export default function Discover() {
             <RefreshCw className={queue.isFetching ? "animate-spin" : ""} />
             {t("discover.reshuffle")}
           </Button>
+          <TourButton
+            screen="discover"
+            className={cn(
+              buttonVariants({ variant: "outline", size: "icon" }),
+              "size-8 border-border/60 bg-bg/50 backdrop-blur-md",
+            )}
+          />
           <Button
             variant="outline"
             size="icon"

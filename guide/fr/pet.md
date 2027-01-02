@@ -8,6 +8,7 @@ Un petit _zabuton_ (un coussin de sol japonais) en pixel art se promène en bas 
 - **Double-cliquez** dessus pour ouvrir [Découverte](./discovery).
 - **Faites un clic droit** dessus pour plus d'options : lire la liste actuelle, lire À regarder plus tard, ou **Apporte-moi quelque chose**, qui lui fait rapporter un fichier qui mérite un nouveau coup d'œil — un fichier mis de côté, arrêté en cours de route, aimé, ou pas encore lu.
 - Vous pouvez le soulever et le lâcher n'importe où ; il retombe sur le sol.
+- Il **explique les fonctions** : choisissez-en une depuis le **?** de la barre latérale gauche, ou appuyez sur le **?** en haut de [Découverte](./discovery) ou de l'[étiquetage automatique](./auto-tag).
 
 **Ranger**, dans son menu, le cache. Faites-le revenir, ou changez sa taille, sous **Paramètres → Général**.
 

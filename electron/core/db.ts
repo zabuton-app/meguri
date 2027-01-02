@@ -112,6 +112,9 @@ CREATE TABLE IF NOT EXISTS files (
   -- An audio file's sound (#961), read from meta by audioInfo() and NULL for
   -- video and images: see backfillAudioColumns, which adds them to older DBs.
   sample_rate INTEGER, bit_depth INTEGER, channels INTEGER, bit_rate INTEGER,
+  -- The image next to an audio file its thumbnail came from (#962), NULL
+  -- otherwise: see sidecarCover.ts, and backfillColumns for older DBs.
+  cover_rel_path TEXT, cover_mtime INTEGER, cover_size INTEGER,
   -- Set with deleted_at when a scan exclusion (#282) covers the file: hidden,
   -- not missing, and back with the same id once no rule covers it.
   scan_excluded_at INTEGER,
@@ -487,6 +490,16 @@ function backfillColumns(db: DB): void {
   db.exec(
     "CREATE INDEX IF NOT EXISTS idx_files_exif_pending ON files(id) WHERE exif IS NULL AND kind = 'image' AND deleted_at IS NULL",
   );
+  // The image an audio file's thumbnail came from (#962).
+  for (const [column, type] of [
+    ["cover_rel_path", "TEXT"],
+    ["cover_mtime", "INTEGER"],
+    ["cover_size", "INTEGER"],
+  ]) {
+    if (!hasColumn(db, "files", column)) {
+      db.exec(`ALTER TABLE files ADD COLUMN ${column} ${type}`);
+    }
+  }
   backfillAudioColumns(db);
   backfillNameKeys(db);
 }
