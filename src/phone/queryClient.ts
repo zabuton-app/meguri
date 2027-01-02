@@ -55,8 +55,8 @@ export function createPhoneQueryClient(onNotPaired: () => void): QueryClient {
   // Rechecked on return to the page: the list, which is how an unshared
   // workspace shows up, and the look, which may have been changed (or a
   // stylesheet that broke this page turned off) on the desktop, as may Home's
-  // settings. "always", since none of these goes stale by itself. Refetching every loaded grid page
-  // would not be worth it.
+  // settings. "always", since none of these goes stale by itself. Refetching
+  // every loaded grid page would not be worth it.
   client.setQueryDefaults(["workspaces_list"], { refetchOnWindowFocus: true });
   // Home's are one short page each, and what was opened on the desktop moves on.
   client.setQueryDefaults(["files_search", HOME_ID], {

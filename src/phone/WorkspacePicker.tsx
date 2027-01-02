@@ -63,14 +63,13 @@ export function entryLabel(entry: Entry): string {
 }
 
 type List = Awaited<ReturnType<typeof api.workspacesList>>;
-
 const LIST_QUERY = {
   queryKey: ["workspaces_list"],
   queryFn: api.workspacesList,
 };
 
-/** Home while the desktop shows it, then the host's All, its collections (Watch Later first), then its
- *  workspaces, in the rail's order (#875). */
+/** Home while the desktop shows it, then the host's All, its collections (Watch
+ *  Later first), then its workspaces, in the rail's order (#875). */
 export function useEntries() {
   const { t } = useI18n();
   const showHome = useHostHome().data?.show === true;
