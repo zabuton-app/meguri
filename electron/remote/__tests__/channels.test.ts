@@ -92,8 +92,8 @@ function setup() {
         id: "c1",
         name: "Mix",
         items: [
-          { workspaceId: "a", fileId: 1, addedAt: 5 },
-          { workspaceId: "b", fileId: 2, addedAt: 6 },
+          { workspaceId: "a", fileId: 1, addedAt: 5, position: 0 },
+          { workspaceId: "b", fileId: 2, addedAt: 6, position: 1 },
         ],
         createdAt: 1,
         updatedAt: 2,
@@ -1283,10 +1283,12 @@ describe("callRemote with a collection", () => {
     query: SearchQuery;
     refs?: { workspaceId: string; fileId: number }[];
   };
+  let places = 0;
   const item = (workspaceId: string, fileId: number) => ({
     workspaceId,
     fileId,
     addedAt: 1,
+    position: places++,
   });
   let items: ReturnType<typeof item>[];
   let c: ReturnType<typeof setupCollections>;
@@ -1358,6 +1360,7 @@ describe("callRemote with a collection", () => {
 
   beforeEach(() => {
     c = setupCollections();
+    places = 0;
     items = [
       item("c", c.ids.c[0]),
       item("b", c.ids.b[3]),
@@ -1386,11 +1389,11 @@ describe("callRemote with a collection", () => {
     expect(r.status).toBe(200);
     expect(reqOf().targets.map((t) => t.id)).toEqual(["a", "b"]);
     expect(reqOf().refs).toEqual([
-      { workspaceId: "b", fileId: c.ids.b[3] },
-      { workspaceId: "a", fileId: c.ids.a[1] },
-      { workspaceId: "b", fileId: c.ids.b[0] },
-      { workspaceId: "a", fileId: c.ids.a[3] },
-      { workspaceId: "a", fileId: c.ids.a[0] },
+      { workspaceId: "b", fileId: c.ids.b[3], position: 1 },
+      { workspaceId: "a", fileId: c.ids.a[1], position: 2 },
+      { workspaceId: "b", fileId: c.ids.b[0], position: 3 },
+      { workspaceId: "a", fileId: c.ids.a[3], position: 4 },
+      { workspaceId: "a", fileId: c.ids.a[0], position: 5 },
     ]);
     expect(reqOf().query.folder).toBeUndefined();
   });
@@ -1528,6 +1531,24 @@ describe("callRemote with a collection", () => {
       if (cursor == null) break;
     }
     expect(seen).toEqual(["b4.mp4", "a2.mp4", "b1.mp4", "a4.mp4", "a1.mp4"]);
+  });
+
+  it("goes on where it was when what was shown has left the collection", async () => {
+    const page = async (cursor?: SearchResult["nextCursor"]) =>
+      bodyOf(
+        await search(["a", "b"], {
+          sort: MANUAL_SORT,
+          limit: 2,
+          cursor: cursor ?? undefined,
+        }),
+      );
+    const first = await page();
+    const shown = first.items.map((f) => `${f.workspaceId}:${f.id}`);
+    items = items.filter(
+      (i) => !shown.includes(`${i.workspaceId}:${i.fileId}`),
+    );
+    const second = await page(first.nextCursor);
+    expect(second.items.map((f) => f.relPath)).toEqual(["b1.mp4", "a4.mp4"]);
   });
 });
 

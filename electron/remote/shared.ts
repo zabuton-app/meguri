@@ -4,7 +4,8 @@ import {
   spansEveryWorkspace,
 } from "../../shared/workspaceIds.js";
 import type { RemoteAccessConfig } from "../core/appConfig.js";
-import type { FileRef, UserCollectionConfig } from "../core/collectionStore.js";
+import type { UserCollectionConfig } from "../core/collectionStore.js";
+import type { OrderedRef } from "../core/crossWorkspace.js";
 
 /** The workspace IDs a paired phone may reach: every registered workspace
  *  (never ALL_ID or HOME_ID) when shareAll, else the checked ones that still exist. */
@@ -63,10 +64,14 @@ export function collectionRefs(
   collections: readonly UserCollectionConfig[],
   collectionId: string,
   shared: readonly string[],
-): FileRef[] | null {
+): OrderedRef[] | null {
   const c = collections.find((x) => x.id === collectionId);
   const items = c ? listedItems(c, shared) : null;
   return items
-    ? items.map(({ workspaceId, fileId }) => ({ workspaceId, fileId }))
+    ? items.map(({ workspaceId, fileId, position }) => ({
+        workspaceId,
+        fileId,
+        position,
+      }))
     : null;
 }

@@ -83,6 +83,11 @@ interface PendingFailure {
   reason: LibraryMergeFailureReason;
 }
 
+/** The place after the last one in a collection's manual order. */
+function nextPosition(collection: UserCollectionConfig): number {
+  return (collection.items.at(-1)?.position ?? -1) + 1;
+}
+
 export class Workspaces {
   private config: AppConfig;
   /** The collections, in order (collectionStore.ts keeps them stored). */
@@ -624,7 +629,12 @@ export class Workspaces {
     const now = nowUnix();
     // Appended, not prepended: items[] is the collection's manual play order, so
     // a new file has to land in a spot that leaves the existing order untouched.
-    const item = { workspaceId, fileId, addedAt: now };
+    const item = {
+      workspaceId,
+      fileId,
+      addedAt: now,
+      position: nextPosition(collection),
+    };
     collection.items.push(item);
     collection.updatedAt = now;
     collectionStore.addItems(collectionId, [item], now);
@@ -680,11 +690,17 @@ export class Workspaces {
       // Appended in the order given, for the same reason addToCollection
       // appends: items[] is the collection's manual play order.
       const added: UserCollectionItemConfig[] = [];
+      const next = nextPosition(collection);
       for (const { workspaceId, fileId } of files) {
         const k = key(workspaceId, fileId);
         if (present.has(k)) continue;
         present.add(k);
-        added.push({ workspaceId, fileId, addedAt: now });
+        added.push({
+          workspaceId,
+          fileId,
+          addedAt: now,
+          position: next + added.length,
+        });
       }
       if (added.length === 0) return 0;
       collection.items.push(...added);
@@ -877,7 +893,8 @@ export class Workspaces {
     const next = collection.items.slice();
     let at = 0;
     for (let i = 0; i < next.length; i++) {
-      if (taken.has(key(next[i]))) next[i] = moving[at++];
+      const { position } = next[i];
+      if (taken.has(key(next[i]))) next[i] = { ...moving[at++], position };
     }
     collection.items = next;
     collection.updatedAt = nowUnix();

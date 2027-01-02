@@ -21,7 +21,8 @@ import type { PositionWriter } from "../core/positionWriter.js";
 import * as q from "../core/queries.js";
 import type { QueryWorkerClient } from "../core/queryWorkerClient.js";
 import type { Workspaces } from "../core/workspaces.js";
-import type { FileRef, UserCollectionConfig } from "../core/collectionStore.js";
+import type { UserCollectionConfig } from "../core/collectionStore.js";
+import type { OrderedRef } from "../core/crossWorkspace.js";
 import { collectionRefs, sharedCollections } from "./shared.js";
 import { queryTargets } from "../ipc/helpers.js";
 import { subtitleCues } from "../ipc/subtitles.js";
@@ -169,7 +170,7 @@ interface RemoteChannel {
     deps: RemoteDeps,
     shared: readonly string[],
     /** The shared files of the collection; undefined for a workspace or ALL_ID. */
-    refs: FileRef[] | undefined,
+    refs: OrderedRef[] | undefined,
     /** The peers the caller may see: none for a paired PC. */
     peers: () => SharedPeer[],
     /** The calling device's name, as the settings list shows it. */
@@ -805,7 +806,7 @@ export async function callRemote(
   const peers = () => (caller === "phone" ? deps.peers.shared() : []);
   let workspaceId = "";
   let core: Core | null = null;
-  let refs: FileRef[] | undefined;
+  let refs: OrderedRef[] | undefined;
   let relay = false;
   if (!entry.global) {
     if (typeof body.workspaceId !== "string") return { status: 400 };

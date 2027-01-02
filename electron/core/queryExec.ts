@@ -49,7 +49,7 @@ export type QueryRequest =
       kind: "search";
       targets: QueryTarget[];
       query: SearchQuery;
-      refs?: cw.FileRef[];
+      refs?: cw.OrderedRef[];
     }
   | {
       kind: "random";
@@ -279,15 +279,14 @@ export class QueryExecutor {
         const refs = this.resolveRefs(cores, req.query, req.refs);
         // Manual order is the collection's stored order (see isStoredOrder).
         const manual = req.query.sort === MANUAL_SORT;
-        const storedOrder = isStoredOrder(req.query, req.refs);
         if (!refs) {
           const query = manual
             ? { ...req.query, sort: undefined, sortDir: undefined }
             : req.query;
           return cw.searchWorkspaces(cores, query);
         }
-        return storedOrder
-          ? cw.searchCollectionManual(cores, refs, req.query)
+        return req.refs && isStoredOrder(req.query, req.refs)
+          ? cw.searchCollectionManual(cores, req.refs, req.query)
           : cw.searchCollection(cores, refs, req.query);
       }
       case "graph": {

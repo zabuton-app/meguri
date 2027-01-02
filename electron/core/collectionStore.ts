@@ -21,6 +21,9 @@ export interface UserCollectionItemConfig {
   workspaceId: string;
   fileId: number;
   addedAt: number;
+  /** Its place in the collection's manual order: ascending through `items`,
+   *  and kept as others are removed, which leaves gaps. */
+  position: number;
 }
 
 export interface UserCollectionConfig {
@@ -102,19 +105,21 @@ function read(db: DB): UserCollectionConfig[] {
   );
   const itemRows = db
     .prepare(
-      "SELECT collection_id, workspace_id, file_id, added_at FROM collection_items ORDER BY collection_id, position, rowid",
+      "SELECT collection_id, workspace_id, file_id, added_at, position FROM collection_items ORDER BY collection_id, position, rowid",
     )
     .all() as {
     collection_id: string;
     workspace_id: string;
     file_id: number;
     added_at: number;
+    position: number;
   }[];
   for (const r of itemRows) {
     items.get(r.collection_id)?.push({
       workspaceId: r.workspace_id,
       fileId: r.file_id,
       addedAt: r.added_at,
+      position: r.position,
     });
   }
   return rows.map((r) => ({
@@ -183,9 +188,14 @@ function insertCollections(
       c.createdAt,
       c.updatedAt,
     );
-    c.items.forEach((item, i) =>
-      putItem.run(c.id, item.workspaceId, item.fileId, i, item.addedAt),
-    );
+    for (const item of c.items)
+      putItem.run(
+        c.id,
+        item.workspaceId,
+        item.fileId,
+        item.position,
+        item.addedAt,
+      );
   });
 }
 
@@ -212,6 +222,7 @@ export function parseCollections(value: unknown): UserCollectionConfig[] {
           workspaceId: item.workspaceId,
           fileId: item.fileId,
           addedAt: typeof item.addedAt === "number" ? item.addedAt : 0,
+          position: items.length,
         });
       }
     }
@@ -278,23 +289,17 @@ export function addItems(
   updatedAt: number,
 ): void {
   write("adding to a collection", (db) => {
-    const { next } = db
-      .prepare(
-        "SELECT COALESCE(MAX(position), -1) + 1 AS next FROM collection_items WHERE collection_id = ?",
-      )
-      .get(collectionId) as { next: number };
     const put = db.prepare(
       "INSERT OR IGNORE INTO collection_items (collection_id, workspace_id, file_id, position, added_at) VALUES (?, ?, ?, ?, ?)",
     );
-    items.forEach((item, i) =>
+    for (const item of items)
       put.run(
         collectionId,
         item.workspaceId,
         item.fileId,
-        next + i,
+        item.position,
         item.addedAt,
-      ),
-    );
+      );
     touch(db, collectionId, updatedAt);
   });
 }

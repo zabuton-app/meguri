@@ -364,6 +364,11 @@ workspaceId)`; a page seeks from the event before the key in each workspace,
 so a run of plays collapsed into the previous page's last row stays
 collapsed.
 
+A collection in its own order pages by `position` instead: the cursor holds the
+place of the first file not read yet. Removing files does not change the place
+of the others, so files that leave between two pages (playing one takes it off
+Watch Later) make the next page skip nothing.
+
 ### Home
 
 Home (`HOME_ID`) is a second virtual workspace: main answers for it exactly as
