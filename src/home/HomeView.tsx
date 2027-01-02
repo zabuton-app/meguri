@@ -124,7 +124,9 @@ export default function HomeView({
       <div
         data-slot="home-view"
         // A module on its way to a new place is no reason to scroll sideways.
-        className="min-w-0 overflow-x-clip p-4 pt-3"
+        // The right margin is the left one plus the scrollbar (w-2.5), which
+        // lies over it. Always, so that nothing moves as the bar comes and goes.
+        className="min-w-0 overflow-x-clip p-4 pr-6.5 pt-3"
       >
         <div ref={rootRef}>
           {width !== null && modules && (
@@ -236,13 +238,11 @@ function useHomeKeys(
     const modules = [
       ...root.querySelectorAll<HTMLElement>('[data-slot="home-module"]'),
     ]
-      .map((m) => [
-        ...m.querySelectorAll<HTMLElement>('[data-slot="media-card"] > a'),
-      ])
+      .map((m) => [...m.querySelectorAll<HTMLElement>("[data-file-key] > a")])
       .filter((links) => links.length > 0);
 
     const at = document.activeElement;
-    const card = at?.closest('[data-slot="media-card"]');
+    const card = at?.closest("[data-file-key]");
     const row = modules.findIndex((links) =>
       links.some((link) => link.parentElement === card),
     );
@@ -267,9 +267,14 @@ function useHomeKeys(
       return;
     }
     const links = modules[row];
+    const index = links.findIndex((l) => l.parentElement === card);
+    // A list goes on downwards: its rows come before the next module.
+    const beyond = modules[row + down];
     const next = across
-      ? links[links.findIndex((l) => l.parentElement === card) + across]
-      : modules[row + down]?.[0];
+      ? links[index + across]
+      : (inList(at) && links[index + down]) ||
+        // Up into a list is back to where down left it.
+        (down < 0 && inList(beyond?.[0]) ? beyond.at(-1) : beyond?.[0]);
     if (next) focusCard(next);
   });
 
@@ -281,11 +286,16 @@ function useHomeKeys(
   }, [active]);
 }
 
-/** Scrolls by the module: scrolling to the card itself would also move the
- *  carousel it is in, which does that on its own (CarouselView). */
+const inList = (el: Element | null | undefined) =>
+  el?.closest('[data-view^="list"]') != null;
+
+/** Scrolls by the module, then to the card, as a module can be taller than the
+ *  window. Not to a card of a carousel: that would also move the carousel,
+ *  which does that on its own (CarouselView). */
 function focusCard(link: HTMLElement) {
   link.focus({ preventScroll: true });
-  link
-    .closest('[data-slot="home-module"]')
-    ?.scrollIntoView({ block: "nearest" });
+  const module = link.closest('[data-slot="home-module"]');
+  module?.scrollIntoView({ block: "nearest" });
+  if (module?.getAttribute("data-view") !== "carousel")
+    link.scrollIntoView({ block: "nearest" });
 }

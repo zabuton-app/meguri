@@ -163,7 +163,7 @@ describe("adding a module", () => {
       (["suggestions", "music", "saved:x"] as const).map(
         (query) => addModule([], query, "n")[0].view,
       ),
-    ).toEqual(["wall", "carousel", "grid"]);
+    ).toEqual(["wall", "list", "grid"]);
   });
 });
 

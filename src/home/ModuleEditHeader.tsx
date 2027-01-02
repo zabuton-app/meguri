@@ -13,6 +13,9 @@ import {
   GripVertical,
   Images,
   LayoutGrid,
+  LayoutList,
+  List,
+  Rows2,
   Move,
   X,
   type LucideIcon,
@@ -49,6 +52,9 @@ const VIEWS: Record<HomeViewId, { title: TranslationKey; icon: LucideIcon }> = {
   wall: { title: "home.view.wall", icon: Images },
   carousel: { title: "home.view.carousel", icon: GalleryHorizontal },
   grid: { title: "home.view.grid", icon: LayoutGrid },
+  list: { title: "home.view.list", icon: List },
+  "list-medium": { title: "home.view.listMedium", icon: LayoutList },
+  "list-large": { title: "home.view.listLarge", icon: Rows2 },
 };
 
 const MOVES: [Arrangement, TranslationKey, LucideIcon][] = [

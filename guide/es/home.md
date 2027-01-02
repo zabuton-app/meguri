@@ -7,7 +7,7 @@
 - **Favoritos**: tus archivos favoritos, primero los más nuevos de la biblioteca.
 - **Abiertos recientemente**: los últimos archivos que abriste.
 
-Haz clic en un archivo para abrirlo. Los botones anterior y siguiente recorren entonces la selección desde la que lo abriste. Cada tarjeta muestra un corazón si el archivo es favorito, un reloj si está en Ver más tarde, y sus estrellas; en el mural de fotos, las estrellas solo si lo has valorado. Pasa el ratón por una tarjeta para valorar el archivo o añadirlo a tus favoritos o a Ver más tarde. Con el teclado, las flechas mueven entre las tarjetas e Intro abre una.
+Haz clic en un archivo para abrirlo. Los botones anterior y siguiente recorren entonces la selección desde la que lo abriste. Cada tarjeta muestra un corazón si el archivo es favorito, un reloj si está en Ver más tarde, y sus estrellas; en el mural de fotos, las estrellas solo si lo has valorado. Pasa el ratón por una tarjeta para valorar el archivo o añadirlo a tus favoritos o a Ver más tarde. En una lista pequeña o mediana estrecha, las estrellas dejan sitio a la línea bajo el nombre; valora ahí el archivo desde su menú contextual. Con el teclado, las flechas mueven entre las tarjetas e Intro abre una.
 
 **Ver todo** te lleva de Inicio al espacio de trabajo **Todo**, filtrado por esa selección. **Abrir en Descubrir** muestra las sugerencias de una en una en [Descubrir](discovery.md). Buscar desde Inicio o hacer clic en una etiqueta también te lleva a **Todo**.
 
@@ -19,7 +19,7 @@ Inicio está formado por módulos, como Sugerencias o Favoritos. Pulsa el lápiz
 
 - **Mover**: arrastra un módulo por su encabezado. El marco discontinuo indica dónde quedará.
 - **Cambiar el tamaño**: arrastra el borde derecho, el inferior o la esquina entre ambos. El ancho va en cuartos de la ventana.
-- **Qué muestra y cómo**: el primer menú del encabezado cambia el contenido y el segundo la forma de mostrarlo: mural de fotos, carrusel o cuadrícula. Además de las selecciones anteriores, puedes elegir **Añadidos recientemente**, **Música abierta recientemente** y tus [colecciones inteligentes](collections.md), salvo las limitadas a una carpeta.
+- **Qué muestra y cómo**: el primer menú del encabezado cambia el contenido y el segundo la forma de mostrarlo: mural de fotos, carrusel, cuadrícula o lista (pequeña, mediana o grande). Una lista muestra varios archivos donde las otras formas solo tienen sitio para una o dos tarjetas. Además de las selecciones anteriores, puedes elegir **Añadidos recientemente**, **Música abierta recientemente** y tus [colecciones inteligentes](collections.md), salvo las limitadas a una carpeta.
 - **Añadir** coloca un módulo nuevo en el primer hueco libre. La **×** de un encabezado quita ese módulo.
 - **Restablecer** recupera la disposición original.
 

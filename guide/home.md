@@ -7,7 +7,7 @@
 - **Favorites** — your favorite files, the newest in the library first.
 - **Recently opened** — the files you opened last.
 
-Click a file to open it. The previous and next buttons then follow the selection you opened it from. Each card shows a heart if the file is a favorite, a clock if it is in Watch Later, and its stars; on the photo wall, the stars only once it is rated. Point at a card to rate the file, or to add it to your favorites or to Watch Later. With the keyboard, the arrow keys move between the cards and Enter opens one.
+Click a file to open it. The previous and next buttons then follow the selection you opened it from. Each card shows a heart if the file is a favorite, a clock if it is in Watch Later, and its stars; on the photo wall, the stars only once it is rated. Point at a card to rate the file, or to add it to your favorites or to Watch Later. In a narrow small or medium list the stars give way to the line under the name; rate the file from its right-click menu there. With the keyboard, the arrow keys move between the cards and Enter opens one.
 
 **See all** leaves Home for the **All** workspace, with that selection as its filter. **Open in Discovery** shows the suggestions one at a time in [Discovery](discovery.md). Searching from Home, or clicking a tag, also takes you to **All**.
 
@@ -19,7 +19,7 @@ Home is made of modules, such as Suggestions or Favorites. Press the pencil besi
 
 - **Move** a module by dragging its header. The dashed frame shows where it will land.
 - **Resize** it by dragging its right edge, its bottom edge or the corner between them. The width goes in quarters of the window.
-- **Change what it shows** with the first menu in its header, and **how** with the second: a photo wall, a carousel or a grid. Besides the selections above you can choose **Recently added**, **Recently opened music**, and your [smart collections](collections.md), except those limited to a folder.
+- **Change what it shows** with the first menu in its header, and **how** with the second: a photo wall, a carousel, a grid, or a small, medium or large list. A list fits several files where the others have room for one or two cards. Besides the selections above you can choose **Recently added**, **Recently opened music**, and your [smart collections](collections.md), except those limited to a folder.
 - **Add** puts a new module in the first free place. The **×** in a header removes that module.
 - **Reset to default** brings the original arrangement back.
 

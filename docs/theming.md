@@ -170,7 +170,7 @@ These parts carry a `data-slot` attribute.
 | `status-bar`       | Footer                                          |
 | `audio-player-bar` | Audio player at the bottom                      |
 | `media-card`       | A file in the grid, and on Home                 |
-| `media-row`        | A file in the list                              |
+| `media-row`        | A file in the list, and in a list on Home       |
 | `folder-card`      | A folder in the grid                            |
 | `folder-row`       | A folder in the list                            |
 | `modal-panel`      | Full-size windows (settings, file details, ...) |
@@ -245,7 +245,8 @@ Radius, spacing, `outline` and `filter` are free to change.
 ## Home
 
 Home is made of modules, each with a heading and a few cards. A card is a
-`media-card`, as in the grid, so what a theme does to those applies here too.
+`media-card`, as in the grid, and in the list views a `media-row`, as in the
+list, so what a theme does to those applies here too.
 
 | `data-slot`          | Part                                  |
 | -------------------- | ------------------------------------- |
@@ -262,7 +263,9 @@ A module also says what it shows and how:
 - `data-query` is `suggestions`, `continue` (continue watching), `favorites`,
   `opened` (recently opened), `added` (recently added) or `music` (recently
   opened music), or `saved:` and an ID for a smart collection.
-- `data-view` is `wall`, `carousel` or `grid`.
+- `data-view` is `wall`, `carousel`, `grid`, `list`, `list-medium` or
+  `list-large`. The files of the lists are `media-row`, as in the list, instead
+  of `media-card`; `[data-view^="list"]` matches all three.
 
 ```css
 /* Every card, in the grid and on Home: an outline and a hard shadow */

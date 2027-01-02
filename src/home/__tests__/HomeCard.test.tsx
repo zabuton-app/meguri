@@ -81,6 +81,33 @@ describe("HomeCard", () => {
     expect(screen.getByRole("img", { name: "Rated 2 of 5" })).toBeTruthy();
   });
 
+  it("is a row of a list, as far as a stylesheet can tell", () => {
+    const { container } = setup({ rating: 3 }, { variant: "row" });
+    const row = container.querySelector('[data-slot="media-row"]')!;
+    expect(container.querySelector('[data-slot="media-card"]')).toBeNull();
+    expect(row.textContent).toContain("sample.mp4");
+    expect(row.textContent).toContain("4 min left");
+    expect(screen.getByRole("img", { name: "Rated 3 of 5" })).toBeTruthy();
+  });
+
+  it("gives a narrow row's second line to the detail, or else to the stars", () => {
+    const stars = () =>
+      screen.getByRole("img", { name: "Rated 3 of 5" }).closest(".absolute")!;
+    const { unmount } = setup({ rating: 3 }, { variant: "row" });
+    expect(stars().classList.contains("hidden")).toBe(true);
+    unmount();
+    setup({ rating: 3 }, { variant: "row", detail: "" });
+    expect(stars().classList.contains("hidden")).toBe(false);
+  });
+
+  it("has a line for the stars in a large row, however narrow", () => {
+    const { container } = setup({ rating: 3 }, { variant: "row-large" });
+    expect(container.querySelector('[data-slot="media-row"]')).toBeTruthy();
+    expect(screen.getByText("4 min left")).toBeTruthy();
+    const stars = screen.getByRole("img", { name: "Rated 3 of 5" });
+    expect(stars.closest(".hidden")).toBeNull();
+  });
+
   it("plays audio in the bar instead of opening it", () => {
     const { file } = setup({ kind: "audio", relPath: "song.mp3" });
     fireEvent.click(screen.getByRole("link", { name: "song.mp3" }));

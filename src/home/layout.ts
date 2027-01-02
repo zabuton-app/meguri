@@ -145,7 +145,8 @@ const FIRST_VIEWS: Partial<Record<HomeQueryId, HomeViewId>> = {
   suggestions: "wall",
   continue: "carousel",
   favorites: "carousel",
-  music: "carousel",
+  // Known by its name more than by a picture.
+  music: "list",
 };
 
 /** Adds a module of one cell, in the first free one. */

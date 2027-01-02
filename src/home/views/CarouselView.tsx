@@ -39,13 +39,15 @@ export function CarouselView({ files, renderCard }: HomeViewProps) {
         containScroll: "trimSnaps",
         slidesToScroll: "auto",
       }}
-      className="h-full"
+      className="group/carousel h-full"
       // The arrow keys move between the cards (HomeView) rather than the pages.
       onKeyDownCapture={undefined}
     >
       <CarouselContent
-        // Cut off at the sides, with room for the shadow a theme may give cards.
-        containerClassName="h-full overflow-visible [clip-path:inset(-1rem_-0.5rem_-1rem_0)]"
+        // Cut off at the module's sides, with room above and below for the shadow
+        // a theme may give cards. On the right only at the end: before it, the
+        // next card would show there, past the edge of the other modules.
+        containerClassName="h-full overflow-visible [clip-path:inset(-1rem_0_-1rem_0)] group-has-[[data-next]:disabled]/carousel:[clip-path:inset(-1rem_-0.5rem_-1rem_0)]"
         className="-ml-3 h-full"
       >
         {files.map((file, i) => (
@@ -60,7 +62,7 @@ export function CarouselView({ files, renderCard }: HomeViewProps) {
       </CarouselContent>
       {/* Out of the tab order: the keyboard goes through the cards. */}
       <CarouselPrevious tabIndex={-1} className={cn(ARROW, "left-1")} />
-      <CarouselNext tabIndex={-1} className={cn(ARROW, "right-1")} />
+      <CarouselNext data-next tabIndex={-1} className={cn(ARROW, "right-1")} />
     </Carousel>
   );
 }
