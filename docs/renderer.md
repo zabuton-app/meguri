@@ -659,7 +659,9 @@ their own (`goToAll`).
 
 - **Modules** (`modules.ts`). A module pairs a query (which files) with a view
   (how they are arranged), a size and a place on a grid of four columns. Under
-  900 px of width the modules stack in one column.
+  900 px of width the modules stack in one column. Each is a panel tinted with
+  the text color. Its heading and padding are counted in `metrics.ts`, which
+  works out the box left for the view, so change them there too.
 - **Views** (`views/`). A view only arranges `HomeCard`s in its box, as many as
   fit without scrolling; only the carousel holds more. The list draws them as
   rows of three sizes (`row`, `row-medium`, `row-large`), and the up and down
@@ -745,14 +747,14 @@ outside them needs a reason.
 Corner radii are named by what they round (`src/styles.css`), and a part
 inside another gets a smaller one than its container:
 
-| Class             | Size | For                                      |
-| ----------------- | ---- | ---------------------------------------- |
-| `rounded-panel`   | 16px | the content panel set in the frame       |
-| `rounded-window`  | 12px | modals, dialogs, the selection bar       |
-| `rounded-card`    | 8px  | cards, panels, list rows, bubbles        |
-| `rounded-control` | 6px  | buttons, fields, menus, popovers, badges |
-| `rounded-item`    | 4px  | menu items, small chips inside a control |
-| `rounded-full`    | pill | pills, switches, round buttons           |
+| Class             | Size | For                                                     |
+| ----------------- | ---- | ------------------------------------------------------- |
+| `rounded-panel`   | 16px | the content panel set in the frame                      |
+| `rounded-window`  | 12px | modals, dialogs, the selection bar, the modules of Home |
+| `rounded-card`    | 8px  | cards, panels, list rows, bubbles                       |
+| `rounded-control` | 6px  | buttons, fields, menus, popovers, badges                |
+| `rounded-item`    | 4px  | menu items, small chips inside a control                |
+| `rounded-full`    | pill | pills, switches, round buttons                          |
 
 `cn()` (`src/lib/utils.ts`) knows these names, so a radius passed in
 `className` replaces a component's own.

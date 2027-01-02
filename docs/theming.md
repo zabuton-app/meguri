@@ -251,7 +251,7 @@ list, so what a theme does to those applies here too.
 | `data-slot`          | Part                                  |
 | -------------------- | ------------------------------------- |
 | `home-view`          | Everything on Home                    |
-| `home-module`        | A module                              |
+| `home-module`        | A module, a panel with a background   |
 | `home-module-header` | Its heading and the buttons beside it |
 | `home-module-title`  | The heading                           |
 | `home-module-body`   | The box its cards fill                |
@@ -276,6 +276,10 @@ A module also says what it shows and how:
 }
 [data-slot="media-card"]:not([data-selected], [aria-current]) {
   border-color: #2b2622;
+}
+/* The panels of Home */
+[data-slot="home-module"] {
+  background-color: var(--c-surface);
 }
 /* Only the suggestions on Home */
 [data-slot="home-module"][data-query="suggestions"] [data-slot="media-card"] {

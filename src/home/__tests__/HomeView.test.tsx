@@ -171,10 +171,10 @@ describe("Home's modules", () => {
         .filter((r) => r.dataset.slot === "home-module")
         .map((r) => [within(r).getByRole("heading").textContent, place(r)]),
     ).toEqual([
-      ["Suggestions", "0,0 1200x450"],
-      ["Continue watching", "0,480 592x210"],
-      ["Favorites", "608,480 592x210"],
-      ["Recently opened", "0,720 1200x210"],
+      ["Suggestions", "0,0 1200x484"],
+      ["Continue watching", "0,500 592x234"],
+      ["Favorites", "608,500 592x234"],
+      ["Recently opened", "0,750 1200x234"],
     ]);
   });
 
@@ -185,10 +185,10 @@ describe("Home's modules", () => {
     const modules = TITLES.map(region);
     expect(document.querySelector(".react-grid-item")).toBeNull();
     expect(modules.map((m) => m.style.height)).toEqual([
-      "450px",
-      "210px",
-      "210px",
-      "210px",
+      "484px",
+      "234px",
+      "234px",
+      "234px",
     ]);
   });
 
@@ -228,7 +228,7 @@ describe("Home's modules", () => {
     setup();
     await link(1);
     expect(await screen.findAllByText("Nothing here yet")).toHaveLength(3);
-    expect(place(region("Favorites"))).toBe("608,480 592x210");
+    expect(place(region("Favorites"))).toBe("608,500 592x234");
   });
 
   it("lead to all of their files", async () => {
@@ -487,7 +487,7 @@ describe("editing Home", () => {
     });
     fireEvent.click(await screen.findByRole("menuitem", { name: "Narrower" }));
     await waitFor(() =>
-      expect(place(region("Suggestions"))).toBe("0,0 896x450"),
+      expect(place(region("Suggestions"))).toBe("0,0 896x484"),
     );
     expect(saved()).toEqual([
       [{ ...suggestions, w: 3 }, continued, favorites, opened],
@@ -549,14 +549,14 @@ describe("editing Home", () => {
     setup();
     await edit();
     // Where it is shown is where its menu starts from.
-    expect(place(region("Recently opened"))).toBe("0,480 1200x210");
+    expect(place(region("Recently opened"))).toBe("0,500 1200x234");
     fireEvent.pointerDown(button("Move or resize Recently opened"), {
       button: 0,
       ctrlKey: false,
     });
     fireEvent.click(await screen.findByRole("menuitem", { name: "Move up" }));
     await waitFor(() =>
-      expect(place(region("Recently opened"))).toBe("0,0 1200x210"),
+      expect(place(region("Recently opened"))).toBe("0,0 1200x234"),
     );
   });
 

@@ -67,7 +67,7 @@ export function HomeGrid({
           style={{ columnGap: COLUMN_GAP }}
         >
           {Array.from({ length: HOME_COLUMNS }, (_, i) => (
-            <div key={i} className="rounded-card bg-accent/40" />
+            <div key={i} className="rounded-window bg-accent/40" />
           ))}
         </div>
       )}

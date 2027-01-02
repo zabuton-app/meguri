@@ -94,7 +94,9 @@ export function HomeModule({
       data-view={spec.view}
       aria-labelledby={titleId}
       style={style}
-      className="flex h-full min-w-0 flex-col"
+      // A tint of the text color, so that it stands apart from the page in every
+      // theme, and the cards from it.
+      className="flex h-full min-w-0 flex-col rounded-window bg-fg/5 p-3"
     >
       <div
         data-slot="home-module-header"

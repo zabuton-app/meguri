@@ -28,7 +28,8 @@ import { HomeGrid } from "./HomeGrid";
 import { HomeModule } from "./HomeModule";
 import { addModule, arrange, fromGrid, removeModule, settled } from "./layout";
 import {
-  HEADER_HEIGHT,
+  boxHeight,
+  boxWidth,
   outerHeight,
   outerWidth,
   ROW_GAP,
@@ -107,8 +108,8 @@ export default function HomeView({
       key={spec.id}
       spec={spec}
       style={stacked ? { height: outerHeight(spec.h) } : undefined}
-      width={stacked ? width : outerWidth(spec.w, width)}
-      height={outerHeight(spec.h) - HEADER_HEIGHT}
+      width={boxWidth(stacked ? width : outerWidth(spec.w, width))}
+      height={boxHeight(spec.h)}
       mediaBase={mediaBase}
       active={active}
       watchLater={watchLater}
