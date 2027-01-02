@@ -303,8 +303,10 @@ Guided tours (`src/tour/`) highlight an element and have the pet explain it.
   the rest of it runs in the chosen language. The choice goes through
   `setLang`, the same store as the setting.
 - **Starting one**: `HELP_TOURS` are listed in the help dialog
-  (`HelpDialog.tsx`, the rail's "?"), which opens the tour's screen
-  (`TOUR_SCREENS`) and calls `play(id)`. `TourButton`, in a screen's header,
+  (`HelpDialog.tsx`, the rail's "?"), which starts one through `useStartTour`:
+  it opens the tour's screen (`TOUR_SCREENS`) and calls `play(id)`. The list and
+  Home share a route, so it also switches the workspace when the other of the
+  two is open. `TourButton`, in a screen's header,
   plays that screen's tour. `availability.ts` leaves out the tours whose version
   range does not include the running version (`window.api.appVersion`). A tour's
   `guide` page opens from its row and from the last step (`guide.ts`).

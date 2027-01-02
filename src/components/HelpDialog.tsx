@@ -2,7 +2,7 @@
 // with its page of the user guide.
 import { useId, useRef } from "react";
 import { Play } from "lucide-react";
-import { useNavigate } from "react-router";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,12 +12,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useI18n } from "@/i18n/I18nProvider";
+import { api } from "@/ipc/client";
 import { isHelpKey } from "@/settings/keybindings";
-import { clearHomeOrder } from "@/routes/Discover/utils";
 import { helpTours } from "@/tour/availability";
 import { useOpenGuide } from "@/tour/guide";
-import { useTour } from "@/tour/TourProvider";
-import { TOUR_SCREENS, type Tour } from "@/tour/tours";
+import type { Tour } from "@/tour/tours";
+import { useStartTour } from "@/tour/useStartTour";
+import { HOME_ID } from "@shared/workspaceIds";
 
 export function HelpDialog({
   open,
@@ -30,8 +31,14 @@ export function HelpDialog({
   onShortcuts: () => void;
 }) {
   const { t } = useI18n();
-  const navigate = useNavigate();
-  const { play } = useTour();
+  const startTour = useStartTour();
+  const workspaces = useQuery({
+    queryKey: ["workspaces_list"],
+    queryFn: api.workspacesList,
+  });
+  // Home is a workspace only while it is turned on in Settings.
+  const hasHome = workspaces.data?.workspaces.some((w) => w.id === HOME_ID);
+  const tours = helpTours().filter((tour) => tour.screen !== "home" || hasHome);
   // Opened without a Radix trigger, so what to hand focus back to is kept here.
   const opener = useRef<Element | null>(null);
   // What was picked runs once the dialog has closed and focus is back, so that
@@ -76,18 +83,11 @@ export function HelpDialog({
           <DialogDescription>{t("help.description")}</DialogDescription>
         </DialogHeader>
         <div className="mx-5 my-4 flex max-h-[60vh] flex-col divide-y divide-border overflow-y-auto rounded-card border border-border bg-surface">
-          {helpTours().map((tour) => (
+          {tours.map((tour) => (
             <TourRow
               key={tour.id}
               tour={tour}
-              onPlay={() =>
-                pick(() => {
-                  // Any way into Discovery but Home's own (see its utils).
-                  clearHomeOrder();
-                  void navigate(TOUR_SCREENS[tour.screen]);
-                  play(tour.id);
-                })
-              }
+              onPlay={() => pick(() => startTour(tour))}
             />
           ))}
         </div>

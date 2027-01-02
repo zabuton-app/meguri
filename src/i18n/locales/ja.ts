@@ -1658,6 +1658,22 @@ export const ja = {
     "「忘れていたもの優先」は、しばらく開いていないものを多めに出すよ。ランダムや、最近開いたものにも変えられるよ",
   "tour.discoveryReshuffleTitle": "引き直す",
   "tour.discoveryReshuffleBody": "気になるものがなければ、ここで引き直してね",
+  "tour.homeDescription":
+    "何を見るか決まっていないときに眺める場所と、その並べ替え方",
+  "tour.homeIntroTitle": "何を見るか決まっていないときに",
+  "tour.homeIntroBody":
+    "ホームは、気になるものが見つかるまで眺める場所だよ。左のサイドバーの一番上のボタンから開けるよ",
+  "tour.homeModulesTitle": "少しずつ見せるよ",
+  "tour.homeModulesBody":
+    "おすすめ、お気に入り、途中で止めたものなどを、全部のフォルダから少しずつ選んで並べるよ。「すべて見る」で、残りも見られるよ",
+  "tour.homeRefreshTitle": "おすすめを入れ替える",
+  "tour.homeRefreshBody":
+    "おすすめは{app}を終了するまで同じだよ。別のものが見たくなったら、「おすすめ」の横の更新ボタンを押してね",
+  "tour.homeEditTitle": "自分好みにする",
+  "tour.homeEditBody": "「ホーム」の横の鉛筆を押すと、並べ替えを始められるよ",
+  "tour.homeArrangeTitle": "変えられること",
+  "tour.homeArrangeBody":
+    "場所や大きさ、何をどう見せるかを変えたり、項目を追加したり外したりできるよ。「初期配置に戻す」で、いつでも元に戻せるよ",
   "tour.viewsName": "ビュー",
   "tour.viewsDescription": "グリッドやタイムラインなど、一覧の見え方",
   "tour.viewsModesTitle": "5つのビュー",

@@ -20,7 +20,7 @@ interface HostProps {
 }
 
 /** Stands in for a screen, the list by default, with one tour target on it. */
-function Host({ ready = true, screen = "home" }: HostProps) {
+function Host({ ready = true, screen = "list" }: HostProps) {
   const { reportScreen, play } = useTour();
   useEffect(() => {
     reportScreen(screen, ready);

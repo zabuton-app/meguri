@@ -127,6 +127,25 @@ test.describe("Tour", () => {
     });
   });
 
+  test("replayed from settings on Home, it opens a list first", async ({
+    ready,
+  }) => {
+    await ready
+      .locator('[data-slot="workspace-rail"]')
+      .getByRole("button", { name: "Home", exact: true })
+      .click();
+    await expect(ready.locator('[data-slot="home-view"]')).toBeVisible();
+    const dialog = await openSettingsTab(ready, "App");
+    await dialog.getByRole("button", { name: "Replay" }).click();
+    await expect(
+      ready.getByRole("dialog", { name: "Choose your language" }),
+    ).toBeVisible();
+    await expect(ready.locator('[data-slot="home-view"]')).toHaveCount(0);
+    await expect(
+      ready.locator(tourSelector("view-mode")).first(),
+    ).toBeVisible();
+  });
+
   // Covers every tour in the list, so a new one needs no test of its own.
   for (const tour of HELP_TOURS) {
     test(`the help list plays "${tour.id}" to the end`, async ({

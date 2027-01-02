@@ -1586,6 +1586,22 @@ export const zhCN: Catalog = {
     "“优先显示遗忘的”会多展示一些许久没打开的文件。也可以改为随机，或回顾最近打开的文件",
   "tour.discoveryReshuffleTitle": "重新抽取",
   "tour.discoveryReshuffleBody": "没有喜欢的？点这里换一批",
+  "tour.homeDescription":
+    "没想好看什么时可以随便逛逛的地方，以及如何按喜好布置",
+  "tour.homeIntroTitle": "没想好看什么时",
+  "tour.homeIntroBody":
+    "不知道看什么的时候，就来主页随便逛逛吧。点击左侧边栏最上面的按钮就能打开",
+  "tour.homeModulesTitle": "每样来一点",
+  "tour.homeModulesBody":
+    "推荐、收藏、看到一半的文件等，每一组都会从你所有的文件夹里挑出一小部分。点“查看全部”可以看到其余的",
+  "tour.homeRefreshTitle": "换一批推荐",
+  "tour.homeRefreshBody":
+    "推荐在退出 {app} 之前都保持不变。想看别的，就点“推荐”旁边的刷新按钮",
+  "tour.homeEditTitle": "按你的喜好布置",
+  "tour.homeEditBody": "点击“主页”旁边的铅笔，就可以开始调整布局",
+  "tour.homeArrangeTitle": "可以改什么",
+  "tour.homeArrangeBody":
+    "可以移动、调整大小、添加或移除，还能选择每一组显示什么、怎么显示。点“恢复默认”随时都能回到最初的布局",
   "tour.viewsName": "视图",
   "tour.viewsDescription": "网格、时间线、图谱等不同的排列方式",
   "tour.viewsModesTitle": "五种视图",

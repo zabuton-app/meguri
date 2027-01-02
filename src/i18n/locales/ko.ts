@@ -1653,6 +1653,22 @@ export const ko: Catalog = {
   "tour.discoveryReshuffleTitle": "다시 뽑기",
   "tour.discoveryReshuffleBody":
     "마음에 드는 게 없으면 여기를 눌러 다시 뽑아 봐",
+  "tour.homeDescription":
+    "무엇을 볼지 정하지 못했을 때 둘러보는 곳과 내 취향대로 꾸미는 방법",
+  "tour.homeIntroTitle": "무엇을 볼지 떠오르지 않을 때",
+  "tour.homeIntroBody":
+    "홈은 무엇을 볼지 모를 때 가볍게 둘러보는 곳이야. 왼쪽 사이드바 맨 위의 버튼으로 열 수 있어",
+  "tour.homeModulesTitle": "조금씩 골라 보여 줄게",
+  "tour.homeModulesBody":
+    "추천, 즐겨찾기, 보다가 멈춘 파일 등을 모든 폴더에서 조금씩 골라 보여 줘. “모두 보기”를 누르면 나머지도 볼 수 있어",
+  "tour.homeRefreshTitle": "추천 바꾸기",
+  "tour.homeRefreshBody":
+    "추천은 {app}를 종료할 때까지 그대로야. 다른 것이 보고 싶으면 “추천” 옆의 새로고침 버튼을 눌러 봐",
+  "tour.homeEditTitle": "내 취향대로",
+  "tour.homeEditBody": "“홈” 옆의 연필을 누르면 배치를 바꿀 수 있어",
+  "tour.homeArrangeTitle": "바꿀 수 있는 것",
+  "tour.homeArrangeBody":
+    "위치와 크기, 무엇을 어떻게 보여 줄지 바꾸고, 항목을 추가하거나 뺄 수 있어. “기본값으로 되돌리기”로 언제든 처음 배치로 돌아갈 수 있어",
   "tour.viewsName": "보기",
   "tour.viewsDescription": "그리드, 타임라인, 그래프 등 목록을 보는 여러 방법",
   "tour.viewsModesTitle": "다섯 가지 보기",

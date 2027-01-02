@@ -25,6 +25,7 @@ import type { FileRow, SearchQuery } from "@/ipc/types";
 import {
   applyTagFilter,
   openCommandMenu,
+  openHelp,
   searchLibrary,
 } from "@/lib/ui-events";
 import Home from "@/routes/Home";
@@ -40,6 +41,7 @@ import {
   renderWithProviders,
 } from "@/test/renderWithProviders";
 import { ALL_ID, HOME_ID } from "@shared/workspaceIds";
+import { TourProvider } from "@/tour/TourProvider";
 
 const mocks = vi.hoisted(() => ({
   appStatus: vi.fn(),
@@ -430,5 +432,75 @@ describe("previous and next from Home", () => {
     fireEvent.click(heart);
     await waitFor(() => expect(mocks.fileSetFavorite).toHaveBeenCalled());
     expect(screen.getByTestId("nav").textContent).toBe("31,32,33");
+  });
+});
+
+describe("tours on Home", () => {
+  const tours = async ({ home = true } = {}) => {
+    localStorage.setItem("meguri.tours", JSON.stringify(["first-launch"]));
+    // With the pet away, the tour's bubble is the provider's own.
+    localStorage.setItem("meguri.prefs", JSON.stringify({ petVisible: false }));
+    active = home ? HOME_ID : WS_ID;
+    renderWithProviders(
+      <TourProvider>
+        <AppRoutes />
+      </TourProvider>,
+    );
+    await (home ? card(31) : listShown());
+  };
+  const showHelp = () => act(openHelp);
+  const row = (id: string) => document.querySelector(`[data-tour-id="${id}"]`);
+  const pick = (id: string) => {
+    showHelp();
+    fireEvent.click(row(id)!);
+  };
+
+  it("opens Home for its tour", async () => {
+    await tours({ home: false });
+    pick("home");
+    expect(
+      await screen.findByRole("dialog", { name: "When nothing comes to mind" }),
+    ).toBeTruthy();
+    expect(mocks.workspaceSwitch).toHaveBeenCalledExactlyOnceWith(HOME_ID);
+    expect(await card(31)).toBeTruthy();
+  });
+
+  it("opens a list for a tour of the list", async () => {
+    await tours();
+    pick("views");
+    expect(
+      await screen.findByRole("dialog", { name: "Five views" }),
+    ).toBeTruthy();
+    expect(mocks.workspaceSwitch).toHaveBeenCalledExactlyOnceWith(ALL_ID);
+    expect(await listShown()).toBeTruthy();
+  });
+
+  it("stays in the list that is open", async () => {
+    await tours({ home: false });
+    pick("views");
+    expect(
+      await screen.findByRole("dialog", { name: "Five views" }),
+    ).toBeTruthy();
+    expect(mocks.workspaceSwitch).not.toHaveBeenCalled();
+  });
+
+  // The modules being arranged have neither the refresh button nor "See all".
+  it("ends arranging Home as its tour starts", async () => {
+    await tours();
+    const pencil = screen.getByRole("button", { name: "Edit Home" });
+    fireEvent.click(pencil);
+    expect(pencil.getAttribute("aria-pressed")).toBe("true");
+    pick("home");
+    await screen.findByRole("dialog", { name: "When nothing comes to mind" });
+    expect(pencil.getAttribute("aria-pressed")).toBe("false");
+    expect(mocks.workspaceSwitch).not.toHaveBeenCalled();
+  });
+
+  it("offers no tour of Home once it is turned off", async () => {
+    mocks.workspacesList.mockResolvedValue(defaultWorkspacesList);
+    await tours({ home: false });
+    showHelp();
+    expect(row("views")).toBeTruthy();
+    expect(row("home")).toBeNull();
   });
 });

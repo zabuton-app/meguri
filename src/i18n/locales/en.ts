@@ -1793,6 +1793,23 @@ export const en: Catalog = {
     "Forgotten first favors files you have not opened in a while. You can also pick at random, or go back over the ones you opened recently.",
   "tour.discoveryReshuffleTitle": "Draw again",
   "tour.discoveryReshuffleBody": "Nothing you like? Press this for a new set.",
+  "tour.homeDescription":
+    "A place to look through when you have nothing in mind, and how to make it yours",
+  "tour.homeIntroTitle": "When nothing comes to mind",
+  "tour.homeIntroBody":
+    "Home is for when you don't know what to watch: just look through it. Open it with the button at the top of the left sidebar.",
+  "tour.homeModulesTitle": "A few at a time",
+  "tour.homeModulesBody":
+    "Suggestions, favorites, files you stopped partway: each one shows a small selection from all your folders. See all takes you to the rest.",
+  "tour.homeRefreshTitle": "Fresh suggestions",
+  "tour.homeRefreshBody":
+    "Suggestions stay the same until you quit {app}. Press the refresh button beside them whenever you want new ones.",
+  "tour.homeEditTitle": "Make it yours",
+  "tour.homeEditBody":
+    "Press the pencil beside Home's name to start arranging it.",
+  "tour.homeArrangeTitle": "Change it freely",
+  "tour.homeArrangeBody":
+    "Move things, resize them, add or remove them, and choose what each one shows and how. Reset to default brings the original arrangement back.",
   "tour.viewsName": "Views",
   "tour.viewsDescription":
     "Ways to lay out your library: grid, timeline, graph and more",

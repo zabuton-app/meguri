@@ -209,9 +209,11 @@ export default function Home() {
   // Home is the active workspace: its modules are shown in place of the list,
   // which waits, its conditions and its view included.
   const homeActive = status.data?.workspaceId === HOME_ID;
-  // Arranging its modules. Leaving Home ends it.
+  // Arranging its modules. Leaving Home ends it, and so does a tour: what it
+  // points at is not there meanwhile.
+  const { reportScreen, step: tourStep } = useTour();
   const [editingHome, setEditingHome] = useState(false);
-  if (editingHome && !homeActive) setEditingHome(false);
+  if (editingHome && (!homeActive || tourStep)) setEditingHome(false);
   const queryFilter = useSettledFilter(
     filter,
     status.data?.workspaceId ?? null,
@@ -910,13 +912,13 @@ export default function Home() {
       })
     : undefined;
 
-  // The list's tours run on the bare list only: no routed modal, overlay or menu on top
+  // The tours of the list, and of Home, run on it bare only: no routed modal, overlay or menu on top
   // (the same condition as the views' keyboard navigation, navActive).
-  const { reportScreen } = useTour();
+  const frontScreen = homeActive ? "home" : "list";
   useEffect(() => {
-    reportScreen("home", navActive);
-    return () => reportScreen("home", false);
-  }, [navActive, reportScreen]);
+    reportScreen(frontScreen, navActive);
+    return () => reportScreen(frontScreen, false);
+  }, [frontScreen, navActive, reportScreen]);
   useEffect(() => {
     if (!listShortcutsActive) return;
     const onKey = (e: KeyboardEvent) => {

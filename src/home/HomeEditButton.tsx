@@ -15,6 +15,7 @@ export function HomeEditButton({ editing, onEdit }: HomeEditing) {
     <button
       type="button"
       data-slot="home-edit"
+      data-tour="home-edit"
       onClick={() => onEdit(!editing)}
       aria-pressed={editing}
       aria-label={t("home.edit.start")}

@@ -107,6 +107,7 @@ export default function HomeView({
     <HomeModule
       key={spec.id}
       spec={spec}
+      first={spec === modules?.[0]}
       style={stacked ? { height: outerHeight(spec.h) } : undefined}
       width={boxWidth(stacked ? width : outerWidth(spec.w, width))}
       height={boxHeight(spec.h)}
