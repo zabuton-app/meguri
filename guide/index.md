@@ -20,7 +20,7 @@ features:
     details: Install Meguri, allow the first launch on macOS, and add your first folder. Each folder is a workspace, and scan exclusions keep the clutter out.
     link: ./getting-started
   - title: Wander and browse
-    details: Discovery brings back what you forgot, and a playlist plays any list hands-off. The grid and the list, folders, the timeline, the filmstrip, and the graph.
+    details: Home gathers a few suggestions to glance over, Discovery brings back what you forgot, and a playlist plays any list hands-off. The grid and the list, folders, the timeline, the filmstrip, and the graph.
     link: ./discovery
   - title: Playing and viewing
     details: Videos, photos and audio, photo details, and comparing two images.

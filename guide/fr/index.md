@@ -20,7 +20,7 @@ features:
     details: Installer Meguri, autoriser le premier lancement sur macOS et ajouter votre premier dossier. Chaque dossier est un espace de travail, et les exclusions écartent le superflu des analyses.
     link: ./getting-started
   - title: Flâner et parcourir
-    details: Découverte ramène ce que vous aviez oublié, et une liste de lecture joue n'importe quelle liste toute seule. La grille et la liste, les dossiers, la chronologie, la pellicule et le graphe.
+    details: L'accueil réunit quelques suggestions, Découverte ramène ce que vous aviez oublié, et une liste de lecture joue n'importe quelle liste toute seule. La grille et la liste, les dossiers, la chronologie, la pellicule et le graphe.
     link: ./discovery
   - title: Lire et afficher
     details: Vidéos, photos et audio, infos des photos et comparaison de deux images.

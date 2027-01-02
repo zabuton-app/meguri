@@ -31,6 +31,7 @@ node tools/demo-capture/record-search-directives.mjs # search-directives.gif / .
 node tools/demo-capture/shoot-store.mjs     # store/microsoft/ screenshots and hero art, six languages
 node tools/demo-capture/shoot-gallery.mjs    # theme-*.png / view-list.png
 node tools/demo-capture/shoot-history.mjs    # history.png — play-history view
+node tools/demo-capture/shoot-home.mjs       # home.png, home-edit.png, home-view-*.png — Home, edit mode and the views of a module
 node tools/demo-capture/shoot-peek.mjs       # side-peek.png — side peek
 node tools/demo-capture/shoot-audio.mjs      # audio.png — player bar
 node tools/demo-capture/shoot-spectrum.mjs   # spectrum*.png — audio spectrum

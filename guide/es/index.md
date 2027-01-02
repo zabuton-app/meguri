@@ -20,7 +20,7 @@ features:
     details: Instala Meguri, permite el primer inicio en macOS y añade tu primera carpeta. Cada carpeta es un espacio de trabajo, y las exclusiones dejan fuera lo que sobra.
     link: ./getting-started
   - title: Recorrer y explorar
-    details: Descubrir te devuelve lo que habías olvidado, y una lista de reproducción reproduce cualquier lista sola. La cuadrícula y la lista, las carpetas, la cronología, la tira y el grafo.
+    details: Inicio reúne unas cuantas sugerencias, Descubrir te devuelve lo que habías olvidado, y una lista de reproducción reproduce cualquier lista sola. La cuadrícula y la lista, las carpetas, la cronología, la tira y el grafo.
     link: ./discovery
   - title: Reproducir y ver
     details: Vídeos, fotos y audio, datos de las fotos y comparar dos imágenes.

@@ -4,6 +4,8 @@
 Home is not in v0.19.0. It arrives in the next release.
 :::
 
+![Home: suggestions on a wall of pictures, then Continue watching and Favorites side by side, and Recently opened below](../docs/assets/home.png)
+
 **Home** is the button at the top of the workspaces, for when you have no particular file in mind. Instead of one long list it shows a few small selections from every workspace on this PC:
 
 - **Suggestions** — a wall of pictures and videos, leaning towards what you have never opened or have not opened for months. They stay the same until you quit Meguri, so something that caught your eye is still there when you come back. The refresh button beside the title draws new ones.
@@ -21,6 +23,8 @@ A file you keep in several places appears only once on Home. **See all** lists e
 
 Home is made of modules, such as Suggestions or Favorites. Press the pencil beside **Home** in the title bar (**Edit Home**) to arrange them, and **Done** when you are finished. Every change is saved as you make it.
 
+![Home in edit mode: each module has two menus and a handle in its header, and can be resized from its edges](../docs/assets/home-edit.png)
+
 - **Move** a module by dragging its header. The dashed frame shows where it will land.
 - **Resize** it by dragging its right edge, its bottom edge or the corner between them. The width goes in quarters of the window.
 - **Change what it shows** with the first menu in its header, and **how** with the second: a photo wall, a carousel, a grid, or a small, medium or large list. A list fits several files where the others have room for one or two cards. Besides the selections above you can choose **Recently added**, **Recently opened music**, and your [smart collections](collections.md), except those limited to a folder.
@@ -30,6 +34,19 @@ Home is made of modules, such as Suggestions or Favorites. Press the pencil besi
 The button with the four arrows in a header moves and resizes the module without dragging, so it works from the keyboard too.
 
 In a narrow window the modules are stacked in one column and cannot be arranged. Your arrangement returns once the window is wide enough.
+
+### Ways to show a module's files
+
+The same files, in a module half the window wide. Only the carousel can be moved along to see more; the others show as many as fit, and **See all** has the rest. A list makes more columns where there is room for them.
+
+| View                                                                                     | Example                                                                            |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| **Photo wall**<br>Looking at pictures: large, in rows of different widths, without names | ![Recently opened shown as: Photo wall](../docs/assets/home-view-wall.png)         |
+| **Carousel**<br>A selection longer than its module: one row that moves sideways          | ![Recently opened shown as: Carousel](../docs/assets/home-view-carousel.png)       |
+| **Grid**<br>A steady overview: cards of one size, with the name, stars and date          | ![Recently opened shown as: Grid](../docs/assets/home-view-grid.png)               |
+| **Small list**<br>As many files as possible in a small place                             | ![Recently opened shown as: Small list](../docs/assets/home-view-list.png)         |
+| **Medium list**<br>Names that are easier to read, with a larger picture                  | ![Recently opened shown as: Medium list](../docs/assets/home-view-list-medium.png) |
+| **Large list**<br>The picture and the details side by side                               | ![Recently opened shown as: Large list](../docs/assets/home-view-list-large.png)   |
 
 ## Home on your phone
 
