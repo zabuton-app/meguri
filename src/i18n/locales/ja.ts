@@ -287,6 +287,16 @@ export const ja = {
   "home.query.deleted": "削除されたスマートコレクション",
   "home.savedSearchGone": "このスマートコレクションはもうありません",
   "home.removeModule": "この項目を削除",
+  "home.empty": "ホームにはまだ何もありません。",
+  "home.edit.start": "ホームを編集",
+  "home.edit.done": "完了",
+  "home.edit.add": "追加",
+  "home.edit.reset": "初期配置に戻す",
+  "home.edit.resetConfirm":
+    "ホームを初期配置に戻しますか？いまの配置は失われます。",
+  "home.edit.resetAction": "戻す",
+  "home.edit.tooNarrow":
+    "ホームを編集するには、ウィンドウの幅を広げてください。",
   "home.view.wall": "フォトウォール",
   "home.view.carousel": "カルーセル",
   "home.view.grid": "グリッド",

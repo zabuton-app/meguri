@@ -43,6 +43,7 @@ const mocks = vi.hoisted(() => ({
   smartCollectionsList: vi.fn<() => Promise<unknown>>(),
   scanStart: vi.fn<() => Promise<unknown>>(),
   scanUnreadableWorkspaces: vi.fn<() => Promise<string[]>>(),
+  homeLayoutGet: () => Promise.resolve(null),
 }));
 const scanDone = vi.hoisted(() => ({
   handlers: new Set<(done: unknown) => void>(),

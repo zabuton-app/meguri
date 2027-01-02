@@ -28,6 +28,7 @@ vi.mock("@/ipc/client", () => ({
     smartCollectionsList: () =>
       Promise.resolve({ collections: [], defaultId: null, needsImport: false }),
     scanUnreadableWorkspaces: () => Promise.resolve([]),
+    homeLayoutGet: () => Promise.resolve(null),
     peersGet: () =>
       Promise.resolve({
         enabled: false,

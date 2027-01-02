@@ -17,22 +17,20 @@ import { cn } from "@/lib/utils";
 import { markShown } from "@/routes/Discover/utils";
 import { detailLine } from "./detailLine";
 import { HomeCard } from "./HomeCard";
+import { HEADER_HEIGHT } from "./metrics";
 import { ModuleEditHeader, type ModuleEdit } from "./ModuleEditHeader";
 import type { HomeModuleSpec } from "./modules";
 import { useHomeQuery } from "./useHomeQuery";
 import { useModuleFiles } from "./useModuleFiles";
 import { HOME_VIEWS } from "./views";
 
-/** The heading, above the view's box. */
-export const HEADER_HEIGHT = 36;
-
 interface Props {
   spec: HomeModuleSpec;
   /** The view's box, in pixels. */
   width: number;
   height: number;
-  /** Where the module goes. */
-  style: CSSProperties;
+  /** Its height, where no grid gives it one. */
+  style?: CSSProperties;
   mediaBase: string;
   active: boolean;
   watchLater: WatchLaterMembership;
@@ -94,7 +92,7 @@ export function HomeModule({
       data-slot="home-module"
       aria-labelledby={titleId}
       style={style}
-      className="flex min-w-0 flex-col"
+      className="flex h-full min-w-0 flex-col"
     >
       <div
         className="flex shrink-0 items-start gap-1"

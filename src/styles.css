@@ -707,3 +707,39 @@ html[data-boot-fade] body {
   color: var(--c-muted);
   pointer-events: none;
 }
+
+/* Home's grid (react-grid-layout, src/home/HomeGrid.tsx), in place of the
+   library's own stylesheet. */
+.home-grid {
+  position: relative;
+}
+.home-grid > .react-grid-item {
+  top: 0;
+  left: 0;
+}
+.home-grid > .react-draggable-dragging {
+  z-index: 3;
+  opacity: 0.9;
+}
+.home-grid > .resizing {
+  z-index: 2;
+}
+.home-grid > .react-grid-placeholder {
+  z-index: 1;
+  border: 2px dashed var(--color-primary);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--color-primary) 15%, transparent);
+}
+/* Only while arranging: the modules follow a window's edge without delay. */
+@media (prefers-reduced-motion: no-preference) {
+  .home-grid-editing {
+    transition: height 200ms ease;
+  }
+  .home-grid-editing
+    > .react-grid-item:not(.react-draggable-dragging, .resizing) {
+    transition:
+      transform 200ms ease,
+      width 200ms ease,
+      height 200ms ease;
+  }
+}

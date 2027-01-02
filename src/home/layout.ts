@@ -96,6 +96,14 @@ export function arrange(
   }
 }
 
+export function removeModule(
+  modules: readonly HomeModuleSpec[],
+  id: string,
+): HomeModuleSpec[] {
+  const left = modules.filter((m) => m.id !== id);
+  return packed(left, toGrid(left));
+}
+
 function packed(
   modules: readonly HomeModuleSpec[],
   layout: Layout,
