@@ -1116,6 +1116,11 @@ export function startApp(options: AppOptions): void {
         theme: () => remoteTheme.get(),
         css: () =>
           readRemoteCss(baseDataDir(), loadConfig(), remoteTheme.get()),
+        home: () => ({
+          ...ws.home(),
+          resumePlayback,
+          unreadable: scans.unreadableWorkspaces(),
+        }),
         logo: () =>
           `data:image/png;base64,${options.logos.app[loadConfig().logo]}`,
         isScanning: (id) => scans.isScanning(id),

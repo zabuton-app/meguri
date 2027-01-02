@@ -16,6 +16,7 @@ import type {
   RemoteTheme,
   RemoteThemes,
   RemoteCss,
+  RemoteHome,
   SearchQuery,
   SearchResult,
   SharedPeer,
@@ -46,6 +47,7 @@ const ROOT = "/fake/root";
 let fx: ReturnType<typeof setup>;
 let themeReport: RemoteThemes | null = null;
 let cssReport: RemoteCss | null = null;
+let home: RemoteHome;
 let playbackAllowed = false;
 const playbackState = vi.fn<RemoteDeps["playback"]["state"]>();
 const playbackCommand = vi.fn<RemoteDeps["playback"]["command"]>();
@@ -69,6 +71,7 @@ function setup() {
     queryClient: { run } as unknown as RemoteDeps["queryClient"],
     theme: () => themeReport,
     css: () => cssReport,
+    home: () => home,
     logo: () => logoUrl,
     isScanning: (id) => scanning.has(id),
     peers: { shared: () => peerList, forward: peerForward },
@@ -98,6 +101,12 @@ function setup() {
 beforeEach(() => {
   themeReport = null;
   cssReport = null;
+  home = {
+    show: true,
+    startOnHome: false,
+    resumePlayback: true,
+    unreadable: [],
+  };
   playbackAllowed = false;
   playbackState.mockReset().mockReturnValue(null);
   playbackCommand.mockReset().mockReturnValue(1);
@@ -150,6 +159,35 @@ describe("callRemote", () => {
     expect(await call("theme_get", {})).toEqual({
       status: 200,
       body: themeReport,
+    });
+  });
+
+  it("home_get returns Home's settings, to a phone only", async () => {
+    home = {
+      show: true,
+      startOnHome: true,
+      resumePlayback: false,
+      // Of these only "a" is shared.
+      unreadable: ["a", "b"],
+    };
+    expect(await call("home_get", {})).toEqual({
+      status: 200,
+      body: {
+        show: true,
+        startOnHome: true,
+        resumePlayback: false,
+        unreadable: ["a"],
+      },
+    });
+    expect(await callRemote(fx.deps, "home_get", {}, shared, "pc")).toEqual({
+      status: 404,
+    });
+  });
+
+  it("home_get shows no Home while nothing is shared", async () => {
+    shared = [];
+    expect(await call("home_get", {})).toMatchObject({
+      body: { show: false },
     });
   });
 
@@ -211,6 +249,7 @@ describe("callRemote", () => {
       "files_search",
       "graph_build",
       "history_list",
+      "home_get",
       "host_get",
       "logo_image",
       "missing_files_list",
@@ -934,6 +973,12 @@ describe("callRemote with ALL_ID", () => {
       queryClient: { run } as unknown as RemoteDeps["queryClient"],
       theme: () => null,
       css: () => null,
+      home: () => ({
+        show: true,
+        startOnHome: false,
+        resumePlayback: true,
+        unreadable: [],
+      }),
       logo: () => "data:image/png;base64,AAA",
       isScanning: () => false,
       collections: () => [],
@@ -1108,6 +1153,12 @@ describe("callRemote with a collection", () => {
       queryClient: { run } as unknown as RemoteDeps["queryClient"],
       theme: () => null,
       css: () => null,
+      home: () => ({
+        show: true,
+        startOnHome: false,
+        resumePlayback: true,
+        unreadable: [],
+      }),
       logo: () => "data:image/png;base64,AAA",
       isScanning: () => false,
       collections: () => [

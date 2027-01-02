@@ -79,6 +79,8 @@ import {
   PlaybackStateSchema,
   type PlaybackCommand,
   type PlaybackState,
+  RemoteHomeSchema,
+  type RemoteHome,
   type RemotePlaybackCommandEvent,
 } from "../../shared/ipc/schema.js";
 
@@ -89,6 +91,8 @@ export interface RemoteDeps {
   theme: () => RemoteThemes | null;
   /** The desktop's CSS theme and custom.css, or null before any report. */
   css: () => RemoteCss | null;
+  /** The desktop's Home; its workspaces are filtered per call. */
+  home: () => RemoteHome;
   /** The app logo picked on the desktop, as a PNG data URL. */
   logo: () => string;
   /** Whether a scan of the workspace is running or queued. */
@@ -268,6 +272,20 @@ export const REMOTE_CHANNELS = {
     global: true,
     phoneOnly: true,
     run: (_core, _id, _input, deps) => deps.css(),
+  },
+  home_get: {
+    input: z.void(),
+    output: RemoteHomeSchema,
+    global: true,
+    phoneOnly: true,
+    run: (_core, _id, _input, deps, shared) => {
+      const home = deps.home();
+      return {
+        ...home,
+        show: home.show && shared.length > 0,
+        unreadable: home.unreadable.filter((id) => shared.includes(id)),
+      };
+    },
   },
   logo_image: {
     input: z.void(),

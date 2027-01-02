@@ -1071,6 +1071,17 @@ export const RemoteCssSchema = z.object({
 });
 export type RemoteCss = z.infer<typeof RemoteCssSchema>;
 
+/** What a phone needs to know of the desktop's Home (#1146). */
+export const RemoteHomeSchema = z.object({
+  /** "Show Home", and something is shared for it to show. */
+  show: z.boolean(),
+  startOnHome: z.boolean(),
+  resumePlayback: z.boolean(),
+  /** The shared workspaces whose folder the last scan could not read. */
+  unreadable: z.array(z.string()),
+});
+export type RemoteHome = z.infer<typeof RemoteHomeSchema>;
+
 /** A file on the host, as a phone names it: one of the host's own workspaces
  *  (never ALL_ID, a collection or another PC's) and the file's ID there. */
 export const PlaybackFileRefSchema = z.object({
