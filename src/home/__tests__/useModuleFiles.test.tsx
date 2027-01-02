@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   filesSearch: vi.fn<(q: SearchQuery) => Promise<unknown>>(),
   filesRandom: vi.fn<(...a: unknown[]) => Promise<FileRow[]>>(),
   workspacesList: vi.fn<() => Promise<WorkspacesList>>(),
+  scanUnreadableWorkspaces: vi.fn<() => Promise<string[]>>(),
 }));
 vi.mock("@/ipc/client", () => ({
   api: mocks,
@@ -47,6 +48,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   resetShownForTest();
   mocks.workspacesList.mockResolvedValue(defaultWorkspacesList);
+  mocks.scanUnreadableWorkspaces.mockResolvedValue([]);
   mocks.filesSearch.mockResolvedValue({ items: [row(1)], nextCursor: 60 });
   mocks.filesRandom.mockResolvedValue([row(1), row(2)]);
 });
@@ -74,6 +76,43 @@ describe("a module's files", () => {
     });
     const { result } = setup("opened");
     await waitFor(() => expect(ids(result.current.files)).toEqual([1]));
+  });
+
+  describe("with one content in several places", () => {
+    const copies = [
+      row(1, { contentHash: "a" }),
+      row(2, { contentHash: "b" }),
+      row(3, { contentHash: "a", workspaceId: "ws-other" }),
+      row(4, { contentHash: "a" }),
+      // Not hashed yet: nothing says they are the same.
+      row(5, { contentHash: null }),
+      row(6, { contentHash: null }),
+    ];
+
+    it.each(["opened", "suggestions"] as const)(
+      "show it once in %s",
+      async (query) => {
+        mocks.filesSearch.mockResolvedValue({
+          items: copies,
+          nextCursor: null,
+        });
+        mocks.filesRandom.mockResolvedValue(copies);
+        const { result } = setup(query);
+        await waitFor(() =>
+          expect(ids(result.current.files)).toEqual([1, 2, 5, 6]),
+        );
+      },
+    );
+
+    it("prefer a copy that can be read, in the first one's place", async () => {
+      mocks.scanUnreadableWorkspaces.mockResolvedValue([WS_ID]);
+      mocks.filesSearch.mockResolvedValue({ items: copies, nextCursor: null });
+      const { result } = setup("opened");
+      // Content with no readable copy stays.
+      await waitFor(() =>
+        expect(ids(result.current.files)).toEqual([3, 2, 5, 6]),
+      );
+    });
   });
 
   it("leave with their workspace", async () => {

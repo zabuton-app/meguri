@@ -11,6 +11,8 @@ Click a file to open it. The previous and next buttons then follow the selection
 
 **See all** leaves Home for the **All** workspace, with that selection as its filter. **Open in Discovery** shows the suggestions one at a time in [Discovery](discovery.md). Searching from Home, or clicking a tag, also takes you to **All**.
 
+A file you keep in several places appears only once on Home. **See all** lists every copy.
+
 ## Settings
 
 Under **Settings**, in the **Home** section:

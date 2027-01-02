@@ -245,14 +245,15 @@ describe("the shell on Home", () => {
     expect(mocks.filesRandom).toHaveBeenCalledTimes(1);
   });
 
-  it("asks once about unreadable folders, however often Home is opened", async () => {
+  it("tells once about an unreadable folder, however often Home is opened", async () => {
+    mocks.scanUnreadableWorkspaces.mockResolvedValue([WS_ID]);
     const qc = await setup();
     for (const id of [WS_ID, HOME_ID]) {
       active = id;
       await act(() => qc.refetchQueries({ queryKey: ["app_status"] }));
       await (id === HOME_ID ? card(31) : listShown());
     }
-    expect(mocks.scanUnreadableWorkspaces).toHaveBeenCalledTimes(1);
+    expect(toastError).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the default saved search for the first list", async () => {

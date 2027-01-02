@@ -73,3 +73,6 @@ export const QUERY_TITLES: Record<HomeQueryId, TranslationKey> = {
 /** Under "files_random", so the cache helpers patch these rows too, but apart
  *  from Discovery's own queue over the same workspaces. */
 export const SUGGESTIONS_KEY = ["files_random", HOME_ID, "home"] as const;
+
+/** The workspaces whose folder could not be read by their last scan. */
+export const UNREADABLE_KEY = ["scan_unreadable_workspaces"] as const;

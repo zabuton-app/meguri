@@ -138,6 +138,7 @@ import {
   HOME_QUERY_LIMIT,
   QUERY_FILTERS,
   SUGGESTIONS_KEY,
+  UNREADABLE_KEY,
   type HomeQueryId,
 } from "@/home/modules";
 import { clearHomeOrder, openFromHome } from "@/routes/Discover/utils";
@@ -686,6 +687,7 @@ export default function Home() {
     if (status?.workspaceId !== HOME_ID) void refetchSearch();
     void qc.invalidateQueries({ queryKey: ["files_search", HOME_ID] });
     void qc.invalidateQueries({ queryKey: SUGGESTIONS_KEY });
+    void qc.invalidateQueries({ queryKey: UNREADABLE_KEY });
   }, [refetchSearch, qc]);
 
   // Refresh search results for every scan path (startup, workspace add/switch, manual scan).

@@ -5,12 +5,14 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api } from "@/ipc/client";
 import type { FileRow, SearchQuery } from "@/ipc/types";
 import { filesSearchKey } from "@/hooks/useFilesSearch";
+import { mediaSortId } from "@/lib/mediaSortId";
 import { shownThisSession } from "@/routes/Discover/utils";
 import { HOME_ID } from "@shared/workspaceIds";
 import {
   HOME_QUERY_LIMIT,
   QUERY_FILTERS,
   SUGGESTIONS_KEY,
+  UNREADABLE_KEY,
   type HomeQueryId,
 } from "./modules";
 
@@ -40,16 +42,21 @@ export function useModuleFiles(query: HomeQueryId): ModuleFiles {
     queryKey: ["workspaces_list"],
     queryFn: () => api.workspacesList(),
   });
+  const { data: unreadable } = useQuery({
+    queryKey: UNREADABLE_KEY,
+    queryFn: () => api.scanUnreadableWorkspaces(),
+  });
   const files = useMemo(() => {
     if (!rows) return NONE;
     const known = list && new Set(list.workspaces.map((w) => w.id));
-    return rows.filter(
+    const shown = rows.filter(
       (f) =>
         (!known || known.has(f.workspaceId)) &&
         // The sort puts files never opened last, rather than leaving them out.
         (query !== "opened" || f.lastAccessedAt != null),
     );
-  }, [rows, list, query]);
+    return oncePerContent(shown, unreadable ?? []);
+  }, [rows, list, unreadable, query]);
 
   return {
     files,
@@ -58,6 +65,29 @@ export function useModuleFiles(query: HomeQueryId): ModuleFiles {
     reload: () => void source.refetch(),
     reloading: source.isFetching,
   };
+}
+
+/**
+ * One file for each content. What a user does with a file is recorded for its
+ * content, so every copy counts as opened (or a favorite, or left partway) at
+ * once. The first copy is kept, unless only another one can be read: an
+ * unplugged drive's would not open.
+ */
+function oncePerContent(files: FileRow[], unreadable: string[]): FileRow[] {
+  const kept = new Map<string, FileRow>();
+  for (const file of files) {
+    // Not hashed yet: nothing to compare.
+    const key = file.contentHash ?? mediaSortId(file);
+    const first = kept.get(key);
+    if (
+      !first ||
+      (unreadable.includes(first.workspaceId) &&
+        !unreadable.includes(file.workspaceId))
+    )
+      // Setting a key again keeps its place in the order.
+      kept.set(key, file);
+  }
+  return [...kept.values()];
 }
 
 /**

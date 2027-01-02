@@ -11,6 +11,8 @@ Cliquez sur un fichier pour l'ouvrir. Les boutons précédent et suivant parcour
 
 **Tout voir** quitte l'accueil pour l'espace de travail **Tout**, filtré selon cette sélection. **Ouvrir dans Découverte** montre les suggestions une par une dans [Découverte](discovery.md). Une recherche lancée depuis l'accueil ou un clic sur une étiquette mène aussi à **Tout**.
 
+Un fichier conservé à plusieurs endroits n'apparaît qu'une fois sur l'accueil. **Tout voir** affiche toutes les copies.
+
 ## Paramètres
 
 Dans **Paramètres**, section **Accueil** :

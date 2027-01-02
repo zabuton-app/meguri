@@ -11,6 +11,8 @@ Haz clic en un archivo para abrirlo. Los botones anterior y siguiente recorren e
 
 **Ver todo** te lleva de Inicio al espacio de trabajo **Todo**, filtrado por esa selección. **Abrir en Descubrir** muestra las sugerencias de una en una en [Descubrir](discovery.md). Buscar desde Inicio o hacer clic en una etiqueta también te lleva a **Todo**.
 
+Un archivo que guardas en varios sitios aparece una sola vez en Inicio. **Ver todo** muestra todas las copias.
+
 ## Ajustes
 
 En **Ajustes**, en la sección **Inicio**:

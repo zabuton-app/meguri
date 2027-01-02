@@ -658,6 +658,10 @@ their own (`goToAll`).
   of one page, cached under `["files_search", HOME_ID, ...]`, so the helpers
   that patch or invalidate search results reach it. `QUERY_FILTERS` is both
   what a module searches for and what its "See all" opens.
+- **One card per content.** Opening, favoriting and stopping partway are
+  recorded for a file's content, so its copies all match a query at once. A
+  module keeps one of them, in a workspace that can be read if there is one.
+  "See all" lists files, and so every copy.
 - **Suggestions** are a `files_random` draw that has to stay put while the app
   runs. The query is disabled once it has files: an invalidation passes over a
   disabled query, while the refresh button's `refetch()` still draws again. An
