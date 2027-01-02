@@ -722,6 +722,48 @@ export const HomeSettingsSchema = z.object({
 });
 export type HomeSettings = z.infer<typeof HomeSettingsSchema>;
 
+/** What a module of Home can list, besides the saved searches. */
+export const HOME_QUERY_IDS = [
+  "suggestions",
+  "continue",
+  "opened",
+  "added",
+  "favorites",
+  "music",
+] as const;
+/** How a module can show its files. */
+export const HOME_VIEW_IDS = ["wall", "carousel", "grid"] as const;
+/** Before the ID of a saved search, as a module's query. */
+export const SAVED_QUERY_PREFIX = "saved:";
+/** The columns of Home's grid, and the most rows a module takes. */
+export const HOME_COLUMNS = 4;
+export const HOME_MAX_ROWS = 4;
+
+export const HomeModuleSchema = z
+  .object({
+    id: z.string().min(1).max(64),
+    query: z.union([
+      z.enum(HOME_QUERY_IDS),
+      z.templateLiteral([SAVED_QUERY_PREFIX, z.string().min(1).max(120)]),
+    ]),
+    view: z.enum(HOME_VIEW_IDS),
+    /** Column and row it starts at, and how many it takes of each. */
+    x: z.number().int().min(0),
+    y: z.number().int().min(0).max(1000),
+    w: z.number().int().min(1).max(HOME_COLUMNS),
+    h: z.number().int().min(1).max(HOME_MAX_ROWS),
+  })
+  .refine((m) => m.x + m.w <= HOME_COLUMNS);
+export type HomeModule = z.infer<typeof HomeModuleSchema>;
+
+export const HomeLayoutSchema = z
+  .array(HomeModuleSchema)
+  .max(50)
+  .refine(
+    (modules) => new Set(modules.map((m) => m.id)).size === modules.length,
+  );
+export type HomeLayout = z.infer<typeof HomeLayoutSchema>;
+
 export const WorkspaceInfoSchema = z.object({
   id: z.string(),
   path: z.string(),

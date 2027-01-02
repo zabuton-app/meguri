@@ -17,6 +17,7 @@ import type {
 } from "@shared/ipc/channels";
 import type { PreloadInvokeChannel } from "@shared/ipc/channelNames";
 import type {
+  HomeLayout,
   LibraryMergeEvent,
   LogoId,
   ScanDone,
@@ -326,6 +327,10 @@ export const api = {
   /** Change one or both; resolves to what was stored. */
   homeSettingsSet: (patch: ChannelInput<"home_settings_set">) =>
     invoke("home_settings_set", patch),
+  /** Home's modules; null for the default ones. */
+  homeLayoutGet: () => invoke("home_layout_get"),
+  homeLayoutSet: (layout: HomeLayout | null) =>
+    invoke("home_layout_set", layout),
   /** The Markdown a new note starts from, "" for none (#345). */
   noteTemplateGet: () => invoke("note_template_get"),
   /** Store the note template; resolves to what was stored. */

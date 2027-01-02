@@ -153,6 +153,8 @@ export const PEER_ROUTES: { [C in ChannelName]: Route<C> } = {
   logo_images: "local",
   home_settings_get: "local",
   home_settings_set: "local",
+  home_layout_get: "local",
+  home_layout_set: "local",
   note_template_get: "local",
   note_template_set: "local",
   scan_exclusions_get: "local",
