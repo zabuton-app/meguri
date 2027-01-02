@@ -208,6 +208,7 @@ export const MAX_PAGE_SIZE = 500;
 export const SearchCursorSchema = z.object({
   offset: z.number().int().min(0),
   key: SearchSeekKeySchema.optional(),
+  before: z.boolean().optional(),
 });
 export type SearchCursor = z.infer<typeof SearchCursorSchema>;
 
@@ -488,6 +489,7 @@ export const SearchResultSchema = z.object({
   // Number when produced by the per-DB offset path; keyset object from the
   // workspace-level search (both are accepted back as SearchQuery.cursor).
   nextCursor: z.union([z.number(), SearchCursorSchema]).nullable(),
+  prevCursor: SearchCursorSchema.nullable().optional(),
 });
 export type SearchResult = z.infer<typeof SearchResultSchema>;
 

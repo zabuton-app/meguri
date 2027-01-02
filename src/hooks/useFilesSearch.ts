@@ -72,8 +72,8 @@ export function useFilesSearch(
             limit: FILES_SEARCH_PAGE_SIZE,
           }),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
-    getPreviousPageParam: (_first, _all, firstPageParam) =>
-      filesSearchPreviousCursor(firstPageParam),
+    getPreviousPageParam: (first, _all, firstPageParam) =>
+      filesSearchPreviousCursor(firstPageParam, first),
     maxPages: maxPages ?? undefined,
     placeholderData: keepWhileTyping
       ? (previous, previousQuery) => {

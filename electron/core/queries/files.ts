@@ -533,6 +533,7 @@ export interface SeekPosition {
   v: string | number | null;
   id: number;
   tie: "after-id" | "all" | "none";
+  before?: boolean;
 }
 
 interface SortSpec {
@@ -603,34 +604,47 @@ export function sortValueOf(
   }
 }
 
-/** WHERE fragment (with bound args appended) placing the scan just after `seek`. */
+/** WHERE fragment (with bound args appended) placing the scan just after (or before) `seek`. */
 function appendSeekCondition(
   args: unknown[],
   seek: SeekPosition,
   sort?: string,
   dir?: string,
 ): string {
-  const { expr, nullable, cmp, idCmp } = sortSpecFor(sort, dir);
+  const {
+    expr,
+    nullable,
+    cmp: fwdCmp,
+    idCmp: fwdIdCmp,
+  } = sortSpecFor(sort, dir);
+  const cmp = seek.before ? (fwdCmp === ">" ? "<" : ">") : fwdCmp;
+  const idCmp = seek.before ? (fwdIdCmp === ">" ? "<" : ">") : fwdIdCmp;
   if (!expr) {
     // Default (id) sort: the cross-workspace order is workspaceId first, then
     // id — so a later workspace's rows all follow the key ("all"), an earlier
     // workspace's rows all precede it ("none"), and only the key's own
-    // workspace seeks by id.
+    // workspace seeks by id (flipped when seeking backward).
     if (seek.tie === "all") return "1";
     if (seek.tie === "none") return "0";
     args.push(seek.id);
     return `f.id ${cmp} ?`;
   }
   if (nullable && seek.v == null) {
-    // The key sits in the NULLs-last tail: only NULL rows can still follow.
+    // The key sits in the NULLs-last tail.
+    if (seek.before) {
+      if (seek.tie === "all") return "1";
+      if (seek.tie === "none") return `${expr} IS NOT NULL`;
+      args.push(seek.id);
+      return `${expr} IS NOT NULL OR (${expr} IS NULL AND f.id ${idCmp} ?)`;
+    }
     if (seek.tie === "none") return "0";
     if (seek.tie === "all") return `${expr} IS NULL`;
     args.push(seek.id);
     return `${expr} IS NULL AND f.id ${idCmp} ?`;
   }
-  // Non-null key. NULL rows always sort after it, so they stay included for
-  // nullable columns; non-null rows compare against the key value.
-  const nullTail = nullable ? `${expr} IS NULL OR ` : "";
+  // Non-null key. NULL rows always sort after non-nulls, so forward seeks
+  // include them while backward seeks exclude them.
+  const nullTail = nullable && !seek.before ? `${expr} IS NULL OR ` : "";
   if (seek.tie === "none") {
     args.push(seek.v);
     return `${nullTail}${expr} ${cmp} ?`;
@@ -734,7 +748,7 @@ export function searchFiles(
   // a value): the index cannot reach that tail by the key, so it would walk
   // every row with a value first.
   const sortIndex =
-    seek?.v === null || rest !== ""
+    seek?.v === null || seek?.before || rest !== ""
       ? null
       : text === ""
         ? pinnedSortIndex(query.sort, query.sortDir)
@@ -757,7 +771,7 @@ export function searchFiles(
     args.push(...seekArgs);
   }
 
-  const order = orderByFor(query.sort, query.sortDir);
+  const order = orderByFor(query.sort, query.sortDir, Boolean(seek?.before));
   sql += ` ORDER BY ${order}`;
 
   let nextCursor: number | null = null;
@@ -796,17 +810,26 @@ export function numericCursor(cursor: SearchQuery["cursor"]): number {
  * pinnedSortIndex() pins an index only for an order that index yields as it
  * is; changing an order here can leave its pinned index sorting again.
  */
-export function orderByFor(sort?: string, dir?: string): string {
-  const direction = resolveSortDir(sort, dir).toUpperCase();
+export function orderByFor(
+  sort?: string,
+  dir?: string,
+  reverse = false,
+): string {
+  const fwd = resolveSortDir(sort, dir);
+  const direction = (
+    reverse ? (fwd === "asc" ? "desc" : "asc") : fwd
+  ).toUpperCase();
+  const idDir = reverse ? "DESC" : "ASC";
+  const nullOrder = reverse ? "DESC" : "ASC";
   switch (sort) {
     case "rating":
-      return `COALESCE(m.rating, 0) ${direction}, f.id ASC`;
+      return `COALESCE(m.rating, 0) ${direction}, f.id ${idDir}`;
     case "captured":
-      return `f.captured_at IS NULL ASC, f.captured_at ${direction}, f.id ASC`;
+      return `f.captured_at IS NULL ${nullOrder}, f.captured_at ${direction}, f.id ${idDir}`;
     case "btime":
-      return `f.btime IS NULL ASC, f.btime ${direction}, f.id ASC`;
+      return `f.btime IS NULL ${nullOrder}, f.btime ${direction}, f.id ${idDir}`;
     case "addedAt":
-      return `f.created_at ${direction}, f.id ASC`;
+      return `f.created_at ${direction}, f.id ${idDir}`;
     case "name":
       // Natural order (#292). The id tiebreak follows the main direction so
       // both directions map onto a single scan of idx_files_alive_name_key
@@ -814,9 +837,9 @@ export function orderByFor(sort?: string, dir?: string): string {
       // DESC case.
       return `f.name_key ${direction}, f.id ${direction}`;
     case "accessed":
-      return `m.last_accessed_at IS NULL ASC, m.last_accessed_at ${direction}, f.id ASC`;
+      return `m.last_accessed_at IS NULL ${nullOrder}, m.last_accessed_at ${direction}, f.id ${idDir}`;
     case "hash":
-      return `f.content_hash IS NULL ASC, f.content_hash ${direction}, f.id ASC`;
+      return `f.content_hash IS NULL ${nullOrder}, f.content_hash ${direction}, f.id ${idDir}`;
     default:
       return `f.id ${direction}`;
   }

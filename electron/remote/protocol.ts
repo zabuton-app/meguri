@@ -10,11 +10,11 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { REMOTE_CHANNELS } from "./channels.js";
 
-export const REMOTE_PROTOCOL = 3;
+export const REMOTE_PROTOCOL = 4;
 
 /** Recorded hash of the remote channels' schemas. */
 export const REMOTE_SCHEMA_HASH =
-  "e7f67b933850a39bb16fdea7dc5ad46f9b5ea1edc5bed1816b2ea7f2b2956476";
+  "485ee5bf0c62aaab61a3bb51958bb8e2a9edae06893d5454f8cb30051458d982";
 
 export function remoteSchemaHash(): string {
   const schemas: Record<string, { input: unknown; output: unknown }> = {};

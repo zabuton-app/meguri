@@ -77,24 +77,42 @@ function inject<T extends FileRow>(items: T[], wsId: string): T[] {
   return items;
 }
 
-/** Split the incoming cursor into its offset (UI bookkeeping) and seek key. */
+/** Split the incoming cursor into its offset (UI bookkeeping), seek key, and direction. */
 function normalizeCursor(cursor: SearchQuery["cursor"]): {
   offset: number;
   key?: SearchSeekKey;
+  before: boolean;
 } {
   if (cursor != null && typeof cursor === "object") {
-    return { offset: Math.max(0, cursor.offset), key: cursor.key };
+    return {
+      offset: Math.max(0, cursor.offset),
+      key: cursor.key,
+      before: Boolean(cursor.before),
+    };
   }
-  return { offset: numericCursor(cursor) };
+  return { offset: numericCursor(cursor), before: false };
 }
 
 /** Per-stream seek derived from the global key (see SeekPosition's tie rules). */
-function seekFor(key: SearchSeekKey, wsId: string): SeekPosition {
-  const tie = wsId === key.ws ? "after-id" : wsId > key.ws ? "all" : "none";
-  return { v: key.v, id: key.id, tie };
+function seekFor(
+  key: SearchSeekKey,
+  wsId: string,
+  before = false,
+): SeekPosition {
+  const tie =
+    wsId === key.ws
+      ? "after-id"
+      : before
+        ? wsId < key.ws
+          ? "all"
+          : "none"
+        : wsId > key.ws
+          ? "all"
+          : "none";
+  return { v: key.v, id: key.id, tie, before };
 }
 
-/** Seek key of the last row of a page (rows carry workspaceId via inject()). */
+/** Seek key of a row (rows carry workspaceId via inject()). */
 function keyOf(sort: string | undefined, row: FileRow): SearchSeekKey {
   return { v: sortValueOf(sort, row), ws: row.workspaceId, id: row.id };
 }
@@ -110,6 +128,21 @@ function nextCursorFrom(
   return { offset: offset + limit, key: keyOf(sort, items[items.length - 1]) };
 }
 
+function prevCursorFrom(
+  sort: string | undefined,
+  offset: number,
+  limit: number,
+  items: FileRow[],
+  hasPrev: boolean,
+): SearchCursor | null {
+  if (!hasPrev || items.length === 0) return null;
+  return {
+    offset: Math.max(0, offset - limit),
+    key: keyOf(sort, items[0]),
+    before: true,
+  };
+}
+
 /** One workspace, no merge needed. Seeks when the cursor carries a key. */
 function searchSingle(
   target: CoreTarget,
@@ -117,17 +150,22 @@ function searchSingle(
   fileIds?: number[],
 ): SearchResult {
   const limit = Math.max(1, query.limit ?? DEFAULT_LIMIT);
-  const { offset, key } = normalizeCursor(query.cursor);
+  const { offset, key, before } = normalizeCursor(query.cursor);
   let items: FileRow[];
   let hasMore: boolean;
+  let hasPrev: boolean;
   if (key) {
     const res = searchFiles(
       target.core.db,
       { ...query, cursor: undefined, limit: limit + 1, fileIds },
-      seekFor(key, target.id),
+      seekFor(key, target.id, before),
     );
-    hasMore = res.items.length > limit;
-    items = inject(res.items.slice(0, limit), target.id);
+    const moreInDir = res.items.length > limit;
+    const page = res.items.slice(0, limit);
+    if (before) page.reverse();
+    items = inject(page, target.id);
+    hasMore = before ? items.length > 0 : moreInDir;
+    hasPrev = before ? moreInDir : offset > 0;
   } else {
     const res = searchFiles(target.core.db, {
       ...query,
@@ -135,11 +173,19 @@ function searchSingle(
       fileIds,
     });
     hasMore = res.nextCursor != null;
+    hasPrev = offset > 0;
     items = inject(res.items, target.id);
   }
   return {
     items,
-    nextCursor: nextCursorFrom(query.sort, offset, limit, items, hasMore),
+    nextCursor: nextCursorFrom(
+      query.sort,
+      offset,
+      before ? items.length : limit,
+      items,
+      hasMore,
+    ),
+    prevCursor: prevCursorFrom(query.sort, offset, limit, items, hasPrev),
   };
 }
 
@@ -295,14 +341,51 @@ export function searchCollectionManual(
   query: SearchQuery,
 ): SearchResult {
   const limit = Math.max(1, query.limit ?? DEFAULT_LIMIT);
-  const { offset, key } = normalizeCursor(query.cursor);
+  const { offset, key, before } = normalizeCursor(query.cursor);
+
+  if (before && key && key.ws === "" && typeof key.v === "number") {
+    const endIdx = refs.findIndex((ref) => ref.position >= (key.v as number));
+    let pos = endIdx === -1 ? refs.length : endIdx;
+    const collected: { row: FileRow; ref: OrderedRef }[] = [];
+    while (pos > 0 && collected.length < limit + 1) {
+      const start = Math.max(0, pos - MANUAL_CHUNK);
+      const slice = refs.slice(start, pos);
+      const rows = manualRows(cores, slice, query);
+      for (let j = slice.length - 1; j >= 0; j--) {
+        if (collected.length >= limit + 1) break;
+        const ref = slice[j];
+        const row = rows.get(refKey(ref));
+        if (row) collected.push({ row, ref });
+      }
+      pos = start;
+    }
+    const hasPrev = collected.length > limit;
+    const page = collected.slice(0, limit).reverse();
+    const items = page.map((p) => p.row);
+    const firstRef = page[0]?.ref;
+    return {
+      items,
+      nextCursor:
+        items.length > 0
+          ? {
+              offset: offset + items.length,
+              key: { v: key.v, ws: "", id: 0 },
+            }
+          : null,
+      prevCursor:
+        hasPrev && firstRef
+          ? {
+              offset: Math.max(0, offset - limit),
+              key: { v: firstRef.position, ws: "", id: 0 },
+              before: true,
+            }
+          : null,
+    };
+  }
+
   const resume = manualRefIndex(refs, key);
   const items: FileRow[] = [];
-  // Forward paging carries a ref's place in the seek key and resumes there.
-  // Backward paging deliberately sends an offset-only cursor (see
-  // filesSearchPreviousCursor) and expects the main process to fall back to
-  // counting from the start — filters can drop refs, so the refs index and the
-  // row offset are not the same number and the count has to be a real one.
+  let firstRef: OrderedRef | undefined;
   let i = resume ?? 0;
   let skip = resume == null ? offset : 0;
 
@@ -321,6 +404,7 @@ export function searchCollectionManual(
         skip--;
         continue;
       }
+      if (!firstRef) firstRef = ref;
       items.push(row);
     }
     i += consumed;
@@ -335,6 +419,14 @@ export function searchCollectionManual(
           key: { v: refs[i].position, ws: "", id: 0 },
         }
       : null,
+    prevCursor:
+      offset > 0 && firstRef
+        ? {
+            offset: Math.max(0, offset - limit),
+            key: { v: firstRef.position, ws: "", id: 0 },
+            before: true,
+          }
+        : null,
   };
 }
 
@@ -355,7 +447,7 @@ function mergeSearchPages(
   idsByWs?: Map<string, number[]>,
 ): SearchResult {
   const limit = Math.max(1, query.limit ?? DEFAULT_LIMIT);
-  const { offset, key } = normalizeCursor(query.cursor);
+  const { offset, key, before } = normalizeCursor(query.cursor);
   const batchSize = limit + 1;
 
   interface SearchStream {
@@ -410,6 +502,7 @@ function mergeSearchPages(
       v: sortValueOf(query.sort, last),
       id: last.id,
       tie: "after-id",
+      before: Boolean(key && before),
     });
   };
 
@@ -423,11 +516,13 @@ function mergeSearchPages(
   // No stream can give more than every row before the page plus the page.
   // Fetched a batch at a time, a deep offset cost seconds of sorting (#362).
   for (const stream of streams) {
-    if (key) fetchInto(stream, seekFor(key, stream.wsId));
+    if (key) fetchInto(stream, seekFor(key, stream.wsId, before));
     else fetchInto(stream, undefined, offset + batchSize);
   }
 
-  const cmp = comparatorFor(query.sort, query.sortDir);
+  const fwdCmp = comparatorFor(query.sort, query.sortDir);
+  const cmp =
+    key && before ? (a: FileRow, b: FileRow) => -fwdCmp(a, b) : fwdCmp;
   const heap = new StreamHeap(streams, cmp);
   for (let i = 0; i < streams.length; i++) {
     if (streamHasItem(streams[i])) heap.push(i);
@@ -455,6 +550,7 @@ function mergeSearchPages(
   }
 
   const items = collected.slice(0, limit);
+  if (key && before) items.reverse();
   const byWs = new Map<string, FileRow[]>();
   for (const it of items) {
     const rows = byWs.get(it.workspaceId) ?? [];
@@ -469,15 +565,20 @@ function mergeSearchPages(
     }
   }
 
+  const moreInDir = collected.length > limit;
+  const hasMore = key && before ? items.length > 0 : moreInDir;
+  const hasPrev = key && before ? moreInDir : offset > 0;
+
   return {
     items,
     nextCursor: nextCursorFrom(
       query.sort,
       offset,
-      limit,
+      key && before ? items.length : limit,
       items,
-      collected.length > limit,
+      hasMore,
     ),
+    prevCursor: prevCursorFrom(query.sort, offset, limit, items, hasPrev),
   };
 }
 
