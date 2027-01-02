@@ -13,6 +13,7 @@ import type { SharedPeer } from "@shared/ipc/schema";
 import { api } from "@/ipc/client";
 import { useI18n, type TFunc } from "@/i18n/I18nProvider";
 import { remoteCollectionId, statusText } from "@/lib/remote";
+import { cn } from "@/lib/utils";
 import { useHostHome } from "./home/useHostHome";
 import { Panel, PhoneFrame, SCREEN_SCROLL, ScreenPanel } from "./Frame";
 
@@ -153,8 +154,14 @@ export function usePeerEntries() {
   });
 }
 
-/** The icon of an entry that has no emoji of its own. */
-export function entryIcon(id: string, className: string): ReactNode {
+/** The icon of an entry that has no emoji of its own. A house and a clock stay
+ *  in outline when `filled`: they would be blots. */
+export function entryIcon(
+  id: string,
+  className: string,
+  filled = false,
+): ReactNode {
+  const fillable = cn(className, filled && "fill-current");
   // Another PC's entries look like the host's, except its All: the desktop
   // group and the tablet rail show that as Layers.
   const remote = parseRemoteWorkspaceId(id);
@@ -162,14 +169,14 @@ export function entryIcon(id: string, className: string): ReactNode {
   if (id === HOME_ID) return <House className={className} aria-hidden />;
   if (id === ALL_ID)
     return remote ? (
-      <Layers className={className} aria-hidden />
+      <Layers className={fillable} aria-hidden />
     ) : (
-      <Star className={className} aria-hidden />
+      <Star className={fillable} aria-hidden />
     );
   if (id === collectionTarget(WATCH_LATER_ID))
     return <Clock className={className} aria-hidden />;
   if (collectionIdOf(id) !== null)
-    return <Folder className={className} aria-hidden />;
+    return <Folder className={fillable} aria-hidden />;
   return null;
 }
 

@@ -34,6 +34,31 @@ describe("PeerRailGroupView", () => {
     expect(onToggle).toHaveBeenCalledTimes(1);
   });
 
+  it("fills the icon of the open collection, but not Watch Later's clock", () => {
+    const PEER_ID = "123e4567-e89b-12d3-a456-426614174000";
+    const LATER = `remote:${PEER_ID}:collection:watch-later`;
+    const TRIPS = `remote:${PEER_ID}:collection:${PEER_ID}`;
+    const collections = [
+      { id: LATER, name: "Watch Later", locked: true, count: 0 },
+      { id: TRIPS, name: "Trips", locked: false, count: 0 },
+    ];
+    const iconOf = (activeId: string, name: string) => {
+      const view = renderWithProviders(
+        <PeerRailGroupView
+          peer={{ ...PEER, collections }}
+          activeId={activeId}
+          onOpen={() => {}}
+          onToggle={() => {}}
+        />,
+      );
+      const icon = screen.getByRole("button", { name }).querySelector("svg")!;
+      view.unmount();
+      return icon.getAttribute("class");
+    };
+    expect(iconOf(TRIPS, "Trips")).toContain("fill-current");
+    expect(iconOf(LATER, "Watch Later")).not.toContain("fill-current");
+  });
+
   it("hands the pill to pillWrapper", () => {
     renderWithProviders(
       <PeerRailGroupView

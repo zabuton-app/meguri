@@ -382,6 +382,18 @@ describe("WorkspaceRail", () => {
       });
     });
 
+    it("keeps the clock's hands while it is selected", async () => {
+      mocks.workspacesList.mockResolvedValue({
+        ...defaultWorkspacesList,
+        collections: [{ ...watchLater, emoji: undefined, active: true }],
+      });
+      renderWithProviders(<WorkspaceRail />);
+      const tile = await screen.findByRole("button", { name: "Watch Later" });
+      expect(
+        tile.querySelector(".lucide-clock")!.getAttribute("class"),
+      ).not.toContain("fill-current");
+    });
+
     it("switches to the collection when clicked", async () => {
       renderWithProviders(<WorkspaceRail />);
 
