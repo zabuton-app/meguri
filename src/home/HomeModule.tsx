@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { markShown } from "@/routes/Discover/utils";
 import { detailLine } from "./detailLine";
 import { HomeCard } from "./HomeCard";
+import { ModuleEditHeader, type ModuleEdit } from "./ModuleEditHeader";
 import type { HomeModuleSpec } from "./modules";
 import { useHomeQuery } from "./useHomeQuery";
 import { useModuleFiles } from "./useModuleFiles";
@@ -38,6 +39,9 @@ interface Props {
   /** To all of what the module lists: null for Discovery. */
   onSeeAll: (conditions: SearchQuery | null, files: FileRow[]) => void;
   onTouch: (file: FileRow, files: FileRow[]) => void;
+  onRemove: () => void;
+  /** While Home is being edited. */
+  edit?: ModuleEdit;
 }
 
 export function HomeModule({
@@ -50,6 +54,8 @@ export function HomeModule({
   watchLater,
   onSeeAll,
   onTouch,
+  onRemove,
+  edit,
 }: Props) {
   const { t, lang } = useI18n();
   const titleId = useId();
@@ -96,39 +102,57 @@ export function HomeModule({
       >
         <h2
           id={titleId}
-          className="truncate text-base font-semibold leading-7 text-bright-fg"
+          className={
+            edit
+              ? "sr-only"
+              : "truncate text-base font-semibold leading-7 text-bright-fg"
+          }
         >
           {title}
         </h2>
-        {suggested && (
-          <Button
-            variant="ghost"
-            size="compact"
-            className="w-7 px-0 text-muted"
-            title={t("home.refreshSuggestions")}
-            aria-label={t("home.refreshSuggestions")}
-            onClick={reload}
-            disabled={reloading}
-          >
-            <RefreshCw className={cn(reloading && "animate-spin")} />
-          </Button>
-        )}
-        {!missing && (
-          <Button
-            variant="ghost"
-            size="compact"
-            className="ml-auto gap-1 text-muted"
-            onClick={() => onSeeAll(filter, files)}
-            // Discovery would open on nothing.
-            disabled={suggested && files.length === 0}
-          >
-            {t(suggested ? "home.openInDiscovery" : "home.seeAll")}
-            <ChevronRight />
-          </Button>
+        {edit ? (
+          <ModuleEditHeader
+            spec={spec}
+            title={title}
+            edit={edit}
+            onRemove={onRemove}
+          />
+        ) : (
+          <>
+            {suggested && (
+              <Button
+                variant="ghost"
+                size="compact"
+                className="w-7 px-0 text-muted"
+                title={t("home.refreshSuggestions")}
+                aria-label={t("home.refreshSuggestions")}
+                onClick={reload}
+                disabled={reloading}
+              >
+                <RefreshCw className={cn(reloading && "animate-spin")} />
+              </Button>
+            )}
+            {!missing && (
+              <Button
+                variant="ghost"
+                size="compact"
+                className="ml-auto gap-1 text-muted"
+                onClick={() => onSeeAll(filter, files)}
+                // Discovery would open on nothing.
+                disabled={suggested && files.length === 0}
+              >
+                {t(suggested ? "home.openInDiscovery" : "home.seeAll")}
+                <ChevronRight />
+              </Button>
+            )}
+          </>
         )}
       </div>
       <div
-        className="min-h-0"
+        data-slot="home-module-body"
+        className={cn("min-h-0", edit && "opacity-60")}
+        // Arranging must not open a file.
+        inert={edit !== undefined}
         style={{ height }}
         onPointerDownCapture={touch}
         onKeyDownCapture={touch}
@@ -190,7 +214,16 @@ export function HomeModule({
                 </Button>
               </>
             ) : (
-              <p>{t(missing ? "home.savedSearchGone" : "home.moduleEmpty")}</p>
+              <>
+                <p>
+                  {t(missing ? "home.savedSearchGone" : "home.moduleEmpty")}
+                </p>
+                {missing && (
+                  <Button variant="outline" size="compact" onClick={onRemove}>
+                    {t("home.removeModule")}
+                  </Button>
+                )}
+              </>
             )}
           </div>
         )}

@@ -106,6 +106,7 @@ export default function HomeView({
                 watchLater={watchLater}
                 onSeeAll={onSeeAll}
                 onTouch={onTouch}
+                onRemove={() => {}}
               />
             ))}
         </div>
