@@ -7,18 +7,17 @@ import {
   type ReactNode,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { collectionIdOf } from "@shared/workspaceIds";
 import type { SharedPeer } from "@shared/ipc/schema";
-import { MANUAL_SORT } from "@shared/sortDir";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useFilesSearch } from "@/hooks/useFilesSearch";
 import { useWatchLater } from "@/hooks/useWatchLater";
 import type { FileRow } from "@/ipc/types";
-import { remoteCollectionId, statusText } from "@/lib/remote";
+import { statusText } from "@/lib/remote";
 import { ChevronDown, Search } from "lucide-react";
 import { FileMenu } from "./FileMenu";
 import { FilterBar, ViewToggle } from "./FilterBar";
 import { ScaleMenu } from "./ScaleMenu";
+import { SortMenu } from "./SortMenu";
 import { StatusBar } from "./StatusBar";
 import { NO_FILTERS, toSearchQuery, type LibraryFilters } from "./filters";
 import { cn } from "@/lib/utils";
@@ -29,6 +28,7 @@ import { ResultsSkeleton } from "./ResultsSkeleton";
 import { ResultList, type OpenFile } from "./ResultList";
 import { ResultTable } from "./ResultTable";
 import { RESULTS_PANEL } from "./useResultsVirtualizer";
+import { usePhoneSort } from "./sort";
 import { useViewMode } from "./viewMode";
 import { useWide } from "./useWide";
 import { LoadFailed } from "./WorkspacePicker";
@@ -87,13 +87,12 @@ export function LibraryPage({
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
+  // A collection starts in its own order; the other libraries start in the
+  // added order, and keep whatever was picked on this phone.
+  const [sort, setSort] = usePhoneSort(workspaceId);
   const filter = toSearchQuery(q, filters);
-  // The phone has no sort control, so a collection shows in its stored order.
-  if (
-    collectionIdOf(workspaceId) !== null ||
-    remoteCollectionId(workspaceId) !== null
-  )
-    filter.sort = MANUAL_SORT;
+  filter.sort = sort.sort;
+  if (sort.dir) filter.sortDir = sort.dir;
   const search = useFilesSearch(
     workspaceId,
     filter,
@@ -274,8 +273,16 @@ export function LibraryPage({
           <header className="flex items-center gap-3">
             <h1 className="truncate text-lg font-semibold">{label}</h1>
             {searchField("ml-auto w-full max-w-[520px]")}
-            <ScaleMenu />
-            <ViewToggle value={view} onChange={setView} />
+            {/* relative: the sort panel hangs from the group's right edge. */}
+            <div className="relative flex shrink-0 items-center gap-3">
+              <SortMenu
+                workspaceId={workspaceId}
+                value={sort}
+                onChange={setSort}
+              />
+              <ScaleMenu />
+              <ViewToggle value={view} onChange={setView} />
+            </div>
           </header>
           <FilterBar value={filters} onChange={setFilters} />
         </div>
@@ -322,7 +329,14 @@ export function LibraryPage({
           ) : (
             <h1 className="truncate text-lg font-semibold">{label}</h1>
           )}
-          <div className="flex shrink-0 items-center gap-2">
+          {/* relative: the sort panel hangs from the group's right edge, so
+              it stays on a narrow screen. */}
+          <div className="relative flex shrink-0 items-center gap-2">
+            <SortMenu
+              workspaceId={workspaceId}
+              value={sort}
+              onChange={setSort}
+            />
             <ScaleMenu />
             <ViewToggle value={view} onChange={setView} />
           </div>

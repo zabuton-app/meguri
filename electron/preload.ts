@@ -7,6 +7,7 @@ import "electron-log/preload";
 import {
   APP_GLYPH_ARG,
   APP_NAME_ARG,
+  APP_VERSION_ARG,
   EXTRA_EVENT_CHANNELS_ARG,
   EXTRA_INVOKE_CHANNELS_ARG,
   MEDIA_ORIGIN_ARG,
@@ -47,6 +48,8 @@ contextBridge.exposeInMainWorld("api", {
   /** The app's name and one-character mark, as passed to startApp() (electron/app.ts). */
   appName: argValue(APP_NAME_ARG),
   appGlyph: argValue(APP_GLYPH_ARG),
+  /** The running version, for the tours' version ranges (src/tour/availability.ts). */
+  appVersion: argValue(APP_VERSION_ARG),
   /** The media server's origin, for the renderer's CSP (public/media-csp.js). */
   mediaOrigin: argValue(MEDIA_ORIGIN_ARG),
   /** When the main process started (epoch ms), for the startup timings. */

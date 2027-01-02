@@ -1826,6 +1826,9 @@ export const es: Catalog = {
   "settings.petSizeLarge": "Grande",
 
   // Guided tours
+  "tour.firstLaunchName": "Primeros pasos",
+  "tour.firstLaunchDescription":
+    "Lo básico: añadir una carpeta, las colecciones y el menú de comandos",
   "tour.languageTitle": "Elige tu idioma",
   "tour.languageBody":
     "Elige el idioma que quieres usar. El resto del recorrido lo seguirá, y puedes cambiarlo luego en Ajustes.",
@@ -1858,10 +1861,63 @@ export const es: Catalog = {
     "Aquí puedes cambiar el tema, el idioma y más. Puedes repetir este recorrido desde la pestaña Aplicación.",
   "tour.doneTitle": "¡Todo listo!",
   "tour.doneBody": "Eso es todo. ¡Disfruta!",
+  "help.title": "Ayuda",
+  "help.description": "Elige una función y la mascota te la enseña.",
+  "help.play": "Reproducir",
+  "help.guideFailed": "No se pudo abrir la guía",
+  "help.screen": "Cómo usar esta pantalla",
+  "tour.discoveryDescription":
+    "Cómo redescubrir, uno a uno, los archivos que llevas tiempo sin abrir",
+  "tour.discoveryIntroTitle": "Encuentra qué ver",
+  "tour.discoveryIntroBody":
+    "Elijo archivos de tu biblioteca al azar y te los muestro uno a uno. Ábrela con el botón de destellos, abajo a la derecha de la lista.",
+  "tour.discoveryOrderTitle": "Elige el orden",
+  "tour.discoveryOrderBody":
+    "«Olvidados primero» da prioridad a los archivos que llevas tiempo sin abrir. También puedes elegir al azar o repasar los que has abierto hace poco.",
+  "tour.discoveryReshuffleTitle": "Volver a sacar",
+  "tour.discoveryReshuffleBody": "¿Nada te gusta? Pulsa aquí para sacar otros.",
+  "tour.viewsName": "Vistas",
+  "tour.viewsDescription":
+    "Formas de ver tu biblioteca: cuadrícula, cronología, grafo y más",
+  "tour.viewsModesTitle": "Cinco vistas",
+  "tour.viewsModesBody":
+    "Cambia la disposición de tu biblioteca con los botones de la cabecera (en … cuando la ventana es estrecha). La cuadrícula va bien para mirar; la lista, para los detalles.",
+  "tour.viewsTimelineTitle": "Cronología",
+  "tour.viewsTimelineBody": "Los archivos por orden de fecha, día a día.",
+  "tour.viewsFilmstripTitle": "Tira",
+  "tour.viewsFilmstripBody":
+    "Mira qué contiene un vídeo sin abrirlo. Haz clic en un fotograma para reproducir desde ahí.",
+  "tour.viewsGraphTitle": "Grafo",
+  "tour.viewsGraphBody":
+    "Archivos y etiquetas dibujados como una red. Cuantas más etiquetas pongas, mejor se ve.",
+  "tour.viewsFolderTitle": "Por carpetas",
+  "tour.viewsFolderBody":
+    "Muestra la cuadrícula o la lista según tus carpetas. Abre un solo espacio de trabajo para usarlo.",
+  "tour.autoTagDescription":
+    "Cómo definir las condiciones que etiquetan los archivos por su nombre o carpeta",
+  "tour.autoTagIntroTitle": "Etiquetas a partir de los nombres",
+  "tour.autoTagIntroBody":
+    "Define aquí las condiciones que convierten los nombres de archivo y las carpetas en etiquetas. Ábrela con el botón de destellos de la cabecera de la lista. Mirar no cambia nada.",
+  "tour.autoTagRegexTitle": "Regex",
+  "tour.autoTagRegexBody":
+    "Extrae etiquetas de los nombres con un patrón, como el código del principio.",
+  "tour.autoTagKeywordsTitle": "Palabras clave",
+  "tour.autoTagKeywordsBody":
+    "Elige una palabra y la etiqueta para los archivos que la lleven en el nombre.",
+  "tour.autoTagFoldersTitle": "Carpetas",
+  "tour.autoTagFoldersBody":
+    "Elige una carpeta y la etiqueta para los archivos que contiene, subcarpetas incluidas.",
+  "tour.autoTagSuggestTitle": "Sugerencias",
+  "tour.autoTagSuggestBody":
+    "Palabras que se repiten en los nombres de tus archivos. Empieza por aquí si tienes dudas.",
+  "tour.autoTagApplyTitle": "Cuándo se añaden las etiquetas",
+  "tour.autoTagApplyBody":
+    "Con «Aplicar al escanear» activado, los archivos nuevos o modificados reciben las suyas durante un escaneo. Para los que ya tienes, pulsa «Aplicar a los archivos existentes».",
   "tour.progress": "{current} / {total}",
   "tour.skip": "Omitir",
   "tour.prev": "Atrás",
   "tour.next": "Siguiente",
+  "tour.guide": "Más información en la guía",
   "tour.done": "Hecho",
   "settings.tour": "Tutorial",
   "settings.tourDesc": "Vuelve a mostrar el recorrido del primer inicio",
@@ -2211,6 +2267,7 @@ export const es: Catalog = {
   "phone.textLarger": "Más grande",
   "phone.textReset": "Restablecer",
   "phone.view": "Vista",
+  "phone.sort": "Ordenar",
   "phone.colName": "Nombre",
   "phone.colFolder": "Carpeta",
   "phone.colRating": "Valoración",
