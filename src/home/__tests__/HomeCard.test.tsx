@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { FileRow } from "@/ipc/types";
 import { getFocusedFile, setFocusedFile } from "@/hooks/useFocusedFile";
 import { fileHref } from "@/lib/fileHref";
@@ -8,7 +8,8 @@ import { sampleFileRow } from "@/test/fixtures";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 const playOrToggle = vi.hoisted(() => vi.fn());
-vi.mock("@/ipc/client", () => ({ api: {} }));
+const fileSetRating = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+vi.mock("@/ipc/client", () => ({ api: { fileSetRating } }));
 vi.mock("@/audio/useAudioPlayer", async (original) => ({
   ...(await original<object>()),
   useAudioActions: () => ({ playOrToggle, isCurrent: () => false }),
@@ -54,6 +55,30 @@ describe("HomeCard", () => {
     expect(
       container.querySelector(`[data-file-key="${mediaSortId(file)}"]`),
     ).toBeTruthy();
+  });
+
+  it("shows the rating, which can be set while it is in use", async () => {
+    const { file, container } = setup({ rating: 3 });
+    const stars = screen.getByRole("img", { name: "Rated 3 of 5" });
+    // Buttons cannot be inside a link.
+    expect(screen.getByRole("link").contains(stars)).toBe(false);
+    expect(screen.queryByRole("button", { name: "4 stars" })).toBeNull();
+    fireEvent.mouseEnter(container.querySelector("[data-file-key]")!);
+    fireEvent.click(screen.getByRole("button", { name: "4 stars" }));
+    await waitFor(() => expect(fileSetRating).toHaveBeenCalledOnce());
+    expect(fileSetRating).toHaveBeenCalledWith(file.id, file.workspaceId, 4);
+  });
+
+  it("leaves a picture of the wall clear until it is rated or in use", () => {
+    const { container } = setup({ rating: 0 }, { variant: "overlay" });
+    expect(screen.queryByRole("img", { name: /^Rated/ })).toBeNull();
+    fireEvent.mouseEnter(container.querySelector("[data-file-key]")!);
+    expect(screen.getByRole("button", { name: "1 stars" })).toBeTruthy();
+  });
+
+  it("shows the rating of a picture of the wall", () => {
+    setup({ rating: 2 }, { variant: "overlay" });
+    expect(screen.getByRole("img", { name: "Rated 2 of 5" })).toBeTruthy();
   });
 
   it("plays audio in the bar instead of opening it", () => {
@@ -104,6 +129,10 @@ describe("HomeCard", () => {
     act(() => screen.getByRole("link").focus());
     expect(
       screen.getAllByRole("button").map((b) => b.getAttribute("aria-label")),
-    ).toEqual(["Remove from favorites", "Add to Watch Later"]);
+    ).toEqual([
+      "Remove from favorites",
+      "Add to Watch Later",
+      ...[1, 2, 3, 4, 5].map((n) => `${n} stars`),
+    ]);
   });
 });

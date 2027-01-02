@@ -7,7 +7,7 @@
 - **Favorites** — your favorite files, the newest in the library first.
 - **Recently opened** — the files you opened last.
 
-Click a file to open it. The previous and next buttons then follow the selection you opened it from. Point at a card to add the file to your favorites or to Watch Later. With the keyboard, the arrow keys move between the cards and Enter opens one.
+Click a file to open it. The previous and next buttons then follow the selection you opened it from. Each card shows the file's stars; on the photo wall, only once it is rated. Point at a card to rate the file, or to add it to your favorites or to Watch Later. With the keyboard, the arrow keys move between the cards and Enter opens one.
 
 **See all** leaves Home for the **All** workspace, with that selection as its filter. **Open in Discovery** shows the suggestions one at a time in [Discovery](discovery.md). Searching from Home, or clicking a tag, also takes you to **All**.
 

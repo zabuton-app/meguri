@@ -4,6 +4,8 @@ import { memo, useEffect, useEffectEvent, useRef, useState } from "react";
 import { HashLink } from "@/components/HashLink";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { MediaThumbnail } from "@/components/MediaThumbnail";
+import { RatingButton } from "@/components/RatingButton";
+import { RatingStarsView } from "@/components/RatingStars";
 import { WatchLaterButton } from "@/components/WatchLaterButton";
 import { useActivateFile } from "@/audio/useActivateFile";
 import { getFocusedFile, setFocusedFile } from "@/hooks/useFocusedFile";
@@ -128,9 +130,9 @@ export const HomeCard = memo(function HomeCard({
           </span>
           <span
             className={cn(
-              // Keeps its line without a detail, so that cards side by side
-              // are alike.
-              "min-h-4 truncate text-2xs leading-4",
+              // Beside the stars, which are outside the link. Keeps its line
+              // without a detail, for them.
+              "min-h-4 truncate pl-20 text-right text-2xs leading-4",
               variant === "caption" ? "text-muted" : "text-white/80",
             )}
           >
@@ -156,6 +158,28 @@ export const HomeCard = memo(function HomeCard({
             className={cn(BUTTON, "top-9")}
           />
         </>
+      )}
+      {/* A picture of the wall is left clear until it is rated or in use. */}
+      {(variant === "caption" || file.rating > 0 || hot) && (
+        <div
+          className={cn(
+            "absolute z-10 flex h-4 items-center",
+            variant === "caption"
+              ? "bottom-1.5 left-2"
+              : "bottom-1.5 left-1 rounded-item bg-bg/70 px-1",
+          )}
+        >
+          {hot ? (
+            <RatingButton
+              fileId={file.id}
+              workspaceId={file.workspaceId}
+              rating={file.rating}
+              size={12}
+            />
+          ) : (
+            <RatingStarsView value={file.rating} size={12} file={file} />
+          )}
+        </div>
       )}
     </div>
   );

@@ -7,7 +7,7 @@
 - **Favoritos**: tus archivos favoritos, primero los más nuevos de la biblioteca.
 - **Abiertos recientemente**: los últimos archivos que abriste.
 
-Haz clic en un archivo para abrirlo. Los botones anterior y siguiente recorren entonces la selección desde la que lo abriste. Pasa el ratón por una tarjeta para añadir el archivo a tus favoritos o a Ver más tarde. Con el teclado, las flechas mueven entre las tarjetas e Intro abre una.
+Haz clic en un archivo para abrirlo. Los botones anterior y siguiente recorren entonces la selección desde la que lo abriste. Cada tarjeta muestra las estrellas del archivo; en el mural de fotos, solo si lo has valorado. Pasa el ratón por una tarjeta para valorar el archivo o añadirlo a tus favoritos o a Ver más tarde. Con el teclado, las flechas mueven entre las tarjetas e Intro abre una.
 
 **Ver todo** te lleva de Inicio al espacio de trabajo **Todo**, filtrado por esa selección. **Abrir en Descubrir** muestra las sugerencias de una en una en [Descubrir](discovery.md). Buscar desde Inicio o hacer clic en una etiqueta también te lleva a **Todo**.
 

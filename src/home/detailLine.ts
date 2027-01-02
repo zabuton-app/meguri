@@ -32,6 +32,6 @@ export function detailLine(
       return formatDate(new Date(file.addedAt * 1000), lang);
     // Favorites and the smart collections.
     default:
-      return "★".repeat(file.rating);
+      return "";
   }
 }
