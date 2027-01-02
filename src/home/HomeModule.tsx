@@ -138,7 +138,8 @@ export function HomeModule({
               <Button
                 variant="ghost"
                 size="compact"
-                className="ml-auto gap-1 text-muted"
+                // Its text, not its padding, ends where the module does.
+                className="-mr-2 ml-auto gap-1 text-muted"
                 onClick={() => onSeeAll(filter, files)}
                 // Discovery would open on nothing.
                 disabled={suggested && files.length === 0}
