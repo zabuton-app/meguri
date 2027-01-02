@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { I18nProvider } from "@/i18n/I18nProvider";
 import { applyStoredScale, SCALES } from "../scale";
-import { ScaleMenu } from "../ScaleMenu";
+import { setAppearance } from "../theme";
+import { DisplayMenu } from "../DisplayMenu";
 
 const KEY = "meguri-phone-scale";
 const zoom = () => document.documentElement.style.zoom;
@@ -17,11 +18,28 @@ afterEach(cleanup);
 function renderMenu() {
   render(
     <I18nProvider>
-      <ScaleMenu />
+      <DisplayMenu />
     </I18nProvider>,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Text size" }));
+  fireEvent.click(screen.getByRole("button", { name: "Display" }));
 }
+
+describe("phone appearance", () => {
+  const pressed = () =>
+    screen.getAllByRole("button", { pressed: true }).map((b) => b.textContent);
+
+  it("follows the device until one is picked, and remembers the pick", () => {
+    setAppearance("system");
+    renderMenu();
+    expect(pressed()).toEqual(["System"]);
+    fireEvent.click(screen.getByRole("button", { name: "Dark" }));
+    expect(pressed()).toEqual(["Dark"]);
+    expect(localStorage.getItem("meguri-phone-appearance")).toBe("dark");
+    fireEvent.click(screen.getByRole("button", { name: "System" }));
+    expect(pressed()).toEqual(["System"]);
+    expect(localStorage.getItem("meguri-phone-appearance")).toBeNull();
+  });
+});
 
 describe("phone scale", () => {
   it("offers 80% to 160% in 10% steps", () => {
@@ -43,7 +61,7 @@ describe("phone scale", () => {
     expect(screen.getByText("100%")).toBeTruthy();
     fireEvent.pointerDown(document.body);
     expect(screen.queryByText("100%")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Text size" }));
+    fireEvent.click(screen.getByRole("button", { name: "Display" }));
     expect(screen.getByText("100%")).toBeTruthy();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByText("100%")).toBeNull();

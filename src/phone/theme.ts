@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { REMOTE_THEME_TOKENS } from "@shared/remoteTheme";
 import {
   RemoteCssSchema,
@@ -8,6 +8,11 @@ import {
   type RemoteTheme,
   type RemoteThemes,
 } from "@shared/ipc/schema";
+import {
+  applyTheme,
+  type Appearance,
+  type AppearancePreference,
+} from "@/themes/ThemeProvider";
 
 const CACHE_KEY = "meguri-phone-theme";
 const CSS_CACHE_KEY = "meguri-phone-css";
@@ -29,7 +34,7 @@ export function applyRemoteTheme(
 ): void {
   for (const token of REMOTE_THEME_TOKENS)
     root.style.setProperty(`--c-${token}`, t.vars[token]);
-  // ThemeProvider paints <html> with its scheme's bg; the host's wins here.
+  // applyTheme paints <html> with the default theme's bg; the host's wins here.
   root.style.backgroundColor = t.vars.bg;
   // The page's color for what must stay opaque inside a part, where a theme
   // may redefine --c-bg.
@@ -43,15 +48,55 @@ export function applyRemoteTheme(
 }
 
 const DARK = "(prefers-color-scheme: dark)";
+const APPEARANCE_KEY = "meguri-phone-appearance";
 
-/** The host's theme in the appearance the phone itself is set to (#816), and
- *  its stylesheets over it. */
+// Read once and kept here, so a pick holds until reload even where storage is
+// blocked.
+let appearance: AppearancePreference = (() => {
+  try {
+    const v = localStorage.getItem(APPEARANCE_KEY);
+    return v === "light" || v === "dark" ? v : "system";
+  } catch {
+    return "system";
+  }
+})();
+const appearanceListeners = new Set<() => void>();
+
+function onAppearanceChange(listener: () => void): () => void {
+  appearanceListeners.add(listener);
+  return () => appearanceListeners.delete(listener);
+}
+
+/** Light or dark for this phone alone, or "system" to follow its setting. */
+export function setAppearance(next: AppearancePreference): void {
+  appearance = next;
+  try {
+    if (next === "system") localStorage.removeItem(APPEARANCE_KEY);
+    else localStorage.setItem(APPEARANCE_KEY, next);
+  } catch {
+    // Blocked storage: the pick then lasts until reload.
+  }
+  for (const l of appearanceListeners) l();
+}
+
+export function useAppearance(): AppearancePreference {
+  return useSyncExternalStore(onAppearanceChange, () => appearance);
+}
+
+/** What to show now: the pick, else the phone's own setting. */
+export function resolvedAppearance(): Appearance {
+  if (appearance !== "system") return appearance;
+  return window.matchMedia?.(DARK).matches ? "dark" : "light";
+}
+
+/** The host's theme in the appearance this phone shows (#816), and its
+ *  stylesheets over it. */
 export function applyRemoteThemes(
   t: RemoteThemes,
   css: RemoteCss | null = null,
   plain = PLAIN,
 ): void {
-  applyRemoteTheme(window.matchMedia?.(DARK).matches ? t.dark : t.light);
+  applyRemoteTheme(t[resolvedAppearance()]);
   // A built-in theme with one appearance sends the same colors for both; the
   // rules that go with them are that appearance's.
   if (css?.appearance)
@@ -75,10 +120,18 @@ function setStyle(id: string, css: string): void {
   if (el.textContent !== css) el.textContent = css;
 }
 
+// The only place that decides what <html> shows. The default theme goes under
+// the host's colors, and is what shows while there are none. The desktop's
+// ThemeProvider is not used here: it follows the device by itself, over the
+// host's colors and whatever is picked.
+function show(themes: RemoteThemes | null, css: RemoteCss | null): void {
+  applyTheme(`gruvbox-${resolvedAppearance()}`);
+  if (themes) applyRemoteThemes(themes, css);
+}
+
 /** What the last visit showed, before the host has answered. */
 export function applyCachedTheme(): void {
-  const cached = loadCachedTheme();
-  if (cached) applyRemoteThemes(cached, loadCachedCss());
+  show(loadCachedTheme(), loadCachedCss());
 }
 
 export function loadCachedCss(): RemoteCss | null {
@@ -138,12 +191,13 @@ export function useHostTheme(enabled: boolean): void {
     staleTime: Infinity,
   });
   // The host's answers, else the cached ones: what a change of the phone's
-  // setting re-applies.
+  // setting, or of the pick made here, re-applies.
   const latest = useRef<{ themes?: RemoteThemes; css?: RemoteCss }>({});
   const apply = useCallback(() => {
-    const themes = latest.current.themes ?? loadCachedTheme();
-    if (themes)
-      applyRemoteThemes(themes, latest.current.css ?? loadCachedCss());
+    show(
+      latest.current.themes ?? loadCachedTheme(),
+      latest.current.css ?? loadCachedCss(),
+    );
   }, []);
   useEffect(() => {
     const parsed = RemoteThemesSchema.safeParse(colors.data);
@@ -159,6 +213,7 @@ export function useHostTheme(enabled: boolean): void {
     cacheCss(parsed.data);
     apply();
   }, [sheets.data, apply]);
+  useEffect(() => onAppearanceChange(apply), [apply]);
   useEffect(() => {
     const media = window.matchMedia?.(DARK);
     if (!media) return;

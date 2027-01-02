@@ -1998,6 +1998,7 @@ export const ko: Catalog = {
   "phone.ratingAtLeast": "★{count} 이상",
   "phone.viewList": "목록",
   "phone.viewGrid": "그리드",
+  "phone.display": "화면 표시",
   "phone.textSize": "글자 크기",
   "phone.textSmaller": "작게",
   "phone.textLarger": "크게",

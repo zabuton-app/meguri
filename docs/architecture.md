@@ -870,7 +870,8 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   re-sent when the theme changes. The appearance the window is not showing is
   read in a hidden iframe that copies the page's CSS text and carries that
   variant's `data-theme` / `data-appearance`, so the window never changes. The
-  phone shows the set matching its own `prefers-color-scheme`. The main process only keeps the
+  phone shows the set matching its own `prefers-color-scheme`, or the appearance
+  picked in its "Aa" panel. The main process only keeps the
   latest one ([theme.ts](../electron/remote/theme.ts)).
   `theme_css_get` returns the picked CSS theme and `custom.css` as text, read
   from disk on each call, for the phone to apply over those colors. It is

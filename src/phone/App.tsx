@@ -7,7 +7,6 @@ import { I18nProvider, useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 import type { HomeQueryId } from "@/home/modules";
 import { homeQueryOf } from "@/home/useHomeQuery";
-import { ThemeProvider } from "@/themes/ThemeProvider";
 import { resolveStartAt } from "@shared/resume";
 import { ALL_ID, HOME_ID } from "@shared/workspaceIds";
 import { selectedWorkspace } from "./bridge";
@@ -33,7 +32,7 @@ import {
   type StepDir,
 } from "./neighbors";
 import { PANEL_SURFACE, PhoneFrame, ScreenPanel } from "./Frame";
-import { applyCachedTheme, useHostTheme } from "./theme";
+import { useHostTheme } from "./theme";
 import { useWide } from "./useWide";
 import { WorkspaceRail } from "./WorkspaceRail";
 import {
@@ -502,12 +501,6 @@ function HostTheme({ enabled }: { enabled: boolean }) {
 }
 
 export function App() {
-  // ThemeProvider's effect paints <html> with its scheme's bg after ours ran
-  // in main.tsx; a parent's effect runs after its children's, so redo it here.
-  useEffect(() => {
-    applyCachedTheme();
-  }, []);
-
   // A tab loaded again on a See all shows Home, so its entry is Home's.
   useEffect(() => {
     if (onSeeAll()) history.replaceState(null, "", location.pathname);
@@ -570,13 +563,6 @@ export function App() {
     return () => document.removeEventListener("error", onError, true);
   }, [pairing, notPaired, queryClient]);
 
-  // The phone's own appearance until the host's colors arrive.
-  const [initialTheme] = useState(() =>
-    window.matchMedia?.("(prefers-color-scheme: dark)").matches === false
-      ? "gruvbox-light"
-      : "gruvbox-dark",
-  );
-
   let view;
   if (pairing) {
     view = (
@@ -612,13 +598,11 @@ export function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider initialTheme={initialTheme}>
-        <HostTheme enabled={!pairing && !notPaired} />
-        <I18nProvider>
-          {view}
-          <PhoneToaster />
-        </I18nProvider>
-      </ThemeProvider>
+      <HostTheme enabled={!pairing && !notPaired} />
+      <I18nProvider>
+        {view}
+        <PhoneToaster />
+      </I18nProvider>
     </QueryClientProvider>
   );
 }

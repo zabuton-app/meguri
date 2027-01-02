@@ -25,7 +25,7 @@ import { useWatchLater } from "@/hooks/useWatchLater";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { FileRow } from "@/ipc/types";
 import { Panel, SCREEN_SCROLL } from "../Frame";
-import { ScaleMenu } from "../ScaleMenu";
+import { DisplayMenu } from "../DisplayMenu";
 import { useFileMenu } from "../useFileMenu";
 import { useWide } from "../useWide";
 import { PHONE_MODULES } from "./modules";
@@ -149,7 +149,7 @@ export function PhoneHome({
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border p-3">
           <h1 className="truncate text-lg font-semibold">{title}</h1>
           <div className="relative shrink-0">
-            <ScaleMenu />
+            <DisplayMenu />
           </div>
         </header>
         {body}
@@ -178,7 +178,7 @@ export function PhoneHome({
           <h1 className="truncate text-lg font-semibold">{title}</h1>
         )}
         <div className="relative shrink-0">
-          <ScaleMenu />
+          <DisplayMenu />
         </div>
       </Panel>
       <Panel
