@@ -74,7 +74,8 @@ primer inicio o dice que la app _«está dañada y no se puede abrir»_. Descarg
 En el primer inicio, la mascota también te ofrece un breve recorrido por la
 pantalla principal, que empieza por elegir el idioma. Sáltatelo con
 <kbd>Esc</kbd>, o vuelve a verlo cuando quieras desde **Ajustes → Aplicación →
-Tutorial**.
+Tutorial**. El **?** de la barra lateral izquierda ofrece más recorridos, uno por
+función, además de los atajos de teclado.
 
 ::: tip Tus archivos están a salvo
 Meguri _lee_ las carpetas que añades. Nunca modifica, mueve ni elimina tus
