@@ -1562,6 +1562,8 @@ export const ja = {
   "settings.petSizeLarge": "大",
 
   // ガイドツアー
+  "tour.firstLaunchName": "はじめての案内",
+  "tour.firstLaunchDescription": "フォルダの追加や検索など、最初に知りたい基本",
   "tour.languageTitle": "言語を選んでね",
   "tour.languageBody":
     "使う言語を選んでね。この案内もこの言語で進むよ。あとから設定でも変えられるよ",
@@ -1593,10 +1595,60 @@ export const ja = {
     "テーマや言語はここで変えられるよ。この案内も「アプリ」タブからもう一度見られるよ",
   "tour.doneTitle": "準備完了",
   "tour.doneBody": "案内はこれでおしまい。楽しんでね！",
+  "help.title": "使い方",
+  "help.description": "知りたいものを選ぶと、ペットが案内します",
+  "help.play": "再生",
+  "help.guideFailed": "ガイドを開けませんでした",
+  "help.screen": "この画面の使い方",
+  "tour.discoveryDescription": "忘れていたファイルを1つずつ見返す方法",
+  "tour.discoveryIntroTitle": "何を見るか迷ったら",
+  "tour.discoveryIntroBody":
+    "ライブラリからランダムに選んで、1つずつ見せるよ。一覧の右下のキラキラのボタンから開けるよ",
+  "tour.discoveryOrderTitle": "並べ方を選ぶ",
+  "tour.discoveryOrderBody":
+    "「忘れていたもの優先」は、しばらく開いていないものを多めに出すよ。ランダムや、最近開いたものにも変えられるよ",
+  "tour.discoveryReshuffleTitle": "引き直す",
+  "tour.discoveryReshuffleBody": "気になるものがなければ、ここで引き直してね",
+  "tour.viewsName": "ビュー",
+  "tour.viewsDescription": "グリッドやタイムラインなど、一覧の見え方",
+  "tour.viewsModesTitle": "5つのビュー",
+  "tour.viewsModesBody":
+    "ヘッダーのボタンで並べ方を変えられるよ（狭いときは「…」の中にあるよ）。眺めるならグリッド、詳しく見るならリストがおすすめ",
+  "tour.viewsTimelineTitle": "タイムライン",
+  "tour.viewsTimelineBody": "日付順に、1日ごとにまとめて並べるよ",
+  "tour.viewsFilmstripTitle": "フィルムストリップ",
+  "tour.viewsFilmstripBody":
+    "開かなくても動画の中身が見えるよ。コマを押すと、そこから再生するよ",
+  "tour.viewsGraphTitle": "グラフ",
+  "tour.viewsGraphBody":
+    "ファイルとタグのつながりを図にするよ。タグが増えるほど面白くなるよ",
+  "tour.viewsFolderTitle": "フォルダごと",
+  "tour.viewsFolderBody":
+    "グリッドとリストをフォルダごとに表示するよ。ワークスペースを1つ開いているときに使えるよ",
+  "tour.autoTagDescription": "名前やフォルダからタグを付ける条件の決め方",
+  "tour.autoTagIntroTitle": "名前からタグを付ける",
+  "tour.autoTagIntroBody":
+    "名前やフォルダをもとに、タグを付ける条件を決める画面だよ。一覧のヘッダーのキラキラのボタンから開けるよ。見て回るだけなら何も変わらないから安心してね",
+  "tour.autoTagRegexTitle": "正規表現",
+  "tour.autoTagRegexBody":
+    "先頭の記号など、名前の決まった形からタグを取り出すよ",
+  "tour.autoTagKeywordsTitle": "キーワード",
+  "tour.autoTagKeywordsBody":
+    "言葉を決めておくと、名前にそれを含むファイルにタグを付けるよ",
+  "tour.autoTagFoldersTitle": "フォルダ",
+  "tour.autoTagFoldersBody":
+    "フォルダを選ぶと、サブフォルダも含めて中のファイルにタグを付けるよ",
+  "tour.autoTagSuggestTitle": "候補",
+  "tour.autoTagSuggestBody":
+    "名前によく出てくる言葉を並べるよ。迷ったらここから始めてね",
+  "tour.autoTagApplyTitle": "タグが付くタイミング",
+  "tour.autoTagApplyBody":
+    "「スキャン時に自動適用」がオンなら、新しいファイルや変わったファイルにスキャンのとき付くよ。今あるファイルに付けるには「既存ファイルに再適用」を押してね",
   "tour.progress": "{current} / {total}",
   "tour.skip": "スキップ",
   "tour.prev": "戻る",
   "tour.next": "次へ",
+  "tour.guide": "ガイドで詳しく見る",
   "tour.done": "完了",
   "settings.tour": "チュートリアル",
   "settings.tourDesc": "初回起動時の使い方案内をもう一度表示します",

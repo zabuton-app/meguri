@@ -4,21 +4,38 @@ import { StrictMode, useEffect } from "react";
 import { I18nProvider } from "@/i18n/I18nProvider";
 import { PreferencesProvider } from "@/settings/PreferencesProvider";
 import { TourProvider, useTour } from "@/tour/TourProvider";
-import { FIRST_LAUNCH_TOUR_ID } from "@/tour/tours";
+import { FIRST_LAUNCH_TOUR_ID, type TourScreen } from "@/tour/tours";
+
+const openUrl = vi.hoisted(() => vi.fn());
+vi.mock("@/ipc/client", async (original) => {
+  const client = await original<typeof import("@/ipc/client")>();
+  return { ...client, api: { ...client.api, openUrl } };
+});
 
 const LS_KEY = "meguri.tours";
 
-/** Stands in for Home: the list is in front, with one tour target on screen. */
-function Host({ ready = true }: { ready?: boolean }) {
-  const { setHostReady, replay } = useTour();
-  useEffect(() => setHostReady(ready), [ready, setHostReady]);
+interface HostProps {
+  ready?: boolean;
+  screen?: TourScreen;
+}
+
+/** Stands in for a screen, the list by default, with one tour target on it. */
+function Host({ ready = true, screen = "home" }: HostProps) {
+  const { reportScreen, play } = useTour();
+  useEffect(() => {
+    reportScreen(screen, ready);
+    return () => reportScreen(screen, false);
+  }, [screen, ready, reportScreen]);
   return (
     <>
-      <div data-tour="search" ref={showOnScreen}>
+      <div data-tour="view-mode" ref={showOnScreen}>
         search
       </div>
-      <button type="button" onClick={replay}>
+      <button type="button" onClick={() => play(FIRST_LAUNCH_TOUR_ID)}>
         replay
+      </button>
+      <button type="button" onClick={() => play("discovery")}>
+        play discovery
       </button>
     </>
   );
@@ -30,7 +47,7 @@ function showOnScreen(el: HTMLElement | null) {
 }
 
 // StrictMode, as in main.tsx: effects run twice on mount.
-function tree(props: { ready?: boolean } = {}) {
+function tree(props: HostProps = {}) {
   return (
     <StrictMode>
       <I18nProvider>
@@ -44,7 +61,7 @@ function tree(props: { ready?: boolean } = {}) {
   );
 }
 
-function renderTour(props: { ready?: boolean } = {}) {
+function renderTour(props: HostProps = {}) {
   return render(tree(props));
 }
 
@@ -101,7 +118,7 @@ describe("TourProvider", () => {
     expect(
       screen.getByRole("dialog", { name: "Choose your language" }),
     ).toBeTruthy();
-    // Language, welcome, search (the only target present) and the closing step.
+    // Language, welcome, views (the only target present) and the closing step.
     expect(progress()).toBe("1 / 4");
   });
 
@@ -214,5 +231,74 @@ describe("TourProvider", () => {
     expect(document.activeElement).toBe(buttons[buttons.length - 1]);
     fireEvent.keyDown(window, { key: "Tab" });
     expect(document.activeElement).toBe(buttons[0]);
+  });
+
+  describe("a tour of another screen", () => {
+    beforeEach(() => {
+      localStorage.setItem(LS_KEY, JSON.stringify([FIRST_LAUNCH_TOUR_ID]));
+    });
+    const play = () =>
+      fireEvent.click(screen.getByRole("button", { name: "play discovery" }));
+
+    it("starts once that screen is in front", () => {
+      const { rerender } = renderTour();
+      play();
+      advance();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      rerender(tree({ screen: "discover" }));
+      advance();
+      expect(
+        screen.getByRole("dialog", { name: "Find something to watch" }),
+      ).toBeTruthy();
+    });
+
+    it("keeps the steps whose target is not on screen", () => {
+      renderTour({ screen: "discover" });
+      play();
+      advance();
+      expect(progress()).toBe("1 / 3");
+      fireEvent.keyDown(window, { key: "ArrowRight" });
+      expect(progress()).toBe("2 / 3");
+    });
+
+    it("does not come back after its screen was left", () => {
+      const { rerender } = renderTour({ screen: "discover" });
+      play();
+      advance();
+      expect(progress()).toBe("1 / 3");
+      rerender(tree());
+      expect(screen.queryByRole("dialog")).toBeNull();
+      rerender(tree({ screen: "discover" }));
+      advance();
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("is given up on when its screen does not open", () => {
+      const { rerender } = renderTour();
+      play();
+      advance(6000);
+      rerender(tree({ screen: "discover" }));
+      advance();
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+  });
+
+  it("offers the guide page on the last step only", () => {
+    openUrl.mockResolvedValue(undefined);
+    renderTour();
+    advance();
+    const link = () => screen.queryByRole("button", { name: /in the guide/ });
+    expect(progress()).toBe("1 / 4");
+    expect(link()).toBeNull();
+    for (let i = 0; i < 3; i++) {
+      fireEvent.keyDown(window, { key: "ArrowRight" });
+    }
+    expect(progress()).toBe("4 / 4");
+    fireEvent.click(link()!);
+    expect(openUrl).toHaveBeenCalledExactlyOnceWith(
+      "https://zabuton-app.github.io/meguri/guide/getting-started",
+    );
+    // Reading on does not end the tour.
+    expect(progress()).toBe("4 / 4");
   });
 });

@@ -8,7 +8,13 @@ import {
 import { FIRST_LAUNCH_TOUR_ID, type Tour } from "@/tour/tours";
 
 const LS_KEY = "meguri.tours";
-const feature = (id: string): Tour => ({ id, steps: [] });
+const feature = (id: string): Tour => ({
+  id,
+  name: "tour.viewTitle",
+  description: "tour.viewBody",
+  screen: "home",
+  steps: [],
+});
 
 describe("loadSeenTours", () => {
   it("treats empty storage as a first launch and records that right away", () => {

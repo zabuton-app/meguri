@@ -8,6 +8,8 @@ declare global {
       appName: string;
       /** The app's one-character mark, from the same options. */
       appGlyph: string;
+      /** The running version (app.getVersion()). */
+      appVersion: string;
       /** The media server's origin (http://127.0.0.1:<port>), or "" if it failed to start. */
       mediaOrigin: string;
       /** When the main process started (its performance.timeOrigin, epoch ms); 0 if not passed. */

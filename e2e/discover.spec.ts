@@ -94,4 +94,26 @@ test.describe("Discover", () => {
       timeout: 30_000,
     });
   });
+
+  // The labels are longer in some languages, and the window goes down to 640px.
+  for (const lang of ["en", "ja", "zh-CN", "ko", "fr", "es"]) {
+    test(`keeps its buttons on screen in a narrow window (${lang})`, async ({
+      app,
+      ready,
+    }) => {
+      await app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()[0].setSize(640, 600),
+      );
+      await ready.evaluate((lang) => {
+        localStorage.setItem("meguri.lang", lang);
+        location.hash = "#/discover";
+      }, lang);
+      await ready.reload();
+      const buttons = ready.getByRole("dialog").locator("header button");
+      await expect(buttons.last()).toHaveAttribute("title", /\(Esc\)/);
+      for (const button of await buttons.all()) {
+        await expect(button).toBeInViewport({ ratio: 1 });
+      }
+    });
+  }
 });

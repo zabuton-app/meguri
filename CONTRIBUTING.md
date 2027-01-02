@@ -32,6 +32,9 @@ You are welcome to send a pull request directly for:
 - Bug fixes
 - Documentation and translation updates
 - Small, self-contained improvements
+- A tour of a feature that has none yet: the pet explains it in a few steps, and
+  adding one takes little more than writing the text. See
+  [docs/tours.md](docs/tours.md)
 
 If you're not sure whether your change counts as larger, starting a discussion
 or opening an issue is always welcome. Issues labelled
