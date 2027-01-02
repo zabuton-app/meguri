@@ -655,7 +655,7 @@ their own (`goToAll`).
   900 px of width the modules stack in one column.
 - **Views** (`views/`). A view only arranges `HomeCard`s in its box, as many as
   fit without scrolling; only the carousel holds more. The list draws them as
-  rows (`variant="row"`), and the up and down keys go through those before they
+  rows of three sizes (`row`, `row-medium`, `row-large`), and the up and down keys go through those before they
   leave the module.
 - **The layout** (`useHomeLayout.ts`) is the setting `homeLayout`, a list of
   modules. It is null until the user changes something, and `DEFAULT_LAYOUT`

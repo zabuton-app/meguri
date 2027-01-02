@@ -9,8 +9,13 @@ const MIN_CARD_HEIGHT = 150;
 /** Between the rows of a list (gap-y-1.5). */
 const LIST_GAP = 6;
 const MIN_ROW_WIDTH = 400;
-/** Two lines of text. */
-const MIN_ROW_HEIGHT = 36;
+export type ListSize = "small" | "medium" | "large";
+/** Four, three and two rows in a module one row tall. */
+const MIN_ROW_HEIGHT: Record<ListSize, number> = {
+  small: 36,
+  medium: 54,
+  large: 84,
+};
 
 /** About the size of a tile on the wall; the rows are filled to fit. */
 const TILE_WIDTH = 300;
@@ -49,7 +54,7 @@ export const gridFit = (width: number, height: number) => ({
   rows: fit(height, MIN_CARD_HEIGHT, GRID_GAP),
 });
 
-export const listFit = (width: number, height: number) => ({
+export const listFit = (width: number, height: number, size: ListSize) => ({
   columns: fit(width, MIN_ROW_WIDTH, GRID_GAP),
-  rows: fit(height, MIN_ROW_HEIGHT, LIST_GAP),
+  rows: fit(height, MIN_ROW_HEIGHT[size], LIST_GAP),
 });

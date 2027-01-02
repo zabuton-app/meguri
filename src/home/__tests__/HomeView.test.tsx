@@ -375,31 +375,34 @@ describe("a card in use", () => {
 });
 
 describe("a list on Home", () => {
-  it("is gone through with up and down, then left for the next module", async () => {
-    mocks.homeLayoutGet.mockResolvedValue([
-      { ...DEFAULT_LAYOUT[3], view: "list", w: 1, y: 0 },
-      { ...DEFAULT_LAYOUT[2], y: 1 },
-    ]);
-    setup();
-    const rows = await waitFor(() => {
-      const links = document.querySelectorAll<HTMLElement>(
-        '[data-slot="media-row"] > a',
-      );
-      expect(links.length).toBeGreaterThan(1);
-      return [...links];
-    });
-    const favorite = await link(21);
-    act(() => rows[0].focus());
-    for (const row of rows.slice(1)) {
+  it.each(["list", "list-medium", "list-large"] as const)(
+    "goes through a %s with up and down, then leaves it for the next module",
+    async (view) => {
+      mocks.homeLayoutGet.mockResolvedValue([
+        { ...DEFAULT_LAYOUT[3], view, w: 1, h: 2, y: 0 },
+        { ...DEFAULT_LAYOUT[2], y: 2 },
+      ]);
+      setup();
+      const rows = await waitFor(() => {
+        const links = document.querySelectorAll<HTMLElement>(
+          '[data-slot="media-row"] > a',
+        );
+        expect(links.length).toBeGreaterThan(1);
+        return [...links];
+      });
+      const favorite = await link(21);
+      act(() => rows[0].focus());
+      for (const row of rows.slice(1)) {
+        press({ code: "ArrowDown" });
+        expect(document.activeElement).toBe(row);
+      }
+      press({ code: "ArrowUp" });
+      expect(document.activeElement).toBe(rows[rows.length - 2]);
       press({ code: "ArrowDown" });
-      expect(document.activeElement).toBe(row);
-    }
-    press({ code: "ArrowUp" });
-    expect(document.activeElement).toBe(rows[rows.length - 2]);
-    press({ code: "ArrowDown" });
-    press({ code: "ArrowDown" });
-    expect(document.activeElement).toBe(favorite);
-  });
+      press({ code: "ArrowDown" });
+      expect(document.activeElement).toBe(favorite);
+    },
+  );
 });
 
 describe("editing Home", () => {

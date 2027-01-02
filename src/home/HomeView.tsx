@@ -267,7 +267,7 @@ function useHomeKeys(
     const links = modules[row];
     const index = links.findIndex((l) => l.parentElement === card);
     // A list goes on downwards: its rows come before the next module.
-    const inList = card?.closest('[data-view="list"]') != null;
+    const inList = card?.closest('[data-view^="list"]') != null;
     const next = across
       ? links[index + across]
       : (inList && links[index + down]) || modules[row + down]?.[0];

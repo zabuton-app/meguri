@@ -732,7 +732,14 @@ export const HOME_QUERY_IDS = [
   "music",
 ] as const;
 /** How a module can show its files. */
-export const HOME_VIEW_IDS = ["wall", "carousel", "grid", "list"] as const;
+export const HOME_VIEW_IDS = [
+  "wall",
+  "carousel",
+  "grid",
+  "list",
+  "list-medium",
+  "list-large",
+] as const;
 /** Before the ID of a saved search, as a module's query. */
 export const SAVED_QUERY_PREFIX = "saved:";
 /** The columns of Home's grid, and the most rows a module takes. */

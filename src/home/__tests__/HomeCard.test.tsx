@@ -100,6 +100,14 @@ describe("HomeCard", () => {
     expect(stars().classList.contains("hidden")).toBe(false);
   });
 
+  it("has a line for the stars in a large row, however narrow", () => {
+    const { container } = setup({ rating: 3 }, { variant: "row-large" });
+    expect(container.querySelector('[data-slot="media-row"]')).toBeTruthy();
+    expect(screen.getByText("4 min left")).toBeTruthy();
+    const stars = screen.getByRole("img", { name: "Rated 3 of 5" });
+    expect(stars.closest(".hidden")).toBeNull();
+  });
+
   it("plays audio in the bar instead of opening it", () => {
     const { file } = setup({ kind: "audio", relPath: "song.mp3" });
     fireEvent.click(screen.getByRole("link", { name: "song.mp3" }));

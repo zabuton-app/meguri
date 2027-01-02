@@ -19,7 +19,7 @@ Inicio está formado por módulos, como Sugerencias o Favoritos. Pulsa el lápiz
 
 - **Mover**: arrastra un módulo por su encabezado. El marco discontinuo indica dónde quedará.
 - **Cambiar el tamaño**: arrastra el borde derecho, el inferior o la esquina entre ambos. El ancho va en cuartos de la ventana.
-- **Qué muestra y cómo**: el primer menú del encabezado cambia el contenido y el segundo la forma de mostrarlo: mural de fotos, carrusel, cuadrícula o lista. Una lista muestra varios archivos donde las otras formas solo tienen sitio para una o dos tarjetas. Además de las selecciones anteriores, puedes elegir **Añadidos recientemente**, **Música abierta recientemente** y tus [colecciones inteligentes](collections.md), salvo las limitadas a una carpeta.
+- **Qué muestra y cómo**: el primer menú del encabezado cambia el contenido y el segundo la forma de mostrarlo: mural de fotos, carrusel, cuadrícula o lista (pequeña, mediana o grande). Una lista muestra varios archivos donde las otras formas solo tienen sitio para una o dos tarjetas. Además de las selecciones anteriores, puedes elegir **Añadidos recientemente**, **Música abierta recientemente** y tus [colecciones inteligentes](collections.md), salvo las limitadas a una carpeta.
 - **Añadir** coloca un módulo nuevo en el primer hueco libre. La **×** de un encabezado quita ese módulo.
 - **Restablecer** recupera la disposición original.
 

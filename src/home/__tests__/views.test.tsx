@@ -35,12 +35,18 @@ describe("Home's views", () => {
     ["list", 0, 0],
     ["list", 1, 1],
     ["list", 60, 20],
+    ["list-medium", 60, 14],
+    ["list-large", 60, 8],
     ["carousel", 0, 0],
     ["carousel", 1, 1],
     ["carousel", 60, 60],
   ])("the %s shows %i files as %i cards, in order", (view, count, shown) => {
     const variant =
-      view === "wall" ? "overlay" : view === "list" ? "row" : "caption";
+      view === "wall"
+        ? "overlay"
+        : view.startsWith("list")
+          ? view.replace("list", "row")
+          : "caption";
     expect(setup(view, count)).toEqual(
       files(shown).map((f) => `${variant} ${f.id}`),
     );

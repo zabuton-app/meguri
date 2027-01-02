@@ -262,8 +262,9 @@ A module also says what it shows and how:
 - `data-query` is `suggestions`, `continue` (continue watching), `favorites`,
   `opened` (recently opened), `added` (recently added) or `music` (recently
   opened music), or `saved:` and an ID for a smart collection.
-- `data-view` is `wall`, `carousel`, `grid` or `list`. The files of a `list`
-  are `media-row`, as in the list, instead of `media-card`.
+- `data-view` is `wall`, `carousel`, `grid`, `list`, `list-medium` or
+  `list-large`. The files of the lists are `media-row`, as in the list, instead
+  of `media-card`; `[data-view^="list"]` matches all three.
 
 ```css
 /* Every card, in the grid and on Home: an outline and a hard shadow */

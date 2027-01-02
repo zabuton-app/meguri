@@ -19,7 +19,7 @@ L'accueil est composé de modules, comme Suggestions ou Favoris. Cliquez sur le 
 
 - **Déplacer** : faites glisser un module par son en-tête. Le cadre en pointillés montre où il se placera.
 - **Redimensionner** : faites glisser le bord droit, le bord inférieur ou l'angle entre les deux. La largeur va par quarts de la fenêtre.
-- **Contenu et affichage** : le premier menu de l'en-tête change le contenu, le second la façon de l'afficher : mur de photos, carrousel, grille ou liste. Une liste présente plusieurs fichiers là où les autres n'ont la place que pour une ou deux cartes. En plus des sélections ci-dessus, vous pouvez choisir **Ajoutés récemment**, **Musique ouverte récemment** et vos [collections intelligentes](collections.md), sauf celles limitées à un dossier.
+- **Contenu et affichage** : le premier menu de l'en-tête change le contenu, le second la façon de l'afficher : mur de photos, carrousel, grille ou liste (petite, moyenne ou grande). Une liste présente plusieurs fichiers là où les autres n'ont la place que pour une ou deux cartes. En plus des sélections ci-dessus, vous pouvez choisir **Ajoutés récemment**, **Musique ouverte récemment** et vos [collections intelligentes](collections.md), sauf celles limitées à un dossier.
 - **Ajouter** place un nouveau module au premier endroit libre. La **×** d'un en-tête retire ce module.
 - **Réinitialiser** rétablit la disposition d'origine.
 
