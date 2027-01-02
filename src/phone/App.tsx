@@ -17,6 +17,7 @@ import { ALL_ID, HOME_ID } from "@shared/workspaceIds";
 import { selectedWorkspace } from "./bridge";
 import { PhoneHome } from "./home/PhoneHome";
 import { useHostHome } from "./home/useHostHome";
+import { visit } from "./home/visit";
 import { createPhoneQueryClient } from "./queryClient";
 import { PhoneToaster } from "./PhoneToaster";
 import { PairPage } from "./PairPage";
@@ -463,6 +464,25 @@ function Library({
   );
 }
 
+// The first screen of a visit: whether the desktop starts on Home decides what
+// it opens. Without an answer it opens what it would have.
+function StartScreen({ onDecided }: { onDecided: (home: boolean) => void }) {
+  const { data, failureCount } = useHostHome();
+  const home = data
+    ? data.show && data.startOnHome
+    : failureCount > 0
+      ? false
+      : null;
+  useEffect(() => {
+    if (home !== null) onDecided(home);
+  }, [home, onDecided]);
+  return (
+    <ScreenPanel>
+      <Loading />
+    </ScreenPanel>
+  );
+}
+
 // Under the providers, since the query needs the client.
 function HostTheme({ enabled }: { enabled: boolean }) {
   useHostTheme(enabled);
@@ -489,6 +509,21 @@ export function App() {
     selectedWorkspace.set(id);
     setWorkspace(id);
   }, []);
+
+  // A link is to its file, not to Home.
+  const [starting, setStarting] = useState(
+    () => visit.isNew() && !openFromUrl(),
+  );
+  useEffect(() => {
+    if (!starting) visit.begin();
+  }, [starting]);
+  const startOn = useCallback(
+    (home: boolean) => {
+      if (home) choose(HOME_ID);
+      setStarting(false);
+    },
+    [choose],
+  );
 
   const [queryClient] = useState(() =>
     createPhoneQueryClient(() => setNotPaired(true)),
@@ -542,7 +577,9 @@ export function App() {
     view = (
       <AudioProvider>
         <RemoteProvider>
-          {workspace ? (
+          {starting ? (
+            <StartScreen onDecided={startOn} />
+          ) : workspace ? (
             <Library
               workspace={workspace}
               onSwitch={() => choose(null)}

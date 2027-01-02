@@ -565,3 +565,61 @@ describe("where a file starts", () => {
     expect(el.currentTime).toBe(300);
   });
 });
+
+describe("starting on Home", () => {
+  const start = (over: object = {}) => {
+    host.home = { ...(host.home as object), startOnHome: true, ...over };
+  };
+  beforeEach(() => selectedWorkspace.set("a"));
+  const library = () => screen.findByRole("searchbox");
+
+  it("opens Home on a new visit, whatever was open before", async () => {
+    start();
+    render(<App />);
+    await region("Favorites");
+    expect(selectedWorkspace.get()).toBe(HOME);
+  });
+
+  it("opens what was open before when the tab is loaded again", async () => {
+    start();
+    render(<App />);
+    await region("Favorites");
+    cleanup();
+    selectedWorkspace.set("a");
+    render(<App />);
+    await library();
+    expect(selectedWorkspace.get()).toBe("a");
+  });
+
+  it("opens the file of a link, and Home is not under it", async () => {
+    start();
+    history.replaceState(null, "", "/?w=a&f=21");
+    render(<App />);
+    await openName("file21.jpg");
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    await library();
+    expect(selectedWorkspace.get()).toBe("a");
+  });
+
+  it("opens what was open before while it is off", async () => {
+    start({ startOnHome: false });
+    render(<App />);
+    await library();
+    expect(selectedWorkspace.get()).toBe("a");
+  });
+
+  it("opens what was open before when Home is not shown", async () => {
+    start({ show: false });
+    render(<App />);
+    await library();
+    expect(selectedWorkspace.get()).toBe("a");
+  });
+
+  it("opens what was open before when the settings cannot be read", async () => {
+    state.handler = (channel, args) =>
+      channel === "home_get" ? fail() : serve(channel, args);
+    render(<App />);
+    await library();
+    expect(selectedWorkspace.get()).toBe("a");
+  });
+});
