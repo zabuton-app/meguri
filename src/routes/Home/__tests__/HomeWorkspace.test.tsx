@@ -42,6 +42,7 @@ const mocks = vi.hoisted(() => ({
   fileSetFavorite: vi.fn<(...a: unknown[]) => Promise<unknown>>(),
   smartCollectionsList: vi.fn<() => Promise<unknown>>(),
   scanStart: vi.fn<() => Promise<unknown>>(),
+  scanUnreadableWorkspaces: vi.fn<() => Promise<string[]>>(),
 }));
 const scanDone = vi.hoisted(() => ({
   handlers: new Set<(done: unknown) => void>(),
@@ -58,7 +59,6 @@ vi.mock("sonner", () => ({
 vi.mock("@/ipc/client", () => ({
   api: {
     ...mocks,
-    scanUnreadableWorkspaces: () => Promise.resolve([]),
     tagsListAll: () => Promise.resolve({ tags: [], truncated: false }),
     extListAll: () => Promise.resolve({ extensions: [] }),
     activityDays: () => Promise.resolve({ days: [] }),
@@ -172,6 +172,7 @@ beforeEach(() => {
   mocks.filesRandom.mockResolvedValue(rows(1, 2));
   mocks.fileSetFavorite.mockResolvedValue(undefined);
   mocks.scanStart.mockResolvedValue("job");
+  mocks.scanUnreadableWorkspaces.mockResolvedValue([]);
   mocks.smartCollectionsList.mockResolvedValue({
     collections: [],
     defaultId: null,
@@ -179,6 +180,12 @@ beforeEach(() => {
   });
 });
 afterEach(() => localStorage.clear());
+
+const endScan = (inserted: number) =>
+  act(() => {
+    for (const fire of scanDone.handlers)
+      fire({ jobId: "j", workspaceId: WS_ID, stats: { inserted, skipped: 0 } });
+  });
 
 const withDefaultSearch = (query: SearchQuery) =>
   mocks.smartCollectionsList.mockResolvedValue({
@@ -208,20 +215,44 @@ describe("the shell on Home", () => {
   it("never runs the list's search, a scan's end included", async () => {
     await setup();
     const before = mocks.filesSearch.mock.calls.length;
-    act(() => {
-      for (const fire of scanDone.handlers)
-        fire({
-          jobId: "j",
-          workspaceId: WS_ID,
-          stats: { inserted: 1, skipped: 0 },
-        });
-    });
+    endScan(0);
     // The modules are read again; the suggestions stay as drawn.
     await waitFor(() =>
       expect(mocks.filesSearch.mock.calls.length).toBe(before + 3),
     );
     expect(listSearches()).toEqual([]);
     expect(mocks.filesRandom).toHaveBeenCalledTimes(1);
+  });
+
+  it("draws suggestions again once a scan has more than the few there were", async () => {
+    await setup();
+    mocks.filesRandom.mockResolvedValue(rows(1, 2, 3, 4));
+    endScan(2);
+    expect(await card(4)).toBeTruthy();
+    expect(mocks.filesRandom).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps a full draw of suggestions when a scan finds more", async () => {
+    mocks.filesRandom.mockResolvedValue(
+      rows(...Array.from({ length: 60 }, (_, i) => i + 101)),
+    );
+    await setup();
+    const before = mocks.filesSearch.mock.calls.length;
+    endScan(2);
+    await waitFor(() =>
+      expect(mocks.filesSearch.mock.calls.length).toBe(before + 3),
+    );
+    expect(mocks.filesRandom).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks once about unreadable folders, however often Home is opened", async () => {
+    const qc = await setup();
+    for (const id of [WS_ID, HOME_ID]) {
+      active = id;
+      await act(() => qc.refetchQueries({ queryKey: ["app_status"] }));
+      await (id === HOME_ID ? card(31) : listShown());
+    }
+    expect(mocks.scanUnreadableWorkspaces).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the default saved search for the first list", async () => {

@@ -661,7 +661,8 @@ their own (`goToAll`).
 - **Suggestions** are a `files_random` draw that has to stay put while the app
   runs. The query is disabled once it has files: an invalidation passes over a
   disabled query, while the refresh button's `refetch()` still draws again. An
-  empty draw stays enabled, so it fills after the first scan. "Open in
+  empty draw stays enabled, so it fills after the first scan, and a scan that
+  adds files resets a draw that came up short of the limit. "Open in
   Discovery" puts the same files in Discovery's own queue (`openFromHome`).
 - **Views** (`views/`) are given files and a box, and show as many as fit; none
   knows which query it draws.

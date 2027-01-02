@@ -33,6 +33,7 @@ import {
   spansEveryWorkspace,
 } from "@shared/workspaceIds";
 import type {
+  AppStatus,
   FileRow,
   SearchQuery,
   SearchResult,
@@ -134,6 +135,7 @@ import { appName } from "@/lib/appName";
 import { invalidateWorkspaceScoped } from "@/lib/workspaceScope";
 import { recallRecentSearch } from "@/lib/recentSearches";
 import {
+  HOME_QUERY_LIMIT,
   QUERY_FILTERS,
   SUGGESTIONS_KEY,
   type HomeQueryId,
@@ -677,11 +679,14 @@ export default function Home() {
   // disabled query too, so it is not for Home. Of Home's random draws only the
   // suggestions: Discovery may be open on one of its own.
   const { refetch: refetchSearch } = search;
+  // Which one is read when it runs: the scan listener below asks about
+  // unreadable folders each time it is set up, so this must not change.
   const refreshFiles = useCallback(() => {
-    if (!homeActive) void refetchSearch();
+    const status = qc.getQueryData<AppStatus>(["app_status"]);
+    if (status?.workspaceId !== HOME_ID) void refetchSearch();
     void qc.invalidateQueries({ queryKey: ["files_search", HOME_ID] });
     void qc.invalidateQueries({ queryKey: SUGGESTIONS_KEY });
-  }, [homeActive, refetchSearch, qc]);
+  }, [refetchSearch, qc]);
 
   // Refresh search results for every scan path (startup, workspace add/switch, manual scan).
   useEffect(() => {
@@ -689,6 +694,11 @@ export default function Home() {
       setScanning(false);
       void status.refetch();
       refreshFiles();
+      // Suggestions drawn while a first scan was still finding files stay the
+      // few they were (see useSuggestions): forget them, to be drawn again.
+      const drawn = qc.getQueryData<FileRow[]>(SUGGESTIONS_KEY);
+      if (done.stats.inserted > 0 && drawn && drawn.length < HOME_QUERY_LIMIT)
+        void qc.resetQueries({ queryKey: SUGGESTIONS_KEY });
       // Folders appear, fill up and empty out with a scan like files do.
       void qc.invalidateQueries({ queryKey: ["folders_list"] });
       void qc.invalidateQueries({ queryKey: ["graph_build"] });
