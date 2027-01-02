@@ -766,7 +766,8 @@ The other scales use Tailwind's classes, limited to these steps:
 - **Tints**: `bg-fg/10` for hover on a bare button or row, `bg-primary/15` for
   a selected item, `bg-primary/25` for a selected item hovered or active,
   `bg-black/70` for a modal's backdrop.
-- **Shadows**: `shadow-lg` for menus and popovers, `shadow-2xl` for windows.
+- **Shadows**: `shadow-card` for Home's cards (`shadow-card-hover` under the
+  pointer, `shadow-picture` inside the picture's edge), `shadow-lg` for menus and popovers, `shadow-2xl` for windows.
 
 So far the shared primitives (`src/components/ui/`), the content panel and
 the modals use the radius names. Elsewhere a raw `rounded-md`, `text-[13px]`

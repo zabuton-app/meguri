@@ -175,6 +175,8 @@ These parts carry a `data-slot` attribute.
 | `folder-row`       | A folder in the list                            |
 | `modal-panel`      | Full-size windows (settings, file details, ...) |
 
+[Home](#home) has parts of its own.
+
 The title bar and the rail are one frame, and the content panel is set into
 it with rounded corners. To recolor the frame, set `--c-chrome` rather than
 the background of the title bar or the rail: the frame also fills the corners
@@ -239,6 +241,49 @@ To change one of them anyway, leave the selected items out with
 `:not([data-selected])`.
 
 Radius, spacing, `outline` and `filter` are free to change.
+
+## Home
+
+Home is made of modules, each with a heading and a few cards.
+
+| `data-slot`          | Part                                          |
+| -------------------- | --------------------------------------------- |
+| `home-view`          | Everything on Home                            |
+| `home-module`        | A module                                      |
+| `home-module-header` | Its heading and the buttons beside it         |
+| `home-module-title`  | The heading                                   |
+| `home-module-body`   | The box its cards fill                        |
+| `home-card`          | A file                                        |
+| `home-card-picture`  | Its thumbnail; `::after` draws the inner edge |
+| `home-card-caption`  | Its name and the line under it                |
+
+A module also says what it shows and how:
+
+- `data-query` is `suggestions`, `continue` (continue watching), `favorites`,
+  `opened` (recently opened), `added` (recently added) or `music` (recently
+  opened music), or `saved:` and an ID for a smart collection.
+- `data-view` is `wall`, `carousel` or `grid`.
+
+```css
+/* Deeper shadows, and rounder cards */
+[data-slot="home-card"] {
+  border-radius: 14px;
+  box-shadow: 0 8px 18px -6px rgb(0 0 0 / 0.7);
+}
+/* No light or shade on the pictures */
+[data-slot="home-card-picture"]::after {
+  box-shadow: none;
+}
+/* Only the wall of suggestions */
+[data-slot="home-module"][data-query="suggestions"] [data-slot="home-card"] {
+  border-color: transparent;
+}
+```
+
+The places and sizes of the modules are set by arranging Home, and how many
+cards fit is worked out from them. Leave the `width`, `height`, `margin` and
+`padding` of the modules and their bodies alone, or the cards no longer fit.
+The focus ring of a card is not its `box-shadow`, which is free to change.
 
 ## On a phone
 

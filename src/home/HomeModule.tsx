@@ -90,16 +90,20 @@ export function HomeModule({
   return (
     <section
       data-slot="home-module"
+      data-query={query}
+      data-view={spec.view}
       aria-labelledby={titleId}
       style={style}
       className="flex h-full min-w-0 flex-col"
     >
       <div
+        data-slot="home-module-header"
         className="flex shrink-0 items-start gap-1"
         style={{ height: HEADER_HEIGHT }}
       >
         <h2
           id={titleId}
+          data-slot="home-module-title"
           className={
             edit
               ? "sr-only"

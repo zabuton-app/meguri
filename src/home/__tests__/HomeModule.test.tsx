@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { WatchLaterMembership } from "@/hooks/useWatchLater";
 import type { SearchQuery } from "@/ipc/types";
-import { defaultWorkspacesList } from "@/test/fixtures";
+import { defaultWorkspacesList, sampleFileRow } from "@/test/fixtures";
 import {
   createTestQueryClient,
   renderWithProviders,
@@ -98,6 +98,33 @@ describe("a module of Home", () => {
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(body().hasAttribute("inert")).toBe(false);
     expect(screen.getByRole("button", { name: "See all" })).toBeTruthy();
+  });
+
+  // docs/theming.md lists these: a stylesheet can rely on them.
+  it("can be told apart, with its parts, by a stylesheet", async () => {
+    mocks.filesSearch.mockResolvedValue({
+      items: [sampleFileRow],
+      nextCursor: null,
+    });
+    setup(FAVORITES, false);
+    const module = '[data-slot="home-module"]';
+    await waitFor(() =>
+      expect(
+        document.querySelector(
+          `${module}[data-query="favorites"][data-view="grid"] [data-slot="home-card"]`,
+        ),
+      ).not.toBeNull(),
+    );
+    for (const part of [
+      "home-module-header",
+      "home-module-title",
+      "home-card-picture",
+      "home-card-caption",
+    ])
+      expect(
+        document.querySelector(`${module} [data-slot="${part}"]`),
+        part,
+      ).not.toBeNull();
   });
 
   it("gives its controls for the ones that arrange it", () => {

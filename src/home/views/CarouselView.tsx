@@ -43,7 +43,11 @@ export function CarouselView({ files, renderCard }: HomeViewProps) {
       // The arrow keys move between the cards (HomeView) rather than the pages.
       onKeyDownCapture={undefined}
     >
-      <CarouselContent containerClassName="h-full" className="-ml-3 h-full">
+      <CarouselContent
+        // Cut off at the sides only: the cards cast a shadow below them.
+        containerClassName="h-full overflow-x-clip overflow-y-visible"
+        className="-ml-3 h-full"
+      >
         {files.map((file, i) => (
           <CarouselItem
             key={mediaSortId(file)}

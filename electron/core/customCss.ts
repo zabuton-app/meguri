@@ -44,6 +44,8 @@ export const CUSTOM_CSS_TEMPLATE = `/*
  *   media-row          a file in the list
  *   folder-card        a folder in the grid
  *   folder-row         a folder in the list
+ *   home-module        a module of Home (data-query, data-view)
+ *   home-card          a file in a module of Home
  *   modal-panel        the panel of a full-size window (settings, file
  *                      details, discovery, history, tags, ...)
  * The focused item in the grid and the list has aria-current="true", and a
