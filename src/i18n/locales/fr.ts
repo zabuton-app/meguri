@@ -1966,7 +1966,6 @@ export const fr: Catalog = {
   "tour.historyListTitle": "Rouvrir un fichier",
   "tour.historyListBody":
     "Les lectures sont groupées par jour, chacune avec son heure. Un fichier lu plusieurs fois affiche aussi son nombre total de lectures. Clique sur un fichier pour le rouvrir.",
-  "tour.playlistName": "Lecture de la playlist",
   "tour.playlistDescription":
     "Faire jouer une liste toute seule, un fichier après l'autre",
   "tour.playlistIntroTitle": "Laissez la liste se jouer seule",

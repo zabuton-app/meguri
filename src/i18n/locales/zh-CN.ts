@@ -1656,7 +1656,6 @@ export const zhCN: Catalog = {
   "tour.historyListTitle": "再次打开文件",
   "tour.historyListBody":
     "播放按天分组，每条都显示时间。播放过不止一次的文件，还会显示累计播放次数。点一个文件就能再次打开它",
-  "tour.playlistName": "播放列表播放",
   "tour.playlistDescription": "让列表自己一个接一个文件地播放",
   "tour.playlistIntroTitle": "让列表自己播放",
   "tour.playlistIntroBody":

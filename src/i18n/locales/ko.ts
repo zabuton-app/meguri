@@ -1728,7 +1728,6 @@ export const ko: Catalog = {
   "tour.historyListTitle": "파일 다시 열기",
   "tour.historyListBody":
     "재생한 날짜별로 묶여 있고, 시각도 보여. 두 번 이상 재생한 파일에는 지금까지 재생한 총횟수도 나와. 파일을 누르면 다시 열 수 있어",
-  "tour.playlistName": "재생목록 재생",
   "tour.playlistDescription": "목록을 저절로, 파일 하나씩 재생하는 방법",
   "tour.playlistIntroTitle": "목록을 그대로 재생",
   "tour.playlistIntroBody":

@@ -293,7 +293,7 @@ const HISTORY_TOUR: Tour = {
 
 const PLAYLIST_TOUR: Tour = {
   id: "playlist",
-  name: "tour.playlistName",
+  name: "settings.tabPlayback",
   description: "tour.playlistDescription",
   screen: "list",
   guide: "playlist",

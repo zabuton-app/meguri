@@ -1733,7 +1733,6 @@ export const ja = {
   "tour.historyListTitle": "ファイルをもう一度開く",
   "tour.historyListBody":
     "再生した日ごとにまとまっていて、時刻も見えるよ。2回以上再生したファイルには、これまでの合計の回数も出るよ。ファイルを押すと、もう一度開けるよ",
-  "tour.playlistName": "プレイリスト再生",
   "tour.playlistDescription":
     "リストをひとりでに、ファイルを1つずつ再生する方法",
   "tour.playlistIntroTitle": "リストをそのまま再生",
