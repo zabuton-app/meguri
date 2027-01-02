@@ -43,6 +43,11 @@ node tools/demo-capture/shoot-photo-details.mjs # photo-details.png — a photo'
 node tools/demo-capture/shoot-social-preview.mjs # social-preview.png — the repository's social preview
 ```
 
+`docs/assets/themes/`, the themes in the READMEs, is not captured here: the
+pictures are the ones in
+[meguri-themes](https://github.com/zabuton-app/meguri-themes), copied from
+`themes/official/<name>/dark.png` or `light.png`.
+
 Remote access runs in a network of its own, with made-up interfaces, so the
 captures show no real address, Docker bridge or tailnet name
 (`fake-network.sh`; needs unprivileged user namespaces, no `sudo`):

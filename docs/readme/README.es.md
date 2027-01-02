@@ -69,7 +69,19 @@ Activa el [acceso remoto](https://zabuton-app.github.io/meguri/guide/es/remote),
   <img src="../assets/phone.gif" alt="Acceso remoto en un teléfono: abrir un vídeo, avanzar con vista previa de los fotogramas y deslizar al siguiente archivo" width="260">
 </p>
 
-Y además: temas, comparación de imágenes, ejecución de comandos y más. La interfaz está disponible en español, inglés, japonés, francés, coreano y chino simplificado.
+Y además: comparación de imágenes, ejecución de comandos y más. La interfaz está disponible en español, inglés, japonés, francés, coreano y chino simplificado.
+
+## A tu gusto
+
+Cambia todo el aspecto de Meguri, no solo los colores. Elige uno de los temas integrados (gruvbox, solarized, nord, catppuccin y más) o ponle un tema CSS: un cielo nocturno, un escritorio de los años 90 o el fondo del mar. Todos tienen variante oscura y clara, y el teléfono vinculado sigue al escritorio.
+
+|                                                                Candy                                                                |                                                             Aurora                                                              |                                                               Cyberpunk                                                               |
+| :---------------------------------------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------------------------------------: |
+|    [![Meguri con el tema Candy, variante oscura](../assets/themes/candy-dark.png)](https://zabuton-app.github.io/meguri-themes/)    | [![Meguri con el tema Aurora, variante oscura](../assets/themes/aurora-dark.png)](https://zabuton-app.github.io/meguri-themes/) | [![Meguri con el tema Cyberpunk, variante oscura](../assets/themes/cyberpunk-dark.png)](https://zabuton-app.github.io/meguri-themes/) |
+|                                                            **Retro OS**                                                             |                                                            **Fuji**                                                             |                                                             **Aquarium**                                                              |
+| [![Meguri con el tema Retro OS, variante clara](../assets/themes/retro-os-light.png)](https://zabuton-app.github.io/meguri-themes/) |   [![Meguri con el tema Fuji, variante clara](../assets/themes/fuji-light.png)](https://zabuton-app.github.io/meguri-themes/)   |  [![Meguri con el tema Aquarium, variante clara](../assets/themes/aquarium-light.png)](https://zabuton-app.github.io/meguri-themes/)  |
+
+Estos y otros temas se descargan gratis en la [galería de temas](https://zabuton-app.github.io/meguri-themes/). También puedes crear el tuyo: consulta [Theming Meguri with CSS](../theming.md) (en inglés).
 
 ## Descargar
 
