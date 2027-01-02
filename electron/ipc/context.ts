@@ -90,6 +90,8 @@ export interface IpcContext {
   /** When the library copy put back at startup was taken (Unix seconds), or
    *  null when the library was sound. */
   libraryRestoredFrom: () => number | null;
+  /** The file the OS last asked to open, if any, handed over once (#634). */
+  takeOpenedFile: () => string | null;
   /** Where crash reports and dumps are kept (crashReports.ts), the issue
    *  form they are filed with (null: the app has none), and the report found
    *  at this launch, if any. */

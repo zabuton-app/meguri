@@ -174,7 +174,38 @@
         "out/**/*",
         "!**/node_modules/better-sqlite3/prebuilds/!(linux-${arch}).node"
       ],
-      "category": "AudioVideo"
+      "category": "AudioVideo",
+      "mimeTypes": [
+        "video/mp4",
+        "video/x-m4v",
+        "video/x-matroska",
+        "video/webm",
+        "video/quicktime",
+        "video/vnd.avi",
+        "video/x-msvideo",
+        "video/x-ms-wmv",
+        "video/x-flv",
+        "image/jpeg",
+        "image/png",
+        "image/gif",
+        "image/webp",
+        "image/bmp",
+        "image/tiff",
+        "image/avif",
+        "image/heif",
+        "image/heic",
+        "audio/mpeg",
+        "audio/mp4",
+        "audio/x-m4a",
+        "audio/aac",
+        "audio/flac",
+        "audio/x-flac",
+        "audio/ogg",
+        "audio/x-vorbis+ogg",
+        "audio/x-opus+ogg",
+        "audio/vnd.wave",
+        "audio/x-wav"
+      ]
     },
     "rpm": {
       "depends": [
@@ -228,7 +259,55 @@
         "!**/node_modules/better-sqlite3/prebuilds/!(darwin-${arch}).node"
       ],
       "category": "public.app-category.video",
-      "gatekeeperAssess": false
+      "gatekeeperAssess": false,
+      "fileAssociations": [
+        {
+          "name": "Video",
+          "ext": [
+            "mp4",
+            "mkv",
+            "webm",
+            "mov",
+            "avi",
+            "m4v",
+            "wmv",
+            "flv"
+          ],
+          "role": "Viewer",
+          "rank": "Alternate"
+        },
+        {
+          "name": "Image",
+          "ext": [
+            "jpg",
+            "jpeg",
+            "png",
+            "gif",
+            "webp",
+            "bmp",
+            "tiff",
+            "avif",
+            "heic",
+            "heif"
+          ],
+          "role": "Viewer",
+          "rank": "Alternate"
+        },
+        {
+          "name": "Audio",
+          "ext": [
+            "mp3",
+            "m4a",
+            "aac",
+            "flac",
+            "ogg",
+            "opus",
+            "wav"
+          ],
+          "role": "Viewer",
+          "rank": "Alternate"
+        }
+      ]
     }
   },
   "allowScripts": {

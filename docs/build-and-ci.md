@@ -173,6 +173,18 @@ exclusions, which packaged the whole repository. A new platform section needs
 Distribution targets are Linux (AppImage / deb / rpm), Windows (nsis /
 portable / appx), and macOS (dmg / zip).
 
+Meguri is offered under "Open with" for the scan's video, image and audio
+extensions except `.ts` (shared with TypeScript sources), and never becomes the
+default app for them (#634). macOS gets `fileAssociations` under `mac`, with
+`rank: Alternate` and `role: Viewer`. Linux lists the MIME types in
+`linux.mimeTypes`, which only adds them to the `.desktop` file's `MimeType`: a
+`fileAssociations` entry with a `mimeType` would also install a shared-mime-info
+file that redefines the type (`video/mp4`, say) with a generic document icon.
+The list holds the older names some distributions still use (`audio/x-wav`,
+`video/x-msvideo`, ...) next to the current ones. Nothing goes at the top level
+of `build` or under `win`: the NSIS installer would make Meguri the default
+(Windows is #1084). A new scan extension belongs in both lists.
+
 The rpm's `depends` repeats electron-builder's defaults (setting it replaces
 them) and adds `libasound.so.2()(64bit)`. Electron needs ALSA, and without it
 the package installed on openSUSE but did not start; Fedora pulls ALSA in

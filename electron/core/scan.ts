@@ -40,7 +40,8 @@ function yieldToLoop(): Promise<void> {
 }
 
 // FFmpeg opens only the containers in LIBRARY_INPUT_ARGS (ffmpeg-paths.ts): an
-// extension added here needs its demuxer there.
+// extension added here needs its demuxer there. It also belongs in the "Open
+// with" associations in package.json (docs/build-and-ci.md, Packaging).
 const VIDEO_EXTS = new Set([
   "mp4",
   "mkv",

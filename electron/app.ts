@@ -56,6 +56,7 @@ import {
   newestBackupTime,
 } from "./core/libraryBackup.js";
 import { baseDataDir, libraryBackupDir, libraryDbPath } from "./core/paths.js";
+import { isFile, openedFileFromArgv } from "./core/openedFile.js";
 import { PositionWriter } from "./core/positionWriter.js";
 import { loadOrCreateCert } from "./remote/cert.js";
 import { addDevice, touchDevice } from "./remote/config.js";
@@ -366,11 +367,38 @@ export function startApp(options: AppOptions): void {
   // - macOS: delivered as "open-url" instead of a second instance.
   const URL_SCHEME = options.urlScheme;
 
-  app.on("second-instance", (_e, argv) => {
+  // A file the OS asked to open ("Open with", #634), kept until the renderer
+  // takes it (opened_file_take) rather than sent: at a cold start, an event
+  // sent when the page loads can still arrive before the renderer listens.
+  let openedFile: string | null = null;
+  /** Launch arguments that are not the user's (see ArgvContext). */
+  const appArgs = process.defaultApp ? 1 : 0;
+
+  /**
+   * Keep `file` for the renderer and tell it one is there. Of several files
+   * opened together (macOS sends one open-file each), the first is kept: a
+   * file not taken yet is not replaced.
+   */
+  function receiveOpenedFile(file: string): void {
+    log.info("[open-file] a file was opened from the OS");
+    openedFile ??= file;
+    emit("file:opened", undefined);
+  }
+
+  app.on("second-instance", (_e, argv, workingDirectory) => {
     const url = argv.find((a) => a.startsWith(`${URL_SCHEME}://`));
     if (url) log.info("[url-scheme] received:", url);
-    if (isQuitting()) requestRelaunch();
-    else showWindow();
+    if (isQuitting()) {
+      requestRelaunch();
+      return;
+    }
+    const file = openedFileFromArgv(argv, {
+      cwd: workingDirectory,
+      appArgs,
+      urlScheme: URL_SCHEME,
+    });
+    if (file) receiveOpenedFile(file);
+    showWindow();
   });
 
   /**
@@ -410,6 +438,25 @@ export function startApp(options: AppOptions): void {
     if (isQuitting()) requestRelaunch();
     else showWindow();
   });
+  // macOS hands files over as open-file, the first one possibly before
+  // `ready`; showWindow() waits for startup's window then.
+  app.on("open-file", (e, file) => {
+    e.preventDefault();
+    if (isQuitting()) {
+      requestRelaunch();
+      return;
+    }
+    if (isFile(file)) receiveOpenedFile(file);
+    showWindow();
+  });
+  {
+    const file = openedFileFromArgv(process.argv, {
+      cwd: process.cwd(),
+      appArgs,
+      urlScheme: URL_SCHEME,
+    });
+    if (file) receiveOpenedFile(file);
+  }
 
   // Fast-path control endpoint. Relaying meguri:// through a second Electron
   // instance costs a full AppImage mount + Chromium boot (~1s) just to pass
@@ -1222,6 +1269,11 @@ export function startApp(options: AppOptions): void {
       commandRegistry,
       retryLibraryMerge,
       libraryRestoredFrom: () => libraryRestoredFrom,
+      takeOpenedFile: () => {
+        const file = openedFile;
+        openedFile = null;
+        return file;
+      },
       crashReports: {
         reportsDir: crash.reportsDir,
         dumpsDir: crash.dumpsDir,
