@@ -501,3 +501,76 @@ describe("the file menu", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
+
+describe("the phone's sort", () => {
+  const page = (workspaceId: string) => (
+    <QueryClientProvider client={new QueryClient()}>
+      <I18nProvider>
+        <LibraryPage
+          workspaceId={workspaceId}
+          label="Videos"
+          onOpen={() => {}}
+        />
+      </I18nProvider>
+    </QueryClientProvider>
+  );
+  // The page's status bar asks for the workspace's count as well.
+  const stubPage = () => {
+    stub({ 0: { items: [row(1)], nextCursor: null } });
+    const base = state.handler;
+    state.handler = (c) =>
+      c.channel === "workspace_stats"
+        ? { fileCount: 1, lastScanAt: null }
+        : base(c);
+  };
+
+  it("a picked sort and direction reach the search", async () => {
+    stub({ 0: { items: [row(1)], nextCursor: null } });
+    render(<App />);
+    await screen.findByAltText("file1.mp4");
+    fireEvent.click(screen.getByRole("button", { name: "Sort" }));
+    // A sort starts in its usual direction, as on the desktop.
+    fireEvent.click(screen.getByRole("button", { name: "Name" }));
+    await waitFor(() =>
+      expect(
+        searches().some((q) => q.sort === "name" && q.sortDir === "asc"),
+      ).toBe(true),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Sort direction" }));
+    await waitFor(() =>
+      expect(
+        searches().some((q) => q.sort === "name" && q.sortDir === "desc"),
+      ).toBe(true),
+    );
+  });
+
+  it("a collection opens in its own order", async () => {
+    stubPage();
+    render(page(`collection:11111111-1111-4111-8111-111111111111`));
+    await waitFor(() =>
+      expect(searches().some((q) => q.sort === "manual")).toBe(true),
+    );
+    // Its own order has no direction to reverse.
+    const first = searches().find((q) => q.sort === "manual")!;
+    expect(first.sortDir).toBeUndefined();
+  });
+
+  it("a workspace keeps its sort after the library opens again", async () => {
+    stubPage();
+    const first = render(page("a"));
+    await waitFor(() => expect(searches().length).toBeGreaterThan(0));
+    fireEvent.click(screen.getByRole("button", { name: "Sort" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rating" }));
+    await waitFor(() =>
+      expect(
+        searches().some((q) => q.sort === "rating" && q.sortDir === "desc"),
+      ).toBe(true),
+    );
+    first.unmount();
+    const before = searches().length;
+    render(page("a"));
+    await waitFor(() => expect(searches().length).toBeGreaterThan(before));
+    expect(searches()[before].sort).toBe("rating");
+    expect(searches()[before].sortDir).toBe("desc");
+  });
+});

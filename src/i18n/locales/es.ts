@@ -2163,6 +2163,8 @@ export const es: Catalog = {
   "phone.textLarger": "Más grande",
   "phone.textReset": "Restablecer",
   "phone.view": "Vista",
+  "phone.sort": "Ordenar",
+  "phone.sortDirection": "Sentido del orden",
   "phone.colName": "Nombre",
   "phone.colFolder": "Carpeta",
   "phone.colRating": "Valoración",

@@ -1897,6 +1897,8 @@ export const ko: Catalog = {
   "phone.textLarger": "크게",
   "phone.textReset": "원래대로",
   "phone.view": "보기",
+  "phone.sort": "정렬",
+  "phone.sortDirection": "정렬 방향",
   "phone.colName": "이름",
   "phone.colFolder": "폴더",
   "phone.colRating": "별점",

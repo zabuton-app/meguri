@@ -1816,6 +1816,8 @@ export const zhCN: Catalog = {
   "phone.textLarger": "放大",
   "phone.textReset": "恢复默认",
   "phone.view": "视图",
+  "phone.sort": "排序",
+  "phone.sortDirection": "排序方向",
   "phone.colName": "名称",
   "phone.colFolder": "文件夹",
   "phone.colRating": "评分",
