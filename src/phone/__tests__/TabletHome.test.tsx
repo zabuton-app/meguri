@@ -75,6 +75,7 @@ let home: {
 };
 let searches: SearchQuery[];
 let wide: boolean;
+let turns: Set<() => void>;
 let width: number;
 let observers: (() => void)[];
 
@@ -124,10 +125,13 @@ beforeEach(() => {
         return undefined;
     }
   };
+  turns = new Set();
   vi.stubGlobal("matchMedia", () => ({
-    matches: wide,
-    addEventListener: () => {},
-    removeEventListener: () => {},
+    get matches() {
+      return wide;
+    },
+    addEventListener: (_: string, l: () => void) => turns.add(l),
+    removeEventListener: (_: string, l: () => void) => turns.delete(l),
   }));
   vi.stubGlobal(
     "ResizeObserver",
@@ -273,6 +277,28 @@ describe("Home on a tablet", () => {
     expect(await files("Recently added")).toHaveLength(2);
     expect(searches).toHaveLength(asked);
   });
+
+  it("changes to the phone's modules and back, with their files", async () => {
+    const turn = (to: boolean) =>
+      act(() => {
+        wide = to;
+        turns.forEach((l) => l());
+      });
+    home.layout = [
+      module("favorites", { w: 2 }),
+      module("added", { x: 2, w: 1 }),
+    ];
+    render(<App />);
+    await files("Favorites");
+    turn(false);
+    await files("Suggestions");
+    expect(screen.queryByRole("region", { name: "Recently added" })).toBeNull();
+    expect(await files("Favorites")).toHaveLength(2);
+    turn(true);
+    expect(placeOf(await region("Recently added"))[0]).toBe("3 / span 1");
+    expect(await files("Favorites")).toHaveLength(2);
+    expect(screen.queryByRole("region", { name: "Suggestions" })).toBeNull();
+  });
 });
 
 describe("See all of a smart collection", () => {
@@ -343,6 +369,26 @@ describe("See all of a smart collection", () => {
     focusManager.setFocused(undefined);
     await region("Deleted smart collection");
     expect(screen.queryByRole("button", { name: "Remove Trips" })).toBeNull();
+    // Back on the entry of Home itself: the next Back is not spent on nothing.
+    await waitFor(() => expect(history.state).toBeNull());
+  });
+
+  it("goes back no further when its module is removed under an open file", async () => {
+    await open({ q: "sea" });
+    fireEvent.click(await screen.findByRole("button", { name: /^file11\./ }));
+    await waitFor(() => expect(location.search).toContain("f=11"));
+    home = { ...home, layout: [], collections: [] };
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    focusManager.setFocused(undefined);
+    await screen.findByText("There is nothing on Home yet.");
+    expect(location.search).toContain("f=11");
+    act(() => history.back());
+    await waitFor(() => expect(location.search).toBe(""));
+    await waitFor(() => expect(history.state).toBeNull());
+    screen.getByText("There is nothing on Home yet.");
   });
 
   const startOf = async () => {

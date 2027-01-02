@@ -133,6 +133,24 @@ function Library({
     if (q.data && !current && !homeUnknown) onSwitch();
   }, [q.data, current, homeUnknown, onSwitch]);
 
+  const all =
+    seeAll && homeQueryOf(seeAll, hostHome.data?.collections ?? [], t);
+  const preset =
+    all && all.filter
+      ? {
+          title: all.title,
+          query: all.filter,
+          resume: seeAll === "continue",
+        }
+      : undefined;
+  // A smart collection can leave Home on the desktop while its See all is shown
+  // here. Home takes its place, and the entry goes once nothing lies over it: a
+  // Back from there would change nothing.
+  const gone = seeAll !== null && hostHome.data !== undefined && !preset;
+  useEffect(() => {
+    if (gone && !openId && onSeeAll()) history.back();
+  }, [gone, openId]);
+
   // The phone's back button returns from a file to the grid.
   useEffect(() => {
     const onPop = () => {
@@ -365,17 +383,6 @@ function Library({
     (workspace === HOME_ID &&
       entries?.find((w) => w.id === selectedWorkspace.scope())) ||
     current;
-  // None for a smart collection deleted on the desktop since: Home says so.
-  const all =
-    seeAll && homeQueryOf(seeAll, hostHome.data?.collections ?? [], t);
-  const preset =
-    all && all.filter
-      ? {
-          title: all.title,
-          query: all.filter,
-          resume: seeAll === "continue",
-        }
-      : undefined;
   const switchWorkspace = (entries?.length ?? 0) > 1 ? onSwitch : undefined;
   return (
     <>
