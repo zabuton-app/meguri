@@ -27,6 +27,32 @@ describe("filesSearchPreviousCursor", () => {
     expect(filesSearchPreviousCursor(keyed)).toBe(FILES_SEARCH_PAGE_SIZE * 2);
     expect(filesSearchPreviousCursor({ offset: 0 })).toBeUndefined();
   });
+
+  it("prefers prevCursor from the first loaded page when present", () => {
+    const keyed = {
+      offset: FILES_SEARCH_PAGE_SIZE * 2,
+      key: { v: "c.mp4", ws: "ws1", id: 201 },
+    };
+    const prevCursor = {
+      offset: FILES_SEARCH_PAGE_SIZE,
+      key: { v: "c.mp4", ws: "ws1", id: 201 },
+      before: true,
+    };
+    expect(
+      filesSearchPreviousCursor(keyed, {
+        items: [],
+        nextCursor: null,
+        prevCursor,
+      }),
+    ).toEqual(prevCursor);
+    expect(
+      filesSearchPreviousCursor(keyed, {
+        items: [],
+        nextCursor: null,
+        prevCursor: null,
+      }),
+    ).toBeUndefined();
+  });
 });
 
 describe("a window that does not start on a page boundary", () => {

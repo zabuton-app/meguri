@@ -1,6 +1,6 @@
 // Shared settings for the infinite files_search query. maxPages keeps only a
 // sliding window of pages in the react-query cache instead of every fetched page.
-import type { SearchCursor } from "@/ipc/types";
+import type { SearchCursor, SearchResult } from "@/ipc/types";
 
 export const FILES_SEARCH_PAGE_SIZE = 100;
 export const FILES_SEARCH_MAX_PAGES = 5;
@@ -33,14 +33,18 @@ function offsetOf(cursor: FilesSearchPageParam): number {
 }
 
 /**
- * Cursor for the page before the first loaded page, or undefined at offset 0.
- * Backward pages use an offset-only cursor (no seek key): the main process
- * falls back to OFFSET scanning for them, which is fine for the rare
- * scroll-up-past-the-window case — forward infinite scroll is the hot path.
+ * Cursor for the page before the first loaded page, or undefined at the top.
+ * Uses the keyset `prevCursor` returned by main so items removed above the
+ * loaded window do not shift the page into already-loaded rows; falls back to
+ * offset-only paging when no page result is available.
  */
 export function filesSearchPreviousCursor(
   firstPageParam: FilesSearchPageParam,
-): number | FilesSearchHeadPage | undefined {
+  firstPage?: SearchResult,
+): FilesSearchPageParam {
+  if (firstPage && firstPage.prevCursor !== undefined) {
+    return firstPage.prevCursor ?? undefined;
+  }
   const offset = offsetOf(firstPageParam);
   if (offset <= 0) return undefined;
   // Less than a page left above the window: a full page from the top would

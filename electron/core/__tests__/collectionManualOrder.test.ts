@@ -263,6 +263,72 @@ describe("searchCollectionManual", () => {
     it("ends when nothing is left after them", () => {
       expect(nextPage([4, 5, 6, 7, 8, 9])).toEqual([]);
     });
+
+    it("pages backward without repeating files when earlier items leave", () => {
+      const { db, ids } = seedWorkspace(12);
+      const cores = [coreTarget("ws1", db)];
+      const refs = refsOf("ws1", ids);
+      const p1 = searchCollectionManual(cores, refs, { limit: 4 });
+      const p2 = searchCollectionManual(cores, refs, {
+        limit: 4,
+        cursor: p1.nextCursor ?? undefined,
+      });
+      const p3 = searchCollectionManual(cores, refs, {
+        limit: 4,
+        cursor: p2.nextCursor ?? undefined,
+      });
+      expect(pathsOf(p3)).toEqual(["009.mp4", "010.mp4", "011.mp4", "012.mp4"]);
+
+      // Drop the first two items (001, 002) and the boundary item itself (009).
+      const left = refs.filter((_, i) => i !== 0 && i !== 1 && i !== 8);
+      const back2 = searchCollectionManual(cores, left, {
+        limit: 4,
+        cursor: p3.prevCursor ?? undefined,
+      });
+      expect(pathsOf(back2)).toEqual([
+        "005.mp4",
+        "006.mp4",
+        "007.mp4",
+        "008.mp4",
+      ]);
+      expect(back2.prevCursor).not.toBeNull();
+
+      const back1 = searchCollectionManual(cores, left, {
+        limit: 4,
+        cursor: back2.prevCursor ?? undefined,
+      });
+      expect(pathsOf(back1)).toEqual(["003.mp4", "004.mp4"]);
+      expect(back1.prevCursor).toBeNull();
+    });
+
+    it("pages backward accurately when a filter drops entries", () => {
+      const { db, ids } = seedWorkspace(16, (i) => ({
+        kind: i % 2 === 0 ? "image" : "video",
+      }));
+      const cores = [coreTarget("ws1", db)];
+      const refs = refsOf("ws1", ids);
+      // Videos: 001, 003, 005, 007, 009, 011, 013, 015
+      const p1 = searchCollectionManual(cores, refs, {
+        kinds: ["video"],
+        limit: 3,
+      });
+      const p2 = searchCollectionManual(cores, refs, {
+        kinds: ["video"],
+        limit: 3,
+        cursor: p1.nextCursor ?? undefined,
+      });
+      expect(pathsOf(p2)).toEqual(["007.mp4", "009.mp4", "011.mp4"]);
+
+      // Remove 001 (index 0) and 002 (index 1, an image).
+      const left = refs.slice(2);
+      const back1 = searchCollectionManual(cores, left, {
+        kinds: ["video"],
+        limit: 3,
+        cursor: p2.prevCursor ?? undefined,
+      });
+      expect(pathsOf(back1)).toEqual(["003.mp4", "005.mp4"]);
+      expect(back1.prevCursor).toBeNull();
+    });
   });
 
   it("ignores refs whose workspace is not among the cores", () => {

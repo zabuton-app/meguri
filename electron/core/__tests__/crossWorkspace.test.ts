@@ -482,6 +482,95 @@ describe("keyset pagination equivalence", () => {
     }
     expect(walked.map(keyFn)).toEqual(all.items.map(keyFn));
   });
+
+  it("pages backward without repeating files when earlier rows are deleted (single and multi-workspace, all sorts)", () => {
+    const sorts: Array<[string | undefined, "asc" | "desc"]> = [
+      [undefined, "asc"],
+      [undefined, "desc"],
+      ["name", "asc"],
+      ["name", "desc"],
+      ["rating", "desc"],
+      ["rating", "asc"],
+      ["captured", "desc"],
+      ["captured", "asc"],
+      ["btime", "desc"],
+      ["btime", "asc"],
+      ["addedAt", "desc"],
+      ["addedAt", "asc"],
+      ["accessed", "desc"],
+      ["accessed", "asc"],
+      ["hash", "asc"],
+      ["hash", "desc"],
+    ];
+    for (const [sort, sortDir] of sorts) {
+      for (const multi of [false, true]) {
+        const a = seedTies(`bw-a-${sort ?? "id"}-${sortDir}-${multi}`, 10);
+        const cores = multi
+          ? [
+              a.target,
+              seedTies(`bw-b-${sort ?? "id"}-${sortDir}-${multi}`, 10).target,
+            ]
+          : [a.target];
+        const keyFn = (f: FileRow) => `${f.workspaceId}:${f.id}`;
+        const allBefore = searchWorkspaces(cores, {
+          sort,
+          sortDir,
+          limit: 500,
+        }).items;
+
+        // Walk forward 2 pages of 4 (rows 0..3, 4..7), then land on page 3 (8..11).
+        const p1 = searchWorkspaces(cores, { sort, sortDir, limit: 4 });
+        const p2 = searchWorkspaces(cores, {
+          sort,
+          sortDir,
+          limit: 4,
+          cursor: p1.nextCursor ?? undefined,
+        });
+        const p3 = searchWorkspaces(cores, {
+          sort,
+          sortDir,
+          limit: 4,
+          cursor: p2.nextCursor ?? undefined,
+        });
+        expect(p3.items.map(keyFn)).toEqual(allBefore.slice(8, 12).map(keyFn));
+
+        // Remove the first 2 rows (and row 8, the boundary row itself, on single).
+        const toDelete = multi
+          ? [allBefore[0], allBefore[1]]
+          : [allBefore[0], allBefore[1], allBefore[8]];
+        for (const row of toDelete) {
+          const target = cores.find((c) => c.id === row.workspaceId)!;
+          target.core.db
+            .prepare("UPDATE files SET deleted_at = 1 WHERE id = ?")
+            .run(row.id);
+        }
+
+        // Page backward from p3: must end right before p3's first item, with no overlap.
+        const back2 = searchWorkspaces(cores, {
+          sort,
+          sortDir,
+          limit: 4,
+          cursor: p3.prevCursor ?? undefined,
+        });
+        expect(back2.items.map(keyFn)).toEqual(
+          allBefore.slice(4, 8).map(keyFn),
+        );
+        expect(back2.prevCursor).not.toBeNull();
+
+        // Page backward again: only 2 rows remain above (rows 2 and 3), so prevCursor is null.
+        const back1 = searchWorkspaces(cores, {
+          sort,
+          sortDir,
+          limit: 4,
+          cursor: back2.prevCursor ?? undefined,
+        });
+        expect(back1.items.map(keyFn)).toEqual(
+          allBefore.slice(2, 4).map(keyFn),
+        );
+        expect(back1.prevCursor).toBeNull();
+      }
+    }
+  });
 });
 
 describe("searchCollection", () => {
