@@ -1879,6 +1879,23 @@ export const es: Catalog = {
     "«Olvidados primero» da prioridad a los archivos que llevas tiempo sin abrir. También puedes elegir al azar o repasar los que has abierto hace poco.",
   "tour.discoveryReshuffleTitle": "Volver a sacar",
   "tour.discoveryReshuffleBody": "¿Nada te gusta? Pulsa aquí para sacar otros.",
+  "tour.homeDescription":
+    "Un lugar para mirar cuando no tienes nada pensado, y cómo ponerlo a tu gusto",
+  "tour.homeIntroTitle": "Cuando no se te ocurre nada",
+  "tour.homeIntroBody":
+    "Inicio es para cuando no sabes qué ver: échale un vistazo sin más. Ábrelo con el botón de arriba del todo, en la barra lateral izquierda.",
+  "tour.homeModulesTitle": "Un poco de cada cosa",
+  "tour.homeModulesBody":
+    "Sugerencias, favoritos, archivos que dejaste a medias: cada módulo muestra una pequeña selección de todas tus carpetas. «Ver todo» te lleva al resto.",
+  "tour.homeRefreshTitle": "Otras sugerencias",
+  "tour.homeRefreshBody":
+    "Las sugerencias no cambian hasta que sales de {app}. Pulsa el botón de actualizar, junto a su título, cuando quieras ver otras.",
+  "tour.homeEditTitle": "Ponlo a tu gusto",
+  "tour.homeEditBody":
+    "Pulsa el lápiz junto al nombre de Inicio para empezar a organizarlo.",
+  "tour.homeArrangeTitle": "Cambia lo que quieras",
+  "tour.homeArrangeBody":
+    "Mueve los módulos, cambia su tamaño, añade o quita los que quieras y elige qué muestra cada uno y cómo. «Restablecer» recupera la disposición original.",
   "tour.viewsName": "Vistas",
   "tour.viewsDescription":
     "Formas de ver tu biblioteca: cuadrícula, cronología, grafo y más",

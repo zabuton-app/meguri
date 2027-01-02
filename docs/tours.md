@@ -21,7 +21,7 @@ The steps below add a tour of the list's filters as an example.
      id: "filters",
      name: "tour.filtersName",
      description: "tour.filtersDescription",
-     screen: "home",
+     screen: "list",
      guide: "search",
      steps: [
        { title: "tour.filtersIntroTitle", body: "tour.filtersIntroBody" },
@@ -109,6 +109,10 @@ A tour runs on one screen. To add one to a screen that has none yet:
 
 The button starts the screen's tour, and it also tells the tours when the screen
 is in front. A screen other than the list has one tour.
+
+The list (`list`) and Home (`home`) are one route. Starting a tour of either from
+the help list or Settings switches the workspace when the other is open: to Home, or to All.
+The tour of Home is not offered while Home is turned off in Settings.
 
 ## Limit a tour to some versions
 

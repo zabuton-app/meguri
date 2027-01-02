@@ -20,8 +20,12 @@ export interface TourStep {
   picker?: "language";
 }
 
-/** The screens a tour can run on, with the route that opens each. */
+/**
+ * The screens a tour can run on, with the route that opens each. The list and
+ * Home share one: which of them it shows is up to the active workspace.
+ */
 export const TOUR_SCREENS = {
+  list: "/",
   home: "/",
   discover: "/discover",
   "auto-tag": "/auto-tag",
@@ -70,7 +74,7 @@ export const FIRST_LAUNCH_TOUR: Tour = {
   id: FIRST_LAUNCH_TOUR_ID,
   name: "tour.firstLaunchName",
   description: "tour.firstLaunchDescription",
-  screen: "home",
+  screen: "list",
   guide: "getting-started",
   skipMissingTargets: true,
   steps: [
@@ -114,11 +118,38 @@ export const FIRST_LAUNCH_TOUR: Tour = {
   ],
 };
 
+const HOME_TOUR: Tour = {
+  id: "home",
+  name: "workspace.home",
+  description: "tour.homeDescription",
+  screen: "home",
+  guide: "home",
+  steps: [
+    { title: "tour.homeIntroTitle", body: "tour.homeIntroBody" },
+    {
+      target: "home-module",
+      title: "tour.homeModulesTitle",
+      body: "tour.homeModulesBody",
+    },
+    {
+      target: "home-refresh",
+      title: "tour.homeRefreshTitle",
+      body: "tour.homeRefreshBody",
+    },
+    {
+      target: "home-edit",
+      title: "tour.homeEditTitle",
+      body: "tour.homeEditBody",
+    },
+    { title: "tour.homeArrangeTitle", body: "tour.homeArrangeBody" },
+  ],
+};
+
 const VIEWS_TOUR: Tour = {
   id: "views",
   name: "tour.viewsName",
   description: "tour.viewsDescription",
-  screen: "home",
+  screen: "list",
   guide: "browsing",
   steps: [
     {
@@ -239,6 +270,7 @@ const TAGS_TOUR: Tour = {
 /** The tours the help list offers, in its order. */
 export const HELP_TOURS: readonly Tour[] = [
   FIRST_LAUNCH_TOUR,
+  HOME_TOUR,
   VIEWS_TOUR,
   DISCOVERY_TOUR,
   AUTO_TAG_TOUR,

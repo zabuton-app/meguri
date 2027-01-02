@@ -26,6 +26,8 @@ import { HOME_VIEWS } from "./views";
 
 interface Props {
   spec: HomeModuleSpec;
+  /** The first on Home, which its tour points at. */
+  first?: boolean;
   /** The view's box, in pixels. */
   width: number;
   height: number;
@@ -44,6 +46,7 @@ interface Props {
 
 export function HomeModule({
   spec,
+  first,
   width,
   height,
   style,
@@ -90,6 +93,7 @@ export function HomeModule({
   return (
     <section
       data-slot="home-module"
+      data-tour={first ? "home-module" : undefined}
       data-query={query}
       data-view={spec.view}
       aria-labelledby={titleId}
@@ -130,6 +134,7 @@ export function HomeModule({
                 className="w-7 px-0 text-muted"
                 title={t("home.refreshSuggestions")}
                 aria-label={t("home.refreshSuggestions")}
+                data-tour="home-refresh"
                 onClick={reload}
                 disabled={reloading}
               >

@@ -57,7 +57,7 @@ describe("tour definitions", () => {
       HELP_TOURS.slice(i + 1)
         .filter(
           (b) =>
-            a.screen !== "home" &&
+            a.screen !== "list" &&
             a.screen === b.screen &&
             overlap(a.versions, b.versions),
         )

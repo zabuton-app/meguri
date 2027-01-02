@@ -12,7 +12,7 @@ const feature = (id: string): Tour => ({
   id,
   name: "tour.viewTitle",
   description: "tour.viewBody",
-  screen: "home",
+  screen: "list",
   steps: [],
 });
 

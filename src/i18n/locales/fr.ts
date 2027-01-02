@@ -1887,6 +1887,23 @@ export const fr: Catalog = {
   "tour.discoveryReshuffleTitle": "Tirer à nouveau",
   "tour.discoveryReshuffleBody":
     "Rien ne te plaît ? Appuie ici pour un nouveau tirage.",
+  "tour.homeDescription":
+    "Un endroit à parcourir quand tu n'as rien en tête, et comment l'arranger à ton goût",
+  "tour.homeIntroTitle": "Quand rien ne te vient à l'esprit",
+  "tour.homeIntroBody":
+    "L'accueil est là pour quand tu ne sais pas quoi regarder : parcours-le, tout simplement. Ouvre-le avec le bouton tout en haut de la barre latérale gauche.",
+  "tour.homeModulesTitle": "Un peu de tout",
+  "tour.homeModulesBody":
+    "Suggestions, favoris, fichiers arrêtés en cours de route : chaque module montre une petite sélection tirée de tous tes dossiers. « Tout voir » mène au reste.",
+  "tour.homeRefreshTitle": "D'autres suggestions",
+  "tour.homeRefreshBody":
+    "Les suggestions restent les mêmes jusqu'à ce que tu quittes {app}. Appuie sur le bouton d'actualisation à côté de leur titre quand tu en veux de nouvelles.",
+  "tour.homeEditTitle": "Arrange-le à ton goût",
+  "tour.homeEditBody":
+    "Appuie sur le crayon à côté du nom de l'accueil pour commencer à l'organiser.",
+  "tour.homeArrangeTitle": "Change ce que tu veux",
+  "tour.homeArrangeBody":
+    "Déplace les modules, redimensionne-les, ajoutes-en ou retires-en, et choisis ce que chacun montre et comment. « Réinitialiser » rétablit la disposition d'origine.",
   "tour.viewsName": "Vues",
   "tour.viewsDescription":
     "Les façons de présenter la bibliothèque : grille, chronologie, graphe…",

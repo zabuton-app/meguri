@@ -60,8 +60,8 @@ import { OtherPcsSection } from "./OtherPcsSection";
 import { FolderExclusionsSection } from "./FolderExclusionsSection";
 import { ScanExclusionsSection } from "./ScanExclusionsSection";
 import { NoteTemplateSection } from "./NoteTemplateSection";
-import { useTour } from "@/tour/TourProvider";
-import { FIRST_LAUNCH_TOUR_ID } from "@/tour/tours";
+import { useStartTour } from "@/tour/useStartTour";
+import { FIRST_LAUNCH_TOUR } from "@/tour/tours";
 import { useExtraSettingsSections } from "@/settings/extraSections";
 import {
   isSpectrumPattern,
@@ -214,7 +214,7 @@ export default function Settings() {
     setPetSize,
   } = usePreferences();
   const navigate = useNavigate();
-  const { play: playTour } = useTour();
+  const startTour = useStartTour();
   // Not persisted: opening settings should always land on the first tab rather
   // than wherever the previous visit happened to stop, unless the link names
   // one (the tray's "Remote access is on" opens ?tab=remote).
@@ -884,10 +884,7 @@ export default function Settings() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => {
-                    playTour(FIRST_LAUNCH_TOUR_ID);
-                    void navigate("/");
-                  }}
+                  onClick={() => startTour(FIRST_LAUNCH_TOUR)}
                 >
                   {t("settings.tourReplay")}
                 </Button>
