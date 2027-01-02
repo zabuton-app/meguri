@@ -1872,6 +1872,16 @@ export const en: Catalog = {
   "tour.historyListTitle": "Open a file again",
   "tour.historyListBody":
     "Plays are grouped by day, each with its time. A file you played more than once also shows its total number of plays. Click a file to open it again.",
+  "tour.playlistDescription": "Let a list play itself, one file after another",
+  "tour.playlistIntroTitle": "Let the list play itself",
+  "tour.playlistIntroBody":
+    "Any list can play by itself, one file after another. Start it and keep watching without touching anything.",
+  "tour.playlistPlayTitle": "The play button",
+  "tour.playlistPlayBody":
+    "This button, at the bottom right, plays the list in the order you see it: a collection, Watch Later or a search result. Choose the sort first: playback follows it.",
+  "tour.playlistPlayerTitle": "Photos, shuffle and repeat",
+  "tour.playlistPlayerBody":
+    "In the player, photos move on after a few seconds. Shuffle plays the rest in a random order without repeats, and repeat starts the list over when it ends. The controls come back when you move the mouse.",
   "tour.progress": "{current} / {total}",
   "tour.skip": "Skip",
   "tour.prev": "Back",

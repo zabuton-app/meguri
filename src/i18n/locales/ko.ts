@@ -1728,6 +1728,16 @@ export const ko: Catalog = {
   "tour.historyListTitle": "파일 다시 열기",
   "tour.historyListBody":
     "재생한 날짜별로 묶여 있고, 시각도 보여. 두 번 이상 재생한 파일에는 지금까지 재생한 총횟수도 나와. 파일을 누르면 다시 열 수 있어",
+  "tour.playlistDescription": "목록을 저절로, 파일 하나씩 재생하는 방법",
+  "tour.playlistIntroTitle": "목록을 그대로 재생",
+  "tour.playlistIntroBody":
+    "어떤 목록이든 파일을 하나씩 차례로 재생할 수 있어요. 여기서 시작하면 아무것도 건드리지 않고 계속 볼 수 있어요.",
+  "tour.playlistPlayTitle": "재생 버튼",
+  "tour.playlistPlayBody":
+    "오른쪽 아래의 이 버튼은 화면에 보이는 순서 그대로 목록을 재생해요. 컬렉션, 나중에 볼 항목, 검색 결과 모두 돼요. 먼저 정렬 순서를 정하세요. 그 순서대로 재생돼요.",
+  "tour.playlistPlayerTitle": "사진, 섞기, 반복",
+  "tour.playlistPlayerBody":
+    "플레이어에서는 사진이 몇 초 뒤에 저절로 넘어가요. 섞기는 겹치지 않는 무작위 순서로 나머지를 재생하고, 반복은 끝나면 목록을 처음부터 다시 시작해요. 마우스를 움직이면 조작 버튼이 돌아와요.",
   "tour.progress": "{current} / {total}",
   "tour.skip": "건너뛰기",
   "tour.prev": "이전",

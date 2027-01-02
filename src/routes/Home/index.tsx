@@ -1425,6 +1425,7 @@ export default function Home() {
         {!homeActive && (
           <Link
             to="/play"
+            data-tour="playlist-play"
             title={t("playlist.start")}
             aria-label={t("playlist.start")}
             aria-disabled={!hasPool}

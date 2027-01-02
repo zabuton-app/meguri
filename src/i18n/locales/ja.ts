@@ -1733,6 +1733,17 @@ export const ja = {
   "tour.historyListTitle": "ファイルをもう一度開く",
   "tour.historyListBody":
     "再生した日ごとにまとまっていて、時刻も見えるよ。2回以上再生したファイルには、これまでの合計の回数も出るよ。ファイルを押すと、もう一度開けるよ",
+  "tour.playlistDescription":
+    "リストをひとりでに、ファイルを1つずつ再生する方法",
+  "tour.playlistIntroTitle": "リストをそのまま再生",
+  "tour.playlistIntroBody":
+    "どのリストも、ファイルを1つずつ順番に再生できるよ。ここから始めれば、何も触らずにそのまま見ていられるよ",
+  "tour.playlistPlayTitle": "再生ボタン",
+  "tour.playlistPlayBody":
+    "右下にあるこのボタンで、画面に見えている順番のままリストを再生するよ。コレクション、後で見る、検索結果など。先に並び順を決めておくと、その順番で再生されるよ",
+  "tour.playlistPlayerTitle": "写真・シャッフル・リピート",
+  "tour.playlistPlayerBody":
+    "プレイヤーでは、写真は数秒で次のファイルに移るよ。シャッフルは残りを重複なしのランダムな順で再生して、リピートは最後まで行くと最初からやり直すよ。マウスを動かすと操作が戻るよ",
   "tour.progress": "{current} / {total}",
   "tour.skip": "スキップ",
   "tour.prev": "戻る",
