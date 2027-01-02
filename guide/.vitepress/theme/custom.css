@@ -1,12 +1,290 @@
 /*
+ * The guide looks like the app: the header and the rail (SectionRail.vue) are
+ * one frame, and a rounded panel with the sidebar and the page is set into it
+ * (src/App.tsx, docs/theming.md).
+ *
+ * The colours are two of the app's themes after its contrast correction
+ * (deriveTokens in src/themes/derive.ts): Solarized Light, which the download
+ * page also uses, and Gruvbox Dark, the app's default. They are copied, since
+ * the guide is built without the app.
+ */
+:root {
+  --m-bg: #fdf6e3;
+  --m-surface: #eee8d5;
+  --m-overlay: #bdcccb;
+  --m-border: #93a1a1;
+  --m-border-strong: #7a8888;
+  --m-muted: #637375;
+  --m-fg: #43585f;
+  --m-bright-fg: #073642;
+  --m-primary: #0076bc;
+  --m-success: #859900;
+  --m-warn: #cb4b16;
+  --m-error: #d72d2b;
+  --m-secondary-accent: #6c71c4;
+}
+.dark {
+  --m-bg: #282828;
+  --m-surface: #3c3836;
+  --m-overlay: #504945;
+  --m-border: #59524d;
+  --m-border-strong: #88817c;
+  --m-muted: #a1968d;
+  --m-fg: #d5c4a1;
+  --m-bright-fg: #ebdbb2;
+  --m-primary: #83a598;
+  --m-success: #b8bb26;
+  --m-warn: #fe8019;
+  --m-error: #ff4f39;
+  --m-secondary-accent: #d3869b;
+}
+
+/* VitePress's own variables, in those colours. */
+:root,
+.dark {
+  --m-chrome: color-mix(in oklab, var(--m-surface), var(--m-fg) 12%);
+  --m-radius-panel: 1rem;
+  --m-radius-card: 0.5rem;
+  --m-radius-control: 0.375rem;
+  /* The strip of frame beside and below the panel. */
+  --m-frame: 6px;
+  --m-rail-width: 64px;
+  /* DEFAULT_WIDTH in sidebarWidth.mts; SidebarResizer.vue sets it on <html>. */
+  --m-list-width: 232px;
+
+  --vp-c-bg: var(--m-bg);
+  --vp-c-bg-alt: var(--m-surface);
+  --vp-c-bg-elv: var(--m-surface);
+  --vp-c-bg-soft: var(--m-surface);
+  --vp-c-border: var(--m-border);
+  --vp-c-divider: color-mix(in oklab, var(--m-border) 50%, transparent);
+  --vp-c-gutter: var(--vp-c-divider);
+  --vp-c-text-1: var(--m-fg);
+  --vp-c-text-2: var(--m-muted);
+  --vp-c-text-3: var(--m-muted);
+
+  --vp-c-gray-1: var(--m-border);
+  --vp-c-gray-2: color-mix(in oklab, var(--m-overlay), var(--m-fg) 8%);
+  --vp-c-gray-3: var(--m-overlay);
+  --vp-c-gray-soft: color-mix(in oklab, var(--m-overlay) 50%, transparent);
+
+  --vp-c-brand-1: var(--m-primary);
+  --vp-c-brand-2: color-mix(in oklab, var(--m-primary), var(--m-bright-fg) 20%);
+  --vp-c-brand-3: var(--m-primary);
+  --vp-c-brand-soft: color-mix(in oklab, var(--m-primary) 12%, transparent);
+  --vp-c-success-1: var(--m-success);
+  --vp-c-success-soft: color-mix(in oklab, var(--m-success) 12%, transparent);
+  --vp-c-warning-1: var(--m-warn);
+  --vp-c-warning-soft: color-mix(in oklab, var(--m-warn) 12%, transparent);
+  --vp-c-danger-1: var(--m-error);
+  --vp-c-danger-soft: color-mix(in oklab, var(--m-error) 12%, transparent);
+  --vp-c-caution-1: var(--m-error);
+  --vp-c-caution-soft: var(--vp-c-danger-soft);
+  --vp-c-important-1: var(--m-secondary-accent);
+  --vp-c-important-soft: color-mix(
+    in oklab,
+    var(--m-secondary-accent) 12%,
+    transparent
+  );
+
+  --vp-button-brand-text: var(--m-bg);
+  --vp-button-brand-hover-text: var(--m-bg);
+  --vp-button-brand-active-text: var(--m-bg);
+  --vp-code-color: var(--m-bright-fg);
+  --vp-code-lang-color: var(--m-fg);
+  --vp-home-hero-name-color: var(--m-bright-fg);
+
+  --vp-nav-height: 56px;
+  --vp-nav-bg-color: var(--m-chrome);
+  --vp-sidebar-bg-color: var(--m-chrome);
+  /* The rail's width included: VitePress sets the page beside all of it. */
+  --vp-sidebar-width: calc(var(--m-rail-width) + var(--m-list-width));
+  /* The frame fills the window, as the app's does, rather than being centred. */
+  --vp-layout-max-width: 100vw;
+}
+
+/* Under the window's scrollbar, which is beside the panel. */
+html {
+  background-color: var(--m-chrome);
+}
+
+/*
+ * On the frame the muted text and the accent are too faint to read, so text
+ * there is the body colour, and the strongest one where it is active.
+ */
+.VPNavBar,
+.VPSidebar {
+  --vp-c-text-2: var(--m-fg);
+  --vp-c-brand-1: var(--m-bright-fg);
+  --vp-c-divider: color-mix(in oklab, var(--m-fg) 25%, transparent);
+  --vp-input-border-color: var(--m-border-strong);
+  --vp-input-switch-bg-color: var(--m-bg);
+}
+/* On the home page too, where VitePress leaves the header unpainted. */
+.Layout > .VPNav {
+  background-color: var(--m-chrome);
+}
+
+/* The search box of the app's title bar. */
+@media (min-width: 768px) {
+  .VPNavBar .DocSearch-Button,
+  .VPNavBar .DocSearch-Button:hover {
+    border-color: var(--m-border);
+    border-radius: var(--m-radius-control);
+    height: 36px;
+    background-color: var(--m-bg);
+  }
+  .VPNavBar .DocSearch-Button:hover {
+    border-color: var(--m-primary);
+  }
+}
+
+/* The current page is tinted as the rail's open section is. */
+.VPSidebar .VPSidebarItem.level-1 > .item {
+  margin: 0 -12px;
+  border-radius: var(--m-radius-card);
+  padding: 0 12px;
+  width: calc(100% + 24px);
+}
+.VPSidebar .VPSidebarItem.level-1.is-link > .item:hover {
+  background-color: color-mix(in oklab, var(--m-fg) 10%, transparent);
+}
+.VPSidebar .VPSidebarItem.level-1.is-active > .item {
+  background-color: color-mix(in oklab, var(--m-primary) 15%, transparent);
+}
+
+/*
+ * The frame, where the rail is shown. The window still scrolls, which
+ * VitePress's outline and links to headings count on, so the panel is drawn
+ * over the page rather than being a box around it: its shadow paints the frame
+ * into the corners and the strips. It is under the header, which the rail is in
+ * (30), and over the sidebar (21) and the page with its local nav (20).
+ */
+@media screen and (min-width: 960px) {
+  .Layout::after {
+    position: fixed;
+    top: var(--vp-nav-height);
+    right: var(--m-frame);
+    bottom: var(--m-frame);
+    left: var(--m-rail-width);
+    z-index: 22;
+    border: 1px solid var(--m-border);
+    border-radius: var(--m-radius-panel);
+    box-shadow: 0 0 0 16px var(--m-chrome);
+    pointer-events: none;
+    content: "";
+  }
+  /* The panel's own border is the line there. */
+  .VPNavBar .divider {
+    display: none;
+  }
+  .VPNav .VPNavBarTitle.has-sidebar .title {
+    border-bottom-color: transparent;
+  }
+  /* The list of pages, inside the panel. VitePress widens it past 1440px. */
+  .Layout > aside.VPSidebar {
+    left: var(--m-rail-width);
+    z-index: 21;
+    border-right: 1px solid var(--vp-c-divider);
+    padding: calc(var(--vp-nav-height) + 12px) 24px 32px;
+    width: calc(var(--vp-sidebar-width) - var(--m-rail-width));
+    background-color: var(--m-bg);
+  }
+  .VPSidebar .curtain {
+    display: none;
+  }
+  /* The rail has the other sections. */
+  .VPSidebar .group:not(:has(.has-active)) {
+    display: none;
+  }
+  .Layout > .VPSidebar .group {
+    border-top: 0;
+    padding-top: 0;
+    width: auto;
+  }
+  .VPContent:not(.has-sidebar) {
+    padding-left: var(--m-rail-width);
+  }
+  /* The logo is above the rail. */
+  .Layout > .VPNav .VPNavBar .wrapper {
+    padding-left: 0;
+  }
+  .Layout > .VPNav .VPNavBar .container {
+    max-width: 100%;
+  }
+  .Layout > .VPNav .VPNavBar .container > .title {
+    padding: 0 0 0 16px;
+  }
+  .VPNavBar .VPNavBarTitle .logo {
+    margin-right: 16px;
+    height: 32px;
+  }
+  .VPNavBar .DocSearch-Button {
+    width: 320px;
+  }
+  .VPNavBar .DocSearch-Button .DocSearch-Button-Keys {
+    margin-left: auto;
+  }
+  /* Keep the outline next to the text in a wide panel. */
+  .VPContent .VPDoc.has-sidebar > .container {
+    max-width: 1104px;
+  }
+}
+
+/* A widened sidebar narrows the text, not the outline beside it. */
+@media screen and (min-width: 1280px) {
+  .VPContent .VPDoc.has-aside > .container > .content {
+    min-width: 0;
+  }
+  .VPContent .VPDoc.has-aside > .container > .aside {
+    flex: 0 0 256px;
+  }
+}
+
+/* Pages */
+.vp-doc :is(h1, h2, h3, h4, strong),
+.VPFeature .title {
+  color: var(--m-bright-fg);
+}
+.VPFeature .box .details {
+  color: var(--m-fg);
+}
+.VPHome .VPFeature {
+  border-color: var(--m-border);
+  border-radius: var(--m-radius-card);
+}
+.VPHome .VPFeature.link:hover {
+  border-color: var(--m-primary);
+}
+.VPHome .actions .VPButton.medium {
+  border-radius: var(--m-radius-control);
+}
+.vp-doc img {
+  border: 1px solid var(--m-border);
+  border-radius: var(--m-radius-card);
+}
+/* The accent, made readable on the tinted background. */
+.vp-doc .custom-block a {
+  color: color-mix(in oklab, var(--m-primary), var(--m-bright-fg) 35%);
+}
+.vp-doc kbd {
+  border: 1px solid var(--m-border-strong);
+  border-radius: 0.25rem;
+  padding: 0.1em 0.4em;
+  background-color: var(--m-surface);
+  font-family: inherit;
+  font-size: 0.85em;
+}
+
+/*
  * Scrollbars look like the app's (src/components/ui/scroll-area.tsx and the
- * ::-webkit-scrollbar rules in src/styles.css): 10px wide, no track or arrow
+ * ::-webkit-scrollbar rules in src/styles.css), only thinner: no track or arrow
  * buttons, a rounded thumb that darkens on hover. The colours come from the
  * theme, so light and dark both follow.
  */
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   background: transparent;
 }
 ::-webkit-scrollbar-track,
@@ -19,11 +297,15 @@
 ::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
   border-radius: 9999px;
-  background-color: var(--vp-c-gray-1);
+  background-color: var(--m-border-strong);
   background-clip: padding-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background-color: var(--vp-c-text-3);
+  background-color: var(--m-fg);
+}
+/* The sidebar scrolls without one: it would always show beside the panel. */
+.VPSidebar::-webkit-scrollbar {
+  display: none;
 }
 
 /*
@@ -33,6 +315,9 @@
 @supports not selector(::-webkit-scrollbar) {
   * {
     scrollbar-width: thin;
-    scrollbar-color: var(--vp-c-gray-1) transparent;
+    scrollbar-color: var(--m-border-strong) transparent;
+  }
+  .VPSidebar {
+    scrollbar-width: none;
   }
 }
