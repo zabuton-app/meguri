@@ -1618,6 +1618,18 @@ export const zhCN: Catalog = {
   "tour.autoTagApplyTitle": "什么时候添加标签",
   "tour.autoTagApplyBody":
     "打开“扫描时自动应用”后，新增或变更的文件会在扫描时加上标签。想给已有的文件添加，请点击“应用到现有文件”",
+  "tour.tagsDescription": "标签管理页面的用处，以及如何重命名、合并和删除标签",
+  "tour.tagsIntroTitle": "所有标签都在一处",
+  "tour.tagsIntroBody":
+    "这个页面列出你媒体库里的标签，以及每个标签出现在多少个文件上。点列表标题栏里的标签按钮就能打开它。想整理标签，来这里就对了",
+  "tour.tagsViewTitle": "列表与标签云",
+  "tour.tagsViewBody":
+    "列表显示每个标签和它的文件数。切换到标签云后，标签的大小会随带有它的文件数变化",
+  "tour.tagsSearchTitle": "查找标签",
+  "tour.tagsSearchBody": "在这里输入文字，列表只会留下名字里包含这些文字的标签",
+  "tour.tagsManageTitle": "重命名、合并或删除",
+  "tour.tagsManageBody":
+    "在列表中，可以在标签自己那一行重命名它，也可以选中多个标签来合并或删除。带有该标签的所有文件都会随之改变。自动标签是只读的",
   "tour.progress": "{current} / {total}",
   "tour.skip": "跳过",
   "tour.prev": "上一步",

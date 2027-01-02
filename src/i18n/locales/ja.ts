@@ -1693,6 +1693,20 @@ export const ja = {
   "tour.autoTagApplyTitle": "タグが付くタイミング",
   "tour.autoTagApplyBody":
     "「スキャン時に自動適用」がオンなら、新しいファイルや変わったファイルにスキャンのとき付くよ。今あるファイルに付けるには「既存ファイルに再適用」を押してね",
+  "tour.tagsDescription":
+    "タグ管理画面の使い方と、タグの名前の変更・統合・削除のしかた",
+  "tour.tagsIntroTitle": "すべてのタグをひとつの場所に",
+  "tour.tagsIntroBody":
+    "この画面には、ライブラリにあるタグと、それぞれのタグが付いたファイルの数が並ぶよ。一覧のヘッダーにあるタグのボタンから開けるよ。タグを整理するのにぴったりだよ",
+  "tour.tagsViewTitle": "一覧とクラウド",
+  "tour.tagsViewBody":
+    "一覧では、タグごとにファイルの数が見えるよ。クラウドに切り替えると、付いているファイルの数に合わせた大きさでタグが並ぶよ",
+  "tour.tagsSearchTitle": "タグを探す",
+  "tour.tagsSearchBody":
+    "ここに文字を入れると、その文字が名前に入っているタグだけに絞り込めるよ",
+  "tour.tagsManageTitle": "名前の変更・統合・削除",
+  "tour.tagsManageBody":
+    "一覧では、タグの名前をその行から変えたり、いくつか選んで統合や削除をしたりできるよ。そのタグが付いたすべてのファイルが変わるよ。自動タグは読み取り専用だよ",
   "tour.progress": "{current} / {total}",
   "tour.skip": "スキップ",
   "tour.prev": "戻る",

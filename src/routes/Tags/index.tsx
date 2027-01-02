@@ -24,7 +24,7 @@ import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useConfirm } from "@/components/ConfirmDialog";
 import type { ModalSize } from "@/routes/MediaDetail/MediaModal";
 import { HistoryModal } from "@/routes/History/HistoryModal";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -35,6 +35,7 @@ import { invalidateTagCatalog } from "@/lib/queryCache";
 import { applyTagFilter } from "@/lib/ui-events";
 import { tagHumanLabel, tagNamespaceLabel } from "@/lib/tagLabel";
 import { useI18n } from "@/i18n/I18nProvider";
+import { TourButton } from "@/tour/TourButton";
 import { TagRow } from "./TagRow";
 import { TagCloud } from "./TagCloud";
 import { TagRenameDialog } from "./TagRenameDialog";
@@ -326,22 +327,25 @@ export default function Tags() {
           </span>
         )}
         <div className="ml-auto flex items-center gap-2">
-          <SegmentedControl
-            value={view}
-            options={[
-              { value: "list", label: t("tags.viewList") },
-              { value: "cloud", label: t("tags.viewCloud") },
-            ]}
-            onChange={setView}
-            label={t("tags.viewLabel")}
-            slot="tags-view"
-            className="[&>button]:h-7 [&>button]:px-2 [&>button]:text-xs"
-          />
+          <div data-tour="tags-view">
+            <SegmentedControl
+              value={view}
+              options={[
+                { value: "list", label: t("tags.viewList") },
+                { value: "cloud", label: t("tags.viewCloud") },
+              ]}
+              onChange={setView}
+              label={t("tags.viewLabel")}
+              slot="tags-view"
+              className="[&>button]:h-7 [&>button]:px-2 [&>button]:text-xs"
+            />
+          </div>
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={t("tags.searchPlaceholder")}
             aria-label={t("tags.searchPlaceholder")}
+            data-tour="tags-search"
             className="h-7 w-40 text-xs"
           />
           {isCloud ? (
@@ -374,6 +378,10 @@ export default function Tags() {
               </Button>
             </ButtonGroup>
           )}
+          <TourButton
+            screen="tags"
+            className={buttonVariants({ variant: "ghost", size: "compact" })}
+          />
           <Button
             variant="ghost"
             size="compact"
