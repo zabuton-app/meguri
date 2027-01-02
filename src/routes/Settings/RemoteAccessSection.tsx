@@ -18,7 +18,7 @@ import { platform } from "@/lib/platform";
 import { PairAnotherMeguri } from "./PairAnotherMeguri";
 import { RemoteAdvanced } from "./RemoteAdvanced";
 import { RemoteConnect } from "./RemoteConnect";
-import { ALL_ID } from "@shared/workspaceIds";
+import { spansEveryWorkspace } from "@shared/workspaceIds";
 import type { RemoteAccessState } from "@shared/ipc/schema";
 
 const QUERY_KEY = ["remote_access"];
@@ -93,7 +93,10 @@ export function RemoteAccessSection() {
   );
 
   const shareable = useMemo(
-    () => (workspaces.data?.workspaces ?? []).filter((w) => w.id !== ALL_ID),
+    () =>
+      (workspaces.data?.workspaces ?? []).filter(
+        (w) => !spansEveryWorkspace(w.id),
+      ),
     [workspaces.data],
   );
 

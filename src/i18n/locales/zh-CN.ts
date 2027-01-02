@@ -1257,6 +1257,7 @@ export const zhCN: Catalog = {
   "tags.value.tempoFast": "快",
 
   // workspace rail
+  "workspace.home": "主页",
   "workspace.all": "全部",
   "workspace.settings": "设置",
   "workspace.edit": "编辑工作区",
@@ -1478,6 +1479,11 @@ export const zhCN: Catalog = {
   "pet.bringFailed": "无法拿来文件",
   "pet.playWatchLaterFailed": "无法播放稍后观看",
   "pet.putAwayToast": "宠物已收起。可在设置的“常规”中重新放出来。",
+  "settings.home": "主页",
+  "settings.showHome": "显示主页",
+  "settings.showHomeDesc": "在工作区顶部添加主页",
+  "settings.startOnHome": "启动时打开主页",
+  "settings.startOnHomeDesc": "{app} 启动时打开主页",
   "settings.pet": "宠物",
   "settings.petHint": "显示在窗口底部走动的宠物",
   "settings.petCharacter": "角色",

@@ -1314,6 +1314,7 @@ export const ja = {
   "tags.value.tempoFast": "速い",
 
   // ワークスペースレール
+  "workspace.home": "ホーム",
   "workspace.all": "すべて",
   "workspace.settings": "設定",
   "workspace.edit": "ワークスペースを編集",
@@ -1545,6 +1546,11 @@ export const ja = {
   "pet.bringFailed": "ファイルを持ってこられませんでした",
   "pet.playWatchLaterFailed": "「あとで見る」を再生できませんでした",
   "pet.putAwayToast": "ペットをしまいました。設定の「一般」からまた出せます",
+  "settings.home": "ホーム",
+  "settings.showHome": "ホームを表示",
+  "settings.showHomeDesc": "ワークスペースの一番上にホームを追加します",
+  "settings.startOnHome": "ホームで起動",
+  "settings.startOnHomeDesc": "{app}の起動時にホームを開きます",
   "settings.pet": "ペット",
   "settings.petHint": "ウィンドウの下を歩くペットを表示します",
   "settings.petCharacter": "キャラクター",

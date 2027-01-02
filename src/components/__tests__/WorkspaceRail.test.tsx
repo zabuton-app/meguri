@@ -146,6 +146,27 @@ describe("WorkspaceRail", () => {
     });
   });
 
+  it("lists Home first, which opens it and cannot be removed", async () => {
+    mocks.workspacesList.mockResolvedValue({
+      ...defaultWorkspacesList,
+      workspaces: [
+        { id: "__home__", path: "", label: "Home", active: false },
+        ...defaultWorkspacesList.workspaces,
+      ],
+    });
+    renderWithProviders(<WorkspaceRail />);
+    const home = await screen.findByRole("button", { name: "Home" });
+    const all = screen.getByRole("button", { name: "All" });
+    expect(
+      home.compareDocumentPosition(all) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getAllByTitle("Delete workspace")).toHaveLength(2);
+    fireEvent.click(home);
+    await waitFor(() =>
+      expect(mocks.workspaceSwitch).toHaveBeenCalledWith("__home__"),
+    );
+  });
+
   // A hook user stylesheets (custom.css) target; renaming it breaks theirs.
   it("marks the rail with data-slot for custom CSS", () => {
     const { container } = renderWithProviders(<WorkspaceRail />);

@@ -1308,6 +1308,7 @@ export const ko: Catalog = {
   "tags.value.tempoFast": "빠름",
 
   // workspace rail
+  "workspace.home": "홈",
   "workspace.all": "전체",
   "workspace.settings": "설정",
   "workspace.edit": "워크스페이스 편집",
@@ -1539,6 +1540,11 @@ export const ko: Catalog = {
   "pet.playWatchLaterFailed": "나중에 보기를 재생하지 못했습니다",
   "pet.putAwayToast":
     "펫을 넣어 두었습니다. 설정의 일반에서 다시 꺼낼 수 있습니다.",
+  "settings.home": "홈",
+  "settings.showHome": "홈 표시",
+  "settings.showHomeDesc": "워크스페이스 맨 위에 홈을 추가합니다",
+  "settings.startOnHome": "홈에서 시작",
+  "settings.startOnHomeDesc": "{app} 시작 시 홈을 엽니다",
   "settings.pet": "펫",
   "settings.petHint": "창 아래쪽을 걸어 다니는 펫을 표시합니다",
   "settings.petCharacter": "캐릭터",

@@ -8,7 +8,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { api } from "@/ipc/client";
 import { cn } from "@/lib/utils";
 import { MAX_AUTO_TAG_FOLDER_RULES, type FolderRule } from "@shared/autoTag";
-import { ALL_ID } from "@shared/workspaceIds";
+import { spansEveryWorkspace } from "@shared/workspaceIds";
 import { FolderEditor, type FolderWorkspace } from "./FolderEditor";
 import {
   MAX_ROWS,
@@ -59,7 +59,7 @@ export function FoldersTab({ state }: { state: AutoTagState }) {
     (): FolderWorkspace[] =>
       // The real ones: "All" is a view over them, not a place files are in.
       (workspacesList.data?.workspaces ?? [])
-        .filter((w) => w.id !== ALL_ID)
+        .filter((w) => !spansEveryWorkspace(w.id))
         .map((w) => ({ id: w.id, label: w.label })),
     [workspacesList.data],
   );

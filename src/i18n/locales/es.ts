@@ -1502,6 +1502,7 @@ export const es: Catalog = {
   "tags.value.tempoFast": "Rápido",
 
   // workspace rail
+  "workspace.home": "Inicio",
   "workspace.all": "Todo",
   "workspace.settings": "Ajustes",
   "workspace.edit": "Editar espacio de trabajo",
@@ -1762,6 +1763,12 @@ export const es: Catalog = {
   "pet.playWatchLaterFailed": "No se pudo reproducir Ver más tarde",
   "pet.putAwayToast":
     "La mascota se ha guardado. Puedes volver a sacarla en Ajustes, en General.",
+  "settings.home": "Inicio",
+  "settings.showHome": "Mostrar Inicio",
+  "settings.showHomeDesc":
+    "Añade Inicio al principio de los espacios de trabajo",
+  "settings.startOnHome": "Empezar en Inicio",
+  "settings.startOnHomeDesc": "Abre Inicio al arrancar {app}",
   "settings.pet": "Mascota",
   "settings.petHint":
     "Muestra la mascota que camina por la parte inferior de la ventana",

@@ -51,6 +51,7 @@ import { UpdateSection } from "./UpdateSection";
 import { AboutSection } from "./AboutSection";
 import { CssThemeSection } from "./CssThemeSection";
 import { PetCharacterSection } from "./PetCharacterSection";
+import { HomeSection } from "./HomeSection";
 import { ThemeSection } from "./ThemeSection";
 import { CustomCssSection } from "./CustomCssSection";
 import { CommandsSection } from "./CommandsSection";
@@ -393,6 +394,8 @@ export default function Settings() {
                   ))}
                 </div>
               </section>
+
+              <HomeSection />
 
               <ThemeSection />
 

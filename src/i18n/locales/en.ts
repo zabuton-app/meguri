@@ -1431,6 +1431,7 @@ export const en: Catalog = {
   "tags.value.tempoFast": "Fast",
 
   // workspace rail
+  "workspace.home": "Home",
   "workspace.all": "All",
   "workspace.settings": "Settings",
   "workspace.edit": "Edit workspace",
@@ -1680,6 +1681,11 @@ export const en: Catalog = {
   "pet.playWatchLaterFailed": "Could not play Watch Later",
   "pet.putAwayToast":
     "The pet was put away. Bring it back under General in Settings.",
+  "settings.home": "Home",
+  "settings.showHome": "Show Home",
+  "settings.showHomeDesc": "Adds Home to the top of the workspaces",
+  "settings.startOnHome": "Start on Home",
+  "settings.startOnHomeDesc": "Opens Home when {app} starts",
   "settings.pet": "Pet",
   "settings.petHint": "Shows the pet that walks along the bottom of the window",
   "settings.petCharacter": "Character",

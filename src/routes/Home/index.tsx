@@ -23,8 +23,12 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { FolderPlus, PlayCircle, Sparkles } from "lucide-react";
-import { api, events, ALL_ID, type ThumbDone } from "@/ipc/client";
-import { COLLECTION_ID_PREFIX, WATCH_LATER_ID } from "@shared/workspaceIds";
+import { api, events, type ThumbDone } from "@/ipc/client";
+import {
+  COLLECTION_ID_PREFIX,
+  WATCH_LATER_ID,
+  spansEveryWorkspace,
+} from "@shared/workspaceIds";
 import type {
   FileRow,
   SearchQuery,
@@ -209,10 +213,11 @@ export default function Home() {
   // header's pencil, drag to reorder) stays with activeCollection: local only.
   const collectionScopeId =
     activeCollection?.id ?? remoteCollectionId(status.data?.workspaceId);
-  // The active real workspace (excludes the virtual "All", which has no emoji).
+  // The active real workspace (excludes Home and "All", which have no emoji).
   const activeWorkspace =
-    workspaces.data?.workspaces.find((w) => w.active && w.id !== ALL_ID) ??
-    null;
+    workspaces.data?.workspaces.find(
+      (w) => w.active && !spansEveryWorkspace(w.id),
+    ) ?? null;
   // Snapshot the collection being edited when the dialog opens, so a background
   // workspace switch (which clears activeCollection) can't yank the dialog out
   // from under the user mid-edit and leave `pointer-events: none` stuck on <body>.
@@ -232,7 +237,7 @@ export default function Home() {
   const folderAvailable =
     (status.data?.ready ?? false) &&
     !!workspaceId &&
-    workspaceId !== ALL_ID &&
+    !spansEveryWorkspace(workspaceId) &&
     !workspaceId.startsWith(COLLECTION_ID_PREFIX) &&
     !isRemoteId(workspaceId);
   const folderView = isFolderView({ byFolder, folderAvailable, view });

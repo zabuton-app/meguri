@@ -72,6 +72,7 @@ vi.mock("@/ipc/client", () => ({
     openExternal: (...args: unknown[]) => mocks.openExternal(...args),
     workspacesList: vi.fn().mockResolvedValue({
       workspaces: [
+        { id: "__home__", path: "", label: "(untranslated)", active: false },
         { id: "__all__", path: "", label: "All", active: false },
         { id: "ws-test", path: "/m", label: "Movies", active: true },
         {
@@ -571,6 +572,16 @@ describe("prefix pages", () => {
     );
     expect(props.onSearch).not.toHaveBeenCalled();
     expect(props.onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("lists Home with the workspaces and opens it", async () => {
+    renderMenu();
+    fireEvent.change(input(), { target: { value: "ws:home" } });
+    fireEvent.click(await screen.findByText("Home"));
+    fireEvent.click(screen.getByText("Open Home"));
+    await waitFor(() =>
+      expect(mocks.workspaceSwitch).toHaveBeenCalledWith("__home__"),
+    );
   });
 
   it("searches in the workspace picked from ws:", async () => {

@@ -1507,6 +1507,7 @@ export const fr: Catalog = {
   "tags.value.tempoFast": "Rapide",
 
   // workspace rail
+  "workspace.home": "Accueil",
   "workspace.all": "Tout",
   "workspace.settings": "Paramètres",
   "workspace.edit": "Modifier l'espace de travail",
@@ -1768,6 +1769,11 @@ export const fr: Catalog = {
   "pet.playWatchLaterFailed": "Impossible de lire « À regarder plus tard »",
   "pet.putAwayToast":
     "La mascotte a été rangée. Vous pouvez la ressortir dans les Paramètres, sous Général.",
+  "settings.home": "Accueil",
+  "settings.showHome": "Afficher l’accueil",
+  "settings.showHomeDesc": "Ajoute l’accueil en haut des espaces de travail",
+  "settings.startOnHome": "Démarrer sur l’accueil",
+  "settings.startOnHomeDesc": "Ouvre l’accueil au démarrage de {app}",
   "settings.pet": "Mascotte",
   "settings.petHint":
     "Afficher la mascotte qui se promène en bas de la fenêtre",

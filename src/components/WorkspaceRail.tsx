@@ -8,6 +8,7 @@ import {
   Folder,
   FolderPlus,
   HelpCircle,
+  House,
   Keyboard,
   Pencil,
   Plus,
@@ -53,7 +54,12 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { WATCH_LATER_ID } from "@shared/workspaceIds";
+import {
+  HOME_ID,
+  WATCH_LATER_ID,
+  spansEveryWorkspace,
+} from "@shared/workspaceIds";
+import { withWorkspaceOrder } from "@/lib/workspaceOrder";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/initials";
 import { invalidateWorkspaceScoped } from "@/lib/workspaceScope";
@@ -241,9 +247,10 @@ export function WorkspaceRail() {
   // if other locked collections ever exist.
   const watchLater = allCollections.find((c) => c.id === WATCH_LATER_ID);
   const collections = allCollections.filter((c) => c.id !== WATCH_LATER_ID);
+  const homeWorkspace = list.find((w) => w.id === HOME_ID);
   const allWorkspace = list.find((w) => w.id === ALL_ID);
-  const realWorkspaces = list.filter((w) => w.id !== ALL_ID);
-  // Only real workspaces are draggable; the virtual "All" stays pinned at the top.
+  const realWorkspaces = list.filter((w) => !spansEveryWorkspace(w.id));
+  // Only real workspaces are draggable; Home and "All" stay pinned at the top.
   const sortableIds = realWorkspaces.map((w) => w.id);
   const collectionIds = collections.map((c) => c.id);
 
@@ -289,16 +296,12 @@ export function WorkspaceRail() {
     if (oldIndex < 0 || newIndex < 0) return;
     const nextIds = arrayMove(sortableIds, oldIndex, newIndex);
 
-    // Optimistically reorder the cached list (keep "All" first), then persist.
-    qc.setQueryData<WorkspacesList>(["workspaces_list"], (prev) => {
-      if (!prev) return prev;
-      const byId = new Map(prev.workspaces.map((w) => [w.id, w]));
-      const all = prev.workspaces.filter((w) => w.id === ALL_ID);
-      const reordered = nextIds
-        .map((id) => byId.get(id))
-        .filter((w): w is WorkspaceInfo => !!w);
-      return { ...prev, workspaces: [...all, ...reordered] };
-    });
+    // Optimistically reorder the cached list, then persist.
+    qc.setQueryData<WorkspacesList>(["workspaces_list"], (prev) =>
+      prev
+        ? { ...prev, workspaces: withWorkspaceOrder(prev.workspaces, nextIds) }
+        : prev,
+    );
     reorder.mutate(nextIds);
   };
 
@@ -341,6 +344,16 @@ export function WorkspaceRail() {
               ]}
               onDragEnd={onDragEnd}
             >
+              {homeWorkspace && (
+                <WorkspaceButton
+                  workspace={homeWorkspace}
+                  onClick={() => {
+                    if (!homeWorkspace.active)
+                      switchTo.mutate(homeWorkspace.id);
+                  }}
+                  t={t}
+                />
+              )}
               {allWorkspace && (
                 <WorkspaceButton
                   workspace={allWorkspace}
@@ -643,16 +656,23 @@ function WorkspaceButton({
   onRemove?: () => void;
   t: TFunc;
 }) {
-  const isAll = workspace.id === ALL_ID;
-  // "All" is pinned (not registered as a sortable item), so disable dragging for it.
+  const isHome = workspace.id === HOME_ID;
+  const pinned = spansEveryWorkspace(workspace.id);
+  const label = isHome
+    ? t("workspace.home")
+    : pinned
+      ? t("workspace.all")
+      : workspace.label;
+  // Home and "All" are pinned (not registered as sortable items), so disable
+  // dragging for them.
   // Disable drop layout animation: the optimistic cache reorder already moves the
   // item to its final slot, so animating the layout change makes it jump on drop.
   const sortable = useSortable({
     id: workspace.id,
-    disabled: isAll,
+    disabled: pinned,
     animateLayoutChanges,
   });
-  const style = isAll
+  const style = pinned
     ? undefined
     : {
         transform: CSS.Transform.toString(sortable.transform),
@@ -663,18 +683,20 @@ function WorkspaceButton({
     <button
       type="button"
       onClick={onClick}
-      title={isAll ? t("workspace.all") : workspace.path}
-      aria-label={isAll ? t("workspace.all") : workspace.label}
-      {...(isAll ? {} : sortable.attributes)}
-      {...(isAll ? {} : sortable.listeners)}
+      title={pinned ? label : workspace.path}
+      aria-label={label}
+      {...(pinned ? {} : sortable.attributes)}
+      {...(pinned ? {} : sortable.listeners)}
       className={cn(
         TILE,
         "text-sm font-semibold",
-        !isAll && "touch-none",
+        !pinned && "touch-none",
         workspace.active ? TILE_SELECTED : TILE_IDLE,
       )}
     >
-      {isAll ? (
+      {isHome ? (
+        <House className="size-5" />
+      ) : pinned ? (
         <Star className={cn("size-5", workspace.active && "fill-current")} />
       ) : workspace.emoji ? (
         <span className="text-xl leading-none">{workspace.emoji}</span>
@@ -685,7 +707,7 @@ function WorkspaceButton({
   );
   return (
     <div
-      ref={isAll ? undefined : sortable.setNodeRef}
+      ref={pinned ? undefined : sortable.setNodeRef}
       style={style}
       className={cn(
         "group relative shrink-0",

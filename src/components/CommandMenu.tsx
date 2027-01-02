@@ -19,6 +19,7 @@ import {
   HelpCircle,
   History,
   Info,
+  House,
   Layers,
   List,
   Moon,
@@ -109,7 +110,7 @@ import {
   parseNegatedSearchToken,
   TAG_SEARCH_PREFIX,
 } from "@shared/tags";
-import { WATCH_LATER_ID } from "@shared/workspaceIds";
+import { HOME_ID, WATCH_LATER_ID } from "@shared/workspaceIds";
 
 interface CommandMenuProps {
   open: boolean;
@@ -1364,7 +1365,12 @@ function SwitchPage({
       ? (list.data?.workspaces ?? []).map((w) => ({
           kind,
           switchId: w.id,
-          name: w.id === ALL_ID ? t("workspace.all") : w.label,
+          name:
+            w.id === HOME_ID
+              ? t("workspace.home")
+              : w.id === ALL_ID
+                ? t("workspace.all")
+                : w.label,
           emoji: w.emoji,
           active: w.active,
         }))
@@ -1409,6 +1415,7 @@ function SwitchItemIcon({ item }: { item: SwitchItem }) {
       </span>
     );
   }
+  if (item.switchId === HOME_ID) return <House />;
   if (item.switchId === ALL_ID) return <Layers />;
   if (item.switchId === collectionTarget(WATCH_LATER_ID)) return <Clock />;
   return item.kind === "ws" ? <FolderOpen /> : <Folder />;
