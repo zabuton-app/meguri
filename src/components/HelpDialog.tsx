@@ -1,7 +1,7 @@
 // The help list, opened with the rail's "?": the tours that can be played, each
-// with its page of the user guide, and the way to the keyboard shortcuts.
+// with its page of the user guide.
 import { useId, useRef } from "react";
-import { Keyboard, Play } from "lucide-react";
+import { Play } from "lucide-react";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,6 +25,7 @@ export function HelpDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** "?" was pressed: it opens the shortcuts from here as anywhere else. */
   onShortcuts: () => void;
 }) {
   const { t } = useI18n();
@@ -69,11 +70,11 @@ export function HelpDialog({
           pick(onShortcuts);
         }}
       >
-        <DialogHeader className="p-5 pb-2.5">
+        <DialogHeader className="border-b border-border px-5 py-4">
           <DialogTitle className="text-base">{t("help.title")}</DialogTitle>
           <DialogDescription>{t("help.description")}</DialogDescription>
         </DialogHeader>
-        <div className="flex max-h-[60vh] flex-col overflow-y-auto px-3 pt-0.5 pb-3">
+        <div className="mx-5 my-4 flex max-h-[60vh] flex-col divide-y divide-border overflow-y-auto rounded-card border border-border bg-surface">
           {helpTours().map((tour) => (
             <TourRow
               key={tour.id}
@@ -87,16 +88,6 @@ export function HelpDialog({
             />
           ))}
         </div>
-        <div className="flex flex-col border-t border-border p-3">
-          <button
-            type="button"
-            onClick={() => pick(onShortcuts)}
-            className="flex items-center gap-2.5 rounded-control px-2 py-2 text-left text-sm transition hover:bg-fg/10 hover:text-bright-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <Keyboard className="size-4 shrink-0 text-muted" />
-            {t("shortcuts.title")}
-          </button>
-        </div>
       </DialogContent>
     </Dialog>
   );
@@ -109,7 +100,7 @@ function TourRow({ tour, onPlay }: { tour: Tour; onPlay: () => void }) {
   const { guide } = tour;
   // Every row has the same buttons, so their names end with the row's.
   return (
-    <div className="flex shrink-0 items-center gap-4 px-2 py-2.5">
+    <div className="flex shrink-0 items-center gap-4 px-3 py-2.5">
       <div className="min-w-0 flex-1">
         <p id={`${id}-name`} className="text-sm font-medium">
           {t(tour.name)}

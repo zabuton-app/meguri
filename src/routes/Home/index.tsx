@@ -62,6 +62,7 @@ import {
   onApplyTagFilter,
   onOpenCommandMenu,
   onOpenHelp,
+  onOpenShortcuts,
   onSearchLibrary,
   onShowMatchingFiles,
 } from "@/lib/ui-events";
@@ -870,6 +871,7 @@ export default function Home() {
   useEffect(() => {
     const unCommand = onOpenCommandMenu(() => setCommandOpen(true));
     const unHelp = onOpenHelp(() => setHelpListOpen(true));
+    const unShortcuts = onOpenShortcuts(() => setHelpOpen(true));
     // The tag screen is a child route, so it asks the list to filter rather than
     // reaching into this component's state.
     const unApplyTags = onApplyTagFilter((tokens) =>
@@ -887,6 +889,7 @@ export default function Home() {
     return () => {
       unCommand();
       unHelp();
+      unShortcuts();
       unApplyTags();
       unSearch();
       unShow();

@@ -75,8 +75,7 @@ ouverte »_. Téléchargez la dernière version et réessayez.
 Au premier lancement, la mascotte propose aussi une courte visite de l'écran
 principal, qui commence par le choix de la langue. Passez-la avec <kbd>Esc</kbd>,
 ou relancez-la quand vous voulez depuis **Paramètres → Application → Tutoriel**.
-Le **?** de la barre latérale gauche propose d'autres visites, une par fonction,
-ainsi que les raccourcis clavier.
+Le **?** de la barre latérale gauche propose d'autres visites, une par fonction.
 
 ::: tip Vos fichiers ne risquent rien
 Meguri _lit_ les dossiers que vous ajoutez. Il ne modifie, ne déplace et ne

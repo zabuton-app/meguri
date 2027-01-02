@@ -28,7 +28,7 @@ function Host({ ready = true, screen = "home" }: HostProps) {
   }, [screen, ready, reportScreen]);
   return (
     <>
-      <div data-tour="search" ref={showOnScreen}>
+      <div data-tour="view-mode" ref={showOnScreen}>
         search
       </div>
       <button type="button" onClick={() => play(FIRST_LAUNCH_TOUR_ID)}>
@@ -118,7 +118,7 @@ describe("TourProvider", () => {
     expect(
       screen.getByRole("dialog", { name: "Choose your language" }),
     ).toBeTruthy();
-    // Language, welcome, search (the only target present) and the closing step.
+    // Language, welcome, views (the only target present) and the closing step.
     expect(progress()).toBe("1 / 4");
   });
 

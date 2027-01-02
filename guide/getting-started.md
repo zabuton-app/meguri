@@ -70,7 +70,7 @@ try again.
 On first launch the pet also offers a short tour of the main screen, starting
 with a choice of language. Skip it with <kbd>Esc</kbd>, or replay it any time
 from **Settings → App → Tutorial**. The **?** in the left sidebar lists more
-tours, one per feature, along with the keyboard shortcuts.
+tours, one per feature.
 
 ::: tip Your files are safe
 Meguri _reads_ the folders you add. It never modifies, moves, or deletes your

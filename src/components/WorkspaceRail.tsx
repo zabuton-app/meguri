@@ -57,7 +57,7 @@ import { WATCH_LATER_ID } from "@shared/workspaceIds";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/initials";
 import { invalidateWorkspaceScoped } from "@/lib/workspaceScope";
-import { openCommandMenu, openHelp } from "@/lib/ui-events";
+import { openHelp, openShortcuts } from "@/lib/ui-events";
 import { useI18n, type TFunc } from "@/i18n/I18nProvider";
 import { useFileDropTarget } from "@/hooks/useFileDropTarget";
 import { EXT_CATALOG_QUERY_KEY } from "@/hooks/useExtCatalog";
@@ -451,16 +451,15 @@ export function WorkspaceRail() {
           </div>
         </ScrollArea>
 
-        {/* Divider between the workspace list and the pinned command menu. */}
+        {/* Divider between the workspace list and the pinned app actions. */}
         <div className="h-px w-8 shrink-0 bg-border" />
 
         {/* App actions (pinned at the bottom) */}
         <button
           type="button"
-          onClick={openCommandMenu}
-          data-tour="command-menu"
-          title={`${t("command.title")} (Ctrl+K)`}
-          aria-label={t("command.title")}
+          onClick={openShortcuts}
+          title={`${t("shortcuts.title")} (?)`}
+          aria-label={t("shortcuts.title")}
           className={cn(TILE, TILE_IDLE)}
         >
           <Keyboard className="size-5" />

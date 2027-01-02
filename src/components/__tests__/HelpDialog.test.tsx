@@ -1,4 +1,4 @@
-// The help list: the tours the running version has, and the shortcuts.
+// The help list: the tours the running version has.
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
@@ -110,11 +110,11 @@ describe("HelpDialog", () => {
     );
   });
 
-  it("leads to the keyboard shortcuts", async () => {
-    const { onShortcuts } = setup();
-    fireEvent.click(screen.getByRole("button", { name: "Keyboard shortcuts" }));
-    await waitFor(() => expect(onShortcuts).toHaveBeenCalledOnce());
-    expect(screen.queryByRole("dialog", { name: "Help" })).toBeNull();
+  it("leaves the keyboard shortcuts to their own screen", () => {
+    setup();
+    expect(
+      screen.queryByRole("button", { name: "Keyboard shortcuts" }),
+    ).toBeNull();
   });
 
   // The list's own "?" handler, on window, would open them over this dialog.

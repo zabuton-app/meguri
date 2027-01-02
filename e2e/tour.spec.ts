@@ -108,7 +108,7 @@ test.describe("Tour", () => {
     await expect(discover).toBeVisible();
   });
 
-  test("the help list scrolls in a small window, between its title and the shortcuts", async ({
+  test("the help list scrolls under its title in a small window", async ({
     app,
     ready,
   }) => {
@@ -125,9 +125,6 @@ test.describe("Tour", () => {
     await expect(help.getByRole("heading", { name: "Help" })).toBeInViewport({
       ratio: 1,
     });
-    await expect(
-      help.getByRole("button", { name: "Keyboard shortcuts" }),
-    ).toBeInViewport({ ratio: 1 });
   });
 
   // Covers every tour in the list, so a new one needs no test of its own.

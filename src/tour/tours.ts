@@ -91,6 +91,12 @@ export const FIRST_LAUNCH_TOUR: Tour = {
       body: "tour.collectionsBody",
     },
     { target: "search", title: "tour.searchTitle", body: "tour.searchBody" },
+    // The search box is what opens the command menu with the mouse.
+    {
+      target: "search",
+      title: "tour.commandTitle",
+      body: "tour.commandBody",
+    },
     { target: "view-mode", title: "tour.viewTitle", body: "tour.viewBody" },
     {
       target: "discover",
@@ -98,11 +104,6 @@ export const FIRST_LAUNCH_TOUR: Tour = {
       body: "tour.discoverBody",
     },
     { target: "pet", title: "tour.petTitle", body: "tour.petBody" },
-    {
-      target: "command-menu",
-      title: "tour.commandTitle",
-      body: "tour.commandBody",
-    },
     {
       target: "settings",
       title: "tour.settingsTitle",

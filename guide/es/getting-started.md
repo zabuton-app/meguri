@@ -75,7 +75,7 @@ En el primer inicio, la mascota también te ofrece un breve recorrido por la
 pantalla principal, que empieza por elegir el idioma. Sáltatelo con
 <kbd>Esc</kbd>, o vuelve a verlo cuando quieras desde **Ajustes → Aplicación →
 Tutorial**. El **?** de la barra lateral izquierda ofrece más recorridos, uno por
-función, además de los atajos de teclado.
+función.
 
 ::: tip Tus archivos están a salvo
 Meguri _lee_ las carpetas que añades. Nunca modifica, mueve ni elimina tus
