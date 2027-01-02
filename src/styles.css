@@ -177,7 +177,7 @@
    too (src/lib/utils.ts). */
 @theme {
   --radius-panel: 1rem; /* the content panel set in the frame */
-  --radius-window: 0.75rem; /* modals and dialogs */
+  --radius-window: 0.75rem; /* modals, dialogs and the modules of Home */
   --radius-card: 0.5rem; /* cards and panels inside a window or the list */
   --radius-control: 0.375rem; /* buttons, fields, menus, popovers, badges */
   --radius-item: 0.25rem; /* menu items, small chips inside a control */
@@ -727,7 +727,7 @@ html[data-boot-fade] body {
 .home-grid > .react-grid-placeholder {
   z-index: 1;
   border: 2px dashed var(--color-primary);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-window);
   background: color-mix(in srgb, var(--color-primary) 15%, transparent);
 }
 /* Only while arranging: the modules follow a window's edge without delay. */

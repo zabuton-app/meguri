@@ -96,11 +96,11 @@ const LOOKS: Record<CardVariant, Look> = {
   },
   // Tall enough for a line of its own for the stars, under the detail.
   "row-large": {
-    picture: "my-1 ml-1 w-24 shrink-0 rounded-item @xs:w-34",
+    picture: "my-1 ml-1 w-20 shrink-0 rounded-item @3xs:w-24 @xs:w-34",
     caption: "min-w-0 flex-1 pb-6 pl-2 pr-10 pt-1",
     name: "line-clamp-2 break-words text-sm leading-5 text-fg",
     detail: "text-xs text-muted",
-    stars: "bottom-1.5 left-27 @xs:left-37",
+    stars: "bottom-1.5 left-23 @3xs:left-27 @xs:left-37",
     ...AT_END,
   },
 };
