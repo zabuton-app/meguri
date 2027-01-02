@@ -296,18 +296,24 @@ cards fit is worked out from them. Leave the `width`, `height`, `margin` and
 A paired phone also applies the CSS theme and `custom.css` themselves, over the
 colors above. It has fewer parts than the desktop:
 
-| `data-slot`        | Part on the phone                                    |
-| ------------------ | ---------------------------------------------------- |
-| `title-bar`        | The panel at the top, and the bar above an open file |
-| `workspace-rail`   | Side rail, on a tablet                               |
-| `content-panel`    | The panel the files are listed in                    |
-| `filter-bar`       | Filters                                              |
-| `search-trigger`   | The search field                                     |
-| `status-bar`       | The counts, at the bottom of the content panel       |
-| `audio-player-bar` | Audio player                                         |
-| `media-card`       | A file's thumbnail in the grid, without its name     |
-| `media-row`        | A file in the list                                   |
-| `modal-panel`      | The open file, on a tablet                           |
+| `data-slot`          | Part on the phone                                                        |
+| -------------------- | ------------------------------------------------------------------------ |
+| `title-bar`          | The panel at the top, and the bar above an open file                     |
+| `workspace-rail`     | Side rail, on a tablet                                                   |
+| `content-panel`      | The panel the files are listed in                                        |
+| `filter-bar`         | Filters                                                                  |
+| `search-trigger`     | The search field                                                         |
+| `status-bar`         | The counts, at the bottom of the content panel                           |
+| `audio-player-bar`   | Audio player                                                             |
+| `media-card`         | A file's thumbnail in the grid, without its name; on Home the whole card |
+| `media-row`          | A file in the list                                                       |
+| `modal-panel`        | The open file, on a tablet                                               |
+| `home-view`          | Home, without the bar above it                                           |
+| `home-module`        | One module, with `data-query` and `data-view` as on the desktop          |
+| `home-module-header` | Its title and its button                                                 |
+| `home-module-title`  | Its title                                                                |
+| `home-module-body`   | The box its files are arranged in                                        |
+| `home-card-caption`  | The lines under a picture on Home                                        |
 
 - On a tablet the top of the content panel holds the title and the search, and
   there is no `title-bar` but the rail.

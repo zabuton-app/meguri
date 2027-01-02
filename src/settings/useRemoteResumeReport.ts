@@ -1,4 +1,4 @@
-// "Resume playback" is kept by this window, and a phone follows it: main keeps
+// "Resume where you left off" is kept by this window, and a phone follows it: main keeps
 // the last report for phones, as it does the theme.
 import { useEffect } from "react";
 import { api } from "@/ipc/client";

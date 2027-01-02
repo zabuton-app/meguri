@@ -62,7 +62,7 @@ export interface IpcContext {
   remote: RemoteServer;
   /** The theme the renderer last reported, for phones. */
   remoteTheme: { set(t: RemoteThemeReport): void };
-  /** The window's "Resume playback" preference, for phones. */
+  /** The window's "Resume where you left off" preference, for phones. */
   remoteResume: { set(enabled: boolean): void };
   /** What the renderer plays now, for phones (#851). */
   remotePlayback: { report(r: PlaybackReport): void };

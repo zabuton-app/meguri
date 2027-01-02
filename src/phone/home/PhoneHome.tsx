@@ -57,7 +57,8 @@ export function PhoneHome({
     const observer = new ResizeObserver(measure);
     observer.observe(column);
     return () => observer.disconnect();
-  }, []);
+    // Turning a tablet swaps the whole layout, and the column with it.
+  }, [wide]);
 
   // The modules have fixed heights, so the place is there before their files.
   useLayoutEffect(() => {
@@ -66,7 +67,7 @@ export function PhoneHome({
     return () => {
       scrollTop.current = at.current;
     };
-  }, [measured, scrollTop]);
+  }, [measured, scrollTop, wide]);
 
   const body = (
     <div
@@ -75,22 +76,25 @@ export function PhoneHome({
       onScroll={(e) => {
         at.current = e.currentTarget.scrollTop;
       }}
-      className={`flex-1 p-3 ${SCREEN_SCROLL}`}
+      className={`flex-1 ${SCREEN_SCROLL}`}
     >
-      <div ref={columnRef} className="flex flex-col gap-4">
-        {measured &&
-          PHONE_MODULES.map((spec) => (
-            <PhoneHomeModule
-              key={spec.id}
-              spec={spec}
-              width={boxWidth(width)}
-              unreadable={home.unreadable}
-              watchLater={watchLater}
-              onOpen={onOpen}
-              onSeeAll={onSeeAll}
-              onMenu={openMenu}
-            />
-          ))}
+      {/* The rest of a carousel is no reason to scroll sideways. */}
+      <div className="overflow-x-clip p-3">
+        <div ref={columnRef} className="flex flex-col gap-4">
+          {measured &&
+            PHONE_MODULES.map((spec) => (
+              <PhoneHomeModule
+                key={spec.id}
+                spec={spec}
+                width={boxWidth(width)}
+                unreadable={home.unreadable}
+                watchLater={watchLater}
+                onOpen={onOpen}
+                onSeeAll={onSeeAll}
+                onMenu={openMenu}
+              />
+            ))}
+        </div>
       </div>
     </div>
   );

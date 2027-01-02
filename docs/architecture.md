@@ -844,7 +844,7 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   `{ workspaceId, input }` and runs the entry of that name in
   `REMOTE_CHANNELS` ([channels.ts](../electron/remote/channels.ts)). The
   workspace is the target: the handler opens it by ID, and an input that names
-  a different `workspaceId` is refused. `workspaces_list`, `theme_get`, `theme_css_get` and `logo_image` are the
+  a different `workspaceId` is refused. `workspaces_list`, `theme_get`, `theme_css_get`, `home_get` and `logo_image` are the
   global channels: they take no workspace (a phone cannot know an ID before
   listing them), open none, and `workspaces_list` returns the shared ones.
   The shared set comes from one function, `sharedIds`
@@ -875,7 +875,11 @@ part of the app config (`enabled`, `port`, `sharedWorkspaceIds`, `shareAll`,
   `theme_css_get` returns the picked CSS theme and `custom.css` as text, read
   from disk on each call, for the phone to apply over those colors. It is
   `phoneOnly`: a paired PC gets `404`, and it is left out of the protocol hash.
-  It is apart from `theme_get` so that a stylesheet the path scan below refuses
+  `home_get`, `phoneOnly` too, returns what the phone's Home follows: "Show
+  Home", "Start on Home", "Resume where you left off" and the shared workspaces whose
+  folder the last scan could not read. "Resume where you left off" is kept by the window,
+  which reports it over `remote_resume_report`, as it does the theme.
+  `theme_css_get` is apart from `theme_get` so that a stylesheet the path scan below refuses
   does not cost the phone its colors. The output is parsed through the
   entry's output schema, which drops fields by omission, and then scanned for
   any workspace root path. A response that still holds one fails closed with

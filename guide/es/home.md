@@ -31,6 +31,15 @@ El botón de las cuatro flechas del encabezado mueve el módulo y cambia su tama
 
 En una ventana estrecha los módulos se apilan en una columna y no se pueden organizar. Tu disposición vuelve cuando la ventana es lo bastante ancha.
 
+## Inicio en el teléfono
+
+Un teléfono o una tableta vinculados mediante el [acceso remoto](remote.md) también tienen Inicio, el primero en su lista de espacios de trabajo. Muestra las mismas cuatro selecciones en una columna, con archivos de los espacios de trabajo que compartes. Toca un archivo para abrirlo, o mantenlo pulsado para Ver más tarde, los favoritos y la valoración. Al deslizar un archivo abierto se recorre la selección de la que salió.
+
+- Sigue los ajustes de este PC: **Mostrar Inicio**, **Empezar en Inicio** y **Continuar donde lo dejaste**.
+- **Seguir viendo** y **Abiertos recientemente** muestran lo que se reprodujo y abrió en este PC. Lo que abres en el teléfono no se añade.
+- Un archivo de **Seguir viendo** empieza donde lo dejaste en este PC.
+- **Ver todo** abre la biblioteca con el nombre de esa selección entre los filtros. Toca el nombre para quitarlo.
+
 ## Ajustes
 
 En **Ajustes**, en la sección **Inicio**:

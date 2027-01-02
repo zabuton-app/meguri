@@ -187,6 +187,36 @@ describe("Home on a phone", () => {
     await card("Favorites", 21);
   });
 
+  it("fills the width of a tablet once it is turned, where it was scrolled to", async () => {
+    const listeners = new Set<() => void>();
+    const media = {
+      matches: false,
+      addEventListener: (_: string, l: () => void) => listeners.add(l),
+      removeEventListener: (_: string, l: () => void) => listeners.delete(l),
+    };
+    vi.stubGlobal("matchMedia", () => media);
+    host.suggestions = [1, 2, 3, 4, 5].map((id) => row(id));
+    render(<App />);
+    const wall = async () =>
+      within(await region("Suggestions")).getAllByRole("button", {
+        name: /^file/,
+      });
+    await card("Suggestions", 1);
+    expect(await wall()).toHaveLength(3);
+    const view = () =>
+      document.querySelector<HTMLElement>("[data-slot=home-view]")!;
+    view().scrollTop = 240;
+    fireEvent.scroll(view());
+
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(734);
+    act(() => {
+      media.matches = true;
+      listeners.forEach((l) => l());
+    });
+    expect(await wall()).toHaveLength(5);
+    expect(view().scrollTop).toBe(240);
+  });
+
   it("does not list a file that was never opened as recently opened", async () => {
     host.opened = [row(31), row(32, { lastAccessedAt: null })];
     render(<App />);
