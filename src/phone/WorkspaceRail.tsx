@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { SharedPeer } from "@shared/ipc/schema";
 import {
   ALL_ID,
+  HOME_ID,
   WATCH_LATER_ID,
   collectionIdOf,
   collectionTarget,
@@ -43,13 +44,13 @@ export function WorkspaceRail({
   const [failed, setFailed] = useState<string | null>(null);
 
   const watchLaterId = collectionTarget(WATCH_LATER_ID);
-  const all = workspaces.filter((w) => w.id === ALL_ID);
+  const pinned = workspaces.filter((w) => w.id === HOME_ID || w.id === ALL_ID);
   const watchLater = workspaces.filter((w) => w.id === watchLaterId);
   const collections = workspaces.filter(
     (w) => w.id !== watchLaterId && collectionIdOf(w.id) !== null,
   );
   const folders = workspaces.filter(
-    (w) => w.id !== ALL_ID && collectionIdOf(w.id) === null,
+    (w) => !pinned.includes(w) && collectionIdOf(w.id) === null,
   );
   // The desktop always has tiles above its divider; here it only separates
   // the workspaces from something.
@@ -79,8 +80,11 @@ export function WorkspaceRail({
         {w.emoji ? (
           <span className="text-xl leading-none">{w.emoji}</span>
         ) : (
-          (entryIcon(w.id, cn("size-5", selected && "fill-current")) ??
-          initials(w.label))
+          (entryIcon(
+            w.id,
+            // A filled house is a blot; the desktop leaves it in outline.
+            cn("size-5", selected && w.id !== HOME_ID && "fill-current"),
+          ) ?? initials(w.label))
         )}
       </button>
     );
@@ -115,7 +119,7 @@ export function WorkspaceRail({
         scrollbarClassName={RAIL_SCROLLBAR}
       >
         <div className="flex w-full flex-col items-center gap-2 pb-1">
-          {all.map(tile)}
+          {pinned.map(tile)}
           {watchLater.map(tile)}
           {collections.map(tile)}
           {divider && (

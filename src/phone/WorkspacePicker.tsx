@@ -1,8 +1,9 @@
 import { useCallback, useEffect, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Clock, Folder, Layers, Star } from "lucide-react";
+import { Clock, Folder, House, Layers, Star } from "lucide-react";
 import {
   ALL_ID,
+  HOME_ID,
   WATCH_LATER_ID,
   collectionIdOf,
   collectionTarget,
@@ -12,6 +13,7 @@ import type { SharedPeer } from "@shared/ipc/schema";
 import { api } from "@/ipc/client";
 import { useI18n, type TFunc } from "@/i18n/I18nProvider";
 import { remoteCollectionId, statusText } from "@/lib/remote";
+import { useHostHome } from "./home/useHostHome";
 import { Panel, PhoneFrame, SCREEN_SCROLL, ScreenPanel } from "./Frame";
 
 export function LoadFailed({
@@ -42,7 +44,7 @@ export function Loading() {
   return <p className="text-muted">{t("phone.loading")}</p>;
 }
 
-/** What the phone can open: a shared workspace, All, or a collection. */
+/** What the phone can open: Home, a shared workspace, All, or a collection. */
 export interface Entry {
   /** What the phone keeps as its selection: a workspace ID, or `collection:<id>`. */
   id: string;
@@ -61,15 +63,17 @@ export function entryLabel(entry: Entry): string {
 }
 
 type List = Awaited<ReturnType<typeof api.workspacesList>>;
+
 const LIST_QUERY = {
   queryKey: ["workspaces_list"],
   queryFn: api.workspacesList,
 };
 
-/** The host's All, its collections (Watch Later first), then its
+/** Home while the desktop shows it, then the host's All, its collections (Watch Later first), then its
  *  workspaces, in the rail's order (#875). */
 export function useEntries() {
   const { t } = useI18n();
+  const showHome = useHostHome().data?.show === true;
   return useQuery({
     ...LIST_QUERY,
     select: useCallback(
@@ -80,6 +84,9 @@ export function useEntries() {
           emoji: w.emoji,
         }));
         return [
+          ...(showHome && workspaces.length > 0
+            ? [{ id: HOME_ID, label: t("workspace.home") }]
+            : []),
           ...workspaces.filter((w) => w.id === ALL_ID),
           ...[
             ...d.collections.filter((c) => c.id === WATCH_LATER_ID),
@@ -93,7 +100,7 @@ export function useEntries() {
           ...workspaces.filter((w) => w.id !== ALL_ID),
         ];
       },
-      [t],
+      [t, showHome],
     ),
   });
 }
@@ -153,6 +160,7 @@ export function entryIcon(id: string, className: string): ReactNode {
   // group and the tablet rail show that as Layers.
   const remote = parseRemoteWorkspaceId(id);
   id = remote?.hostId ?? id;
+  if (id === HOME_ID) return <House className={className} aria-hidden />;
   if (id === ALL_ID)
     return remote ? (
       <Layers className={className} aria-hidden />
@@ -177,6 +185,7 @@ export function WorkspacePicker({
 }) {
   const { t, lang } = useI18n();
   const q = useEntries();
+  const home = useHostHome();
   const peers = usePeerEntries().data;
   const peerCount = peers?.reduce((n, p) => n + p.entries.length, 0) ?? 0;
   // Collections are listed too (Watch Later always is when anything is
@@ -184,10 +193,12 @@ export function WorkspacePicker({
   // workspace. Always one of the host's own: another PC may be offline.
   // The tablet opens a workspace (All first), not a collection, which the
   // rail's order would otherwise put first.
+  // Nor Home, which opens by itself only when the desktop starts on it.
+  const own = q.data?.filter((e) => e.id !== HOME_ID);
   const firstWorkspace =
-    q.data?.find((e) => collectionIdOf(e.id) === null) ?? q.data?.[0];
+    own?.find((e) => collectionIdOf(e.id) === null) ?? own?.[0];
   const auto =
-    (q.data?.length === 1 && peerCount === 0) || (pickFirst && q.data?.length)
+    (own?.length === 1 && peerCount === 0) || (pickFirst && own?.length)
       ? (firstWorkspace?.id ?? null)
       : null;
   useEffect(() => {
@@ -200,7 +211,9 @@ export function WorkspacePicker({
         <LoadFailed onRetry={() => void q.refetch()} />
       </ScreenPanel>
     );
-  if (!q.data || auto)
+  // Home comes first in the list: wait for the answer, so that it does not push
+  // the buttons down under a finger. Not for a second try after a failure.
+  if (!q.data || auto || (home.isPending && home.failureCount === 0))
     return (
       <ScreenPanel>
         <Loading />
@@ -225,6 +238,11 @@ export function WorkspacePicker({
         <span className="flex items-center gap-2">
           {entryIcon(w.id, "size-4")}
           {t("workspace.all")}
+        </span>
+      ) : w.id === HOME_ID ? (
+        <span className="flex items-center gap-2">
+          {entryIcon(w.id, "size-4")}
+          {w.label}
         </span>
       ) : w.count !== undefined ? (
         <span className="flex items-center gap-2">

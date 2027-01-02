@@ -139,6 +139,32 @@ describe("tablet layout", () => {
     expect(selectedWorkspace.get()).toBe("a");
   });
 
+  it("the rail shows Home first, and All opens when none is selected", async () => {
+    serve([ws("__all__", "All"), ws("a", "Videos"), ws("b", "Photos")]);
+    const answer = state.handler;
+    state.handler = (channel, args) =>
+      channel === "home_get"
+        ? {
+            show: true,
+            startOnHome: false,
+            resumePlayback: true,
+            unreadable: [],
+          }
+        : answer(channel, args);
+    render(<App />);
+    const rail = await screen.findByRole("navigation");
+    await within(rail).findByRole("button", { name: "Home" });
+    const tiles = within(rail).getAllByRole("button");
+    expect(tiles.map((tile) => tile.getAttribute("aria-label"))).toEqual([
+      "Home",
+      "All",
+      "Videos",
+      "Photos",
+    ]);
+    expect(tiles[0].querySelector("svg.lucide-house")).toBeTruthy();
+    expect(selectedWorkspace.get()).toBe("__all__");
+  });
+
   it("the rail shows All first", async () => {
     serve([ws("__all__", "All"), ws("a", "Videos"), ws("b", "Photos")]);
     render(<App />);

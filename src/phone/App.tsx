@@ -6,8 +6,9 @@ import type { FileRow } from "@/ipc/types";
 import { I18nProvider, useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 import { ThemeProvider } from "@/themes/ThemeProvider";
-import { ALL_ID } from "@shared/workspaceIds";
+import { ALL_ID, HOME_ID } from "@shared/workspaceIds";
 import { selectedWorkspace } from "./bridge";
+import { useHostHome } from "./home/useHostHome";
 import { createPhoneQueryClient } from "./queryClient";
 import { PhoneToaster } from "./PhoneToaster";
 import { PairPage } from "./PairPage";
@@ -43,7 +44,7 @@ import {
 function openFromUrl(): OpenFile | null {
   const params = new URLSearchParams(location.search);
   const f = Number(params.get("f"));
-  const workspaceId = params.get("w") ?? selectedWorkspace.get();
+  const workspaceId = params.get("w") ?? selectedWorkspace.scope();
   return Number.isInteger(f) && f > 0 && workspaceId
     ? { workspaceId, id: f }
     : null;
@@ -113,9 +114,12 @@ function Library({
     ? entries?.find((w) => w.id === openId.workspaceId)
     : current;
 
+  // Home is listed once its settings are here.
+  const hostHome = useHostHome();
+  const homeUnknown = workspace === HOME_ID && !hostHome.data;
   useEffect(() => {
-    if (q.data && !current) onSwitch();
-  }, [q.data, current, onSwitch]);
+    if (q.data && !current && !homeUnknown) onSwitch();
+  }, [q.data, current, homeUnknown, onSwitch]);
 
   // The phone's back button returns from a file to the grid.
   useEffect(() => {

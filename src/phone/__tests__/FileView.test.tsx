@@ -450,6 +450,7 @@ describe("FileView", () => {
       "host_get",
       "theme_get",
       "theme_css_get",
+      "home_get",
       "workspaces_list",
       "files_search",
       "file_get",
