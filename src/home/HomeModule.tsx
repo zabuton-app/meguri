@@ -130,7 +130,7 @@ export function HomeModule({
                 <RefreshCw className={cn(reloading && "animate-spin")} />
               </Button>
             )}
-            {!missing && (
+            {(suggested || filter) && (
               <Button
                 variant="ghost"
                 size="compact"

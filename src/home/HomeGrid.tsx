@@ -23,7 +23,8 @@ interface Props {
 }
 
 const HANDLES: Partial<Record<ResizeHandleAxis, string>> = {
-  e: "inset-y-0 -right-3 w-4 cursor-ew-resize after:h-10 after:w-1",
+  // Below the header, whose last button it would cover.
+  e: "top-9 bottom-0 -right-3 w-4 cursor-ew-resize after:h-10 after:w-1",
   s: "inset-x-0 -bottom-4 h-4 cursor-ns-resize after:h-1 after:w-10",
   se: "-right-3 -bottom-4 size-6 cursor-nwse-resize after:size-3 after:rounded-full",
 };

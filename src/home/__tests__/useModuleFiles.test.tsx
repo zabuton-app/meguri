@@ -193,4 +193,18 @@ describe("the suggestions", () => {
     await act(() => qc.invalidateQueries({ queryKey: SUGGESTIONS_KEY }));
     await waitFor(() => expect(result.current.files).toHaveLength(2));
   });
+
+  it("are none for a deleted smart collection, whatever another one found", async () => {
+    const qc = createTestQueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+    );
+    // No condition of its own: the same search as having none at all.
+    const all = renderHook(() => useModuleFiles("saved:all", {}), { wrapper });
+    await waitFor(() => expect(all.result.current.files).toHaveLength(1));
+    const gone = renderHook(() => useModuleFiles("saved:gone", null), {
+      wrapper,
+    });
+    expect(gone.result.current.files).toEqual([]);
+  });
 });

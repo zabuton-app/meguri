@@ -25,13 +25,7 @@ import { usePreferences } from "@/settings/PreferencesProvider";
 import { AddModuleMenu, HomeEditBar } from "./HomeEditBar";
 import { HomeGrid } from "./HomeGrid";
 import { HomeModule } from "./HomeModule";
-import {
-  addModule,
-  arrange,
-  fromGrid,
-  readingOrder,
-  removeModule,
-} from "./layout";
+import { addModule, arrange, fromGrid, removeModule, settled } from "./layout";
 import {
   HEADER_HEIGHT,
   outerHeight,
@@ -76,11 +70,12 @@ export default function HomeView({
 
   const stacked = width !== null && width < STACK_BELOW;
   const { modules: stored, save } = useHomeLayout();
-  const modules = useMemo(() => stored && readingOrder(stored), [stored]);
+  const modules = useMemo(() => stored && settled(stored), [stored]);
   // Gone with this screen: leaving Home ends it.
   const [editing, setEditing] = useState(false);
   const arranging = editing && !stacked;
   useHomeKeys(rootRef, active && !arranging);
+  useFocusOnEditing(rootRef, editing);
   const focusAfterRemoving = useFocusAfterRemoving(rootRef, modules);
 
   const onAdd = (query: HomeQueryId) => {
@@ -171,6 +166,26 @@ export default function HomeView({
       </div>
     </ScrollArea>
   );
+}
+
+/** The button that starts or ends the edit mode goes as it is pressed: the
+ *  focus moves to the first of those that take its place. */
+function useFocusOnEditing(
+  rootRef: RefObject<HTMLDivElement | null>,
+  editing: boolean,
+) {
+  const before = useRef(editing);
+  useEffect(() => {
+    if (before.current === editing) return;
+    before.current = editing;
+    rootRef.current
+      ?.querySelector<HTMLElement>(
+        editing
+          ? '[data-slot="home-edit-bar"] button'
+          : '[data-slot="home-edit"]',
+      )
+      ?.focus();
+  }, [rootRef, editing]);
 }
 
 /** A removed module takes the focused button with it: the focus goes to the

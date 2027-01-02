@@ -481,6 +481,46 @@ describe("editing Home", () => {
     expect(saved()).toEqual([]);
   });
 
+  it("keeps the focus at hand as it starts and ends", async () => {
+    setup();
+    await edit();
+    expect(document.activeElement).toBe(button("Add"));
+    fireEvent.click(button("Done"));
+    expect(document.activeElement).toBe(button("Edit Home"));
+  });
+
+  it("starts each change from the one before", async () => {
+    setup();
+    await edit();
+    for (let i = 0; i < 2; i++) {
+      fireEvent.pointerDown(button("Move or resize Suggestions"), {
+        button: 0,
+        ctrlKey: false,
+      });
+      fireEvent.click(
+        await screen.findByRole("menuitem", { name: "Narrower" }),
+      );
+      await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    }
+    expect(saved().map((layout) => layout?.[0].w)).toEqual([3, 2]);
+  });
+
+  it("closes the gap of a module that could not be read", async () => {
+    mocks.homeLayoutGet.mockResolvedValue([suggestions, { ...opened, y: 5 }]);
+    setup();
+    await edit();
+    // Where it is shown is where its menu starts from.
+    expect(place(region("Recently opened"))).toBe("0,480 1200x210");
+    fireEvent.pointerDown(button("Move or resize Recently opened"), {
+      button: 0,
+      ctrlKey: false,
+    });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Move up" }));
+    await waitFor(() =>
+      expect(place(region("Recently opened"))).toBe("0,0 1200x210"),
+    );
+  });
+
   it("offers a module when there is none", async () => {
     mocks.homeLayoutGet.mockResolvedValue([]);
     setup();

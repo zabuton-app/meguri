@@ -37,7 +37,9 @@ export function useModuleFiles(
   const search = useModuleSearch(filter);
   const suggestions = useSuggestions(suggested);
   const source = suggested ? suggestions : search;
-  const rows = source.data;
+  // With nothing to search for the disabled query still shares the cache of one
+  // without conditions.
+  const rows = suggested || filter ? source.data : undefined;
 
   // A removed workspace's files would stay among the suggestions, which are
   // not drawn again by themselves.

@@ -96,12 +96,17 @@ export function arrange(
   }
 }
 
+/** With no gap above any, as the grid shows them: one is left where a module
+ *  could not be read (parseHomeLayout). */
+export function settled(modules: readonly HomeModuleSpec[]): HomeModuleSpec[] {
+  return packed(modules, toGrid(modules));
+}
+
 export function removeModule(
   modules: readonly HomeModuleSpec[],
   id: string,
 ): HomeModuleSpec[] {
-  const left = modules.filter((m) => m.id !== id);
-  return packed(left, toGrid(left));
+  return settled(modules.filter((m) => m.id !== id));
 }
 
 function packed(
