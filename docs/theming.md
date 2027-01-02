@@ -306,7 +306,7 @@ colors above. It has fewer parts than the desktop:
 | `status-bar`         | The counts, at the bottom of the content panel                           |
 | `audio-player-bar`   | Audio player                                                             |
 | `media-card`         | A file's thumbnail in the grid, without its name; on Home the whole card |
-| `media-row`          | A file in the list                                                       |
+| `media-row`          | A file in the list, and in a list on a tablet's Home                     |
 | `modal-panel`        | The open file, on a tablet                                               |
 | `home-view`          | Home, without the bar above it                                           |
 | `home-module`        | One module, with `data-query` and `data-view` as on the desktop          |

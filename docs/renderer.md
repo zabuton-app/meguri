@@ -163,6 +163,10 @@ were when it was opened. A See all is `LibraryPage` with a `preset`, shown in
 Home's place under a history entry of its own. Only files from Continue watching
 start at their resume point, and nothing is written back.
 
+A phone shows `PHONE_MODULES`. A tablet (`useWide`) shows the desktop's layout
+out of `home_get`, settled as the desktop does and placed by a plain CSS grid, or
+in one column under `STACK_BELOW`. It is arranged only on the desktop.
+
 The **phone page** has a player of its own that follows the same rules: one
 `<audio>` element in `AudioProvider` (`src/phone/player/AudioProvider.tsx`),
 above the library, the file view and the workspace picker, and `AudioBar` over
