@@ -5,7 +5,8 @@
 // attributes on its targets, and add the strings to every locale. It then runs
 // once for everyone who has already been through (or skipped) the first-launch
 // tour; a new user is marked as having seen it when the first-launch tour ends.
-import type { TranslationKey } from "@/i18n/locales/ja";
+// Relative, so that the E2E tests can read the tours too.
+import type { TranslationKey } from "../i18n/locales/ja";
 
 export interface TourStep {
   /**
@@ -21,9 +22,37 @@ export interface TourStep {
   picker?: "language";
 }
 
+/** The screens a tour can run on, with the route that opens each. */
+export const TOUR_SCREENS = {
+  home: "/",
+  discover: "/discover",
+  "auto-tag": "/auto-tag",
+} as const;
+
+export type TourScreen = keyof typeof TOUR_SCREENS;
+
+/** "X.Y.Z" each, and both optional. */
+export interface TourVersions {
+  /** The first version that shows the tour. */
+  from?: string;
+  /**
+   * The first version that no longer shows it. Only for a feature that is
+   * being removed: when its screen changes, change the tour instead.
+   */
+  until?: string;
+}
+
 export interface Tour {
   /** Stable id stored in the seen list: never rename a shipped tour. */
   id: string;
+  /** What the help list calls it. */
+  name: TranslationKey;
+  /** The one screen it runs on. */
+  screen: TourScreen;
+  /** Versions that show it; every version when left out. */
+  versions?: TourVersions;
+  /** Leave out a step whose target is not on screen (see TourStep.target). */
+  skipMissingTargets?: boolean;
   steps: readonly TourStep[];
 }
 
@@ -31,6 +60,9 @@ export const FIRST_LAUNCH_TOUR_ID = "first-launch";
 
 export const FIRST_LAUNCH_TOUR: Tour = {
   id: FIRST_LAUNCH_TOUR_ID,
+  name: "tour.firstLaunchName",
+  screen: "home",
+  skipMissingTargets: true,
   steps: [
     // The language comes first, so the rest of the tour is in the one chosen.
     {
@@ -71,10 +103,13 @@ export const FIRST_LAUNCH_TOUR: Tour = {
   ],
 };
 
-/** Tours for features added in a release, oldest first. */
+/** The tours the help list offers, in its order. */
+export const HELP_TOURS: readonly Tour[] = [FIRST_LAUNCH_TOUR];
+
+/** Tours that start on their own once, after an update, oldest first. */
 export const FEATURE_TOURS: readonly Tour[] = [];
 
-const ALL_TOURS: readonly Tour[] = [FIRST_LAUNCH_TOUR, ...FEATURE_TOURS];
+const ALL_TOURS: readonly Tour[] = [...HELP_TOURS, ...FEATURE_TOURS];
 
 export function findTour(id: string): Tour | undefined {
   return ALL_TOURS.find((tour) => tour.id === id);

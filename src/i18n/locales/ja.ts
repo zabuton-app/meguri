@@ -1562,6 +1562,7 @@ export const ja = {
   "settings.petSizeLarge": "大",
 
   // ガイドツアー
+  "tour.firstLaunchName": "はじめての案内",
   "tour.languageTitle": "言語を選んでね",
   "tour.languageBody":
     "使う言語を選んでね。この案内もこの言語で進むよ。あとから設定でも変えられるよ",

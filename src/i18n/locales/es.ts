@@ -1780,6 +1780,7 @@ export const es: Catalog = {
   "settings.petSizeLarge": "Grande",
 
   // Guided tours
+  "tour.firstLaunchName": "Primeros pasos",
   "tour.languageTitle": "Elige tu idioma",
   "tour.languageBody":
     "Elige el idioma que quieres usar. El resto del recorrido lo seguirá, y puedes cambiarlo luego en Ajustes.",

@@ -1495,6 +1495,7 @@ export const zhCN: Catalog = {
   "settings.petSizeLarge": "大",
 
   // Guided tours
+  "tour.firstLaunchName": "新手引导",
   "tour.languageTitle": "选择语言",
   "tour.languageBody":
     "选择要使用的语言。接下来的教程也会使用该语言，之后也可以在设置中更改",

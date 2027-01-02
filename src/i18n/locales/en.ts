@@ -1697,6 +1697,7 @@ export const en: Catalog = {
   "settings.petSizeLarge": "Large",
 
   // Guided tours
+  "tour.firstLaunchName": "Getting started",
   "tour.languageTitle": "Choose your language",
   "tour.languageBody":
     "Pick the language to use. The rest of this tour follows it, and you can change it later in Settings.",

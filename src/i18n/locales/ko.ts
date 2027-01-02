@@ -1556,6 +1556,7 @@ export const ko: Catalog = {
   "settings.petSizeLarge": "크게",
 
   // Guided tours
+  "tour.firstLaunchName": "처음 시작하기",
   "tour.languageTitle": "언어를 골라 줘",
   "tour.languageBody":
     "사용할 언어를 골라 줘. 이 안내도 그 언어로 진행할게. 나중에 설정에서 바꿀 수도 있어",
