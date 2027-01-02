@@ -124,7 +124,7 @@ describe("QueryExecutor", () => {
       kind: "search",
       targets: target(),
       query: { limit: 10 },
-      refs: [{ workspaceId: "ws1", fileId: fileIds[1] }],
+      refs: [{ workspaceId: "ws1", fileId: fileIds[1], position: 0 }],
     }) as SearchResult;
     expect(scoped.items.map((f) => f.id)).toEqual([fileIds[1]]);
   });

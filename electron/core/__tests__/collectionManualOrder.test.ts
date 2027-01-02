@@ -11,7 +11,7 @@ import {
   searchCollection,
   searchCollectionManual,
   type CoreTarget,
-  type FileRef,
+  type OrderedRef,
 } from "../crossWorkspace.js";
 import type { SearchQuery, SearchResult } from "../types.js";
 import { insertFile, newDb } from "./helpers.js";
@@ -59,8 +59,12 @@ function seedWorkspace(
   return { db, ids };
 }
 
-function refsOf(wsId: string, ids: number[]): FileRef[] {
-  return ids.map((fileId) => ({ workspaceId: wsId, fileId }));
+function refsOf(wsId: string, ids: number[]): OrderedRef[] {
+  return ids.map((fileId, position) => ({
+    workspaceId: wsId,
+    fileId,
+    position,
+  }));
 }
 
 function pathsOf(res: SearchResult): string[] {
@@ -70,7 +74,7 @@ function pathsOf(res: SearchResult): string[] {
 /** Page through the manual sort, collecting every row in order. */
 function pageAll(
   cores: CoreTarget[],
-  refs: FileRef[],
+  refs: OrderedRef[],
   query: SearchQuery,
 ): string[] {
   const out: string[] = [];
@@ -135,11 +139,11 @@ describe("searchCollectionManual", () => {
     const a = seedWorkspace(3);
     const b = seedWorkspace(3);
     const cores = [coreTarget("wsA", a.db), coreTarget("wsB", b.db)];
-    const refs: FileRef[] = [
-      { workspaceId: "wsB", fileId: b.ids[2] },
-      { workspaceId: "wsA", fileId: a.ids[0] },
-      { workspaceId: "wsB", fileId: b.ids[0] },
-      { workspaceId: "wsA", fileId: a.ids[1] },
+    const refs: OrderedRef[] = [
+      { workspaceId: "wsB", fileId: b.ids[2], position: 0 },
+      { workspaceId: "wsA", fileId: a.ids[0], position: 1 },
+      { workspaceId: "wsB", fileId: b.ids[0], position: 2 },
+      { workspaceId: "wsA", fileId: a.ids[1], position: 3 },
     ];
     const res = searchCollectionManual(cores, refs, {});
     expect(res.items.map((i) => `${i.workspaceId}/${i.relPath}`)).toEqual([
@@ -221,10 +225,53 @@ describe("searchCollectionManual", () => {
     expect(pathsOf(byOffset)).toEqual(pathsOf(second));
   });
 
+  // Playing a file takes it off Watch Later while the list is being paged.
+  describe("files leave between two pages", () => {
+    /** The page after the first four, with `gone` (from 0) taken off. */
+    function nextPage(gone: number[]): string[] {
+      const { db, ids } = seedWorkspace(10);
+      const cores = [coreTarget("ws1", db)];
+      const refs = refsOf("ws1", ids);
+      const first = searchCollectionManual(cores, refs, { limit: 4 });
+      const left = refs.filter((_, i) => !gone.includes(i));
+      return pathsOf(
+        searchCollectionManual(cores, left, {
+          limit: 4,
+          cursor: first.nextCursor ?? undefined,
+        }),
+      );
+    }
+
+    it("skips none when every file shown so far is gone", () => {
+      expect(nextPage([0, 1, 2, 3])).toEqual([
+        "005.mp4",
+        "006.mp4",
+        "007.mp4",
+        "008.mp4",
+      ]);
+    });
+
+    it("goes on after them when the next one is gone too", () => {
+      expect(nextPage([0, 2, 4])).toEqual([
+        "006.mp4",
+        "007.mp4",
+        "008.mp4",
+        "009.mp4",
+      ]);
+    });
+
+    it("ends when nothing is left after them", () => {
+      expect(nextPage([4, 5, 6, 7, 8, 9])).toEqual([]);
+    });
+  });
+
   it("ignores refs whose workspace is not among the cores", () => {
     const { db, ids } = seedWorkspace(2);
     const cores = [coreTarget("ws1", db)];
-    const refs = [{ workspaceId: "gone", fileId: 999 }, ...refsOf("ws1", ids)];
+    const refs = [
+      { workspaceId: "gone", fileId: 999, position: -1 },
+      ...refsOf("ws1", ids),
+    ];
     expect(pathsOf(searchCollectionManual(cores, refs, {}))).toEqual([
       "001.mp4",
       "002.mp4",
@@ -263,6 +310,38 @@ describe("Workspaces.reorderCollectionItems", () => {
     const c = ws.collections().find((x) => x.id === id);
     return (c?.items ?? []).map((i) => i.fileId);
   }
+
+  function placesOf(ws: InstanceType<typeof Workspaces>, id: string) {
+    const c = ws.collections().find((x) => x.id === id);
+    return (c?.items ?? []).map((i) => [i.fileId, i.position]);
+  }
+
+  // What the paging of a collection's own order goes by (searchCollectionManual).
+  it("gives each file a place that outlasts the files before it, as stored", () => {
+    const { ws, id } = withCollection([1, 2, 3, 4]);
+    ws.removeFromCollection(id, "ws1", 1);
+    ws.updateCollectionMembership(
+      id,
+      [
+        { workspaceId: "ws1", fileId: 5 },
+        { workspaceId: "ws1", fileId: 6 },
+      ],
+      "add",
+    );
+    ws.reorderCollectionItems(id, [
+      { workspaceId: "ws1", fileId: 5 },
+      { workspaceId: "ws1", fileId: 2 },
+    ]);
+    const places = [
+      [5, 1],
+      [3, 2],
+      [4, 3],
+      [2, 4],
+      [6, 5],
+    ];
+    expect(placesOf(ws, id)).toEqual(places);
+    expect(placesOf(new Workspaces(), id)).toEqual(places);
+  });
 
   it("adds new files at the end so the existing order survives", () => {
     const { ws, id } = withCollection([1, 2, 3]);

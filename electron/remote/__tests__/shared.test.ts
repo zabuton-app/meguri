@@ -51,6 +51,7 @@ describe("sharedCollections", () => {
     workspaceId,
     fileId,
     addedAt: 1,
+    position: fileId,
   });
   const col = (
     id: string,
@@ -106,7 +107,7 @@ describe("sharedCollections", () => {
 
   it("collectionRefs gives the shared refs, and [] for an empty Watch Later", () => {
     expect(collectionRefs(cols, "mixed", ["a"])).toEqual([
-      { workspaceId: "a", fileId: 1 },
+      { workspaceId: "a", fileId: 1, position: 1 },
     ]);
     expect(collectionRefs(cols, WATCH_LATER_ID, ["a"])).toEqual([]);
   });

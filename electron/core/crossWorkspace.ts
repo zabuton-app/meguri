@@ -65,6 +65,12 @@ export interface FileRef {
   fileId: number;
 }
 
+/** A collection's file with its place in the collection's own order, which
+ *  stays the same as others leave it. */
+export interface OrderedRef extends FileRef {
+  position: number;
+}
+
 /** Stamp each row with its owning workspace ID (file IDs are unique only within a workspace). */
 function inject<T extends FileRow>(items: T[], wsId: string): T[] {
   for (const it of items) it.workspaceId = wsId;
@@ -233,16 +239,21 @@ function refKey(ref: { workspaceId: string; fileId: number }): string {
 }
 
 /**
- * Position in the refs array to resume from. The cursor's `offset` keeps its
- * usual meaning (global row index, which the virtualizer pads with) — that
- * diverges from the refs index as soon as a filter drops entries, so the refs
- * index rides along in the seek key's `v` slot.
+ * Index in the refs array to resume from. The cursor's `offset` keeps its
+ * usual meaning (global row index, which the virtualizer pads with), which a
+ * filter that drops entries sets apart from the refs index. The seek key's `v`
+ * slot has the place of the first ref not read yet rather than its index:
+ * playing a file takes it off Watch Later, and every index after it would then
+ * point past files never shown (#1169).
  */
-function manualRefIndex(key: SearchSeekKey | undefined): number | null {
-  if (key && key.ws === "" && typeof key.v === "number") {
-    return Math.max(0, key.v);
-  }
-  return null;
+function manualRefIndex(
+  refs: OrderedRef[],
+  key: SearchSeekKey | undefined,
+): number | null {
+  if (!key || key.ws !== "" || typeof key.v !== "number") return null;
+  const from = key.v;
+  const index = refs.findIndex((ref) => ref.position >= from);
+  return index === -1 ? refs.length : index;
 }
 
 /** Fetch the rows for one slice of refs, keyed for reordering. */
@@ -277,17 +288,17 @@ function manualRows(
   return out;
 }
 
-/** Search a collection in its own manual item order. */
+/** Search a collection in its own manual item order, which `refs` are in. */
 export function searchCollectionManual(
   cores: CoreTarget[],
-  refs: FileRef[],
+  refs: OrderedRef[],
   query: SearchQuery,
 ): SearchResult {
   const limit = Math.max(1, query.limit ?? DEFAULT_LIMIT);
   const { offset, key } = normalizeCursor(query.cursor);
-  const resume = manualRefIndex(key);
+  const resume = manualRefIndex(refs, key);
   const items: FileRow[] = [];
-  // Forward paging carries the refs index in the seek key and resumes there.
+  // Forward paging carries a ref's place in the seek key and resumes there.
   // Backward paging deliberately sends an offset-only cursor (see
   // filesSearchPreviousCursor) and expects the main process to fall back to
   // counting from the start — filters can drop refs, so the refs index and the
@@ -319,7 +330,10 @@ export function searchCollectionManual(
   return {
     items,
     nextCursor: hasMore
-      ? { offset: offset + items.length, key: { v: i, ws: "", id: 0 } }
+      ? {
+          offset: offset + items.length,
+          key: { v: refs[i].position, ws: "", id: 0 },
+        }
       : null,
   };
 }
