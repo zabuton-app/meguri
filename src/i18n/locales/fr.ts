@@ -1835,6 +1835,9 @@ export const fr: Catalog = {
   "settings.petSizeLarge": "Grande",
 
   // Guided tours
+  "tour.firstLaunchName": "Premiers pas",
+  "tour.firstLaunchDescription":
+    "Les bases : ajouter un dossier, les collections et le menu de commandes",
   "tour.languageTitle": "Choisis ta langue",
   "tour.languageBody":
     "Choisis la langue à utiliser. La suite de la visite l'utilisera, et tu pourras la changer plus tard dans les paramètres.",
@@ -1867,10 +1870,65 @@ export const fr: Catalog = {
     "Change ici le thème, la langue et plus encore. Tu peux revoir cette visite depuis l'onglet Application.",
   "tour.doneTitle": "C'est prêt",
   "tour.doneBody": "La visite est terminée. Amuse-toi bien !",
+  "help.title": "Aide",
+  "help.description":
+    "Choisissez une fonction et le compagnon vous la fait découvrir.",
+  "help.play": "Lancer",
+  "help.guideFailed": "Impossible d'ouvrir le guide",
+  "help.screen": "Comment utiliser cet écran",
+  "tour.discoveryDescription":
+    "Comment redécouvrir, un par un, les fichiers pas ouverts depuis longtemps",
+  "tour.discoveryIntroTitle": "Trouver quoi regarder",
+  "tour.discoveryIntroBody":
+    "Je choisis des fichiers au hasard dans ta bibliothèque et je te les montre un par un. Ouvre cet écran avec le bouton à étincelles, en bas à droite de la liste.",
+  "tour.discoveryOrderTitle": "Choisir l'ordre",
+  "tour.discoveryOrderBody":
+    "« Oubliés d'abord » favorise les fichiers que tu n'as pas ouverts depuis longtemps. Tu peux aussi tirer au hasard ou revoir ceux que tu as ouverts récemment.",
+  "tour.discoveryReshuffleTitle": "Tirer à nouveau",
+  "tour.discoveryReshuffleBody":
+    "Rien ne te plaît ? Appuie ici pour un nouveau tirage.",
+  "tour.viewsName": "Vues",
+  "tour.viewsDescription":
+    "Les façons de présenter la bibliothèque : grille, chronologie, graphe…",
+  "tour.viewsModesTitle": "Cinq vues",
+  "tour.viewsModesBody":
+    "Change la disposition de ta bibliothèque avec les boutons de l'en-tête (sous … quand la fenêtre est étroite). La grille est idéale pour parcourir du regard, la liste pour les détails.",
+  "tour.viewsTimelineTitle": "Chronologie",
+  "tour.viewsTimelineBody": "Les fichiers par ordre de date, jour par jour.",
+  "tour.viewsFilmstripTitle": "Pellicule",
+  "tour.viewsFilmstripBody":
+    "Vois ce que contient une vidéo sans l'ouvrir. Clique sur une image pour lire à partir de là.",
+  "tour.viewsGraphTitle": "Graphe",
+  "tour.viewsGraphBody":
+    "Les fichiers et les tags dessinés en réseau. Plus tu ajoutes de tags, plus il est intéressant.",
+  "tour.viewsFolderTitle": "Par dossier",
+  "tour.viewsFolderBody":
+    "Affiche la grille ou la liste selon tes dossiers. Ouvre un seul espace de travail pour l'utiliser.",
+  "tour.autoTagDescription":
+    "Comment définir les conditions qui étiquettent les fichiers selon leur nom ou leur dossier",
+  "tour.autoTagIntroTitle": "Des étiquettes tirées des noms",
+  "tour.autoTagIntroBody":
+    "Définis ici les conditions qui transforment les noms de fichiers et les dossiers en étiquettes. Ouvre cet écran avec le bouton à étincelles dans l'en-tête de la liste. Regarder ne change rien.",
+  "tour.autoTagRegexTitle": "Regex",
+  "tour.autoTagRegexBody":
+    "Extrais des étiquettes des noms avec un motif, comme le code du début.",
+  "tour.autoTagKeywordsTitle": "Mots-clés",
+  "tour.autoTagKeywordsBody":
+    "Choisis un mot et l'étiquette des fichiers dont le nom le contient.",
+  "tour.autoTagFoldersTitle": "Dossiers",
+  "tour.autoTagFoldersBody":
+    "Choisis un dossier et l'étiquette des fichiers qu'il contient, sous-dossiers compris.",
+  "tour.autoTagSuggestTitle": "Suggestions",
+  "tour.autoTagSuggestBody":
+    "Les mots qui reviennent souvent dans tes noms de fichiers. Commence ici si tu hésites.",
+  "tour.autoTagApplyTitle": "Quand les étiquettes sont ajoutées",
+  "tour.autoTagApplyBody":
+    "Avec « Appliquer lors de l’analyse » activé, les fichiers nouveaux ou modifiés reçoivent les leurs pendant une analyse. Pour les fichiers déjà présents, appuie sur « Appliquer aux fichiers existants ».",
   "tour.progress": "{current} / {total}",
   "tour.skip": "Passer",
   "tour.prev": "Retour",
   "tour.next": "Suivant",
+  "tour.guide": "En savoir plus dans le guide",
   "tour.done": "Terminé",
   "settings.tour": "Tutoriel",
   "settings.tourDesc": "Affiche à nouveau la visite du premier lancement",
@@ -2225,6 +2283,7 @@ export const fr: Catalog = {
   "phone.textLarger": "Plus grand",
   "phone.textReset": "Réinitialiser",
   "phone.view": "Affichage",
+  "phone.sort": "Trier",
   "phone.colName": "Nom",
   "phone.colFolder": "Dossier",
   "phone.colRating": "Note",

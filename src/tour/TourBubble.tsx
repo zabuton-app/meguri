@@ -2,9 +2,11 @@
 // it. Drawn over the pet's head while the pet is out; with the pet put away
 // it floats at the bottom of the window instead (see TourProvider).
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { ExternalLink } from "lucide-react";
 import { LANGUAGES, useI18n } from "@/i18n/I18nProvider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useOpenGuide } from "./guide";
 import { useTour } from "./TourProvider";
 
 const TOUR_BUBBLE_TITLE_ID = "tour-bubble-title";
@@ -15,6 +17,7 @@ const EDGE_GAP = 8;
 export function TourBubble({ placement }: { placement: "pet" | "floating" }) {
   const { t, lang, setLang } = useI18n();
   const tour = useTour();
+  const openGuide = useOpenGuide();
   const step = tour.step;
   const rootRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -40,6 +43,7 @@ export function TourBubble({ placement }: { placement: "pet" | "floating" }) {
   }, [step?.index]);
 
   if (!step) return null;
+  const { guide } = step;
   const isFirst = step.index === 0;
   const isLast = step.index === step.total - 1;
 
@@ -91,6 +95,16 @@ export function TourBubble({ placement }: { placement: "pet" | "floating" }) {
             </button>
           ))}
         </div>
+      )}
+      {guide && (
+        <button
+          type="button"
+          onClick={() => openGuide(guide)}
+          className="mt-2 flex items-center gap-1.5 rounded-sm text-left text-xs text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <ExternalLink className="size-3.5 shrink-0" />
+          {t("tour.guide")}
+        </button>
       )}
       <div className="mt-3 flex items-center gap-2">
         <span className="text-xs text-muted" aria-live="polite">

@@ -8,6 +8,8 @@ import { WATCH_LATER_ID } from "@shared/workspaceIds";
 import { FILE_DRAG_MIME } from "@/lib/fileDrag";
 import { dropPass, parkPass } from "@/routes/Player/detour";
 import { DISCOVER_ORDER_KEY } from "@/routes/Discover/utils";
+import { TourButton } from "@/tour/TourButton";
+import { TourProvider } from "@/tour/TourProvider";
 import {
   defaultAppStatus,
   defaultWorkspacesList,
@@ -504,5 +506,27 @@ describe("Pet", () => {
         ),
       );
     });
+  });
+
+  it("comes out from under a modal to present the tour of its screen", async () => {
+    localStorage.setItem("meguri.tours", JSON.stringify(["first-launch"]));
+    renderWithProviders(
+      <TourProvider>
+        <TourButton screen="discover" />
+        <Pet active={false} hasPool onDiscover={vi.fn()} />
+      </TourProvider>,
+    );
+    const root = () => document.querySelector("[data-pet]");
+    await waitFor(() => expect(root()).not.toBeNull());
+    expect(root()?.hasAttribute("inert")).toBe(true);
+    fireEvent.click(
+      screen.getByRole("button", { name: "How to use this screen" }),
+    );
+    await waitFor(() =>
+      expect(root()?.querySelector("[data-tour-bubble]")).not.toBeNull(),
+    );
+    expect(root()?.hasAttribute("inert")).toBe(false);
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => expect(root()?.hasAttribute("inert")).toBe(true));
   });
 });
