@@ -261,34 +261,41 @@ bounces and shows one frame per state.
 ## Tours
 
 Guided tours (`src/tour/`) highlight an element and have the pet explain it.
+[Tours](tours.md) explains how to add one; this is how they run.
 
-- **Definitions**: `tours.ts` holds each tour as data: an id and a list of
-  steps, each naming the `data-tour="<target>"` element to highlight and the
-  i18n keys for its title and body. A step without a target is shown in the
-  middle of the window; a step whose target is not on screen when the tour
-  starts (an empty library, the pet put away) is left out. A step can also
+- **Definitions**: `tours.ts` holds each tour as data: an id, a name, the screen
+  it runs on, an optional version range, and a list of steps, each naming the
+  `data-tour="<target>"` element to highlight and the i18n keys for its title
+  and body. A step without a target, or whose target is not on screen, is shown
+  with nothing highlighted. The first-launch tour leaves such steps out instead
+  (`skipMissingTargets`: an empty library, the pet put away). A step can also
   carry a `picker`: the first-launch tour opens with the language picker, so
   the rest of it runs in the chosen language. The choice goes through
   `setLang`, the same store as the setting.
+- **Starting one**: `HELP_TOURS` are listed in the help dialog
+  (`HelpDialog.tsx`, the rail's "?"), which opens the tour's screen
+  (`TOUR_SCREENS`) and calls `play(id)`. `TourButton`, in a screen's header,
+  plays that screen's tour. `availability.ts` leaves out the tours whose version
+  range does not include the running version (`window.api.appVersion`). A tour's
+  `guide` page opens from its row and from the last step (`guide.ts`).
 - **Running**: `TourProvider` uses driver.js only for the dimmed overlay and
   the cut-out (`highlight()`, with no popover of its own) and keeps the step
   itself. While a tour runs it takes the keyboard (Esc skips, the arrow keys
-  move, Tab stays on the bubble's buttons) so the list's shortcuts do not act
-  behind the overlay. Tours start only on the bare list, which Home reports
-  through `setHostReady`.
-- **Presenter**: with the pet out, `Pet.tsx` raises itself above the overlay,
-  stops wandering, hops at each step and draws `TourBubble` over its head.
-  With the pet put away, the provider draws the bubble at the bottom of the
-  window instead.
+  move, Tab stays on the bubble's buttons) so the screen's shortcuts do not act
+  behind the overlay. A tour starts only while its screen is in front, which
+  Home and `TourButton` report through `reportScreen`; one whose screen does not
+  open within a few seconds is dropped.
+- **Presenter**: with the pet out, `Pet.tsx` raises itself above the overlay
+  (and above a screen's modal), stops wandering, hops at each step and draws
+  `TourBubble` over its head. With the pet put away, the provider draws the
+  bubble at the bottom of the window instead.
 - **Seen list**: `tourStore.ts` keeps the ids of finished or skipped tours in
-  `localStorage["meguri.tours"]`. When the key is missing, any other
-  `meguri.*` key means an upgrade from a version without tours, and the
-  first-launch tour counts as seen. Feature tours (`FEATURE_TOURS`) run once
-  each, only after the first-launch tour; ending the first-launch tour marks
-  them all as seen. Settings (App tab) can replay the first-launch tour.
-
-To add a feature tour, append it to `FEATURE_TOURS`, put `data-tour` on its
-targets and add its strings to every locale.
+  `localStorage["meguri.tours"]`. Only the tours that start on their own read
+  it: the first-launch tour, then each of `FEATURE_TOURS` (none at present),
+  once each. When the key is missing, any other `meguri.*` key means an upgrade
+  from a version without tours, and the first-launch tour counts as seen. Ending
+  the first-launch tour marks the feature tours as seen. Settings (App tab) can
+  replay the first-launch tour.
 
 ## Data fetching
 

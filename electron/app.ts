@@ -101,6 +101,7 @@ import { restrictPermissions } from "./core/permissions.js";
 import {
   APP_GLYPH_ARG,
   APP_NAME_ARG,
+  APP_VERSION_ARG,
   MEDIA_ORIGIN_ARG,
   STARTUP_ORIGIN_ARG,
   extraChannelArgs,
@@ -737,6 +738,7 @@ export function startApp(options: AppOptions): void {
         additionalArguments: [
           `${APP_NAME_ARG}${options.name}`,
           `${APP_GLYPH_ARG}${options.glyph}`,
+          `${APP_VERSION_ARG}${app.getVersion()}`,
           // The media server starts before the first window and keeps its port.
           `${MEDIA_ORIGIN_ARG}${mediaOrigin() ?? ""}`,
           // Only the first window's page is part of startup (#558).

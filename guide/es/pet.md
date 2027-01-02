@@ -8,6 +8,7 @@ Un pequeño _zabuton_ (un cojín para sentarse en el suelo) en pixel art camina 
 - **Haz doble clic** en ella para abrir [Descubrir](./discovery).
 - **Haz clic derecho** en ella para ver más: reproducir la lista actual, reproducir Ver más tarde, o **Tráeme algo**, para que te traiga un archivo que merece otro vistazo: uno que pusiste en cola, que dejaste a medias, que te gustó o que todavía no has reproducido.
 - Puedes cogerla y soltarla en cualquier sitio; vuelve a caer al suelo.
+- **Explica las funciones**: elige una desde el **?** de la barra lateral izquierda, o pulsa el **?** de la parte superior de [Descubrir](./discovery) o del [etiquetado automático](./auto-tag).
 
 **Guardar** en su menú la oculta. Vuelve a mostrarla, o cambia su tamaño, en **Ajustes → General**.
 

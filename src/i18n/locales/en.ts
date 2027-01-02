@@ -1713,6 +1713,9 @@ export const en: Catalog = {
   "settings.petSizeLarge": "Large",
 
   // Guided tours
+  "tour.firstLaunchName": "Getting started",
+  "tour.firstLaunchDescription":
+    "The basics: adding a folder, collections and the command menu",
   "tour.languageTitle": "Choose your language",
   "tour.languageBody":
     "Pick the language to use. The rest of this tour follows it, and you can change it later in Settings.",
@@ -1743,10 +1746,63 @@ export const en: Catalog = {
     "Change the theme, the language and more here. You can replay this tour from the App tab.",
   "tour.doneTitle": "You're all set",
   "tour.doneBody": "That's the tour. Enjoy!",
+  "help.title": "Help",
+  "help.description": "Pick a feature and the pet shows you around it.",
+  "help.play": "Play",
+  "help.guideFailed": "Could not open the guide",
+  "help.screen": "How to use this screen",
+  "tour.discoveryDescription":
+    "How to rediscover files you have not opened in a while, one at a time",
+  "tour.discoveryIntroTitle": "Find something to watch",
+  "tour.discoveryIntroBody":
+    "I pick files from your library at random and show them one at a time. Open it with the sparkle button at the bottom right of the list.",
+  "tour.discoveryOrderTitle": "Choose the order",
+  "tour.discoveryOrderBody":
+    "Forgotten first favors files you have not opened in a while. You can also pick at random, or go back over the ones you opened recently.",
+  "tour.discoveryReshuffleTitle": "Draw again",
+  "tour.discoveryReshuffleBody": "Nothing you like? Press this for a new set.",
+  "tour.viewsName": "Views",
+  "tour.viewsDescription":
+    "Ways to lay out your library: grid, timeline, graph and more",
+  "tour.viewsModesTitle": "Five views",
+  "tour.viewsModesBody":
+    "Change how your library is laid out with the buttons in the header (under … when the window is narrow). Grid is good for browsing by eye, List for details.",
+  "tour.viewsTimelineTitle": "Timeline",
+  "tour.viewsTimelineBody": "Files in date order, day by day.",
+  "tour.viewsFilmstripTitle": "Filmstrip",
+  "tour.viewsFilmstripBody":
+    "See what is inside a video without opening it. Click a frame to play from there.",
+  "tour.viewsGraphTitle": "Graph",
+  "tour.viewsGraphBody":
+    "Files and tags drawn as a network. It gets better the more you tag.",
+  "tour.viewsFolderTitle": "By folder",
+  "tour.viewsFolderBody":
+    "Show the grid or the list as your folders. Open a single workspace to use it.",
+  "tour.autoTagDescription":
+    "How to set the conditions that tag files by their name or folder",
+  "tour.autoTagIntroTitle": "Tags from file names",
+  "tour.autoTagIntroBody":
+    "Set the conditions that turn file names and folders into tags. Open this with the sparkle button in the header of the list. Just looking around changes nothing.",
+  "tour.autoTagRegexTitle": "Regex",
+  "tour.autoTagRegexBody":
+    "Take tags out of names with a pattern, such as the code at the start.",
+  "tour.autoTagKeywordsTitle": "Keywords",
+  "tour.autoTagKeywordsBody":
+    "Choose a word and the tag for files that have it in their name.",
+  "tour.autoTagFoldersTitle": "Folders",
+  "tour.autoTagFoldersBody":
+    "Pick a folder and the tag for the files under it, subfolders included.",
+  "tour.autoTagSuggestTitle": "Suggestions",
+  "tour.autoTagSuggestBody":
+    "Words that keep coming up in your file names. Start here if you are not sure.",
+  "tour.autoTagApplyTitle": "When tags are added",
+  "tour.autoTagApplyBody":
+    "With Apply when scanning on, new and changed files get theirs during a scan. For the files you already have, press Apply to existing files.",
   "tour.progress": "{current} / {total}",
   "tour.skip": "Skip",
   "tour.prev": "Back",
   "tour.next": "Next",
+  "tour.guide": "Read more in the guide",
   "tour.done": "Done",
   "settings.tour": "Tutorial",
   "settings.tourDesc": "Show the first-launch tour again",
@@ -2089,6 +2145,7 @@ export const en: Catalog = {
   "phone.textLarger": "Larger",
   "phone.textReset": "Reset",
   "phone.view": "View",
+  "phone.sort": "Sort",
   "phone.colName": "Name",
   "phone.colFolder": "Folder",
   "phone.colRating": "Rating",

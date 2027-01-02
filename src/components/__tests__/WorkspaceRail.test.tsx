@@ -13,6 +13,7 @@ import {
   renderWithProviders,
 } from "@/test/renderWithProviders";
 import { FILE_DRAG_MIME } from "@/lib/fileDrag";
+import { onOpenHelp, onOpenShortcuts } from "@/lib/ui-events";
 import type { PeersState, PeerView } from "@shared/ipc/schema";
 
 const mocks = vi.hoisted(() => ({
@@ -192,6 +193,27 @@ describe("WorkspaceRail", () => {
     const right = renderWithProviders(<WorkspaceRail />);
     expect(right.container.querySelector('img[src="logo.png"]')).toBeNull();
     localStorage.removeItem("meguri.prefs");
+  });
+
+  it("opens the help and the keyboard shortcuts from their own buttons", () => {
+    const help = vi.fn();
+    const shortcuts = vi.fn();
+    const offHelp = onOpenHelp(help);
+    const offShortcuts = onOpenShortcuts(shortcuts);
+    try {
+      renderWithProviders(<WorkspaceRail />);
+      fireEvent.click(screen.getByRole("button", { name: "Help" }));
+      expect(help).toHaveBeenCalledOnce();
+      expect(shortcuts).not.toHaveBeenCalled();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Keyboard shortcuts" }),
+      );
+      expect(shortcuts).toHaveBeenCalledOnce();
+      expect(help).toHaveBeenCalledOnce();
+    } finally {
+      offHelp();
+      offShortcuts();
+    }
   });
 
   describe("paired PCs", () => {
