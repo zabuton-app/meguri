@@ -7,11 +7,27 @@ import { setListCounts } from "@/hooks/useListCounts";
 import { defaultAppStatus } from "@/test/fixtures";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
-const live = vi.hoisted(() => ({ listeners: 0 }));
+const live = vi.hoisted(() => ({
+  listeners: 0,
+  progress: null as ((p: Progress) => void) | null,
+}));
+interface Progress {
+  phase: string;
+  done: number;
+  total: number;
+}
 const listen = vi.hoisted(() => () => {
   live.listeners++;
   return () => {
     live.listeners--;
+  };
+});
+const listenProgress = vi.hoisted(() => (cb: (p: Progress) => void) => {
+  live.progress = cb;
+  live.listeners++;
+  return () => {
+    live.listeners--;
+    if (live.progress === cb) live.progress = null;
   };
 });
 
@@ -23,7 +39,7 @@ vi.mock("@/ipc/client", () => ({
     commandJobs: () => Promise.resolve([]),
   },
   events: {
-    onScanProgress: listen,
+    onScanProgress: listenProgress,
     onScanDone: listen,
     onWorkspaceChanged: listen,
     onCommandJobs: listen,
@@ -65,6 +81,22 @@ describe("StatusBar counts", () => {
     const [left, right] = Array.from(bar().children);
     expect(within(left as HTMLElement).queryByText(/Last scan/)).toBeNull();
     expect(within(right as HTMLElement).getByText(/Last scan/)).toBeTruthy();
+  });
+
+  it("groups the digits of the scan's counts for the app's language", async () => {
+    renderWithProviders(<StatusBar />);
+    await screen.findByText("1,234 files in total");
+    act(() => live.progress?.({ phase: "hash", done: 12345, total: 67890 }));
+    expect(await screen.findByText(/12,345\/67,890/)).toBeTruthy();
+  });
+
+  it("groups the running count while the total is not known yet", async () => {
+    renderWithProviders(<StatusBar />);
+    await screen.findByText("1,234 files in total");
+    act(() => live.progress?.({ phase: "hash", done: 12345, total: 0 }));
+    const label = await screen.findByText(/12,345/);
+    expect(label.textContent).not.toContain("/");
+    expect(label.textContent).not.toContain("12345");
   });
 
   // A cleanup that runs in the same tick as the subscription (StrictMode's
