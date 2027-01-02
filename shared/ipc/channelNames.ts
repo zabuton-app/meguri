@@ -151,6 +151,7 @@ export const INVOKE_CHANNELS = [
   "remote_open_codes",
   "remote_device_revoke",
   "remote_theme_report",
+  "remote_resume_report",
   "remote_playback_report",
   "peers_get",
   "peers_set_enabled",

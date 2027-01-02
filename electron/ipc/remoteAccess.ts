@@ -310,5 +310,6 @@ export function registerRemoteAccessHandlers(ctx: IpcContext): void {
   handle("remote_open_codes", () => remoteOpenCodes(deps));
   handle("remote_device_revoke", ({ id }) => remoteDeviceRevoke(deps, id));
   handle("remote_theme_report", (theme) => deps.theme.set(theme));
+  handle("remote_resume_report", (enabled) => ctx.remoteResume.set(enabled));
   handle("remote_playback_report", (report) => deps.playback.report(report));
 }

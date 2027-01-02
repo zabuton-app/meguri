@@ -14,6 +14,7 @@ import { LibraryMergeModal } from "@/components/LibraryMergeModal";
 import { CrashReportNotice } from "@/components/CrashReportNotice";
 import { useAppearanceAttribute } from "@/hooks/useAppearanceAttribute";
 import { useRemoteThemeReport } from "@/themes/remoteThemeReport";
+import { useRemoteResumeReport } from "@/settings/useRemoteResumeReport";
 import { useContentZoom } from "@/hooks/useContentZoom";
 import { useCssThemeStyle } from "@/hooks/useCssThemes";
 import { useCustomCssStyle } from "@/hooks/useCustomCss";
@@ -43,6 +44,7 @@ export default function App({ router }: { router: AppRouter }) {
   useConfigProblemNotifier();
   useAppearanceAttribute();
   useRemoteThemeReport();
+  useRemoteResumeReport();
   useCssThemeStyle();
   useCustomCssStyle();
   useEffect(() => markStartup("first render"), []);

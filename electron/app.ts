@@ -1105,6 +1105,8 @@ export function startApp(options: AppOptions): void {
     const pairing = new PairingCodes();
     const peerPairing = new PairingCodes();
     const remoteTheme = createRemoteThemeStore();
+    // On until the window reports otherwise, as the preference starts.
+    let resumePlayback = true;
     remote = new RemoteServer({
       cert: () => loadOrCreateCert(baseDataDir()),
       config: () => loadConfig().remoteAccess,
@@ -1203,6 +1205,11 @@ export function startApp(options: AppOptions): void {
       mediaToken: () => mediaToken,
       remote,
       remoteTheme,
+      remoteResume: {
+        set: (enabled) => {
+          resumePlayback = enabled;
+        },
+      },
       remotePlayback,
       pairing,
       peerPairing,
