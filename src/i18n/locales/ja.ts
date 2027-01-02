@@ -1605,6 +1605,35 @@ export const ja = {
     "「忘れていたもの優先」は、しばらく開いていないものを多めに出すよ。ランダムや、最近開いたものにも変えられるよ",
   "tour.discoveryReshuffleTitle": "引き直す",
   "tour.discoveryReshuffleBody": "気になるものがなければ、ここで引き直してね",
+  "tour.viewsName": "ビュー",
+  "tour.viewsModesTitle": "5つのビュー",
+  "tour.viewsModesBody":
+    "ここで並べ方を変えられるよ。眺めるならグリッド、詳しく見るならリストがおすすめ",
+  "tour.viewsTimelineTitle": "タイムライン",
+  "tour.viewsTimelineBody": "日付順に、1日ごとにまとめて並べるよ",
+  "tour.viewsFilmstripTitle": "フィルムストリップ",
+  "tour.viewsFilmstripBody":
+    "開かなくても動画の中身が見えるよ。コマを押すと、そこから再生するよ",
+  "tour.viewsGraphTitle": "グラフ",
+  "tour.viewsGraphBody":
+    "ファイルとタグのつながりを図にするよ。タグが増えるほど面白くなるよ",
+  "tour.viewsFolderTitle": "フォルダごと",
+  "tour.viewsFolderBody":
+    "グリッドとリストをフォルダごとに表示するよ。ワークスペースを1つ開いているときに使えるよ",
+  "tour.autoTagIntroTitle": "名前からタグを付ける",
+  "tour.autoTagIntroBody":
+    "ここで条件を決めると、合うファイルにタグが付くよ。見て回るだけなら何も変わらないから安心してね",
+  "tour.autoTagRegexTitle": "正規表現",
+  "tour.autoTagRegexBody":
+    "先頭の記号など、名前の決まった形からタグを取り出すよ",
+  "tour.autoTagKeywordsTitle": "キーワード",
+  "tour.autoTagKeywordsBody":
+    "言葉を決めておくと、名前にそれを含むファイルにタグを付けるよ",
+  "tour.autoTagFoldersTitle": "フォルダ",
+  "tour.autoTagFoldersBody": "フォルダの中身全部に、まとめてタグを付けるよ",
+  "tour.autoTagSuggestTitle": "候補",
+  "tour.autoTagSuggestBody":
+    "名前によく出てくる言葉を並べるよ。迷ったらここから始めてね",
   "tour.progress": "{current} / {total}",
   "tour.skip": "スキップ",
   "tour.prev": "戻る",

@@ -1,10 +1,7 @@
 // Guided tours, defined as data. A step points at the element carrying
 // `data-tour="<target>"` and names the i18n keys for what the pet says there.
-//
-// Adding a feature tour: append it to FEATURE_TOURS, put the `data-tour`
-// attributes on its targets, and add the strings to every locale. It then runs
-// once for everyone who has already been through (or skipped) the first-launch
-// tour; a new user is marked as having seen it when the first-launch tour ends.
+// How to add one: docs/tours.md.
+
 // Relative, so that the E2E tests can read the tours too.
 import type { TranslationKey } from "../i18n/locales/ja";
 
@@ -104,6 +101,39 @@ export const FIRST_LAUNCH_TOUR: Tour = {
   ],
 };
 
+const VIEWS_TOUR: Tour = {
+  id: "views",
+  name: "tour.viewsName",
+  screen: "home",
+  steps: [
+    {
+      target: "view-mode",
+      title: "tour.viewsModesTitle",
+      body: "tour.viewsModesBody",
+    },
+    {
+      target: "view-timeline",
+      title: "tour.viewsTimelineTitle",
+      body: "tour.viewsTimelineBody",
+    },
+    {
+      target: "view-filmstrip",
+      title: "tour.viewsFilmstripTitle",
+      body: "tour.viewsFilmstripBody",
+    },
+    {
+      target: "view-graph",
+      title: "tour.viewsGraphTitle",
+      body: "tour.viewsGraphBody",
+    },
+    {
+      target: "view-folder",
+      title: "tour.viewsFolderTitle",
+      body: "tour.viewsFolderBody",
+    },
+  ],
+};
+
 const DISCOVERY_TOUR: Tour = {
   id: "discovery",
   name: "discover.title",
@@ -126,8 +156,45 @@ const DISCOVERY_TOUR: Tour = {
   ],
 };
 
+const AUTO_TAG_TOUR: Tour = {
+  id: "auto-tag",
+  name: "autoTag.title",
+  screen: "auto-tag",
+  steps: [
+    {
+      title: "tour.autoTagIntroTitle",
+      body: "tour.autoTagIntroBody",
+    },
+    {
+      target: "auto-tag-regex",
+      title: "tour.autoTagRegexTitle",
+      body: "tour.autoTagRegexBody",
+    },
+    {
+      target: "auto-tag-keywords",
+      title: "tour.autoTagKeywordsTitle",
+      body: "tour.autoTagKeywordsBody",
+    },
+    {
+      target: "auto-tag-folders",
+      title: "tour.autoTagFoldersTitle",
+      body: "tour.autoTagFoldersBody",
+    },
+    {
+      target: "auto-tag-suggest",
+      title: "tour.autoTagSuggestTitle",
+      body: "tour.autoTagSuggestBody",
+    },
+  ],
+};
+
 /** The tours the help list offers, in its order. */
-export const HELP_TOURS: readonly Tour[] = [FIRST_LAUNCH_TOUR, DISCOVERY_TOUR];
+export const HELP_TOURS: readonly Tour[] = [
+  FIRST_LAUNCH_TOUR,
+  VIEWS_TOUR,
+  DISCOVERY_TOUR,
+  AUTO_TAG_TOUR,
+];
 
 /** Tours that start on their own once, after an update, oldest first. */
 export const FEATURE_TOURS: readonly Tour[] = [];

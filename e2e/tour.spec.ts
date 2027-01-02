@@ -5,6 +5,8 @@ import {
   searchTrigger,
   waitForIndexedMedia,
 } from "./fixtures/helpers";
+import { compareVersions } from "../shared/version";
+import { HELP_TOURS, tourSelector } from "../src/tour/tours";
 
 test.describe("Tour", () => {
   test("runs on first launch, can be skipped and does not come back", async ({
@@ -105,4 +107,39 @@ test.describe("Tour", () => {
     await expect(bubble).toHaveCount(0);
     await expect(discover).toBeVisible();
   });
+
+  // Covers every tour in the list, so a new one needs no test of its own.
+  for (const tour of HELP_TOURS) {
+    test(`the help list plays "${tour.id}" to the end`, async ({
+      app,
+      ready,
+    }) => {
+      const version = await app.evaluate(({ app }) => app.getVersion());
+      const { from, until } = tour.versions ?? {};
+      test.skip(
+        (!!from && compareVersions(version, from) < 0) ||
+          (!!until && compareVersions(version, until) >= 0),
+        `not for version ${version}`,
+      );
+
+      await ready.getByRole("button", { name: "Help" }).click();
+      await ready.locator(`[data-tour-id="${tour.id}"]`).click();
+      const bubble = ready.locator("[data-pet] [data-tour-bubble]");
+      for (const [i, step] of tour.steps.entries()) {
+        const at = `step ${i + 1} of "${tour.id}"`;
+        await expect(bubble, at).toContainText(
+          `${i + 1} / ${tour.steps.length}`,
+        );
+        await expect(bubble, at).toBeInViewport({ ratio: 1 });
+        if (step.target) {
+          await expect(
+            ready.locator(tourSelector(step.target)),
+            `${at}: an element with data-tour="${step.target}"`,
+          ).toBeVisible();
+        }
+        await ready.keyboard.press("ArrowRight");
+      }
+      await expect(bubble).toHaveCount(0);
+    });
+  }
 });

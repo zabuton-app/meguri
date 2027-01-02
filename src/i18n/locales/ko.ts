@@ -1600,6 +1600,35 @@ export const ko: Catalog = {
   "tour.discoveryReshuffleTitle": "다시 뽑기",
   "tour.discoveryReshuffleBody":
     "마음에 드는 게 없으면 여기를 눌러 다시 뽑아 봐",
+  "tour.viewsName": "보기",
+  "tour.viewsModesTitle": "다섯 가지 보기",
+  "tour.viewsModesBody":
+    "여기서 라이브러리의 배치를 바꿀 수 있어. 훑어볼 때는 그리드, 자세히 볼 때는 리스트가 좋아",
+  "tour.viewsTimelineTitle": "타임라인",
+  "tour.viewsTimelineBody": "날짜순으로 하루씩 묶어서 보여 줘",
+  "tour.viewsFilmstripTitle": "필름스트립",
+  "tour.viewsFilmstripBody":
+    "열지 않아도 동영상 속을 볼 수 있어. 장면을 클릭하면 거기서부터 재생해",
+  "tour.viewsGraphTitle": "그래프",
+  "tour.viewsGraphBody":
+    "파일과 태그의 연결을 그림으로 보여 줘. 태그가 많아질수록 재미있어",
+  "tour.viewsFolderTitle": "폴더별",
+  "tour.viewsFolderBody":
+    "그리드와 리스트를 폴더별로 보여 줘. 워크스페이스를 하나만 열었을 때 쓸 수 있어",
+  "tour.autoTagIntroTitle": "이름으로 태그 붙이기",
+  "tour.autoTagIntroBody":
+    "여기서 조건을 정하면 맞는 파일에 태그가 붙어. 둘러보기만 해서는 아무것도 바뀌지 않으니 안심해",
+  "tour.autoTagRegexTitle": "정규식",
+  "tour.autoTagRegexBody":
+    "맨 앞의 코드처럼 이름의 정해진 형식에서 태그를 뽑아내",
+  "tour.autoTagKeywordsTitle": "키워드",
+  "tour.autoTagKeywordsBody":
+    "단어를 정해 두면 이름에 그 단어가 있는 파일에 태그를 붙여",
+  "tour.autoTagFoldersTitle": "폴더",
+  "tour.autoTagFoldersBody": "폴더 안의 모든 파일에 한꺼번에 태그를 붙여",
+  "tour.autoTagSuggestTitle": "추천",
+  "tour.autoTagSuggestBody":
+    "파일 이름에 자주 나오는 단어를 보여 줘. 잘 모르겠으면 여기서 시작해 봐",
   "tour.progress": "{current} / {total}",
   "tour.skip": "건너뛰기",
   "tour.prev": "이전",

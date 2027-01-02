@@ -1739,6 +1739,35 @@ export const en: Catalog = {
     "Forgotten first favors files you have not opened in a while. You can also pick at random, or go back over recent ones.",
   "tour.discoveryReshuffleTitle": "Draw again",
   "tour.discoveryReshuffleBody": "Nothing you like? Press this for a new set.",
+  "tour.viewsName": "Views",
+  "tour.viewsModesTitle": "Five views",
+  "tour.viewsModesBody":
+    "Change how your library is laid out here. Grid is good for browsing by eye, List for details.",
+  "tour.viewsTimelineTitle": "Timeline",
+  "tour.viewsTimelineBody": "Files in date order, day by day.",
+  "tour.viewsFilmstripTitle": "Filmstrip",
+  "tour.viewsFilmstripBody":
+    "See what is inside a video without opening it. Click a frame to play from there.",
+  "tour.viewsGraphTitle": "Graph",
+  "tour.viewsGraphBody":
+    "Files and tags drawn as a network. It gets better the more you tag.",
+  "tour.viewsFolderTitle": "By folder",
+  "tour.viewsFolderBody":
+    "Show the grid or the list as your folders. Open a single workspace to use it.",
+  "tour.autoTagIntroTitle": "Tags from file names",
+  "tour.autoTagIntroBody":
+    "Set the conditions here, and files that match get their tags. Just looking around changes nothing.",
+  "tour.autoTagRegexTitle": "Regex",
+  "tour.autoTagRegexBody":
+    "Take tags out of names with a pattern, such as the code at the start.",
+  "tour.autoTagKeywordsTitle": "Keywords",
+  "tour.autoTagKeywordsBody":
+    "Choose a word and the tag for files that have it in their name.",
+  "tour.autoTagFoldersTitle": "Folders",
+  "tour.autoTagFoldersBody": "Tag everything under a folder at once.",
+  "tour.autoTagSuggestTitle": "Suggestions",
+  "tour.autoTagSuggestBody":
+    "Words that keep coming up in your file names. Start here if you are not sure.",
   "tour.progress": "{current} / {total}",
   "tour.skip": "Skip",
   "tour.prev": "Back",

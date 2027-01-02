@@ -1824,6 +1824,36 @@ export const es: Catalog = {
     "«Olvidados primero» da prioridad a los archivos que llevas tiempo sin abrir. También puedes elegir al azar o repasar los recientes.",
   "tour.discoveryReshuffleTitle": "Volver a sacar",
   "tour.discoveryReshuffleBody": "¿Nada te gusta? Pulsa aquí para sacar otros.",
+  "tour.viewsName": "Vistas",
+  "tour.viewsModesTitle": "Cinco vistas",
+  "tour.viewsModesBody":
+    "Cambia aquí la disposición de tu biblioteca. La cuadrícula va bien para mirar; la lista, para los detalles.",
+  "tour.viewsTimelineTitle": "Cronología",
+  "tour.viewsTimelineBody": "Los archivos por orden de fecha, día a día.",
+  "tour.viewsFilmstripTitle": "Tira",
+  "tour.viewsFilmstripBody":
+    "Mira qué contiene un vídeo sin abrirlo. Haz clic en un fotograma para reproducir desde ahí.",
+  "tour.viewsGraphTitle": "Grafo",
+  "tour.viewsGraphBody":
+    "Archivos y etiquetas dibujados como una red. Cuantas más etiquetas pongas, mejor se ve.",
+  "tour.viewsFolderTitle": "Por carpetas",
+  "tour.viewsFolderBody":
+    "Muestra la cuadrícula o la lista según tus carpetas. Abre un solo espacio de trabajo para usarlo.",
+  "tour.autoTagIntroTitle": "Etiquetas a partir de los nombres",
+  "tour.autoTagIntroBody":
+    "Define aquí las condiciones y los archivos que las cumplan recibirán sus etiquetas. Mirar no cambia nada.",
+  "tour.autoTagRegexTitle": "Regex",
+  "tour.autoTagRegexBody":
+    "Extrae etiquetas de los nombres con un patrón, como el código del principio.",
+  "tour.autoTagKeywordsTitle": "Palabras clave",
+  "tour.autoTagKeywordsBody":
+    "Elige una palabra y la etiqueta para los archivos que la lleven en el nombre.",
+  "tour.autoTagFoldersTitle": "Carpetas",
+  "tour.autoTagFoldersBody":
+    "Etiqueta de una vez todo lo que hay en una carpeta.",
+  "tour.autoTagSuggestTitle": "Sugerencias",
+  "tour.autoTagSuggestBody":
+    "Palabras que se repiten en los nombres de tus archivos. Empieza por aquí si tienes dudas.",
   "tour.progress": "{current} / {total}",
   "tour.skip": "Omitir",
   "tour.prev": "Atrás",

@@ -1833,6 +1833,36 @@ export const fr: Catalog = {
   "tour.discoveryReshuffleTitle": "Tirer à nouveau",
   "tour.discoveryReshuffleBody":
     "Rien ne te plaît ? Appuie ici pour un nouveau tirage.",
+  "tour.viewsName": "Vues",
+  "tour.viewsModesTitle": "Cinq vues",
+  "tour.viewsModesBody":
+    "Change ici la disposition de ta bibliothèque. La grille est idéale pour parcourir du regard, la liste pour les détails.",
+  "tour.viewsTimelineTitle": "Chronologie",
+  "tour.viewsTimelineBody": "Les fichiers par ordre de date, jour par jour.",
+  "tour.viewsFilmstripTitle": "Pellicule",
+  "tour.viewsFilmstripBody":
+    "Vois ce que contient une vidéo sans l'ouvrir. Clique sur une image pour lire à partir de là.",
+  "tour.viewsGraphTitle": "Graphe",
+  "tour.viewsGraphBody":
+    "Les fichiers et les tags dessinés en réseau. Plus tu ajoutes de tags, plus il est intéressant.",
+  "tour.viewsFolderTitle": "Par dossier",
+  "tour.viewsFolderBody":
+    "Affiche la grille ou la liste selon tes dossiers. Ouvre un seul espace de travail pour l'utiliser.",
+  "tour.autoTagIntroTitle": "Des tags tirés des noms",
+  "tour.autoTagIntroBody":
+    "Définis les conditions ici, et les fichiers qui y répondent reçoivent leurs tags. Regarder ne change rien.",
+  "tour.autoTagRegexTitle": "Regex",
+  "tour.autoTagRegexBody":
+    "Extrais des tags des noms avec un motif, comme le code du début.",
+  "tour.autoTagKeywordsTitle": "Mots-clés",
+  "tour.autoTagKeywordsBody":
+    "Choisis un mot et le tag des fichiers dont le nom le contient.",
+  "tour.autoTagFoldersTitle": "Dossiers",
+  "tour.autoTagFoldersBody":
+    "Ajoute un tag à tout le contenu d'un dossier en une fois.",
+  "tour.autoTagSuggestTitle": "Suggestions",
+  "tour.autoTagSuggestBody":
+    "Les mots qui reviennent souvent dans tes noms de fichiers. Commence ici si tu hésites.",
   "tour.progress": "{current} / {total}",
   "tour.skip": "Passer",
   "tour.prev": "Retour",

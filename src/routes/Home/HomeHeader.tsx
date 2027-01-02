@@ -324,6 +324,7 @@ export function HomeHeader({
                   <button
                     key={mode}
                     type="button"
+                    data-tour={`view-${mode}`}
                     onClick={() => onSetView(mode)}
                     aria-label={label}
                     aria-pressed={view === mode}
@@ -349,6 +350,7 @@ export function HomeHeader({
                 <button
                   type="button"
                   onClick={onToggleByFolder}
+                  data-tour="view-folder"
                   aria-label={t("view.folder")}
                   aria-pressed={folderView}
                   disabled={folderDisabled}
