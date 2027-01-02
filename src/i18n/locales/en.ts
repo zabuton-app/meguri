@@ -2165,6 +2165,7 @@ export const en: Catalog = {
   "phone.openLibrary": "Open your library",
   "phone.favorites": "Favorites",
   "phone.download": "Download",
+  "phone.removeCondition": "Remove {name}",
   "phone.ratingFilter": "Filter by rating",
   "phone.ratingAtLeast": {
     one: "{count} star or more",

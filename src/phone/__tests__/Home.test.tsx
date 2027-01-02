@@ -113,7 +113,7 @@ function serve(channel: string, args?: unknown): unknown {
         ...host.opened,
       ];
       return {
-        ...all.find((f) => f.id === id),
+        ...(all.find((f) => f.id === id) ?? row(id)),
         width: 1,
         height: 1,
         tags: [],
@@ -312,5 +312,175 @@ describe("Home on a phone", () => {
       state.calls.filter((c) => c.channel === "files_random"),
     ).toHaveLength(1);
     focusManager.setFocused(undefined);
+  });
+});
+
+const at = (clientX: number) => ({
+  clientX,
+  clientY: 300,
+  pointerId: 1,
+  isPrimary: true,
+});
+async function swipe(dx: number) {
+  const el = document.querySelector("[data-library] ~ * [data-stage]")!;
+  await act(async () => {
+    fireEvent.pointerDown(el, at(300));
+    fireEvent.pointerMove(el, at(300 + dx / 2));
+    fireEvent.pointerMove(el, at(300 + dx));
+    fireEvent.pointerUp(el, at(300 + dx));
+  });
+}
+/** The open file's name, in its details. */
+const openName = (name: string) =>
+  screen.findByText(name, { selector: "[data-library] ~ * *" });
+const openFile = () => document.querySelector("[data-stage]");
+
+describe("a file opened from Home", () => {
+  it("opens with a tap, and the back button returns to Home", async () => {
+    render(<App />);
+    fireEvent.click(await card("Favorites", 21));
+    await openName("file21.jpg");
+    expect(location.search).toBe("?w=a&f=21");
+    act(() => history.back());
+    await waitFor(() => expect(openFile()).toBeNull());
+    await card("Favorites", 21);
+    expect(selectedWorkspace.get()).toBe(HOME);
+  });
+
+  it("steps through the files of its module, and no further", async () => {
+    render(<App />);
+    fireEvent.click(await card("Favorites", 21));
+    await openName("file21.jpg");
+    await swipe(-200);
+    await openName("file22.jpg");
+    await swipe(-200);
+    await openName("file22.jpg");
+    expect(location.search).toBe("?w=a&f=22");
+  });
+
+  it("keeps to the files as they were when it was opened", async () => {
+    render(<App />);
+    fireEvent.click(await card("Recently opened", 31));
+    await openName("file31.jpg");
+    host.opened = [row(33), row(31)];
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    focusManager.setFocused(undefined);
+    await waitFor(() =>
+      expect(document.querySelector("[data-library]")?.innerHTML).toContain(
+        "file33",
+      ),
+    );
+    await swipe(-200);
+    await openName("file32.jpg");
+  });
+
+  it("reads Home's searches again once it closes", async () => {
+    render(<App />);
+    fireEvent.click(await card("Recently opened", 31));
+    await openName("file31.jpg");
+    host.opened = [row(33)];
+    act(() => history.back());
+    await card("Recently opened", 33);
+  });
+});
+
+const chip = () => screen.findByRole("button", { name: /^Remove / });
+const seeAll = async (module: string) => {
+  // Its files are there, so what follows is not the first search.
+  await within(await region(module)).findAllByRole("button", {
+    name: /^file/,
+  });
+  state.calls = [];
+  fireEvent.click(
+    within(await region(module)).getByRole("button", { name: "See all" }),
+  );
+};
+const last = () => searches().at(-1);
+
+describe("See all", () => {
+  it("opens the library with the module's conditions and order", async () => {
+    render(<App />);
+    await seeAll("Continue watching");
+    expect((await chip()).textContent).toBe("Continue watching");
+    await screen.findByRole("button", { name: /^file11\./ });
+    expect(last()).toMatchObject({
+      inProgress: true,
+      sort: "accessed",
+      sortDir: "desc",
+    });
+  });
+
+  it("adds what is picked to the conditions", async () => {
+    render(<App />);
+    await seeAll("Continue watching");
+    await chip();
+    fireEvent.click(screen.getByRole("button", { name: "Video" }));
+    await waitFor(() =>
+      expect(last()).toMatchObject({ inProgress: true, kinds: ["video"] }),
+    );
+    await chip();
+  });
+
+  it("takes another order, and does not keep it for the library", async () => {
+    render(<App />);
+    await seeAll("Favorites");
+    await chip();
+    fireEvent.click(screen.getByRole("button", { name: "Sort" }));
+    fireEvent.click(screen.getByRole("button", { name: "Name" }));
+    await waitFor(() =>
+      expect(last()).toMatchObject({ favorite: true, sort: "name" }),
+    );
+    expect(localStorage.getItem("meguri-phone-sort")).toBeNull();
+  });
+
+  it("returns to the library's own order without the chip, keeping the filters", async () => {
+    render(<App />);
+    await seeAll("Continue watching");
+    fireEvent.click(await screen.findByRole("button", { name: "Video" }));
+    fireEvent.click(await chip());
+    await waitFor(() =>
+      expect(last()).toMatchObject({ kinds: ["video"], sort: "added" }),
+    );
+    expect(last()).not.toHaveProperty("inProgress");
+    expect(screen.queryByRole("button", { name: /^Remove / })).toBeNull();
+  });
+
+  it("goes back to Home where it was scrolled to", async () => {
+    render(<App />);
+    await region("Favorites");
+    const view = () =>
+      document.querySelector<HTMLElement>("[data-slot=home-view]")!;
+    view().scrollTop = 240;
+    fireEvent.scroll(view());
+    await seeAll("Favorites");
+    await chip();
+    expect(view()).toBeNull();
+    act(() => history.back());
+    await region("Favorites");
+    expect(view().scrollTop).toBe(240);
+  });
+
+  it("goes back from a file to See all, then to Home", async () => {
+    render(<App />);
+    await seeAll("Favorites");
+    fireEvent.click(await screen.findByRole("button", { name: /^file21\./ }));
+    await openName("file21.jpg");
+    act(() => history.back());
+    await waitFor(() => expect(openFile()).toBeNull());
+    await chip();
+    act(() => history.back());
+    await region("Favorites");
+  });
+
+  it("is not offered for the suggestions", async () => {
+    render(<App />);
+    expect(
+      within(await region("Suggestions")).queryByRole("button", {
+        name: "See all",
+      }),
+    ).toBeNull();
   });
 });

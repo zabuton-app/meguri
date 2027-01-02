@@ -2258,6 +2258,7 @@ export const es: Catalog = {
   "phone.openLibrary": "Abrir tu biblioteca",
   "phone.favorites": "Favoritos",
   "phone.download": "Descargar",
+  "phone.removeCondition": "Quitar {name}",
   "phone.ratingFilter": "Filtrar por valoración",
   "phone.ratingAtLeast": {
     one: "{count} estrella o más",

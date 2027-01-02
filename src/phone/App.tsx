@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 // Before ./bridge, which replaces window.api: the tests stub it first.
 import "@/ipc/client";
 import type { FileRow } from "@/ipc/types";
 import { I18nProvider, useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
+import {
+  QUERY_FILTERS,
+  QUERY_TITLES,
+  type BuiltInQuery,
+  type HomeQueryId,
+} from "@/home/modules";
 import { ThemeProvider } from "@/themes/ThemeProvider";
 import { ALL_ID, HOME_ID } from "@shared/workspaceIds";
 import { selectedWorkspace } from "./bridge";
@@ -63,6 +69,10 @@ const FILE_BACKDROP = "fixed inset-0 z-10 bg-black/50";
 /* eslint-enable no-restricted-syntax */
 const FILE_PANEL = `${PANEL_SURFACE} fixed inset-6 overflow-y-auto scroll-pt-14 text-fg`;
 
+/** What the page keeps in a history entry: the open file ({@link openFromUrl}
+ *  reads the URL), a file's menu, or the module whose See all is shown. */
+type HistoryState = { f?: number; menu?: true; seeAll?: HomeQueryId } | null;
+
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable ||
@@ -97,6 +107,8 @@ function Library({
   // The video a step from the OS media controls opened while playing, which
   // carries on playing.
   const [playOnOpen, setPlayOnOpen] = useState<OpenFile | null>(null);
+  // The module of Home whose files fill the library, in Home's place.
+  const [seeAll, setSeeAll] = useState<HomeQueryId | null>(null);
   const q = useEntries();
   const peers = usePeerEntries().data;
   // The host's entries, then the other PCs'.
@@ -126,11 +138,26 @@ function Library({
   useEffect(() => {
     const onPop = () => {
       setPlayOnOpen(null);
-      setOpenId(openFromUrl());
+      const file = openFromUrl();
+      setOpenId(file);
+      const entry = history.state as HistoryState;
+      // A file and a menu lie over whichever of the two is shown.
+      if (!file && !entry?.menu) setSeeAll(entry?.seeAll ?? null);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
+
+  // Read again as a file closes: what was opened on the desktop moves on.
+  const queryClient = useQueryClient();
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (wasOpen.current && !openId && workspace === HOME_ID)
+      void queryClient.invalidateQueries({
+        queryKey: ["files_search", HOME_ID],
+      });
+    wasOpen.current = openId !== null;
+  }, [openId, workspace, queryClient]);
 
   const resultsRef = useRef<ResultsHandle | null>(null);
   // The file screen's scroller: the screen on the phone, the dialog on the tablet.
@@ -212,6 +239,27 @@ function Library({
     [openAudio],
   );
 
+  const openFromHome = (file: FileRow, files: FileRow[]) => {
+    // As they are now: a step keeps to what was on screen, whatever the module
+    // lists by then.
+    resultsRef.current = {
+      files,
+      hasMore: false,
+      loadMore: () => Promise.resolve(files),
+    };
+    history.pushState(
+      { f: file.id },
+      "",
+      `?w=${encodeURIComponent(file.workspaceId)}&f=${file.id}`,
+    );
+    openFromList(file);
+  };
+
+  const openSeeAll = (query: HomeQueryId) => {
+    history.pushState({ seeAll: query }, "");
+    setSeeAll(query);
+  };
+
   const openPlaying = useCallback((file: FileRow) => {
     const { workspaceId, id } = file;
     history.pushState(
@@ -287,6 +335,11 @@ function Library({
       <AudioBar wide={wide} onOpen={openPlaying} />
     </>
   );
+  // Home's See all is the library its searches go to.
+  const library =
+    (workspace === HOME_ID &&
+      entries?.find((w) => w.id === selectedWorkspace.scope())) ||
+    current;
   const switchWorkspace = (entries?.length ?? 0) > 1 ? onSwitch : undefined;
   return (
     <>
@@ -311,24 +364,35 @@ function Library({
               workspaces={q.data ?? []}
               peers={peers?.map((p) => p.peer) ?? []}
               current={workspace}
-              onSelect={onSelect}
+              onSelect={(id) => {
+                setSeeAll(null);
+                onSelect(id);
+              }}
             />
           )}
-          {workspace === HOME_ID && hostHome.data ? (
+          {workspace === HOME_ID && !seeAll && hostHome.data ? (
             <PhoneHome
               home={hostHome.data}
-              onOpen={() => {}}
-              onSeeAll={() => {}}
+              onOpen={openFromHome}
+              onSeeAll={openSeeAll}
               nowPlaying={nowPlaying}
               onSwitchWorkspace={switchWorkspace}
               scrollTop={homeScrollTop}
             />
           ) : (
             <LibraryPage
-              key={workspace}
-              workspaceId={workspace}
+              key={seeAll ?? workspace}
+              workspaceId={library.id}
               label={
-                workspace === ALL_ID ? t("workspace.all") : entryLabel(current)
+                library.id === ALL_ID ? t("workspace.all") : entryLabel(library)
+              }
+              preset={
+                seeAll
+                  ? {
+                      title: t(QUERY_TITLES[seeAll as BuiltInQuery]),
+                      query: QUERY_FILTERS[seeAll as BuiltInQuery] ?? {},
+                    }
+                  : undefined
               }
               peer={peer}
               onOpen={openFromList}
