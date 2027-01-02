@@ -729,12 +729,10 @@ offered too: the view's own tags come first, and the rest are marked as held in
 other workspaces only. Past the catalog's cap the view's own tags are the ones
 kept (`prefer`).
 
-The tag management screen's rename, merge and delete fan out over the
-workspaces in view — every workspace in `All` and in collections — and each
-database resolves the names by `tagIdentityKey()`, so `Trip` in one workspace
-and `trip` in another are renamed, merged or deleted together. An operation
-that an auto-tagging condition reaches runs in every workspace (see
-[Auto tagging](#auto-tagging)).
+The tag management screen lists tags and file counts for the current view.
+Renaming, merging or deleting a tag applies to every workspace. Each
+database resolves names by `tagIdentityKey()`, so `Trip` in one workspace
+and `trip` in another are renamed, merged or deleted together.
 
 ## Derived tags
 
