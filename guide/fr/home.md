@@ -1,5 +1,9 @@
 # Accueil
 
+::: info
+L'accueil n'est pas dans la v0.19.0. Il arrivera avec la prochaine version.
+:::
+
 **Accueil** est le bouton placé au-dessus des espaces de travail, pour les moments où vous ne cherchez aucun fichier en particulier. Au lieu d'une longue liste, il présente quelques petites sélections tirées de tous les espaces de travail de ce PC :
 
 - **Suggestions** : un mur d'images et de vidéos, qui privilégie ce que vous n'avez jamais ouvert ou pas ouvert depuis des mois. Elles restent les mêmes jusqu'à ce que vous quittiez Meguri : ce qui a attiré votre regard est encore là à votre retour. Le bouton d'actualisation à côté du titre en tire de nouvelles.

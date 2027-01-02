@@ -68,8 +68,8 @@ to normal.
 ## Public API
 
 A stylesheet can rely on the following. Anything else — Tailwind class names,
-the DOM structure, attributes of the UI library — may change in any release
-without notice.
+the DOM structure, attributes of the UI library, a `data-slot` that is not
+listed here — may change in any release without notice.
 
 - The `--c-*` color variables
 - The `data-slot` values listed below
