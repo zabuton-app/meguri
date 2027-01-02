@@ -319,6 +319,7 @@ export const es: Catalog = {
   "home.view.wall": "Mural de fotos",
   "home.view.carousel": "Carrusel",
   "home.view.grid": "Cuadrícula",
+  "home.view.list": "Lista",
   "home.edit.query": "Qué mostrar",
   "home.edit.view": "Cómo mostrarlo",
   "home.edit.arrange": "Mover o cambiar el tamaño de {name}",

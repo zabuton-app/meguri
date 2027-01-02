@@ -320,6 +320,7 @@ export const fr: Catalog = {
   "home.view.wall": "Mur de photos",
   "home.view.carousel": "Carrousel",
   "home.view.grid": "Grille",
+  "home.view.list": "Liste",
   "home.edit.query": "Contenu à afficher",
   "home.edit.view": "Mode d’affichage",
   "home.edit.arrange": "Déplacer ou redimensionner {name}",

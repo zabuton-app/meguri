@@ -36,7 +36,32 @@ interface Props {
   onShown?: (file: FileRow) => void;
 }
 
-const BUTTON = "absolute right-1 z-10 rounded-item bg-bg/70 p-1";
+// The heart and the clock: one above the other on a picture, and side by side at
+// the end of a row, which keeps the room for them.
+const BUTTONS = {
+  card: {
+    favorite: "absolute right-1 top-1 z-10 rounded-item bg-bg/70 p-1",
+    watchLater: "absolute right-1 top-9 z-10 rounded-item bg-bg/70 p-1",
+  },
+  row: {
+    favorite: "absolute inset-y-0 right-2 z-10 my-auto size-6",
+    watchLater: "absolute inset-y-0 right-8 z-10 my-auto size-6",
+  },
+};
+/** Under the name; the line of detail leaves the room for them. */
+const STARS: Record<CardVariant, string> = {
+  caption: "bottom-1.5 left-2",
+  overlay: "bottom-1.5 left-1 rounded-item bg-bg/70 px-1",
+  // The second of two centered lines, past the picture.
+  row: "left-17 top-1/2",
+};
+const CAPTION: Record<CardVariant, string> = {
+  caption: "border-t border-border px-2 py-1.5",
+  // Dark in every theme, as it lies on a picture.
+  overlay:
+    "pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-black/40 px-2 py-1.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100",
+  row: "min-w-0 flex-1 justify-center pl-2 pr-16",
+};
 
 export const HomeCard = memo(function HomeCard({
   file,
@@ -56,6 +81,8 @@ export const HomeCard = memo(function HomeCard({
   // A heart a menu just took off stays for its settle (see lib/fileFxStore).
   const favoriteFxLive = useFavoriteFxLive(file);
   const pinnedFavorite = !!file.favorite || favoriteFxLive;
+  const row = variant === "row";
+  const buttons = BUTTONS[row ? "row" : "card"];
   const queued = watchLater.has(file.workspaceId, file.id);
   const name = fileNameOf(file.relPath);
 
@@ -74,7 +101,7 @@ export const HomeCard = memo(function HomeCard({
   return (
     <div
       // The name of a file in the list, so that a theme for those fits here.
-      data-slot="media-card"
+      data-slot={row ? "media-row" : "media-card"}
       data-file-key={mediaSortId(file)}
       onMouseEnter={handlers.onMouseEnter}
       onMouseLeave={handlers.onMouseLeave}
@@ -86,7 +113,12 @@ export const HomeCard = memo(function HomeCard({
         handlers.onBlur(e);
         if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
       }}
-      className="group relative flex h-full flex-col overflow-hidden rounded-card border border-border bg-surface transition-colors hover:border-border-strong"
+      className={cn(
+        "group relative flex h-full flex-col overflow-hidden rounded-card transition-colors",
+        row
+          ? "@container hover:bg-fg/10"
+          : "border border-border bg-surface hover:border-border-strong",
+      )}
     >
       <HashLink
         to={fileHref(file.id, file.workspaceId)}
@@ -95,14 +127,25 @@ export const HomeCard = memo(function HomeCard({
         draggable={false}
         aria-label={name}
         // The ring is drawn over the picture (see MediaCard).
-        className="flex min-h-0 flex-1 flex-col rounded-[inherit] outline-none after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary"
+        className={cn(
+          "flex min-h-0 flex-1 rounded-[inherit] outline-none after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary",
+          !row && "flex-col",
+        )}
       >
         <span
           data-slot="home-card-picture"
-          className="group/thumb relative block min-h-0 flex-1 overflow-hidden bg-overlay text-muted"
+          className={cn(
+            "group/thumb relative block overflow-hidden bg-overlay text-muted",
+            row ? "my-1 ml-1 w-14 shrink-0 rounded-item" : "min-h-0 flex-1",
+          )}
         >
-          <MediaThumbnail file={file} mediaBase={mediaBase} />
-          {hasTimeline(file.kind) && !!file.duration && (
+          <MediaThumbnail
+            file={file}
+            mediaBase={mediaBase}
+            fallbackIconSize={row ? "size-4" : undefined}
+            showPlayOverlay={!row}
+          />
+          {!row && hasTimeline(file.kind) && !!file.duration && (
             <span
               className={cn(
                 "absolute rounded-item bg-bg/70 px-1 text-2xs text-fg",
@@ -115,19 +158,13 @@ export const HomeCard = memo(function HomeCard({
         </span>
         <span
           data-slot="home-card-caption"
-          className={cn(
-            "flex flex-col px-2 py-1.5",
-            variant === "caption"
-              ? "border-t border-border"
-              : // Dark in every theme, as it lies on a picture.
-                "pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-black/40 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100",
-          )}
+          className={cn("flex flex-col", CAPTION[variant])}
         >
           <span
             title={file.relPath}
             className={cn(
               "truncate text-xs",
-              variant === "caption" ? "text-fg" : "text-white",
+              variant === "overlay" ? "text-white" : "text-fg",
             )}
           >
             {name}
@@ -136,8 +173,9 @@ export const HomeCard = memo(function HomeCard({
             className={cn(
               // Beside the stars, which are outside the link. Keeps its line
               // without a detail, for them.
-              "min-h-4 truncate pl-20 text-right text-2xs leading-4",
-              variant === "caption" ? "text-muted" : "text-white/80",
+              "min-h-4 truncate text-2xs leading-4",
+              row ? "@xs:pl-20" : "pl-20 text-right",
+              variant === "overlay" ? "text-white/80" : "text-muted",
             )}
           >
             {detail}
@@ -153,7 +191,7 @@ export const HomeCard = memo(function HomeCard({
           workspaceId={file.workspaceId}
           favorite={file.favorite}
           tabIndex={hot ? undefined : -1}
-          className={cn(BUTTON, "top-1", !pinnedFavorite && "card-control-in")}
+          className={cn(buttons.favorite, !pinnedFavorite && "card-control-in")}
         />
       )}
       {(hot || queued) && (
@@ -163,17 +201,17 @@ export const HomeCard = memo(function HomeCard({
           workspaceId={file.workspaceId}
           watchLater={watchLater}
           tabIndex={hot ? undefined : -1}
-          className={cn(BUTTON, "top-9", !queued && "card-control-in")}
+          className={cn(buttons.watchLater, !queued && "card-control-in")}
         />
       )}
       {/* A picture of the wall is left clear until it is rated or in use. */}
-      {(variant === "caption" || file.rating > 0 || hot) && (
+      {(variant !== "overlay" || file.rating > 0 || hot) && (
         <div
           className={cn(
             "absolute z-10 flex h-4 items-center",
-            variant === "caption"
-              ? "bottom-1.5 left-2"
-              : "bottom-1.5 left-1 rounded-item bg-bg/70 px-1",
+            STARS[variant],
+            // A narrow row has no room for both (the list drops its stars too).
+            row && detail && "hidden @xs:flex",
           )}
         >
           {hot ? (

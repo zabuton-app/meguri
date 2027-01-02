@@ -236,13 +236,11 @@ function useHomeKeys(
     const modules = [
       ...root.querySelectorAll<HTMLElement>('[data-slot="home-module"]'),
     ]
-      .map((m) => [
-        ...m.querySelectorAll<HTMLElement>('[data-slot="media-card"] > a'),
-      ])
+      .map((m) => [...m.querySelectorAll<HTMLElement>("[data-file-key] > a")])
       .filter((links) => links.length > 0);
 
     const at = document.activeElement;
-    const card = at?.closest('[data-slot="media-card"]');
+    const card = at?.closest("[data-file-key]");
     const row = modules.findIndex((links) =>
       links.some((link) => link.parentElement === card),
     );
@@ -267,9 +265,12 @@ function useHomeKeys(
       return;
     }
     const links = modules[row];
+    const index = links.findIndex((l) => l.parentElement === card);
+    // A list goes on downwards: its rows come before the next module.
+    const inList = card?.closest('[data-view="list"]') != null;
     const next = across
-      ? links[links.findIndex((l) => l.parentElement === card) + across]
-      : modules[row + down]?.[0];
+      ? links[index + across]
+      : (inList && links[index + down]) || modules[row + down]?.[0];
     if (next) focusCard(next);
   });
 

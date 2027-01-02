@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import type { FileRow } from "@/ipc/types";
 
 /** "overlay" shows the name over the picture, on hover and on focus;
- *  "caption" shows it below. */
-export type CardVariant = "overlay" | "caption";
+ *  "caption" shows it below, "row" beside a small picture. */
+export type CardVariant = "overlay" | "caption" | "row";
 
 /** A view only arranges files in its box: it neither fetches nor navigates. */
 export interface HomeViewProps {

@@ -297,6 +297,7 @@ export const ko: Catalog = {
   "home.view.wall": "사진 벽",
   "home.view.carousel": "캐러셀",
   "home.view.grid": "그리드",
+  "home.view.list": "리스트",
   "home.edit.query": "표시할 내용",
   "home.edit.view": "표시 방식",
   "home.edit.arrange": "{name} 이동 또는 크기 조정",

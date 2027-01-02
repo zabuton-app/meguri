@@ -653,6 +653,10 @@ their own (`goToAll`).
 - **Modules** (`modules.ts`). A module pairs a query (which files) with a view
   (how they are arranged), a size and a place on a grid of four columns. Under
   900 px of width the modules stack in one column.
+- **Views** (`views/`). A view only arranges `HomeCard`s in its box, as many as
+  fit without scrolling; only the carousel holds more. The list draws them as
+  rows (`variant="row"`), and the up and down keys go through those before they
+  leave the module.
 - **The layout** (`useHomeLayout.ts`) is the setting `homeLayout`, a list of
   modules. It is null until the user changes something, and `DEFAULT_LAYOUT`
   is shown, so a better default reaches everyone who never edited. An empty

@@ -6,6 +6,12 @@ export const GRID_GAP = 12;
 const MIN_CARD_WIDTH = 180;
 const MIN_CARD_HEIGHT = 150;
 
+/** Between the rows of a list (gap-y-1.5). */
+const LIST_GAP = 6;
+const MIN_ROW_WIDTH = 400;
+/** Two lines of text. */
+const MIN_ROW_HEIGHT = 36;
+
 /** About the size of a tile on the wall; the rows are filled to fit. */
 const TILE_WIDTH = 300;
 const TILE_HEIGHT = 200;
@@ -34,15 +40,16 @@ export function wallRows(
   return rows;
 }
 
-/** The cards that fit whole, one at least. */
-export function gridFit(
-  width: number,
-  height: number,
-): { columns: number; rows: number } {
-  const fit = (space: number, size: number) =>
-    Math.max(1, Math.floor((space + GRID_GAP) / (size + GRID_GAP)));
-  return {
-    columns: fit(width, MIN_CARD_WIDTH),
-    rows: fit(height, MIN_CARD_HEIGHT),
-  };
-}
+/** How many of a size fit whole, one at least. */
+const fit = (space: number, size: number, gap: number) =>
+  Math.max(1, Math.floor((space + gap) / (size + gap)));
+
+export const gridFit = (width: number, height: number) => ({
+  columns: fit(width, MIN_CARD_WIDTH, GRID_GAP),
+  rows: fit(height, MIN_CARD_HEIGHT, GRID_GAP),
+});
+
+export const listFit = (width: number, height: number) => ({
+  columns: fit(width, MIN_ROW_WIDTH, GRID_GAP),
+  rows: fit(height, MIN_ROW_HEIGHT, LIST_GAP),
+});

@@ -41,7 +41,7 @@ export const CUSTOM_CSS_TEMPLATE = `/*
  *   status-bar         footer
  *   audio-player-bar   audio player at the bottom
  *   media-card         a file in the grid, and on Home
- *   media-row          a file in the list
+ *   media-row          a file in the list, and in a list on Home
  *   folder-card        a folder in the grid
  *   folder-row         a folder in the list
  *   home-module        a module of Home (data-query, data-view)

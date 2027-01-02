@@ -170,7 +170,7 @@ These parts carry a `data-slot` attribute.
 | `status-bar`       | Footer                                          |
 | `audio-player-bar` | Audio player at the bottom                      |
 | `media-card`       | A file in the grid, and on Home                 |
-| `media-row`        | A file in the list                              |
+| `media-row`        | A file in the list, and in a list on Home       |
 | `folder-card`      | A folder in the grid                            |
 | `folder-row`       | A folder in the list                            |
 | `modal-panel`      | Full-size windows (settings, file details, ...) |
@@ -262,7 +262,8 @@ A module also says what it shows and how:
 - `data-query` is `suggestions`, `continue` (continue watching), `favorites`,
   `opened` (recently opened), `added` (recently added) or `music` (recently
   opened music), or `saved:` and an ID for a smart collection.
-- `data-view` is `wall`, `carousel` or `grid`.
+- `data-view` is `wall`, `carousel`, `grid` or `list`. The files of a `list`
+  are `media-row`, as in the list, instead of `media-card`.
 
 ```css
 /* Every card, in the grid and on Home: an outline and a hard shadow */

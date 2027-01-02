@@ -311,6 +311,7 @@ export const en: Catalog = {
   "home.view.wall": "Photo wall",
   "home.view.carousel": "Carousel",
   "home.view.grid": "Grid",
+  "home.view.list": "List",
   "home.edit.query": "What to show",
   "home.edit.view": "How to show it",
   "home.edit.arrange": "Move or resize {name}",

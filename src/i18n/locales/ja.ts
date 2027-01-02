@@ -300,6 +300,7 @@ export const ja = {
   "home.view.wall": "フォトウォール",
   "home.view.carousel": "カルーセル",
   "home.view.grid": "グリッド",
+  "home.view.list": "リスト",
   "home.edit.query": "表示する内容",
   "home.edit.view": "表示のしかた",
   "home.edit.arrange": "「{name}」を移動・サイズ変更",

@@ -19,7 +19,7 @@ Home is made of modules, such as Suggestions or Favorites. Press the pencil besi
 
 - **Move** a module by dragging its header. The dashed frame shows where it will land.
 - **Resize** it by dragging its right edge, its bottom edge or the corner between them. The width goes in quarters of the window.
-- **Change what it shows** with the first menu in its header, and **how** with the second: a photo wall, a carousel or a grid. Besides the selections above you can choose **Recently added**, **Recently opened music**, and your [smart collections](collections.md), except those limited to a folder.
+- **Change what it shows** with the first menu in its header, and **how** with the second: a photo wall, a carousel, a grid or a list. A list fits several files where the others have room for one or two cards. Besides the selections above you can choose **Recently added**, **Recently opened music**, and your [smart collections](collections.md), except those limited to a folder.
 - **Add** puts a new module in the first free place. The **×** in a header removes that module.
 - **Reset to default** brings the original arrangement back.
 
