@@ -99,9 +99,9 @@ export function StatusBar() {
         ? t(PHASE_KEY[progress.phase])
         : t("statusbar.scanning");
     if (progress && progress.total > 0) {
-      processing = `${phaseLabel} ${progress.done}/${progress.total}`;
+      processing = `${phaseLabel} ${progress.done.toLocaleString(lang)}/${progress.total.toLocaleString(lang)}`;
     } else if (progress && progress.done > 0) {
-      processing = `${phaseLabel} ${progress.done}`;
+      processing = `${phaseLabel} ${progress.done.toLocaleString(lang)}`;
     } else {
       processing = phaseLabel;
     }
