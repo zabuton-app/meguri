@@ -154,6 +154,15 @@ video's host does not render as the video plays, so `VideoPlayer` reports a
 landed seek, a speed change and a new source through `onTimingChange`, and the
 host passes it the `refresh` that `useMediaSession` returns.
 
+**Home on the phone page** (`src/phone/home/`) takes the queries, views and
+sizes of `src/home/` and draws its own modules and cards, for a finger. To the
+host Home is no workspace: the phone keeps `HOME_ID` as its selection, and
+`selectedWorkspace.scope()` (`bridge.ts`) sends its calls to All, or to the one
+workspace that is shared. Stepping from a file follows the module's files as they
+were when it was opened. A See all is `LibraryPage` with a `preset`, shown in
+Home's place under a history entry of its own. Only files from Continue watching
+start at their resume point, and nothing is written back.
+
 The **phone page** has a player of its own that follows the same rules: one
 `<audio>` element in `AudioProvider` (`src/phone/player/AudioProvider.tsx`),
 above the library, the file view and the workspace picker, and `AudioBar` over

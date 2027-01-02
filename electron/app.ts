@@ -1105,6 +1105,8 @@ export function startApp(options: AppOptions): void {
     const pairing = new PairingCodes();
     const peerPairing = new PairingCodes();
     const remoteTheme = createRemoteThemeStore();
+    // On until the window reports otherwise, as the preference starts.
+    let resumePlayback = true;
     remote = new RemoteServer({
       cert: () => loadOrCreateCert(baseDataDir()),
       config: () => loadConfig().remoteAccess,
@@ -1114,6 +1116,11 @@ export function startApp(options: AppOptions): void {
         theme: () => remoteTheme.get(),
         css: () =>
           readRemoteCss(baseDataDir(), loadConfig(), remoteTheme.get()),
+        home: () => ({
+          ...ws.home(),
+          resumePlayback,
+          unreadable: scans.unreadableWorkspaces(),
+        }),
         logo: () =>
           `data:image/png;base64,${options.logos.app[loadConfig().logo]}`,
         isScanning: (id) => scans.isScanning(id),
@@ -1203,6 +1210,11 @@ export function startApp(options: AppOptions): void {
       mediaToken: () => mediaToken,
       remote,
       remoteTheme,
+      remoteResume: {
+        set: (enabled) => {
+          resumePlayback = enabled;
+        },
+      },
       remotePlayback,
       pairing,
       peerPairing,

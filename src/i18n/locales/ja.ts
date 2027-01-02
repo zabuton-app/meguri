@@ -1996,6 +1996,7 @@ export const ja = {
   "phone.openLibrary": "ライブラリを開く",
   "phone.favorites": "お気に入り",
   "phone.download": "ダウンロード",
+  "phone.removeCondition": "「{name}」を外す",
   "phone.ratingFilter": "レートで絞り込み",
   "phone.ratingAtLeast": "★{count}以上",
   "phone.viewList": "リスト",

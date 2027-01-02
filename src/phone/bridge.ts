@@ -1,6 +1,7 @@
 // The phone's stand-in for the preload's window.api: the shared renderer code
 // calls window.api.invoke, and here that becomes an HTTP call to the host.
 // main.tsx imports this first so the bridge exists before anything reads it.
+import { HOME_ID } from "@shared/workspaceIds";
 import type { Bridge } from "@/ipc/client";
 
 export class NotPairedError extends Error {}
@@ -83,6 +84,9 @@ let current: string | null = (() => {
   }
 })();
 
+// Home is no workspace to the host: what its calls go to instead.
+let homeScope: string | null = null;
+
 export const selectedWorkspace = {
   get(): string | null {
     return current;
@@ -96,10 +100,20 @@ export const selectedWorkspace = {
       // Private mode: the choice just is not remembered.
     }
   },
+  /** The workspace calls go to: the selected one, except on Home. */
+  scope(): string | null {
+    return current === HOME_ID ? homeScope : current;
+  },
+  homeScope(): string | null {
+    return homeScope;
+  },
+  setHomeScope(id: string | null): void {
+    homeScope = id;
+  },
 };
 
 (window as unknown as { api: Bridge }).api = createRemoteBridge({
   fetch: window.fetch.bind(window),
   origin: location.origin,
-  workspaceId: () => selectedWorkspace.get(),
+  workspaceId: () => selectedWorkspace.scope(),
 });

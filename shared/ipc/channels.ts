@@ -749,6 +749,7 @@ export const ChannelInputs = {
   remote_open_codes: z.void(),
   remote_device_revoke: z.object({ id: z.string() }),
   remote_theme_report: RemoteThemeReportSchema,
+  remote_resume_report: z.boolean(),
   remote_playback_report: PlaybackReportSchema,
   peers_get: z.void(),
   peers_set_enabled: z.object({ enabled: z.boolean() }),
@@ -1034,6 +1035,8 @@ export interface ChannelOutputs {
   remote_device_revoke: RemoteAccessState;
   // The desktop's resolved theme colors; main keeps the last valid report for phones.
   remote_theme_report: void;
+  // Whether files start where they were left, which a phone follows.
+  remote_resume_report: void;
   // What the desktop plays now (#851); main keeps the last report for phones.
   remote_playback_report: void;
   peers_get: PeersState;

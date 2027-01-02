@@ -1,4 +1,4 @@
-import { Heart, LayoutGrid, List, Star } from "lucide-react";
+import { Heart, LayoutGrid, List, Star, X } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { MEDIA_KINDS, kindLabel } from "@/lib/mediaKind";
 import { cn } from "@/lib/utils";
@@ -11,9 +11,12 @@ const chip = "min-h-11 shrink-0 rounded-full border border-border px-4 text-sm";
 export function FilterBar({
   value,
   onChange,
+  preset,
 }: {
   value: LibraryFilters;
   onChange: (f: LibraryFilters) => void;
+  /** Conditions the library was opened with, under one name. */
+  preset?: { title: string; onRemove: () => void };
 }) {
   const { t } = useI18n();
   return (
@@ -26,6 +29,20 @@ export function FilterBar({
         THIN_SCROLL,
       )}
     >
+      {preset && (
+        <button
+          type="button"
+          onClick={preset.onRemove}
+          aria-label={t("phone.removeCondition", { name: preset.title })}
+          className={cn(
+            chip,
+            "flex items-center gap-1.5 bg-primary/15 pr-3 font-medium",
+          )}
+        >
+          {preset.title}
+          <X className="h-4 w-4" aria-hidden />
+        </button>
+      )}
       <div
         role="group"
         aria-label={t("filter.kindFilter")}

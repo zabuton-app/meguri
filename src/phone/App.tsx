@@ -1,13 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 // Before ./bridge, which replaces window.api: the tests stub it first.
 import "@/ipc/client";
 import type { FileRow } from "@/ipc/types";
 import { I18nProvider, useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
+import {
+  QUERY_FILTERS,
+  QUERY_TITLES,
+  type BuiltInQuery,
+  type HomeQueryId,
+} from "@/home/modules";
 import { ThemeProvider } from "@/themes/ThemeProvider";
-import { ALL_ID } from "@shared/workspaceIds";
+import { resolveStartAt } from "@shared/resume";
+import { ALL_ID, HOME_ID } from "@shared/workspaceIds";
 import { selectedWorkspace } from "./bridge";
+import { PhoneHome } from "./home/PhoneHome";
+import { useHostHome } from "./home/useHostHome";
+import { visit } from "./home/visit";
 import { createPhoneQueryClient } from "./queryClient";
 import { PhoneToaster } from "./PhoneToaster";
 import { PairPage } from "./PairPage";
@@ -43,7 +53,7 @@ import {
 function openFromUrl(): OpenFile | null {
   const params = new URLSearchParams(location.search);
   const f = Number(params.get("f"));
-  const workspaceId = params.get("w") ?? selectedWorkspace.get();
+  const workspaceId = params.get("w") ?? selectedWorkspace.scope();
   return Number.isInteger(f) && f > 0 && workspaceId
     ? { workspaceId, id: f }
     : null;
@@ -60,6 +70,11 @@ const FILE_SCREEN =
 const FILE_BACKDROP = "fixed inset-0 z-10 bg-black/50";
 /* eslint-enable no-restricted-syntax */
 const FILE_PANEL = `${PANEL_SURFACE} fixed inset-6 overflow-y-auto scroll-pt-14 text-fg`;
+
+/** What the page keeps in a history entry: the open file ({@link openFromUrl}
+ *  reads the URL), a file's menu, or the module whose See all is shown. */
+type HistoryState = { f?: number; menu?: true; seeAll?: HomeQueryId } | null;
+const onSeeAll = () => !!(history.state as HistoryState)?.seeAll;
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
@@ -95,6 +110,8 @@ function Library({
   // The video a step from the OS media controls opened while playing, which
   // carries on playing.
   const [playOnOpen, setPlayOnOpen] = useState<OpenFile | null>(null);
+  // The module of Home whose files fill the library, in Home's place.
+  const [seeAll, setSeeAll] = useState<HomeQueryId | null>(null);
   const q = useEntries();
   const peers = usePeerEntries().data;
   // The host's entries, then the other PCs'.
@@ -113,19 +130,41 @@ function Library({
     ? entries?.find((w) => w.id === openId.workspaceId)
     : current;
 
+  // Home is listed once its settings are here.
+  const hostHome = useHostHome();
+  const homeUnknown = workspace === HOME_ID && !hostHome.data;
   useEffect(() => {
-    if (q.data && !current) onSwitch();
-  }, [q.data, current, onSwitch]);
+    if (q.data && !current && !homeUnknown) onSwitch();
+  }, [q.data, current, homeUnknown, onSwitch]);
 
   // The phone's back button returns from a file to the grid.
   useEffect(() => {
     const onPop = () => {
       setPlayOnOpen(null);
-      setOpenId(openFromUrl());
+      const file = openFromUrl();
+      setOpenId(file);
+      const entry = history.state as HistoryState;
+      // A file and a menu lie over whichever of the two is shown. Forward can
+      // reach a See all from another workspace, which has none.
+      if (!file && !entry?.menu)
+        setSeeAll(
+          selectedWorkspace.get() === HOME_ID ? (entry?.seeAll ?? null) : null,
+        );
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
+
+  // Read again as a file closes: what was opened on the desktop moves on.
+  const queryClient = useQueryClient();
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (wasOpen.current && !openId && workspace === HOME_ID)
+      void queryClient.invalidateQueries({
+        queryKey: ["files_search", HOME_ID],
+      });
+    wasOpen.current = openId !== null;
+  }, [openId, workspace, queryClient]);
 
   const resultsRef = useRef<ResultsHandle | null>(null);
   // The file screen's scroller: the screen on the phone, the dialog on the tablet.
@@ -137,6 +176,19 @@ function Library({
   useEffect(() => {
     openRef.current = openId;
   });
+
+  const resumePlayback = hostHome.data?.resumePlayback === true;
+  // Where a file opened from the results on screen starts.
+  const [startAt, setStartAt] = useState(0);
+  const startOf = useCallback(
+    (file: FileRow | null) =>
+      resolveStartAt({
+        explicit: null,
+        resume: file?.resumePosition,
+        enabled: resumePlayback && resultsRef.current?.resume === true,
+      }).startAt,
+    [resumePlayback],
+  );
 
   // `origin` is the file a swipe started on: the slide before the step gives
   // a key, back or popstate time to open another, and stepping then would
@@ -175,7 +227,9 @@ function Library({
         setOpenId(opened);
         setOpenRow(next);
         setPlayOnOpen(play ? opened : null);
-        if (next.kind === "audio") openAudio(next, play);
+        const start = startOf(next);
+        setStartAt(start);
+        if (next.kind === "audio") openAudio(next, play, start);
         // Now, not after the commit: a held key's next press may come first.
         openRef.current = opened;
         if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
@@ -184,7 +238,7 @@ function Library({
         stepping.current = false;
       }
     },
-    [openAudio],
+    [openAudio, startOf],
   );
 
   // What a swipe would bring in: read when a gesture starts, never in render.
@@ -202,10 +256,38 @@ function Library({
       setOpenId(file);
       setOpenRow(opened);
       // Here, inside the tap, rather than once the file view has loaded it.
-      if (opened?.kind === "audio") openAudio(opened);
+      const start = startOf(opened);
+      setStartAt(start);
+      if (opened?.kind === "audio") openAudio(opened, true, start);
     },
-    [openAudio],
+    [openAudio, startOf],
   );
+
+  const openFromHome = (
+    file: FileRow,
+    files: FileRow[],
+    query: HomeQueryId,
+  ) => {
+    // As they are now: a step keeps to what was on screen, whatever the module
+    // lists by then.
+    resultsRef.current = {
+      files,
+      hasMore: false,
+      loadMore: () => Promise.resolve(files),
+      resume: query === "continue",
+    };
+    history.pushState(
+      { f: file.id },
+      "",
+      `?w=${encodeURIComponent(file.workspaceId)}&f=${file.id}`,
+    );
+    openFromList(file);
+  };
+
+  const openSeeAll = (query: HomeQueryId) => {
+    history.pushState({ seeAll: query }, "");
+    setSeeAll(query);
+  };
 
   const openPlaying = useCallback((file: FileRow) => {
     const { workspaceId, id } = file;
@@ -254,11 +336,19 @@ function Library({
     return () => window.removeEventListener("keydown", onKey);
   }, [overlay, back, step]);
 
+  const homeScrollTop = useRef(0);
+
   // A failed recheck (on return to the page) keeps what is on screen.
-  if (q.isError && !q.data)
+  const failed =
+    q.isError && !q.data
+      ? q
+      : homeUnknown && hostHome.isError
+        ? hostHome
+        : null;
+  if (failed)
     return (
       <ScreenPanel>
-        <LoadFailed onRetry={() => void q.refetch()} />
+        <LoadFailed onRetry={() => void failed.refetch()} />
       </ScreenPanel>
     );
   if (!current)
@@ -267,6 +357,19 @@ function Library({
         <Loading />
       </ScreenPanel>
     );
+  // The open file has the controls, as on the desktop.
+  const nowPlaying = openId === null && (
+    <>
+      <RemoteMiniBar />
+      <AudioBar wide={wide} onOpen={openPlaying} />
+    </>
+  );
+  // Home's See all is the library its searches go to.
+  const library =
+    (workspace === HOME_ID &&
+      entries?.find((w) => w.id === selectedWorkspace.scope())) ||
+    current;
+  const switchWorkspace = (entries?.length ?? 0) > 1 ? onSwitch : undefined;
   return (
     <>
       {/* Kept mounted and laid out under the file, so the search and the
@@ -290,31 +393,43 @@ function Library({
               workspaces={q.data ?? []}
               peers={peers?.map((p) => p.peer) ?? []}
               current={workspace}
-              onSelect={onSelect}
+              onSelect={(id) => {
+                setSeeAll(null);
+                onSelect(id);
+              }}
             />
           )}
-          <LibraryPage
-            key={workspace}
-            workspaceId={workspace}
-            label={
-              workspace === ALL_ID ? t("workspace.all") : entryLabel(current)
-            }
-            peer={peer}
-            onOpen={openFromList}
-            resultsRef={resultsRef}
-            // The open file has the controls, as on the desktop.
-            nowPlaying={
-              openId === null && (
-                <>
-                  <RemoteMiniBar />
-                  <AudioBar wide={wide} onOpen={openPlaying} />
-                </>
-              )
-            }
-            onSwitchWorkspace={
-              (entries?.length ?? 0) > 1 ? onSwitch : undefined
-            }
-          />
+          {workspace === HOME_ID && !seeAll && hostHome.data ? (
+            <PhoneHome
+              home={hostHome.data}
+              onOpen={openFromHome}
+              onSeeAll={openSeeAll}
+              nowPlaying={nowPlaying}
+              onSwitchWorkspace={switchWorkspace}
+              scrollTop={homeScrollTop}
+            />
+          ) : (
+            <LibraryPage
+              key={seeAll ?? workspace}
+              workspaceId={library.id}
+              label={
+                library.id === ALL_ID ? t("workspace.all") : entryLabel(library)
+              }
+              preset={
+                seeAll
+                  ? {
+                      title: t(QUERY_TITLES[seeAll as BuiltInQuery]),
+                      query: QUERY_FILTERS[seeAll as BuiltInQuery] ?? {},
+                    }
+                  : undefined
+              }
+              peer={peer}
+              onOpen={openFromList}
+              resultsRef={resultsRef}
+              nowPlaying={nowPlaying}
+              onSwitchWorkspace={switchWorkspace}
+            />
+          )}
         </PhoneFrame>
       </div>
       {openId !== null && (
@@ -344,11 +459,32 @@ function Library({
               row={row}
               peek={peek}
               autoPlay={playOnOpen === openId}
+              // The row is there for a file the results opened, not for a link.
+              startAt={row ? startAt : undefined}
             />
           </div>
         </div>
       )}
     </>
+  );
+}
+
+// The first screen of a visit: whether the desktop starts on Home decides what
+// it opens. Without an answer it opens what it would have.
+function StartScreen({ onDecided }: { onDecided: (home: boolean) => void }) {
+  const { data, failureCount } = useHostHome();
+  const home = data
+    ? data.show && data.startOnHome
+    : failureCount > 0
+      ? false
+      : null;
+  useEffect(() => {
+    if (home !== null) onDecided(home);
+  }, [home, onDecided]);
+  return (
+    <ScreenPanel>
+      <Loading />
+    </ScreenPanel>
   );
 }
 
@@ -365,6 +501,11 @@ export function App() {
     applyCachedTheme();
   }, []);
 
+  // A tab loaded again on a See all shows Home, so its entry is Home's.
+  useEffect(() => {
+    if (onSeeAll()) history.replaceState(null, "", location.pathname);
+  }, []);
+
   const [pairing, setPairing] = useState(location.pathname === "/pair");
   const [notPaired, setNotPaired] = useState(false);
   const [workspace, setWorkspace] = useState(selectedWorkspace.get());
@@ -372,12 +513,28 @@ export function App() {
 
   const choose = useCallback((id: string | null) => {
     // A file id means nothing in another workspace. Not when there was none
-    // before: a link opened on a fresh phone picks its workspace first.
-    if (selectedWorkspace.get() && location.search)
+    // before: a link opened on a fresh phone picks its workspace first. Nor
+    // does Home's See all, which back from a file would bring up again.
+    if (selectedWorkspace.get() && (location.search || onSeeAll()))
       history.replaceState(null, "", location.pathname);
     selectedWorkspace.set(id);
     setWorkspace(id);
   }, []);
+
+  // A link is to its file, not to Home.
+  const [starting, setStarting] = useState(
+    () => visit.isNew() && !openFromUrl(),
+  );
+  useEffect(() => {
+    if (!starting) visit.begin();
+  }, [starting]);
+  const startOn = useCallback(
+    (home: boolean) => {
+      if (home) choose(HOME_ID);
+      setStarting(false);
+    },
+    [choose],
+  );
 
   const [queryClient] = useState(() =>
     createPhoneQueryClient(() => setNotPaired(true)),
@@ -431,7 +588,9 @@ export function App() {
     view = (
       <AudioProvider>
         <RemoteProvider>
-          {workspace ? (
+          {starting ? (
+            <StartScreen onDecided={startOn} />
+          ) : workspace ? (
             <Library
               workspace={workspace}
               onSwitch={() => choose(null)}

@@ -145,6 +145,12 @@ async function start(
     },
     theme: () => null,
     css: () => null,
+    home: () => ({
+      show: true,
+      startOnHome: false,
+      resumePlayback: true,
+      unreadable: [],
+    }),
     logo: () => "data:image/png;base64,AAA",
     isScanning: () => false,
     collections: () => [],

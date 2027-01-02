@@ -159,6 +159,55 @@ describe("phone App", () => {
     ).toBeTruthy();
   });
 
+  const home = {
+    show: true,
+    startOnHome: false,
+    resumePlayback: true,
+    unreadable: [],
+  };
+  const buttons = () => screen.getAllByRole("button").map((b) => b.textContent);
+
+  it("the picker lists Home first while the desktop shows it", async () => {
+    stubApi((channel) =>
+      channel === "home_get"
+        ? home
+        : list(ws("__all__", "All"), ws("a", "Videos"), ws("b", "Photos")),
+    );
+    render(<App />);
+    await screen.findByRole("button", { name: "Home" });
+    expect(buttons()).toEqual(["Home", "All", "Videos", "Photos"]);
+  });
+
+  it("the picker leaves Home out when it is off, and when it cannot be read", async () => {
+    for (const answer of [
+      () => ({ ...home, show: false }),
+      () => {
+        throw new Error("HTTP 500");
+      },
+    ]) {
+      stubApi((channel) =>
+        channel === "home_get"
+          ? answer()
+          : list(ws("a", "Videos"), ws("b", "Photos")),
+      );
+      render(<App />);
+      await screen.findByRole("button", { name: "Photos" });
+      expect(buttons()).toEqual(["Videos", "Photos"]);
+      cleanup();
+    }
+  });
+
+  it("a single shared workspace opens without asking, with Home beside it", async () => {
+    stubApi((channel) =>
+      channel === "home_get" ? home : list(ws("a", "Videos")),
+    );
+    render(<App />);
+    expect(
+      await screen.findByRole("button", { name: "Switch workspace" }),
+    ).toBeTruthy();
+    expect(selectedWorkspace.get()).toBe("a");
+  });
+
   it("the picker's panel scrolls when the list is taller than the screen", async () => {
     // The frame is the viewport height and clips; the panel must scroll.
     stubApi(() => list(ws("a", "Videos"), ws("b", "Photos")));
@@ -495,7 +544,8 @@ describe("phone App", () => {
     let calls = 0;
     stubApi((channel) => {
       if (channel === "theme_get" || channel === "theme_css_get") return null;
-      if (channel === "host_get") throw new NotSharedError("Not shared");
+      if (channel === "host_get" || channel === "home_get")
+        throw new NotSharedError("Not shared");
       if (calls++ < 2) throw new Error("HTTP 503");
       return list(ws("a", "Videos"));
     });

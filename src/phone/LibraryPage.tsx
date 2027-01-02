@@ -8,13 +8,12 @@ import {
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { SharedPeer } from "@shared/ipc/schema";
+import type { SearchQuery } from "@/ipc/types";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useFilesSearch } from "@/hooks/useFilesSearch";
 import { useWatchLater } from "@/hooks/useWatchLater";
-import type { FileRow } from "@/ipc/types";
 import { statusText } from "@/lib/remote";
 import { ChevronDown, Search } from "lucide-react";
-import { FileMenu } from "./FileMenu";
 import { FilterBar, ViewToggle } from "./FilterBar";
 import { ScaleMenu } from "./ScaleMenu";
 import { SortMenu } from "./SortMenu";
@@ -28,7 +27,8 @@ import { ResultsSkeleton } from "./ResultsSkeleton";
 import { ResultList, type OpenFile } from "./ResultList";
 import { ResultTable } from "./ResultTable";
 import { RESULTS_PANEL } from "./useResultsVirtualizer";
-import { usePhoneSort } from "./sort";
+import { usePhoneSort, type Sort } from "./sort";
+import { useFileMenu } from "./useFileMenu";
 import { useViewMode } from "./viewMode";
 import { useWide } from "./useWide";
 import { LoadFailed } from "./WorkspacePicker";
@@ -38,6 +38,9 @@ interface Props {
   label: string;
   /** The other PC the workspace is on; absent for the host's own. */
   peer?: SharedPeer;
+  /** What a See all on Home opens it with: conditions and an order, until the
+   *  chip that names them is removed. */
+  preset?: { title: string; query: SearchQuery };
   onOpen: (file: OpenFile) => void;
   /** Given only when more than one workspace is shared. */
   onSwitchWorkspace?: () => void;
@@ -53,6 +56,7 @@ export function LibraryPage({
   workspaceId,
   label,
   peer,
+  preset: opened,
   onOpen,
   onSwitchWorkspace,
   resultsRef,
@@ -71,26 +75,20 @@ export function LibraryPage({
   const [filters, setFilters] = useState<LibraryFilters>(NO_FILTERS);
   const [view, setView] = useViewMode();
   const watchLater = useWatchLater();
-  const [menuFile, setMenuFile] = useState<FileRow | null>(null);
-  // The menu has a history entry, so the phone's back button closes it rather
-  // than leaving the page.
-  const openMenu = (file: FileRow) => {
-    history.pushState({ menu: true }, "");
-    setMenuFile(file);
-  };
-  const closeMenu = () => {
-    setMenuFile(null);
-    history.back();
-  };
-  useEffect(() => {
-    const onPop = () => setMenuFile(null);
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, []);
+  const [openMenu, fileMenu] = useFileMenu(watchLater);
   // A collection starts in its own order; the other libraries start in the
   // added order, and keep whatever was picked on this phone.
-  const [sort, setSort] = usePhoneSort(workspaceId);
-  const filter = toSearchQuery(q, filters);
+  const [ownSort, setOwnSort] = usePhoneSort(workspaceId);
+  const [preset, setPreset] = useState(opened);
+  // Its own, so that an order picked under the chip is not kept as the library's.
+  const [presetSort, setPresetSort] = useState<Sort | null>(
+    opened?.query.sort
+      ? { sort: opened.query.sort, dir: opened.query.sortDir }
+      : null,
+  );
+  const sort = (preset && presetSort) || ownSort;
+  const setSort = preset ? setPresetSort : setOwnSort;
+  const filter = { ...preset?.query, ...toSearchQuery(q, filters) };
   filter.sort = sort.sort;
   if (sort.dir) filter.sortDir = sort.dir;
   const search = useFilesSearch(
@@ -106,6 +104,7 @@ export function LibraryPage({
   // As the desktop's status bar: the files shown only once something narrows
   // the library, and the total otherwise.
   const narrowed = !!(
+    preset ||
     q ||
     filters.kind ||
     filters.favorite ||
@@ -175,6 +174,7 @@ export function LibraryPage({
     resultsRef.current = {
       files,
       hasMore: search.hasNextPage,
+      resume: preset?.query.inProgress,
       loadMore: async () => {
         // Not while the previous text's rows stand in: their pages belong to the
         // other query. Joins a fetch the list already started instead of
@@ -202,6 +202,19 @@ export function LibraryPage({
     );
     onOpen(file);
   };
+
+  const filterBar = (
+    <FilterBar
+      value={filters}
+      onChange={setFilters}
+      preset={
+        preset && {
+          title: preset.title,
+          onRemove: () => setPreset(undefined),
+        }
+      }
+    />
+  );
 
   const searchField = (className: string) => (
     // The box with the icon in it is the part, not the input: a filter a theme
@@ -257,10 +270,6 @@ export function LibraryPage({
     </div>
   );
 
-  const fileMenu = menuFile && (
-    <FileMenu file={menuFile} watchLater={watchLater} onClose={closeMenu} />
-  );
-
   // The caller's PhoneFrame holds this, and on a tablet the rail beside it.
   if (wide)
     return (
@@ -284,7 +293,7 @@ export function LibraryPage({
               <ViewToggle value={view} onChange={setView} />
             </div>
           </header>
-          <FilterBar value={filters} onChange={setFilters} />
+          {filterBar}
         </div>
         {status ? (
           <div className={`${RESULTS_PANEL} p-3`}>{status}</div>
@@ -342,7 +351,7 @@ export function LibraryPage({
           </div>
         </header>
         {searchField("")}
-        <FilterBar value={filters} onChange={setFilters} />
+        {filterBar}
       </Panel>
 
       {/* The status bar is inside the panel, as on the tablet and the desktop:

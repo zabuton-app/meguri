@@ -290,3 +290,59 @@ describe("usePlayer's autoPlay", () => {
     expect(playSpy).not.toHaveBeenCalled();
   });
 });
+
+describe("usePlayer with a place to start", () => {
+  const loaded = (el: HTMLVideoElement) =>
+    act(() => {
+      fireEvent.loadedMetadata(el);
+    });
+
+  it("shows the place, and goes there once the file has loaded", () => {
+    const { el } = setup({ startAt: 90 });
+    expect(player.position).toBe(90);
+    set(el, "currentTime", 0);
+    loaded(el);
+    expect(el.currentTime).toBe(90);
+    // Loading again, as after an error, keeps to where playback is by then.
+    set(el, "currentTime", 300);
+    loaded(el);
+    expect(el.currentTime).toBe(300);
+  });
+
+  it("gives way to a seek made before the file has loaded", () => {
+    const { el } = setup({ startAt: 90 });
+    set(el, "currentTime", 0);
+    act(() => player.seek(20));
+    loaded(el);
+    expect(el.currentTime).toBe(20);
+  });
+
+  it("asks a converted stream for the place", () => {
+    const { el } = setup({ remuxed: true, startAt: 90.6 });
+    expect(el.getAttribute("src")).toBe(withStreamSeek(SRC, 90));
+    timeupdate(el, 5);
+    expect(player.position).toBe(95);
+  });
+
+  it("asks for it also when the file turns out to be converted", () => {
+    const { el, rerender } = setup({ startAt: 90 });
+    rerender({ remuxed: true, startAt: 90 });
+    expect(el.getAttribute("src")).toBe(withStreamSeek(SRC, 90));
+  });
+
+  it("does not move a playing file when the place changes", () => {
+    const { el, rerender } = setup({ startAt: 90 });
+    timeupdate(el, 120);
+    rerender({ startAt: 30 });
+    expect(player.position).toBe(120);
+  });
+
+  it("starts the next file from the beginning without one", () => {
+    const { el, rerender } = setup({ startAt: 90 });
+    rerender({ src: OTHER, startAt: undefined });
+    expect(player.position).toBe(0);
+    set(el, "currentTime", 0);
+    loaded(el);
+    expect(el.currentTime).toBe(0);
+  });
+});

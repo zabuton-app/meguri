@@ -127,3 +127,16 @@ describe("remote bridge", () => {
     selectedWorkspace.set(null);
   });
 });
+
+describe("selectedWorkspace", () => {
+  it("sends Home's calls to the workspace Home stands for", () => {
+    selectedWorkspace.set("__home__");
+    selectedWorkspace.setHomeScope("ws1");
+    expect(selectedWorkspace.get()).toBe("__home__");
+    expect(selectedWorkspace.scope()).toBe("ws1");
+    selectedWorkspace.set("ws2");
+    expect(selectedWorkspace.scope()).toBe("ws2");
+    selectedWorkspace.set(null);
+    selectedWorkspace.setHomeScope(null);
+  });
+});

@@ -351,6 +351,8 @@ export const api = {
   remoteDeviceRevoke: (id: string) => invoke("remote_device_revoke", { id }),
   remoteThemeReport: (theme: ChannelInput<"remote_theme_report">) =>
     invoke("remote_theme_report", theme),
+  remoteResumeReport: (enabled: boolean) =>
+    invoke("remote_resume_report", enabled),
   remotePlaybackReport: (report: ChannelInput<"remote_playback_report">) =>
     invoke("remote_playback_report", report),
   /** Other PCs this one connects to; no token or address reaches the renderer. */

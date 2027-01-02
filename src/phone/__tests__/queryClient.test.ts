@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { QueryObserver, focusManager } from "@tanstack/react-query";
-import { NotPairedError, NotSharedError } from "../bridge";
+import { NotPairedError, NotSharedError, selectedWorkspace } from "../bridge";
 import { createPhoneQueryClient } from "../queryClient";
 
 const fail = (
@@ -28,6 +28,25 @@ describe("createPhoneQueryClient", () => {
     client.setQueryData(["workspaces_list"], {});
     await fail(client, new NotSharedError("Not shared"));
     expect(client.getQueryState(["workspaces_list"])?.isInvalidated).toBe(true);
+  });
+
+  it("sends Home to All, or to the one workspace that is shared", async () => {
+    const client = createPhoneQueryClient(vi.fn());
+    const read = (...ids: string[]) =>
+      client.fetchQuery({
+        queryKey: ["workspaces_list"],
+        queryFn: async () => ({ workspaces: ids.map((id) => ({ id })) }),
+      });
+    const search = ["files_search", "__home__", {}];
+    await read("__all__", "a", "b");
+    expect(selectedWorkspace.homeScope()).toBe("__all__");
+    client.setQueryData(search, {});
+    await read("a");
+    expect(selectedWorkspace.homeScope()).toBe("a");
+    // What is on screen came from the other.
+    expect(client.getQueryState(search)?.isInvalidated).toBe(true);
+    await read();
+    expect(selectedWorkspace.homeScope()).toBeNull();
   });
 
   // How a stylesheet that broke the page is taken back: off on the desktop,
