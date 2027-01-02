@@ -1,9 +1,11 @@
+import type { QueryClient } from "@tanstack/react-query";
 import type { FileRow, SearchQuery } from "@/ipc/types";
 import {
   DISCOVER_ORDERS,
   DISCOVER_SHOWN_MAX,
   type DiscoverOrder,
 } from "@shared/discover";
+import { HOME_ID } from "@shared/workspaceIds";
 
 export const QUEUE_SIZE = 20;
 export const DISCOVER_FILTER_PARAM = "filter";
@@ -54,6 +56,37 @@ export const DISCOVER_ORDER_KEY = "meguri.discover.order";
 
 export function parseDiscoverOrder(raw: string | null): DiscoverOrder {
   return DISCOVER_ORDERS.find((o) => o === raw) ?? "forgotten";
+}
+
+/** The cache entry of a queue. */
+export const discoverQueueKey = (
+  workspaceId: string,
+  filter: SearchQuery,
+  order: DiscoverOrder,
+) => ["files_random", workspaceId, filter, order] as const;
+
+// Where the queue was left, so returning from the detail page resumes there.
+// Module-level (not state) because Discovery unmounts while the detail is open.
+export const queuePosition: {
+  saved: { wsId: string; filterKey: string; index: number } | null;
+} = { saved: null };
+
+// The order Discovery opens in when it continues Home's suggestions, whatever
+// order was picked there. Module-level for the same reason; any other way into
+// Discovery clears it.
+let fromHome: DiscoverOrder | null = null;
+
+export const homeOrder = (): DiscoverOrder | null => fromHome;
+
+export function clearHomeOrder(): void {
+  fromHome = null;
+}
+
+/** Make Home's suggestions Discovery's queue, from the first. */
+export function openFromHome(qc: QueryClient, files: FileRow[]): void {
+  fromHome = "forgotten";
+  queuePosition.saved = null;
+  qc.setQueryData(discoverQueueKey(HOME_ID, {}, fromHome), files);
 }
 
 export function readDiscoverOrder(): DiscoverOrder {

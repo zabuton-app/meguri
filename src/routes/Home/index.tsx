@@ -138,6 +138,7 @@ import {
   SUGGESTIONS_KEY,
   type HomeQueryId,
 } from "@/home/modules";
+import { clearHomeOrder, openFromHome } from "@/routes/Discover/utils";
 import { useHomeNav } from "@/home/useHomeNav";
 import { useSuggestions } from "@/home/useModuleFiles";
 import { isTyping } from "@/lib/keyTarget";
@@ -766,16 +767,21 @@ export default function Home() {
   };
 
   const openDiscover = useCallback(() => {
+    clearHomeOrder();
     void navigate(discoverHref);
   }, [discoverHref, navigate]);
 
   const onSeeAll = useCallback(
-    (query: HomeQueryId) => {
+    (query: HomeQueryId, files: FileRow[]) => {
       const conditions = QUERY_FILTERS[query];
-      if (conditions) goToAll(conditions);
-      else openDiscover();
+      if (conditions) {
+        goToAll(conditions);
+        return;
+      }
+      openFromHome(qc, files);
+      void navigate(discoverHref);
     },
-    [goToAll, openDiscover],
+    [goToAll, qc, navigate, discoverHref],
   );
 
   const openTags = useCallback(() => {
@@ -1408,6 +1414,7 @@ export default function Home() {
 
         <Link
           to={discoverHref}
+          onClick={clearHomeOrder}
           data-tour="discover"
           title={t("discover.title")}
           aria-label={t("discover.title")}
