@@ -1934,13 +1934,13 @@ export const es: Catalog = {
     "Qué guarda el historial de reproducción y cómo encontrar lo que has reproducido",
   "tour.historyIntroTitle": "Lo que has reproducido, y cuándo",
   "tour.historyIntroBody":
-    "Recuerdo los archivos que abriste, del más reciente al más antiguo, y si los reprodujiste aquí o en otro reproductor. Ábrelo con el botón del reloj en la cabecera de la lista. Es un buen sitio para encontrar algo que quieras ver otra vez.",
+    "Recuerdo lo que has reproducido, de lo más reciente a lo más antiguo, y si fue en la aplicación o en un reproductor externo. Abre esta pantalla con el botón del reloj en la cabecera de la lista. Es un buen sitio para encontrar algo que quieras ver otra vez.",
   "tour.historyViaTitle": "Todo o un solo reproductor",
   "tour.historyViaBody":
-    "Elige todo lo reproducido, solo los archivos que reprodujiste aquí o solo los que abrió otro reproductor.",
+    "Muestra todo lo que has reproducido, solo lo que reprodujiste en la aplicación o solo lo que abriste en un reproductor externo.",
   "tour.historyListTitle": "Abrir un archivo otra vez",
   "tour.historyListBody":
-    "Las reproducciones se agrupan por día, cada una con la hora y cuántas veces la reprodujiste. Haz clic en un archivo para abrirlo otra vez.",
+    "Las reproducciones se agrupan por día, cada una con su hora. Si has reproducido un archivo más de una vez, también verás el total de reproducciones. Haz clic en un archivo para abrirlo otra vez.",
   "tour.progress": "{current} / {total}",
   "tour.skip": "Omitir",
   "tour.prev": "Atrás",

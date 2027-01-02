@@ -285,18 +285,20 @@ export default function History() {
           </Button>
         </div>
         {/* On its own row, so the header fits a narrow window. */}
-        <div data-tour="history-via" className="order-last w-full">
-          <SegmentedControl
-            value={via}
-            options={viaOptions}
-            onChange={(next) => {
-              // The filters share one scroll area; start from the newest.
-              virtualizer.scrollToOffset(0);
-              setVia(next);
-            }}
-            label={t("history.viaFilter")}
-            slot="history-via"
-          />
+        <div className="order-last w-full">
+          <div data-tour="history-via" className="w-fit max-w-full">
+            <SegmentedControl
+              value={via}
+              options={viaOptions}
+              onChange={(next) => {
+                // The filters share one scroll area; start from the newest.
+                virtualizer.scrollToOffset(0);
+                setVia(next);
+              }}
+              label={t("history.viaFilter")}
+              slot="history-via"
+            />
+          </div>
         </div>
       </header>
 

@@ -1630,16 +1630,16 @@ export const zhCN: Catalog = {
   "tour.tagsManageTitle": "重命名、合并或删除",
   "tour.tagsManageBody":
     "在列表中，可以在标签自己那一行重命名它，也可以选中多个标签来合并或删除。带有该标签的所有文件都会随之改变。自动标签是只读的",
-  "tour.historyDescription": "播放记录会保存什么，以及如何找到你看过的内容",
+  "tour.historyDescription": "播放历史会保存什么，以及如何找到你看过的内容",
   "tour.historyIntroTitle": "你看过什么，什么时候看的",
   "tour.historyIntroBody":
-    "我会记住你打开过的文件，最新的在前，也会记下是在这里播放还是在别的播放器里打开。点列表标题栏里的时钟按钮就能打开它。想再看一遍什么，来这里找就对了",
+    "我会记住你播放过的内容，最新的在前，也会记下是在应用内播放还是用外部播放器打开的。点列表标题栏里的时钟按钮就能打开这个页面。想再看一遍什么，来这里找就对了",
   "tour.historyViaTitle": "全部，还是某个播放器",
   "tour.historyViaBody":
-    "可以看全部播放，也可以只看在这里播放的文件，或只看别的播放器打开的文件",
-  "tour.historyListTitle": "再打开一个文件",
+    "可以看全部播放，也可以只看应用内播放的，或只看用外部播放器打开的",
+  "tour.historyListTitle": "再次打开文件",
   "tour.historyListBody":
-    "播放按天分组，每条都显示时间和播放次数。点一个文件就能再打开它",
+    "播放按天分组，每条都显示时间。播放过不止一次的文件，还会显示累计播放次数。点一个文件就能再次打开它",
   "tour.progress": "{current} / {total}",
   "tour.skip": "跳过",
   "tour.prev": "上一步",
