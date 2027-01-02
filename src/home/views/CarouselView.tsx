@@ -14,8 +14,9 @@ import type { HomeViewProps } from "./types";
 
 // Still there at either end, where it is disabled, so that a click too many on
 // "next" does not open the card below it.
+// Not for a finger, which swipes and would find them over the cards.
 const ARROW =
-  "z-20 border-border-strong bg-bg/80 transition-opacity disabled:opacity-0";
+  "pointer-coarse:hidden z-20 border-border-strong bg-bg/80 transition-opacity disabled:opacity-0";
 
 export function CarouselView({ files, renderCard }: HomeViewProps) {
   const [api, setApi] = useState<CarouselApi>();

@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { ThemeProvider } from "@/themes/ThemeProvider";
 import { ALL_ID, HOME_ID } from "@shared/workspaceIds";
 import { selectedWorkspace } from "./bridge";
+import { PhoneHome } from "./home/PhoneHome";
 import { useHostHome } from "./home/useHostHome";
 import { createPhoneQueryClient } from "./queryClient";
 import { PhoneToaster } from "./PhoneToaster";
@@ -258,11 +259,19 @@ function Library({
     return () => window.removeEventListener("keydown", onKey);
   }, [overlay, back, step]);
 
+  const homeScrollTop = useRef(0);
+
   // A failed recheck (on return to the page) keeps what is on screen.
-  if (q.isError && !q.data)
+  const failed =
+    q.isError && !q.data
+      ? q
+      : homeUnknown && hostHome.isError
+        ? hostHome
+        : null;
+  if (failed)
     return (
       <ScreenPanel>
-        <LoadFailed onRetry={() => void q.refetch()} />
+        <LoadFailed onRetry={() => void failed.refetch()} />
       </ScreenPanel>
     );
   if (!current)
@@ -271,6 +280,14 @@ function Library({
         <Loading />
       </ScreenPanel>
     );
+  // The open file has the controls, as on the desktop.
+  const nowPlaying = openId === null && (
+    <>
+      <RemoteMiniBar />
+      <AudioBar wide={wide} onOpen={openPlaying} />
+    </>
+  );
+  const switchWorkspace = (entries?.length ?? 0) > 1 ? onSwitch : undefined;
   return (
     <>
       {/* Kept mounted and laid out under the file, so the search and the
@@ -297,28 +314,29 @@ function Library({
               onSelect={onSelect}
             />
           )}
-          <LibraryPage
-            key={workspace}
-            workspaceId={workspace}
-            label={
-              workspace === ALL_ID ? t("workspace.all") : entryLabel(current)
-            }
-            peer={peer}
-            onOpen={openFromList}
-            resultsRef={resultsRef}
-            // The open file has the controls, as on the desktop.
-            nowPlaying={
-              openId === null && (
-                <>
-                  <RemoteMiniBar />
-                  <AudioBar wide={wide} onOpen={openPlaying} />
-                </>
-              )
-            }
-            onSwitchWorkspace={
-              (entries?.length ?? 0) > 1 ? onSwitch : undefined
-            }
-          />
+          {workspace === HOME_ID && hostHome.data ? (
+            <PhoneHome
+              home={hostHome.data}
+              onOpen={() => {}}
+              onSeeAll={() => {}}
+              nowPlaying={nowPlaying}
+              onSwitchWorkspace={switchWorkspace}
+              scrollTop={homeScrollTop}
+            />
+          ) : (
+            <LibraryPage
+              key={workspace}
+              workspaceId={workspace}
+              label={
+                workspace === ALL_ID ? t("workspace.all") : entryLabel(current)
+              }
+              peer={peer}
+              onOpen={openFromList}
+              resultsRef={resultsRef}
+              nowPlaying={nowPlaying}
+              onSwitchWorkspace={switchWorkspace}
+            />
+          )}
         </PhoneFrame>
       </div>
       {openId !== null && (

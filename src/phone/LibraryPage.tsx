@@ -11,10 +11,8 @@ import type { SharedPeer } from "@shared/ipc/schema";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useFilesSearch } from "@/hooks/useFilesSearch";
 import { useWatchLater } from "@/hooks/useWatchLater";
-import type { FileRow } from "@/ipc/types";
 import { statusText } from "@/lib/remote";
 import { ChevronDown, Search } from "lucide-react";
-import { FileMenu } from "./FileMenu";
 import { FilterBar, ViewToggle } from "./FilterBar";
 import { ScaleMenu } from "./ScaleMenu";
 import { SortMenu } from "./SortMenu";
@@ -29,6 +27,7 @@ import { ResultList, type OpenFile } from "./ResultList";
 import { ResultTable } from "./ResultTable";
 import { RESULTS_PANEL } from "./useResultsVirtualizer";
 import { usePhoneSort } from "./sort";
+import { useFileMenu } from "./useFileMenu";
 import { useViewMode } from "./viewMode";
 import { useWide } from "./useWide";
 import { LoadFailed } from "./WorkspacePicker";
@@ -71,22 +70,7 @@ export function LibraryPage({
   const [filters, setFilters] = useState<LibraryFilters>(NO_FILTERS);
   const [view, setView] = useViewMode();
   const watchLater = useWatchLater();
-  const [menuFile, setMenuFile] = useState<FileRow | null>(null);
-  // The menu has a history entry, so the phone's back button closes it rather
-  // than leaving the page.
-  const openMenu = (file: FileRow) => {
-    history.pushState({ menu: true }, "");
-    setMenuFile(file);
-  };
-  const closeMenu = () => {
-    setMenuFile(null);
-    history.back();
-  };
-  useEffect(() => {
-    const onPop = () => setMenuFile(null);
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, []);
+  const [openMenu, fileMenu] = useFileMenu(watchLater);
   // A collection starts in its own order; the other libraries start in the
   // added order, and keep whatever was picked on this phone.
   const [sort, setSort] = usePhoneSort(workspaceId);
@@ -255,10 +239,6 @@ export function LibraryPage({
         {t("phone.retry")}
       </button>
     </div>
-  );
-
-  const fileMenu = menuFile && (
-    <FileMenu file={menuFile} watchLater={watchLater} onClose={closeMenu} />
   );
 
   // The caller's PhoneFrame holds this, and on a tablet the rail beside it.

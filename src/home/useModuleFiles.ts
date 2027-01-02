@@ -28,10 +28,12 @@ export interface ModuleFiles {
 
 const NONE: FileRow[] = [];
 
-/** `filter` is what the query searches for (useHomeQuery). */
+/** `filter` is what the query searches for (useHomeQuery). `unreadable` is for a
+ *  phone, which is told with its other settings and cannot ask. */
 export function useModuleFiles(
   query: HomeQueryId,
   filter: SearchQuery | null,
+  unreadable?: readonly string[],
 ): ModuleFiles {
   const suggested = query === "suggestions";
   const search = useModuleSearch(filter);
@@ -47,10 +49,12 @@ export function useModuleFiles(
     queryKey: ["workspaces_list"],
     queryFn: () => api.workspacesList(),
   });
-  const { data: unreadable } = useQuery({
+  const { data: asked } = useQuery({
     queryKey: UNREADABLE_KEY,
     queryFn: () => api.scanUnreadableWorkspaces(),
+    enabled: unreadable === undefined,
   });
+  const avoided = unreadable ?? asked;
   const files = useMemo(() => {
     if (!rows) return NONE;
     const known = list && new Set(list.workspaces.map((w) => w.id));
@@ -60,8 +64,8 @@ export function useModuleFiles(
         // The sort puts files never opened last, rather than leaving them out.
         ((query !== "opened" && query !== "music") || f.lastAccessedAt != null),
     );
-    return oncePerContent(shown, unreadable ?? []);
-  }, [rows, list, unreadable, query]);
+    return oncePerContent(shown, avoided ?? []);
+  }, [rows, list, avoided, query]);
 
   return {
     files,
@@ -78,7 +82,10 @@ export function useModuleFiles(
  * once. The first copy is kept, unless only another one can be read: an
  * unplugged drive's would not open.
  */
-function oncePerContent(files: FileRow[], unreadable: string[]): FileRow[] {
+function oncePerContent(
+  files: FileRow[],
+  unreadable: readonly string[],
+): FileRow[] {
   const kept = new Map<string, FileRow>();
   for (const file of files) {
     // Not hashed yet: nothing to compare.

@@ -58,6 +58,10 @@ export function createPhoneQueryClient(onNotPaired: () => void): QueryClient {
   // settings. "always", since none of these goes stale by itself. Refetching every loaded grid page
   // would not be worth it.
   client.setQueryDefaults(["workspaces_list"], { refetchOnWindowFocus: true });
+  // Home's are one short page each, and what was opened on the desktop moves on.
+  client.setQueryDefaults(["files_search", HOME_ID], {
+    refetchOnWindowFocus: true,
+  });
   for (const key of ["theme_get", "theme_css_get", "home_get"])
     client.setQueryDefaults([key], { refetchOnWindowFocus: "always" });
   return client;
