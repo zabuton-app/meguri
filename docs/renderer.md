@@ -167,6 +167,17 @@ A phone shows `PHONE_MODULES`. A tablet (`useWide`) shows the desktop's layout
 out of `home_get`, settled as the desktop does and placed by a plain CSS grid, or
 in one column under `STACK_BELOW`. It is arranged only on the desktop.
 
+**Discovery on the phone page** (`src/phone/discover/`) is a screen of its own
+over the library or Home: a full-screen feed of files, side by side, with
+the desktop's orders, reasons and list of files shown this session
+(`src/routes/Discover/utils.ts`). The browser does the swiping (scroll snap), and
+a video only loads once the feed comes to rest on it. `useFeed` draws a batch,
+then another near the end, until a draw is shorter than a batch and so holds all
+there is; a full draw without anything new is added as repeats. The video on
+screen plays muted until the sound is turned on; where a browser refuses sound
+without a tap it plays on muted. The feed is a history entry, as a See all is,
+and stays mounted under a file opened from it, which has no next or previous.
+
 The **phone page** has a player of its own that follows the same rules: one
 `<audio>` element in `AudioProvider` (`src/phone/player/AudioProvider.tsx`),
 above the library, the file view and the workspace picker, and `AudioBar` over

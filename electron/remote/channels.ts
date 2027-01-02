@@ -341,13 +341,15 @@ export const REMOTE_CHANNELS = {
       shared,
       refs,
     ) =>
-      // input.shown is not passed on: it names files by the client's own
-      // workspace IDs, which match none here.
+      // input.shown names files by the client's workspace IDs: a phone's are
+      // this host's, while a PC's own match none and drop out, as do a
+      // phone's for another PC's files, which are relayed.
       deps.queryClient.run<FileRow[]>({
         kind: "random",
         targets: scopeTargets(core, id, deps, shared),
         query: scopedQuery(id, input.query ?? {}),
         refs,
+        shown: input.shown?.filter((f) => shared.includes(f.workspaceId)),
         order: input.order,
       }),
   },

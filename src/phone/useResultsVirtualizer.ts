@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { cn } from "@/lib/utils";
+import { DISCOVER_BUTTON_ROOM } from "./discover/DiscoverButton";
 import { THIN_SCROLL } from "./Frame";
 
 /** The results panel, which is the virtualizer's scroll element. */
@@ -43,6 +44,7 @@ export function useResultsVirtualizer({
   const [width, setWidth] = useState(0);
   const rows = typeof count === "function" ? count(width) : count;
   const virtualizer = useVirtualizer({
+    paddingEnd: DISCOVER_BUTTON_ROOM,
     count: rows,
     getScrollElement: () => scrollEl.current,
     estimateSize: () => {

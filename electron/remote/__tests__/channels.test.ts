@@ -1407,6 +1407,21 @@ describe("callRemote with a collection", () => {
     }
   });
 
+  it("passes on the files already shown, of the shared workspaces only", async () => {
+    c.run.mockResolvedValueOnce([] as never);
+    const r = await call("files_random", "collection:c1", ["a"], {
+      shown: [
+        { workspaceId: "a", fileId: 1 },
+        { workspaceId: "b", fileId: 2 },
+        { workspaceId: "remote:x:a", fileId: 3 },
+      ],
+    });
+    expect(r.status).toBe(200);
+    expect(c.run.mock.lastCall?.[0]).toMatchObject({
+      shown: [{ workspaceId: "a", fileId: 1 }],
+    });
+  });
+
   it("pages a manual-order search over the filtered refs, every item once", async () => {
     const seen: string[] = [];
     let cursor: SearchResult["nextCursor"] = null;

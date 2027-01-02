@@ -391,6 +391,28 @@ describe("See all of a smart collection", () => {
     screen.getByText("There is nothing on Home yet.");
   });
 
+  it("keeps Discovery open over it, and goes once that closes", async () => {
+    await open({ q: "sea" });
+    const button = await screen.findByRole<HTMLButtonElement>("button", {
+      name: "Discovery",
+    });
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.click(button);
+    await screen.findByRole("dialog", { name: "Discovery" });
+    home = { ...home, layout: [], collections: [] };
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    focusManager.setFocused(undefined);
+    await screen.findByText("There is nothing on Home yet.");
+    screen.getByRole("dialog", { name: "Discovery" });
+    act(() => history.back());
+    await waitFor(() => expect(history.state).toBeNull());
+    expect(screen.queryByRole("dialog", { name: "Discovery" })).toBeNull();
+    screen.getByText("There is nothing on Home yet.");
+  });
+
   const startOf = async () => {
     const el = await waitFor(() => {
       const found = document.querySelector("video");
