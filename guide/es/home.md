@@ -15,7 +15,7 @@ Un archivo que guardas en varios sitios aparece una sola vez en Inicio. **Ver to
 
 ## Organizar Inicio
 
-Inicio está formado por módulos, como Sugerencias o Favoritos. Pulsa **Editar Inicio**, arriba a la derecha, para organizarlos, y **Listo** al terminar. Cada cambio se guarda en el momento.
+Inicio está formado por módulos, como Sugerencias o Favoritos. Pulsa el lápiz junto a **Inicio** en la barra de título (**Editar Inicio**) para organizarlos, y **Listo** al terminar. Cada cambio se guarda en el momento.
 
 - **Mover**: arrastra un módulo por su encabezado. El marco discontinuo indica dónde quedará.
 - **Cambiar el tamaño**: arrastra el borde derecho, el inferior o la esquina entre ambos. El ancho va en cuartos de la ventana.

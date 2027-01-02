@@ -204,6 +204,9 @@ export default function Home() {
   // Home is the active workspace: its modules are shown in place of the list,
   // which waits, its conditions and its view included.
   const homeActive = status.data?.workspaceId === HOME_ID;
+  // Arranging its modules. Leaving Home ends it.
+  const [editingHome, setEditingHome] = useState(false);
+  if (editingHome && !homeActive) setEditingHome(false);
   const queryFilter = useSettledFilter(
     filter,
     status.data?.workspaceId ?? null,
@@ -1056,7 +1059,9 @@ export default function Home() {
   return (
     <div className="flex h-full flex-col">
       <HomeHeader
-        home={homeActive}
+        home={
+          homeActive ? { editing: editingHome, onEdit: setEditingHome } : null
+        }
         root={status.data?.root}
         rootFetched={status.isFetched}
         collection={activeCollection}
@@ -1212,6 +1217,8 @@ export default function Home() {
                   <HomeView
                     mediaBase={status.data?.mediaBase ?? ""}
                     active={navActive}
+                    editing={editingHome}
+                    onEdit={setEditingHome}
                     onSeeAll={onSeeAll}
                     onTouch={homeNav.touch}
                   />

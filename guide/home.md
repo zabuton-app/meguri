@@ -15,7 +15,7 @@ A file you keep in several places appears only once on Home. **See all** lists e
 
 ## Arrange Home
 
-Home is made of modules, such as Suggestions or Favorites. Press **Edit Home** at the top right to arrange them, and **Done** when you are finished. Every change is saved as you make it.
+Home is made of modules, such as Suggestions or Favorites. Press the pencil beside **Home** in the title bar (**Edit Home**) to arrange them, and **Done** when you are finished. Every change is saved as you make it.
 
 - **Move** a module by dragging its header. The dashed frame shows where it will land.
 - **Resize** it by dragging its right edge, its bottom edge or the corner between them. The width goes in quarters of the window.

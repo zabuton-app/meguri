@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   act,
@@ -33,6 +34,7 @@ vi.mock("@/ipc/client", () => ({
 }));
 
 const { default: HomeView } = await import("../HomeView");
+const { HomeEditButton } = await import("../HomeEditButton");
 const { DEFAULT_LAYOUT } = await import("../modules");
 
 const TITLES = [
@@ -66,17 +68,25 @@ const resize = (to: number) =>
     observers.forEach((notify) => notify([]));
   });
 
-function setup(props: Partial<Parameters<typeof HomeView>[0]> = {}) {
+type Props = Parameters<typeof HomeView>[0];
+
+/** Home with its button, which the title bar has. */
+function Shell(props: Partial<Props> & Pick<Props, "onSeeAll" | "onTouch">) {
+  const [editing, setEditing] = useState(false);
+  const edit = { editing, onEdit: setEditing };
+  return (
+    <>
+      <HomeEditButton {...edit} />
+      <HomeView mediaBase="http://media" active {...edit} {...props} />
+    </>
+  );
+}
+
+function setup(props: Partial<Props> = {}) {
   const onSeeAll = vi.fn();
   const onTouch = vi.fn();
   const { unmount } = renderWithProviders(
-    <HomeView
-      mediaBase="http://media"
-      active
-      onSeeAll={onSeeAll}
-      onTouch={onTouch}
-      {...props}
-    />,
+    <Shell onSeeAll={onSeeAll} onTouch={onTouch} {...props} />,
   );
   return { onSeeAll, onTouch, unmount };
 }
@@ -387,19 +397,14 @@ describe("editing Home", () => {
     await edit();
     expect(pickers()).toBe(8);
     expect(handles()).toBe(12);
-    expect(screen.queryByRole("button", { name: "Edit Home" })).toBeNull();
+    expect(button("Edit Home").getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(button("Done"));
     expect(pickers()).toBe(0);
-    expect(saved()).toEqual([]);
-  });
-
-  it("ends with leaving Home", async () => {
-    const { unmount } = setup();
     await edit();
-    unmount();
-    setup();
-    await screen.findByRole("button", { name: "Edit Home" });
+    expect(pickers()).toBe(8);
+    await edit();
     expect(pickers()).toBe(0);
+    expect(saved()).toEqual([]);
   });
 
   it("adds a module in the first free place", async () => {

@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { RemoteChip } from "@/components/RemoteChip";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { HomeEditButton, type HomeEditing } from "@/home/HomeEditButton";
 import { TitleBarPortal } from "@/components/titleBarSlot";
 import { cn } from "@/lib/utils";
 import type { TFunc } from "@/i18n/I18nProvider";
@@ -82,7 +83,7 @@ function useWidth(): [number, (el: HTMLElement | null) => void] {
 }
 
 export function HomeHeader({
-  home = false,
+  home = null,
   root,
   rootFetched,
   collection,
@@ -104,8 +105,9 @@ export function HomeHeader({
   remoteWorkspaceId,
   t,
 }: {
-  /** Home is active: it has a name rather than a folder, and no views. */
-  home?: boolean;
+  /** Set while Home is active: it has a name rather than a folder, and no
+   *  views. */
+  home?: HomeEditing | null;
   root: string | null | undefined;
   rootFetched: boolean;
   /** The active user collection, when one is selected (null for a normal workspace). */
@@ -179,6 +181,7 @@ export function HomeHeader({
               <span className="truncate font-medium">
                 {t("workspace.home")}
               </span>
+              <HomeEditButton {...home} />
             </span>
           ) : remote ? (
             <RemoteChip remote={remote} workspaceId={remoteWorkspaceId} />

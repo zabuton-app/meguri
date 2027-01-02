@@ -1,6 +1,6 @@
-// Above Home's modules: the way into its edit mode, and while in it what
-// applies to Home as a whole.
-import { Check, Pencil, Plus, RotateCcw } from "lucide-react";
+// Above Home's modules while they are being arranged: what applies to Home as a
+// whole.
+import { Check, Plus, RotateCcw } from "lucide-react";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,39 +14,16 @@ import type { HomeQueryId } from "./modules";
 import { useQueryChoices } from "./useQueryChoices";
 
 interface Props {
-  editing: boolean;
   /** The window is too narrow to arrange anything. */
   stacked: boolean;
-  onEdit: (editing: boolean) => void;
+  onDone: () => void;
   onAdd: (query: HomeQueryId) => void;
   onReset: () => void;
 }
 
-export function HomeEditBar({
-  editing,
-  stacked,
-  onEdit,
-  onAdd,
-  onReset,
-}: Props) {
+export function HomeEditBar({ stacked, onDone, onAdd, onReset }: Props) {
   const { t } = useI18n();
   const confirm = useConfirm();
-
-  if (!editing)
-    return (
-      <div className="mb-2 flex justify-end">
-        <Button
-          data-slot="home-edit"
-          variant="ghost"
-          size="compact"
-          className="text-muted"
-          onClick={() => onEdit(true)}
-        >
-          <Pencil />
-          {t("home.edit.start")}
-        </Button>
-      </div>
-    );
 
   const reset = async () => {
     const confirmed = await confirm({
@@ -78,7 +55,7 @@ export function HomeEditBar({
           </Button>
         </>
       )}
-      <Button size="compact" className="ml-auto" onClick={() => onEdit(false)}>
+      <Button size="compact" className="ml-auto" onClick={onDone}>
         <Check />
         {t("home.edit.done")}
       </Button>

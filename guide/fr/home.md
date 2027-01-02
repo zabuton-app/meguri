@@ -15,7 +15,7 @@ Un fichier conservé à plusieurs endroits n'apparaît qu'une fois sur l'accueil
 
 ## Organiser l'accueil
 
-L'accueil est composé de modules, comme Suggestions ou Favoris. Cliquez sur **Modifier l'accueil**, en haut à droite, pour les organiser, puis sur **Terminé**. Chaque changement est enregistré aussitôt.
+L'accueil est composé de modules, comme Suggestions ou Favoris. Cliquez sur le crayon à côté de **Accueil** dans la barre de titre (**Modifier l'accueil**) pour les organiser, puis sur **Terminé**. Chaque changement est enregistré aussitôt.
 
 - **Déplacer** : faites glisser un module par son en-tête. Le cadre en pointillés montre où il se placera.
 - **Redimensionner** : faites glisser le bord droit, le bord inférieur ou l'angle entre les deux. La largeur va par quarts de la fenêtre.

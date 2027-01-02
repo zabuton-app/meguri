@@ -657,7 +657,8 @@ their own (`goToAll`).
   modules. It is null until the user changes something, and `DEFAULT_LAYOUT`
   is shown, so a better default reaches everyone who never edited. An empty
   list is a Home whose modules were all removed.
-- **Edit mode** is state of `HomeView`, so leaving Home ends it. `HomeGrid.tsx`
+- **Edit mode** is started from the pencil beside Home's name in the title bar
+  (`HomeEditButton`), so its state is the shell's; leaving Home ends it. `HomeGrid.tsx`
   places the modules with react-grid-layout in and out of edit mode, which
   only turns dragging and resizing on. Each finished change is saved at once.
   The menu of a module does the same without a pointer, through the functions

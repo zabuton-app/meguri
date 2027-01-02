@@ -23,6 +23,7 @@ import { isLayerOnTop, isTyping } from "@/lib/keyTarget";
 import { GRID_BINDINGS, matchAny } from "@/settings/keybindings";
 import { usePreferences } from "@/settings/PreferencesProvider";
 import { AddModuleMenu, HomeEditBar } from "./HomeEditBar";
+import type { HomeEditing } from "./HomeEditButton";
 import { HomeGrid } from "./HomeGrid";
 import { HomeModule } from "./HomeModule";
 import { addModule, arrange, fromGrid, removeModule, settled } from "./layout";
@@ -37,7 +38,7 @@ import type { ModuleEdit } from "./ModuleEditHeader";
 import type { HomeModuleSpec, HomeQueryId } from "./modules";
 import { useHomeLayout } from "./useHomeLayout";
 
-export interface HomeViewScreenProps {
+export interface HomeViewScreenProps extends HomeEditing {
   mediaBase: string;
   /** Home is in front: its keys work. */
   active: boolean;
@@ -50,6 +51,8 @@ export interface HomeViewScreenProps {
 export default function HomeView({
   mediaBase,
   active,
+  editing,
+  onEdit,
   onSeeAll,
   onTouch,
 }: HomeViewScreenProps): ReactNode {
@@ -71,8 +74,6 @@ export default function HomeView({
   const stacked = width !== null && width < STACK_BELOW;
   const { modules: stored, save } = useHomeLayout();
   const modules = useMemo(() => stored && settled(stored), [stored]);
-  // Gone with this screen: leaving Home ends it.
-  const [editing, setEditing] = useState(false);
   const arranging = editing && !stacked;
   useHomeKeys(rootRef, active && !arranging);
   useFocusOnEditing(rootRef, editing);
@@ -81,7 +82,7 @@ export default function HomeView({
   const onAdd = (query: HomeQueryId) => {
     if (!modules) return;
     save(addModule(modules, query, crypto.randomUUID()));
-    setEditing(true);
+    onEdit(true);
   };
   const onRemove = (id: string) => {
     if (!modules) return;
@@ -123,18 +124,19 @@ export default function HomeView({
       <div
         data-slot="home-view"
         // A module on its way to a new place is no reason to scroll sideways.
-        className="min-w-0 overflow-x-clip p-4 pt-2"
+        className="min-w-0 overflow-x-clip p-4 pt-3"
       >
         <div ref={rootRef}>
           {width !== null && modules && (
             <>
-              <HomeEditBar
-                editing={editing}
-                stacked={stacked}
-                onEdit={setEditing}
-                onAdd={onAdd}
-                onReset={() => save(null)}
-              />
+              {editing && (
+                <HomeEditBar
+                  stacked={stacked}
+                  onDone={() => onEdit(false)}
+                  onAdd={onAdd}
+                  onReset={() => save(null)}
+                />
+              )}
               {modules.length === 0 ? (
                 <div className="flex flex-col items-center gap-3 py-16 text-sm text-muted">
                   <p>{t("home.empty")}</p>
@@ -168,8 +170,8 @@ export default function HomeView({
   );
 }
 
-/** The button that starts or ends the edit mode goes as it is pressed: the
- *  focus moves to the first of those that take its place. */
+/** The focus goes to the edit mode's bar as it starts, and back to the button in
+ *  the title bar as it ends: the one pressed for that goes with the bar. */
 function useFocusOnEditing(
   rootRef: RefObject<HTMLDivElement | null>,
   editing: boolean,
@@ -178,15 +180,17 @@ function useFocusOnEditing(
   useEffect(() => {
     if (before.current === editing) return;
     before.current = editing;
-    rootRef.current
-      ?.querySelector<HTMLElement>(
-        editing
-          ? '[data-slot="home-edit-bar"] button'
-          : '[data-slot="home-edit"]',
-      )
-      ?.focus();
+    const next = editing
+      ? rootRef.current?.querySelector<HTMLElement>(
+          '[data-slot="home-edit-bar"] button',
+        )
+      : editButton();
+    next?.focus();
   }, [rootRef, editing]);
 }
+
+const editButton = () =>
+  document.querySelector<HTMLElement>('[data-slot="home-edit"]');
 
 /** A removed module takes the focused button with it: the focus goes to the
  *  module now in its place, or to what adds one. */
@@ -203,9 +207,8 @@ function useFocusAfterRemoving(
     );
     const next =
       menus[Math.min(removed.current, menus.length - 1)] ??
-      root.querySelector<HTMLElement>(
-        '[data-slot="home-add"], [data-slot="home-edit"]',
-      );
+      root.querySelector<HTMLElement>('[data-slot="home-add"]') ??
+      editButton();
     removed.current = null;
     next?.focus();
   }, [rootRef, modules]);

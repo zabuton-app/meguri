@@ -293,6 +293,22 @@ describe("the shell on Home", () => {
 });
 
 describe("leaving Home", () => {
+  it("ends arranging it, which the title bar starts", async () => {
+    const qc = await setup();
+    const pencil = () => screen.queryByRole("button", { name: "Edit Home" });
+    const header = document.querySelector('[data-slot="home-header"]');
+    expect(header?.contains(pencil())).toBe(true);
+    fireEvent.click(pencil()!);
+    expect(screen.getByRole("button", { name: "Done" })).toBeTruthy();
+    for (const id of [WS_ID, HOME_ID]) {
+      active = id;
+      await act(() => qc.refetchQueries({ queryKey: ["app_status"] }));
+      await (id === HOME_ID ? card(31) : listShown());
+      expect(pencil() !== null).toBe(id === HOME_ID);
+    }
+    expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
+  });
+
   it.each(["grid", "timeline", "graph"])(
     "opens All on what a module lists, from the %s view",
     async (view) => {
