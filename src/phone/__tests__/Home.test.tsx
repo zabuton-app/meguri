@@ -505,6 +505,93 @@ describe("See all", () => {
     await region("Favorites");
   });
 
+  describe("once it is left", () => {
+    // A file of the library that is no favorite.
+    beforeEach(() => {
+      state.handler = (channel, args) => {
+        if (channel === "files_search") {
+          const q = queryOf(args);
+          if (!q.inProgress && !q.favorite && q.sort !== "accessed")
+            return {
+              items: [row(41, { workspaceId: "b" })],
+              nextCursor: null,
+            };
+        }
+        return serve(channel, args);
+      };
+    });
+    const noChip = () =>
+      expect(screen.queryByRole("button", { name: /^Remove / })).toBeNull();
+    const toPhotos = async () => {
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Switch workspace" }),
+      );
+      fireEvent.click(await screen.findByRole("button", { name: "Photos" }));
+      await screen.findByRole("button", { name: /^file41\./ });
+    };
+    const openAndBack = async (file: HTMLElement) => {
+      fireEvent.click(file);
+      await waitFor(() => expect(openFile()).not.toBeNull());
+      act(() => history.back());
+      await waitFor(() => expect(openFile()).toBeNull());
+    };
+
+    it("stays away from the workspace switched to", async () => {
+      render(<App />);
+      await seeAll("Favorites");
+      await chip();
+      await toPhotos();
+      await openAndBack(screen.getByRole("button", { name: /^file41\./ }));
+      await screen.findByRole("button", { name: /^file41\./ });
+      noChip();
+    });
+
+    it("stays away from that workspace with the browser's forward too", async () => {
+      render(<App />);
+      await seeAll("Favorites");
+      await chip();
+      act(() => history.back());
+      await region("Favorites");
+      await toPhotos();
+      act(() => history.forward());
+      await waitFor(() =>
+        expect(history.state).toEqual({ seeAll: "favorites" }),
+      );
+      await screen.findByRole("button", { name: /^file41\./ });
+      noChip();
+    });
+
+    it("stays away from Home after the tab is loaded again", async () => {
+      render(<App />);
+      await seeAll("Favorites");
+      await chip();
+      cleanup();
+      render(<App />);
+      await openAndBack(await card("Favorites", 21));
+      await card("Favorites", 21);
+      noChip();
+    });
+
+    it("stays away from Home picked on a tablet's rail", async () => {
+      vi.stubGlobal("matchMedia", () => ({
+        matches: true,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }));
+      render(<App />);
+      await seeAll("Favorites");
+      await chip();
+      fireEvent.click(
+        within(screen.getByRole("navigation")).getByRole("button", {
+          name: "Home",
+        }),
+      );
+      await openAndBack(await card("Favorites", 21));
+      await card("Favorites", 21);
+      noChip();
+    });
+  });
+
   it("is not offered for the suggestions", async () => {
     render(<App />);
     expect(

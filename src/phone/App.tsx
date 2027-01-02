@@ -74,6 +74,7 @@ const FILE_PANEL = `${PANEL_SURFACE} fixed inset-6 overflow-y-auto scroll-pt-14 
 /** What the page keeps in a history entry: the open file ({@link openFromUrl}
  *  reads the URL), a file's menu, or the module whose See all is shown. */
 type HistoryState = { f?: number; menu?: true; seeAll?: HomeQueryId } | null;
+const onSeeAll = () => !!(history.state as HistoryState)?.seeAll;
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
@@ -143,8 +144,12 @@ function Library({
       const file = openFromUrl();
       setOpenId(file);
       const entry = history.state as HistoryState;
-      // A file and a menu lie over whichever of the two is shown.
-      if (!file && !entry?.menu) setSeeAll(entry?.seeAll ?? null);
+      // A file and a menu lie over whichever of the two is shown. Forward can
+      // reach a See all from another workspace, which has none.
+      if (!file && !entry?.menu)
+        setSeeAll(
+          selectedWorkspace.get() === HOME_ID ? (entry?.seeAll ?? null) : null,
+        );
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -496,6 +501,11 @@ export function App() {
     applyCachedTheme();
   }, []);
 
+  // A tab loaded again on a See all shows Home, so its entry is Home's.
+  useEffect(() => {
+    if (onSeeAll()) history.replaceState(null, "", location.pathname);
+  }, []);
+
   const [pairing, setPairing] = useState(location.pathname === "/pair");
   const [notPaired, setNotPaired] = useState(false);
   const [workspace, setWorkspace] = useState(selectedWorkspace.get());
@@ -503,8 +513,9 @@ export function App() {
 
   const choose = useCallback((id: string | null) => {
     // A file id means nothing in another workspace. Not when there was none
-    // before: a link opened on a fresh phone picks its workspace first.
-    if (selectedWorkspace.get() && location.search)
+    // before: a link opened on a fresh phone picks its workspace first. Nor
+    // does Home's See all, which back from a file would bring up again.
+    if (selectedWorkspace.get() && (location.search || onSeeAll()))
       history.replaceState(null, "", location.pathname);
     selectedWorkspace.set(id);
     setWorkspace(id);
