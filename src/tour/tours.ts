@@ -26,6 +26,7 @@ export const TOUR_SCREENS = {
   discover: "/discover",
   "auto-tag": "/auto-tag",
   tags: "/tags",
+  history: "/history",
 } as const;
 
 export type TourScreen = keyof typeof TOUR_SCREENS;
@@ -236,6 +237,29 @@ const TAGS_TOUR: Tour = {
   ],
 };
 
+const HISTORY_TOUR: Tour = {
+  id: "history",
+  name: "history.title",
+  description: "tour.historyDescription",
+  screen: "history",
+  guide: "bookmarks",
+  steps: [
+    {
+      title: "tour.historyIntroTitle",
+      body: "tour.historyIntroBody",
+    },
+    {
+      target: "history-via",
+      title: "tour.historyViaTitle",
+      body: "tour.historyViaBody",
+    },
+    {
+      title: "tour.historyListTitle",
+      body: "tour.historyListBody",
+    },
+  ],
+};
+
 /** The tours the help list offers, in its order. */
 export const HELP_TOURS: readonly Tour[] = [
   FIRST_LAUNCH_TOUR,
@@ -243,6 +267,7 @@ export const HELP_TOURS: readonly Tour[] = [
   DISCOVERY_TOUR,
   AUTO_TAG_TOUR,
   TAGS_TOUR,
+  HISTORY_TOUR,
 ];
 
 /** Tours that start on their own once, after an update, oldest first. */

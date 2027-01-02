@@ -1844,6 +1844,17 @@ export const en: Catalog = {
   "tour.tagsManageTitle": "Rename, merge or delete",
   "tour.tagsManageBody":
     "In the list, rename a tag on its own row, or select tags to merge or delete them. This changes every file with that tag. Automatic tags are read-only.",
+  "tour.historyDescription":
+    "What the play history keeps, and how to find what you played",
+  "tour.historyIntroTitle": "What you played, and when",
+  "tour.historyIntroBody":
+    "I remember the files you opened, newest first, and whether you played them here or in another player. Open it with the clock button in the header of the list. It is a good place to find something you want to watch again.",
+  "tour.historyViaTitle": "All plays, or one player",
+  "tour.historyViaBody":
+    "Choose everything you played, only the files you played here, or only the ones another player opened.",
+  "tour.historyListTitle": "Open a file again",
+  "tour.historyListBody":
+    "Plays are grouped by day, each with the time and how many times you played it. Click a file to open it again.",
   "tour.progress": "{current} / {total}",
   "tour.skip": "Skip",
   "tour.prev": "Back",

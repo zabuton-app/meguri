@@ -1938,6 +1938,17 @@ export const fr: Catalog = {
   "tour.tagsManageTitle": "Renommer, fusionner ou supprimer",
   "tour.tagsManageBody":
     "Dans la liste, renomme un tag sur sa propre ligne, ou sélectionne des tags pour les fusionner ou les supprimer. Cela change tous les fichiers qui portent ce tag. Les tags automatiques sont en lecture seule.",
+  "tour.historyDescription":
+    "Ce que garde l’historique de lecture, et comment retrouver ce que tu as regardé",
+  "tour.historyIntroTitle": "Ce que tu as regardé, et quand",
+  "tour.historyIntroBody":
+    "Je garde les fichiers que tu as ouverts, du plus récent au plus ancien, et si tu les as lus ici ou dans un autre lecteur. Ouvre-le avec le bouton de l’horloge dans l’en-tête de la liste. C’est un bon endroit pour retrouver quelque chose que tu veux revoir.",
+  "tour.historyViaTitle": "Tout ou un seul lecteur",
+  "tour.historyViaBody":
+    "Choisis tout ce que tu as regardé, seulement les fichiers lus ici, ou seulement ceux qu’un autre lecteur a ouverts.",
+  "tour.historyListTitle": "Rouvrir un fichier",
+  "tour.historyListBody":
+    "Les lectures sont groupées par jour, avec l’heure et le nombre de fois où tu l’as regardé. Clique sur un fichier pour le rouvrir.",
   "tour.progress": "{current} / {total}",
   "tour.skip": "Passer",
   "tour.prev": "Retour",

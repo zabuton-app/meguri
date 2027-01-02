@@ -1702,6 +1702,16 @@ export const ko: Catalog = {
   "tour.tagsManageTitle": "이름 변경, 통합, 삭제",
   "tour.tagsManageBody":
     "목록에서는 태그 이름을 그 줄에서 바꾸거나, 태그를 골라서 통합하거나 삭제할 수 있어. 그 태그가 붙은 모든 파일이 바뀌어. 자동 태그는 읽기 전용이야",
+  "tour.historyDescription": "재생 기록에 남는 것과 본 것을 찾는 방법",
+  "tour.historyIntroTitle": "무엇을 봤는지, 언제 봤는지",
+  "tour.historyIntroBody":
+    "연 파일을 최신순으로 기억해. 여기서 재생했는지 다른 플레이어에서 열었는지도 알 수 있어. 목록 헤더에 있는 시계 버튼으로 열 수 있어. 다시 보고 싶은 것을 찾기에 좋은 곳이야",
+  "tour.historyViaTitle": "전부 또는 한 플레이어만",
+  "tour.historyViaBody":
+    "재생한 것을 전부 보거나, 여기서 재생한 파일만, 다른 플레이어에서 연 파일만 볼 수 있어",
+  "tour.historyListTitle": "파일 다시 열기",
+  "tour.historyListBody":
+    "재생은 날짜별로 묶여 있고, 시각과 재생한 횟수가 보여. 파일을 누르면 다시 열 수 있어",
   "tour.progress": "{current} / {total}",
   "tour.skip": "건너뛰기",
   "tour.prev": "이전",

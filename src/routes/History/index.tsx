@@ -32,7 +32,7 @@ import { formatDuration } from "@/lib/format";
 import { fileNameOf } from "@/lib/relPath";
 import type { HistoryEntryRow, HistoryPage, HistoryQuery } from "@/ipc/types";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MediaThumbnail } from "@/components/MediaThumbnail";
@@ -41,6 +41,7 @@ import { SegmentedControl, type Segment } from "@/components/SegmentedControl";
 import { LoadError } from "@/components/LoadError";
 import { useI18n, type Lang, type TFunc } from "@/i18n/I18nProvider";
 import { formatDate, formatDateTime } from "@/lib/dates";
+import { TourButton } from "@/tour/TourButton";
 import { HistoryModal } from "./HistoryModal";
 
 const PAGE_SIZE = 50;
@@ -260,6 +261,10 @@ export default function History() {
               {t("history.clear")}
             </Button>
           )}
+          <TourButton
+            screen="history"
+            className={buttonVariants({ variant: "ghost", size: "compact" })}
+          />
           <Button
             variant="ghost"
             size="compact"
@@ -280,7 +285,7 @@ export default function History() {
           </Button>
         </div>
         {/* On its own row, so the header fits a narrow window. */}
-        <div className="order-last w-full">
+        <div data-tour="history-via" className="order-last w-full">
           <SegmentedControl
             value={via}
             options={viaOptions}

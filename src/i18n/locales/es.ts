@@ -1930,6 +1930,17 @@ export const es: Catalog = {
   "tour.tagsManageTitle": "Cambiar el nombre, combinar o eliminar",
   "tour.tagsManageBody":
     "En la lista, cambia el nombre de una etiqueta desde su propia fila, o selecciona varias para combinarlas o eliminarlas. Esto cambia todos los archivos con esa etiqueta. Las etiquetas automáticas son de solo lectura.",
+  "tour.historyDescription":
+    "Qué guarda el historial de reproducción y cómo encontrar lo que has reproducido",
+  "tour.historyIntroTitle": "Lo que has reproducido, y cuándo",
+  "tour.historyIntroBody":
+    "Recuerdo los archivos que abriste, del más reciente al más antiguo, y si los reprodujiste aquí o en otro reproductor. Ábrelo con el botón del reloj en la cabecera de la lista. Es un buen sitio para encontrar algo que quieras ver otra vez.",
+  "tour.historyViaTitle": "Todo o un solo reproductor",
+  "tour.historyViaBody":
+    "Elige todo lo reproducido, solo los archivos que reprodujiste aquí o solo los que abrió otro reproductor.",
+  "tour.historyListTitle": "Abrir un archivo otra vez",
+  "tour.historyListBody":
+    "Las reproducciones se agrupan por día, cada una con la hora y cuántas veces la reprodujiste. Haz clic en un archivo para abrirlo otra vez.",
   "tour.progress": "{current} / {total}",
   "tour.skip": "Omitir",
   "tour.prev": "Atrás",

@@ -1707,6 +1707,16 @@ export const ja = {
   "tour.tagsManageTitle": "名前の変更・統合・削除",
   "tour.tagsManageBody":
     "一覧では、タグの名前をその行から変えたり、いくつか選んで統合や削除をしたりできるよ。そのタグが付いたすべてのファイルが変わるよ。自動タグは読み取り専用だよ",
+  "tour.historyDescription": "再生履歴に残るものと、見たものを探すしかた",
+  "tour.historyIntroTitle": "見たものと、その時間",
+  "tour.historyIntroBody":
+    "開いたファイルを新しい順に覚えているよ。ここで再生したか、ほかのプレーヤーで開いたかもわかるよ。一覧のヘッダーにある時計のボタンから開けるよ。もう一度見たいものを探すのにぴったりだよ",
+  "tour.historyViaTitle": "すべてか、ひとつのプレーヤーか",
+  "tour.historyViaBody":
+    "再生したものをすべて見るか、ここで再生したファイルだけ、ほかのプレーヤーで開いたファイルだけに絞れるよ",
+  "tour.historyListTitle": "ファイルをもう一度開く",
+  "tour.historyListBody":
+    "再生は日ごとにまとまっていて、時刻と再生した回数が見えるよ。ファイルを押すと、もう一度開けるよ",
   "tour.progress": "{current} / {total}",
   "tour.skip": "スキップ",
   "tour.prev": "戻る",
