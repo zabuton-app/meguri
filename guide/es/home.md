@@ -1,5 +1,9 @@
 # Inicio
 
+::: info
+Inicio no está en la v0.19.0. Llegará en la próxima versión.
+:::
+
 **Inicio** es el botón que está encima de los espacios de trabajo, para cuando no buscas ningún archivo en particular. En lugar de una lista larga, muestra unas pocas selecciones de todos los espacios de trabajo de este PC:
 
 - **Sugerencias**: un mural de imágenes y vídeos, con preferencia por lo que nunca has abierto o no abres desde hace meses. No cambian hasta que cierras Meguri, así que lo que te llamó la atención sigue ahí cuando vuelves. El botón de actualizar, junto al título, elige otras.

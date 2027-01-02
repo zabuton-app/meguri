@@ -1,5 +1,9 @@
 # Home
 
+::: info
+Home is not in v0.19.0. It arrives in the next release.
+:::
+
 **Home** is the button at the top of the workspaces, for when you have no particular file in mind. Instead of one long list it shows a few small selections from every workspace on this PC:
 
 - **Suggestions** — a wall of pictures and videos, leaning towards what you have never opened or have not opened for months. They stay the same until you quit Meguri, so something that caught your eye is still there when you come back. The refresh button beside the title draws new ones.
