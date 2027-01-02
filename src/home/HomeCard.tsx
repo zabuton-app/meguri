@@ -1,6 +1,6 @@
 // A file on Home. Lighter than the list's MediaCard, which belongs to a list:
 // its selection, its drags and its tags.
-import { memo, useEffect, useEffectEvent, useState } from "react";
+import { memo, useEffect, useEffectEvent, useRef, useState } from "react";
 import { HashLink } from "@/components/HashLink";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { MediaThumbnail } from "@/components/MediaThumbnail";
@@ -8,6 +8,7 @@ import { WatchLaterButton } from "@/components/WatchLaterButton";
 import { useActivateFile } from "@/audio/useActivateFile";
 import { getFocusedFile, setFocusedFile } from "@/hooks/useFocusedFile";
 import { useHoverActivation } from "@/hooks/useHoverActivation";
+import { useWatchLaterHotkey } from "@/hooks/useWatchLaterHotkey";
 import type { WatchLaterMembership } from "@/hooks/useWatchLater";
 import type { FileRow } from "@/ipc/types";
 import { fileHref } from "@/lib/fileHref";
@@ -25,6 +26,8 @@ interface Props {
   detail: string;
   variant: CardVariant;
   tabIndex: 0 | -1;
+  /** Home is in front: the "W" key works on the focused card. */
+  active: boolean;
   watchLater: WatchLaterMembership;
   /** Called once, as the card appears. */
   onShown?: (file: FileRow) => void;
@@ -39,12 +42,15 @@ export const HomeCard = memo(function HomeCard({
   detail,
   variant,
   tabIndex,
+  active,
   watchLater,
   onShown,
 }: Props) {
   const { onThumbnailClick } = useActivateFile();
   const { active: hot, handlers } = useHoverActivation();
   const [focused, setFocused] = useState(false);
+  const watchLaterRef = useRef<HTMLButtonElement>(null);
+  useWatchLaterHotkey({ active: active && focused, buttonRef: watchLaterRef });
   const name = fileNameOf(file.relPath);
 
   const shown = useEffectEvent(() => onShown?.(file));
@@ -138,6 +144,7 @@ export const HomeCard = memo(function HomeCard({
             className={cn(BUTTON, "top-1")}
           />
           <WatchLaterButton
+            ref={watchLaterRef}
             fileId={file.id}
             workspaceId={file.workspaceId}
             watchLater={watchLater}

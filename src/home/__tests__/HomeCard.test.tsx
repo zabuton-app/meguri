@@ -30,6 +30,7 @@ function setup(
       detail="4 min left"
       variant="caption"
       tabIndex={0}
+      active
       watchLater={WATCH_LATER}
       {...props}
     />,
@@ -72,6 +73,7 @@ describe("HomeCard", () => {
         detail=""
         variant="caption"
         tabIndex={0}
+        active
         watchLater={WATCH_LATER}
         onShown={onShown}
       />,

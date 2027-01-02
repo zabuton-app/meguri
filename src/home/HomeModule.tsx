@@ -1,0 +1,190 @@
+// One module of Home: a query's files in a view, under a heading.
+import {
+  useId,
+  useState,
+  type CSSProperties,
+  type SyntheticEvent,
+} from "react";
+import { ChevronRight, RefreshCw } from "lucide-react";
+import { FileContextMenu } from "@/components/FileContextMenu";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { WatchLaterMembership } from "@/hooks/useWatchLater";
+import { useI18n } from "@/i18n/I18nProvider";
+import type { FileRow } from "@/ipc/types";
+import { mediaSortId } from "@/lib/mediaSortId";
+import { cn } from "@/lib/utils";
+import { markShown } from "@/routes/Discover/utils";
+import { detailLine } from "./detailLine";
+import { HomeCard } from "./HomeCard";
+import { QUERY_TITLES, type HomeModuleSpec, type HomeQueryId } from "./modules";
+import { useModuleFiles } from "./useModuleFiles";
+import { HOME_VIEWS } from "./views";
+
+/** The heading, above the view's box. */
+export const HEADER_HEIGHT = 36;
+
+interface Props {
+  spec: HomeModuleSpec;
+  /** The view's box, in pixels. */
+  width: number;
+  height: number;
+  /** Where the module goes. */
+  style: CSSProperties;
+  mediaBase: string;
+  active: boolean;
+  watchLater: WatchLaterMembership;
+  onSeeAll: (query: HomeQueryId, files: FileRow[]) => void;
+  onTouch: (file: FileRow, files: FileRow[]) => void;
+}
+
+export function HomeModule({
+  spec,
+  width,
+  height,
+  style,
+  mediaBase,
+  active,
+  watchLater,
+  onSeeAll,
+  onTouch,
+}: Props) {
+  const { t, lang } = useI18n();
+  const titleId = useId();
+  const { query } = spec;
+  const { files, loading, error, reload, reloading } = useModuleFiles(query);
+  const suggested = query === "suggestions";
+  const View = HOME_VIEWS[spec.view];
+
+  // The module is one tab stop: the file in use, or else the first. A file in
+  // use is forgotten as the box changes, which may leave it no room.
+  const [used, setUsed] = useState<{ key: string; width: number } | null>(null);
+  const inUse =
+    used?.width === width && files.some((f) => mediaSortId(f) === used.key)
+      ? used.key
+      : null;
+  const tabStop = inUse ?? (files[0] && mediaSortId(files[0]));
+
+  const fileOf = (e: SyntheticEvent): FileRow | undefined => {
+    const card = (e.target as Element).closest("[data-file-key]");
+    const key = card?.getAttribute("data-file-key");
+    return key ? files.find((f) => mediaSortId(f) === key) : undefined;
+  };
+  const touch = (e: SyntheticEvent) => {
+    const file = fileOf(e);
+    if (file) onTouch(file, files);
+  };
+
+  return (
+    <section
+      data-slot="home-module"
+      aria-labelledby={titleId}
+      style={style}
+      className="flex min-w-0 flex-col"
+    >
+      <div
+        className="flex shrink-0 items-start gap-1"
+        style={{ height: HEADER_HEIGHT }}
+      >
+        <h2
+          id={titleId}
+          className="truncate text-base font-semibold leading-7 text-bright-fg"
+        >
+          {t(QUERY_TITLES[query])}
+        </h2>
+        {suggested && (
+          <Button
+            variant="ghost"
+            size="compact"
+            className="w-7 px-0 text-muted"
+            title={t("home.refreshSuggestions")}
+            aria-label={t("home.refreshSuggestions")}
+            onClick={reload}
+            disabled={reloading}
+          >
+            <RefreshCw className={cn(reloading && "animate-spin")} />
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          size="compact"
+          className="ml-auto gap-1 text-muted"
+          onClick={() => onSeeAll(query, files)}
+          // Discovery would open on nothing.
+          disabled={suggested && files.length === 0}
+        >
+          {t(suggested ? "home.openInDiscovery" : "home.seeAll")}
+          <ChevronRight />
+        </Button>
+      </div>
+      <div
+        className="min-h-0"
+        style={{ height }}
+        onPointerDownCapture={touch}
+        onKeyDownCapture={touch}
+        onFocus={(e) => {
+          const file = fileOf(e);
+          if (file) setUsed({ key: mediaSortId(file), width });
+        }}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) setUsed(null);
+        }}
+      >
+        {files.length > 0 ? (
+          <FileContextMenu
+            items={files}
+            mediaBase={mediaBase}
+            // A file can be in several modules: the menu key is for the card
+            // in use.
+            active={active && inUse !== null}
+          >
+            <View
+              files={files}
+              width={width}
+              height={height}
+              renderCard={(file, variant) => (
+                <HomeCard
+                  file={file}
+                  mediaBase={mediaBase}
+                  detail={detailLine(query, file, t, lang)}
+                  variant={variant}
+                  tabIndex={mediaSortId(file) === tabStop ? 0 : -1}
+                  active={active}
+                  watchLater={watchLater}
+                  onShown={suggested ? markShown : undefined}
+                />
+              )}
+            />
+          </FileContextMenu>
+        ) : loading ? (
+          <div data-slot="home-module-loading" className="flex h-full gap-3">
+            {Array.from(
+              { length: Math.max(1, Math.round(width / 300)) },
+              (_, i) => (
+                <Skeleton key={i} className="h-full flex-1 rounded-card" />
+              ),
+            )}
+          </div>
+        ) : (
+          <div className="flex h-full flex-col items-center justify-center gap-2 rounded-card border border-dashed border-border text-sm text-muted">
+            {error ? (
+              <>
+                <p role="alert">{t("home.moduleFailed")}</p>
+                <Button
+                  variant="outline"
+                  size="compact"
+                  onClick={reload}
+                  disabled={reloading}
+                >
+                  {t("common.retry")}
+                </Button>
+              </>
+            ) : (
+              <p>{t("home.moduleEmpty")}</p>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
