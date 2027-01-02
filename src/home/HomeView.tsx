@@ -124,7 +124,9 @@ export default function HomeView({
       <div
         data-slot="home-view"
         // A module on its way to a new place is no reason to scroll sideways.
-        className="min-w-0 overflow-x-clip p-4 pt-3"
+        // The right margin is the left one plus the scrollbar (w-2.5), which
+        // lies over it. Always, so that nothing moves as the bar comes and goes.
+        className="min-w-0 overflow-x-clip p-4 pr-6.5 pt-3"
       >
         <div ref={rootRef}>
           {width !== null && modules && (
