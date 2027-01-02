@@ -1,6 +1,14 @@
 /** Sentinel workspace ID for the virtual "All" (cross-workspace) view. */
 export const ALL_ID = "__all__";
 
+/** Sentinel workspace ID for Home, whose modules draw on every workspace. */
+export const HOME_ID = "__home__";
+
+/** Whether `id` is a virtual workspace over every registered one: "All" or Home. */
+export function spansEveryWorkspace(id: string | null | undefined): boolean {
+  return id === ALL_ID || id === HOME_ID;
+}
+
 /** Prefix that marks an active-target string as a user collection. */
 export const COLLECTION_ID_PREFIX = "collection:";
 

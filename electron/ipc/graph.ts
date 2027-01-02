@@ -1,6 +1,10 @@
 // Graph view: the graph itself is a read-only query on the query worker; the
 // cached node positions are small JSON files main reads and writes directly.
-import { COLLECTION_ID_PREFIX, ALL_ID } from "../../shared/workspaceIds.js";
+import {
+  COLLECTION_ID_PREFIX,
+  ALL_ID,
+  spansEveryWorkspace,
+} from "../../shared/workspaceIds.js";
 import { GRAPH_MAX_FILES, type GraphPayload } from "../../shared/ipc/graph.js";
 import { handle } from "../core/ipcHandler.js";
 import {
@@ -28,7 +32,7 @@ export function layoutScopes(ws: Workspaces): LayoutScopes {
       new Set(
         ws
           .list()
-          .filter((w) => w.id !== ALL_ID)
+          .filter((w) => !spansEveryWorkspace(w.id))
           .map((w) => w.id),
       ),
   };

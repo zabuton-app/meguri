@@ -311,8 +311,8 @@ holding the workspace's generated files.
 - `electron/core/appConfig.ts` is the lone layer that persists the app's
   settings: `roots`, `activePath` and `workspaceEmojis` (owned by
   `Workspaces`), plus `update`, `logo`, `autoTag`, `customCss`,
-  `cssTheme`, `scanExclusions` and `noteTemplate` (the Markdown a new note
-  starts from, #345). They live in the library's `app_settings`
+  `cssTheme`, `scanExclusions`, `noteTemplate` (the Markdown a new note
+  starts from, #345) and `home` (the two settings of Home). They live in the library's `app_settings`
   table (see
   [Data Model](data-model.md#app-settings)), one row per field, so they share
   its daily backup, check and restore. Each owner writes only its own fields
@@ -363,6 +363,21 @@ deep page reads about as much as the first one. For the play history the key is 
 workspaceId)`; a page seeks from the event before the key in each workspace,
 so a run of plays collapsed into the previous page's last row stays
 collapsed.
+
+### Home
+
+Home (`HOME_ID`) is a second virtual workspace: main answers for it exactly as
+for `All`, and the renderer shows modules in place of the list (see
+[Renderer](renderer.md#home)). Code that asks "is this every workspace?" uses
+`spansEveryWorkspace()` (`shared/workspaceIds.ts`), which is true for both;
+comparing with `ALL_ID` is right only where the list of `All` is meant. Home is
+offered while `home.show` is on and a workspace is registered. Turning it off
+while it is active moves to `All`. It is this window's own: `workspaces_list`
+leaves it out for phones and other PCs.
+
+`Workspaces.bootstrap()` settles what is active at startup, in this order: the
+folder given on the command line or in `MEGURI_ROOT`, Home if `home.startOnHome`
+is on, then whatever was active last.
 
 ### Folders
 

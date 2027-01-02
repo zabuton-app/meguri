@@ -126,7 +126,8 @@ export function MediaModal({
     // plain rule marks the edge (a shadow would be re-rasterised on every
     // frame of a resize drag). While fullscreen only the decorations go: the
     // UA stylesheet sizes the fullscreen element itself.
-    innerClass = `${innerBase} relative shrink-0${
+    // Over Home, which does not narrow for it, it keeps to the right.
+    innerClass = `${innerBase} relative ml-auto shrink-0${
       fullscreen ? "" : " border-l border-border"
     }`;
   } else {

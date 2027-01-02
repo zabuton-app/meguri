@@ -16,6 +16,7 @@ export const ko: Labels = {
     timeline: "타임라인 보기",
     filmstrip: "필름스트립 보기",
     graph: "그래프 보기",
+    home: "홈",
     discovery: "디스커버리",
     playing: "동영상 재생과 사진 보기",
     "photo-details": "촬영 정보",

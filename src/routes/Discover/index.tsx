@@ -57,9 +57,13 @@ import {
   DISCOVER_FILTER_PARAM,
   DISCOVER_ORDER_KEY,
   QUEUE_SIZE,
+  clearHomeOrder,
+  discoverQueueKey,
+  homeOrder,
   markShown,
   parseDiscoverFilter,
   parseDiscoverOrder,
+  queuePosition,
   shownThisSession,
 } from "./utils";
 import { isLayerOnTop, isTyping } from "@/lib/keyTarget";
@@ -75,11 +79,6 @@ const ORDER_LABEL: Record<DiscoverOrder, TranslationKey> = {
   recent: "discover.order.recent",
 };
 
-// Remembers the last viewed queue position so returning from the detail page resumes there.
-// Module-level (not state) because the component unmounts while the detail modal is open.
-let savedPosition: { wsId: string; filterKey: string; index: number } | null =
-  null;
-
 export default function Discover() {
   const { t, lang } = useI18n();
   const titleId = useId();
@@ -94,11 +93,19 @@ export default function Discover() {
   const filterParam = searchParams.get(DISCOVER_FILTER_PARAM) ?? undefined;
   // Forgotten files first, or a plain draw (#770); the pet's "Bring me
   // something" reads the same stored value.
-  const [order, setOrder] = useLocalStorage<DiscoverOrder>(
+  const [storedOrder, setStoredOrder] = useLocalStorage<DiscoverOrder>(
     DISCOVER_ORDER_KEY,
     "forgotten",
     parseDiscoverOrder,
   );
+  // Opened from Home's suggestions, it keeps their order until one is picked.
+  const [orderFromHome, setOrderFromHome] = useState(homeOrder);
+  const order = orderFromHome ?? storedOrder;
+  const pickOrder = (next: DiscoverOrder) => {
+    clearHomeOrder();
+    setOrderFromHome(null);
+    setStoredOrder(next);
+  };
   // The saved queue position belongs to one filter and one order.
   const filterKey = useMemo(
     () => JSON.stringify([discoverFilter, order]),
@@ -109,7 +116,7 @@ export default function Discover() {
   const mediaBase = status.data?.mediaBase ?? "";
   const wsId = status.data?.workspaceId ?? "";
   const queueKey = useMemo(
-    () => ["files_random", wsId, discoverFilter, order] as const,
+    () => discoverQueueKey(wsId, discoverFilter, order),
     [wsId, discoverFilter, order],
   );
 
@@ -146,7 +153,7 @@ export default function Discover() {
     const sync = () => {
       const i = embla.selectedScrollSnap();
       setCurrent(i);
-      savedPosition = { wsId, filterKey, index: i };
+      queuePosition.saved = { wsId, filterKey, index: i };
     };
     sync();
     embla.on("select", sync);
@@ -164,8 +171,8 @@ export default function Discover() {
   }, [shownFile]);
 
   // Capture the restore target on the very first render, before the carousel's initial
-  // "select" event overwrites savedPosition with index 0.
-  const restoreTargetRef = useRef(savedPosition);
+  // "select" event overwrites the saved position with index 0.
+  const restoreTargetRef = useRef(queuePosition.saved);
   const restoredRef = useRef(false);
   useEffect(() => {
     if (!embla || restoredRef.current || items.length === 0) return;
@@ -311,7 +318,7 @@ export default function Discover() {
                 value,
                 label: t(ORDER_LABEL[value]),
               }))}
-              onChange={setOrder}
+              onChange={pickOrder}
               label={t("discover.order.label")}
               slot="discover-order"
               className="border-border/60 bg-bg/50 backdrop-blur-md"

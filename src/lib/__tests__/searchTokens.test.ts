@@ -91,6 +91,7 @@ describe("tagSuggestions", () => {
   it("knows which views are of one workspace", () => {
     expect(viewIsOneWorkspace("ws")).toBe(true);
     expect(viewIsOneWorkspace("__all__")).toBe(false);
+    expect(viewIsOneWorkspace("__home__")).toBe(false);
     expect(viewIsOneWorkspace("collection:c1")).toBe(false);
     expect(viewIsOneWorkspace(null)).toBe(false);
     const peer = "3f2b8c1e-9a4d-4e6f-8b1a-2c3d4e5f6a7b";

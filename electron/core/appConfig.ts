@@ -16,6 +16,7 @@ import {
   LogoIdSchema,
   type LogoId,
   type ConfigProblem,
+  type HomeSettings,
 } from "../../shared/ipc/schema.js";
 import {
   MAX_AUTO_TAG_KEYWORD_TERMS,
@@ -47,11 +48,15 @@ import log from "./logger.js";
 import { libraryDbPath } from "./paths.js";
 import { NOTE_MAX_MARKDOWN, normalizeNote } from "../../shared/note.js";
 
+export type HomeConfig = HomeSettings;
+
 export interface AppConfig {
   /** Registered roots (absolute paths, normalized). */
   roots: string[];
   /** Currently active root. null if none is selected. */
   activePath: string | null;
+  /** Whether Home is listed, and started on. */
+  home: HomeConfig;
   /** Optional per-workspace emoji icon, keyed by workspace ID (hash of root path). */
   workspaceEmojis: Record<string, string>;
   /** Update-check preferences (GitHub Releases). */
@@ -198,6 +203,7 @@ function configPath(): string {
 const FIELD_SET: Record<keyof AppConfig, true> = {
   roots: true,
   activePath: true,
+  home: true,
   workspaceEmojis: true,
   update: true,
   logo: true,
@@ -249,6 +255,7 @@ function defaultConfig(): AppConfig {
   return {
     roots: [],
     activePath: null,
+    home: parseHome(undefined),
     workspaceEmojis: {},
     update: { ...DEFAULT_UPDATE_CONFIG },
     logo: DEFAULT_LOGO,
@@ -422,6 +429,7 @@ function parseConfig(c: Record<string, unknown>): AppConfig {
       ? c.roots.filter((x: unknown) => typeof x === "string")
       : [],
     activePath: typeof c.activePath === "string" ? c.activePath : null,
+    home: parseHome(c.home),
     workspaceEmojis: parseEmojiMap(c.workspaceEmojis),
     update: parseUpdateConfig(c.update),
     logo: parseLogo(c.logo),
@@ -529,6 +537,14 @@ function parseRemoteDevice(value: unknown): RemoteDevice | null {
         : null,
     kind: d.kind === "pc" ? "pc" : "phone",
   };
+}
+
+function parseHome(value: unknown): HomeConfig {
+  const v = (value && typeof value === "object" ? value : {}) as Record<
+    string,
+    unknown
+  >;
+  return { show: v.show !== false, startOnHome: v.startOnHome === true };
 }
 
 function parseRemoteAccess(value: unknown): RemoteAccessConfig {

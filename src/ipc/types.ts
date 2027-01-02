@@ -16,6 +16,7 @@ export type {
   HistoryEntryRow,
   HistoryPage,
   HistoryQuery,
+  HomeSettings,
   Kind,
   MissingFileRow,
   MissingFilesResult,

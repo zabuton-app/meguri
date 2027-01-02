@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ALL_ID, WATCH_LATER_ID } from "../../../shared/workspaceIds.js";
+import {
+  ALL_ID,
+  HOME_ID,
+  WATCH_LATER_ID,
+} from "../../../shared/workspaceIds.js";
 import type { UserCollectionConfig } from "../../core/collectionStore.js";
 import { collectionRefs, sharedCollections, sharedIds } from "../shared.js";
 
@@ -22,6 +26,22 @@ describe("sharedIds", () => {
   it("never lists ALL_ID even when it was checked", () => {
     expect(
       sharedIds({ shareAll: false, sharedWorkspaceIds: [ALL_ID] }, all),
+    ).toEqual([]);
+  });
+});
+
+describe("sharedIds with Home in the rail", () => {
+  const withHome = [{ id: HOME_ID }, ...all];
+
+  it("never lists HOME_ID when share all is on", () => {
+    expect(
+      sharedIds({ shareAll: true, sharedWorkspaceIds: [] }, withHome),
+    ).toEqual(["a", "b"]);
+  });
+
+  it("never lists HOME_ID even when it was checked", () => {
+    expect(
+      sharedIds({ shareAll: false, sharedWorkspaceIds: [HOME_ID] }, withHome),
     ).toEqual([]);
   });
 });

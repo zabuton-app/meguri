@@ -5,11 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { REMOTE_THEME_TOKENS } from "../../../shared/remoteTheme.js";
 import {
   ALL_ID,
+  HOME_ID,
   WATCH_LATER_ID,
   collectionTarget,
   remoteWorkspaceId,
 } from "../../../shared/workspaceIds.js";
 import { sharedPeers } from "../peerShare.js";
+import { sharedIds } from "../shared.js";
 import type {
   RemoteTheme,
   RemoteThemes,
@@ -996,6 +998,36 @@ describe("callRemote with ALL_ID", () => {
     const r = await search(["a", "b", "gone"]);
     expect(r.status).toBe(200);
     expect(rowsOf(r)).toEqual(["a", "b"]);
+  });
+
+  it("keeps Home from a phone with share all on", async () => {
+    const list = [
+      { id: HOME_ID, path: "", label: "Home", active: false },
+      ...all.deps.ws.list(),
+    ];
+    all.deps.ws.list = () => list;
+    const shared = sharedIds({ shareAll: true, sharedWorkspaceIds: [] }, list);
+    const listed = await callRemote(
+      all.deps,
+      "workspaces_list",
+      { input: undefined },
+      shared,
+      "phone",
+    );
+    expect(
+      (
+        listed as { body: { workspaces: { id: string }[] } }
+      ).body.workspaces.map((w) => w.id),
+    ).toEqual([ALL_ID, "a", "b", "c"]);
+    expect(
+      await callRemote(
+        all.deps,
+        "files_search",
+        { workspaceId: HOME_ID, input: { query: {} } },
+        shared,
+        "phone",
+      ),
+    ).toEqual({ status: 404 });
   });
 
   it("refuses ALL_ID with fewer than two shared", async () => {

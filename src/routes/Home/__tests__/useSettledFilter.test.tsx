@@ -15,9 +15,10 @@ describe("useSettledFilter", () => {
   });
 
   const render = (initial: SearchQuery) =>
-    renderHook(({ filter }) => useSettledFilter(filter), {
-      initialProps: { filter: initial },
-    });
+    renderHook<SearchQuery, { filter: SearchQuery; ws?: string }>(
+      ({ filter, ws = "ws" }) => useSettledFilter(filter, ws),
+      { initialProps: { filter: initial } },
+    );
 
   it("holds the text back until it stops changing", () => {
     const { result, rerender } = render({ q: "a" });
@@ -42,6 +43,13 @@ describe("useSettledFilter", () => {
     const { result, rerender } = render({ q: "dog" });
     rerender({ filter: { q: "cat", ratingMin: 4 } });
     expect(result.current).toEqual({ q: "cat", ratingMin: 4 });
+  });
+
+  it("takes the text at once in another workspace", () => {
+    // Searched from Home: the list it leads to must not start on the old text.
+    const { result, rerender } = render({});
+    rerender({ filter: { q: "cat" }, ws: "ws-other" });
+    expect(result.current).toEqual({ q: "cat" });
   });
 
   it("keeps one object while only the text is being typed", () => {

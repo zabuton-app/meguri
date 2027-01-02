@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { useI18n } from "@/i18n/I18nProvider";
 import { isHelpKey } from "@/settings/keybindings";
+import { clearHomeOrder } from "@/routes/Discover/utils";
 import { helpTours } from "@/tour/availability";
 import { useOpenGuide } from "@/tour/guide";
 import { useTour } from "@/tour/TourProvider";
@@ -81,6 +82,8 @@ export function HelpDialog({
               tour={tour}
               onPlay={() =>
                 pick(() => {
+                  // Any way into Discovery but Home's own (see its utils).
+                  clearHomeOrder();
                   void navigate(TOUR_SCREENS[tour.screen]);
                   play(tour.id);
                 })

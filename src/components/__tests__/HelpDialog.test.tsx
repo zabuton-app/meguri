@@ -2,9 +2,11 @@
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { QueryClient } from "@tanstack/react-query";
 import { Route, Routes } from "react-router";
 import { HelpDialog } from "@/components/HelpDialog";
 import { appVersion } from "@/lib/appVersion";
+import { homeOrder, openFromHome } from "@/routes/Discover/utils";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { TourButton } from "@/tour/TourButton";
 import { TourProvider } from "@/tour/TourProvider";
@@ -76,6 +78,14 @@ describe("HelpDialog", () => {
       JSON.stringify([FIRST_LAUNCH_TOUR_ID]),
     );
     localStorage.setItem("meguri.prefs", JSON.stringify({ petVisible: false }));
+  });
+
+  it("opens Discovery in the order picked there, not the one left by Home", async () => {
+    openFromHome(new QueryClient(), []);
+    setup();
+    fireEvent.click(document.querySelector('[data-tour-id="discovery"]')!);
+    await waitFor(() => expect(rows()).toEqual([]));
+    await waitFor(() => expect(homeOrder()).toBeNull());
   });
 
   it("lists the tours the running version has", () => {

@@ -13,6 +13,7 @@ import {
   ALL_ID,
   COLLECTION_ID_PREFIX,
   parseRemoteWorkspaceId,
+  spansEveryWorkspace,
 } from "@shared/workspaceIds";
 import type { TagSummary } from "@/ipc/types";
 
@@ -214,7 +215,7 @@ export function tagSuggestions(
 export function viewIsOneWorkspace(workspaceId: string | null): boolean {
   return (
     workspaceId !== null &&
-    workspaceId !== ALL_ID &&
+    !spansEveryWorkspace(workspaceId) &&
     !workspaceId.startsWith(COLLECTION_ID_PREFIX) &&
     parseRemoteWorkspaceId(workspaceId)?.hostId !== ALL_ID
   );

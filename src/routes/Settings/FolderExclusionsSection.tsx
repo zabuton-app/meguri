@@ -9,7 +9,7 @@ import { WorkspaceEditDialog } from "@/components/WorkspaceEditDialog";
 import { useI18n } from "@/i18n/I18nProvider";
 import { api } from "@/ipc/client";
 import type { WorkspaceInfo } from "@/ipc/types";
-import { ALL_ID } from "@shared/workspaceIds";
+import { spansEveryWorkspace } from "@shared/workspaceIds";
 
 export function FolderExclusionsSection() {
   const { t } = useI18n();
@@ -21,7 +21,8 @@ export function FolderExclusionsSection() {
   });
   // Not "All": it has no folders of its own.
   const workspaces = useMemo(
-    () => (list.data?.workspaces ?? []).filter((w) => w.id !== ALL_ID),
+    () =>
+      (list.data?.workspaces ?? []).filter((w) => !spansEveryWorkspace(w.id)),
     [list.data],
   );
   const folders = useQueries({

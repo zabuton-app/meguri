@@ -1,10 +1,6 @@
 import { dialog } from "electron";
 import { handle } from "../core/ipcHandler.js";
-import {
-  ALL_ID,
-  COLLECTION_ID_PREFIX,
-  Workspaces,
-} from "../core/workspaces.js";
+import { COLLECTION_ID_PREFIX, Workspaces } from "../core/workspaces.js";
 import {
   collectionLayoutPaths,
   removeLayout,
@@ -16,7 +12,10 @@ import {
   droppedDirectory,
 } from "../core/paths.js";
 import { unshareWorkspace } from "../remote/config.js";
-import { parseRemoteWorkspaceId } from "../../shared/workspaceIds.js";
+import {
+  parseRemoteWorkspaceId,
+  spansEveryWorkspace,
+} from "../../shared/workspaceIds.js";
 import type { WorkspaceAddResult } from "../../shared/ipc/channels.js";
 import type { IpcContext } from "./context.js";
 import { bulkTargetCores } from "./helpers.js";
@@ -121,8 +120,8 @@ export function registerWorkspaceHandlers(ctx: IpcContext): void {
   });
 
   handle("workspace_switch", ({ id }) => {
-    if (id === ALL_ID) {
-      ws.setActive(ALL_ID); // the virtual "All" view is never scanned
+    if (spansEveryWorkspace(id)) {
+      ws.setActive(id); // neither "All" nor Home is scanned on a switch
       emit("workspace:changed", { activeId: ws.activeId });
       return;
     }

@@ -18,6 +18,7 @@ export const en: Labels = {
     timeline: "Timeline view",
     filmstrip: "Filmstrip view",
     graph: "Graph view",
+    home: "Home",
     discovery: "Discovery",
     playing: "Playing videos and viewing photos",
     "photo-details": "Photo details",

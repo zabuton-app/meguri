@@ -9,7 +9,10 @@ import type {
   PlaybackReport,
 } from "../../shared/ipc/schema.js";
 import { encodePeerCode, PEER_NAME_MAX } from "../../shared/peerCode.js";
-import { parseRemoteWorkspaceId } from "../../shared/workspaceIds.js";
+import {
+  parseRemoteWorkspaceId,
+  spansEveryWorkspace,
+} from "../../shared/workspaceIds.js";
 import { loadConfig } from "../core/appConfig.js";
 import { handle } from "../core/ipcHandler.js";
 import type { Workspaces } from "../core/workspaces.js";
@@ -94,7 +97,12 @@ export async function remoteAccessSet(
 ): Promise<RemoteAccessState> {
   const next = { ...patch };
   if (next.sharedWorkspaceIds) {
-    const existing = new Set(deps.ws.list().map((w) => w.id));
+    const existing = new Set(
+      deps.ws
+        .list()
+        .map((w) => w.id)
+        .filter((id) => !spansEveryWorkspace(id)),
+    );
     // A PC's workspace stays checked only while that PC, and the workspace in
     // its stored record, exist; its row then reappears as the PC answers.
     const peers = new Map(

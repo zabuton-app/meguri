@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ALL_ID } from "@/ipc/client";
-import { COLLECTION_ID_PREFIX } from "@shared/workspaceIds";
+import { COLLECTION_ID_PREFIX, HOME_ID } from "@shared/workspaceIds";
 import { fileWorkspaceId } from "../fileWorkspace";
 
 describe("fileWorkspaceId", () => {
@@ -13,8 +13,9 @@ describe("fileWorkspaceId", () => {
     expect(fileWorkspaceId(null, undefined)).toBe("");
   });
 
-  it("does not fall back to the All or a collection view", () => {
+  it("does not fall back to Home, All or a collection", () => {
     expect(fileWorkspaceId(null, ALL_ID)).toBe("");
+    expect(fileWorkspaceId(null, HOME_ID)).toBe("");
     expect(fileWorkspaceId(null, `${COLLECTION_ID_PREFIX}c1`)).toBe("");
   });
 

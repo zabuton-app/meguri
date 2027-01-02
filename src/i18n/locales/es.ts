@@ -292,6 +292,16 @@ export const es: Catalog = {
   "home.removeChip": "Quitar este filtro",
   "home.clearAll": "Borrar todo",
   "home.noWorkspace": "No se ha añadido ningún directorio de vídeo.",
+  "home.seeAll": "Ver todo",
+  "home.openInDiscovery": "Abrir en Descubrir",
+  "home.refreshSuggestions": "Actualizar sugerencias",
+  "home.moduleEmpty": "Aún no hay nada aquí",
+  "home.moduleFailed": "No se pudo cargar",
+  "home.minutesLeft": "Quedan {count} min",
+  "home.query.suggestions": "Sugerencias",
+  "home.query.continue": "Seguir viendo",
+  "home.query.favorites": "Favoritos",
+  "home.query.opened": "Abiertos recientemente",
   "home.addDirectory": "Añadir directorio",
   "home.addFromSidebar":
     "También puedes añadir o cambiar desde la barra lateral izquierda.",
@@ -1502,6 +1512,7 @@ export const es: Catalog = {
   "tags.value.tempoFast": "Rápido",
 
   // workspace rail
+  "workspace.home": "Inicio",
   "workspace.all": "Todo",
   "workspace.settings": "Ajustes",
   "workspace.edit": "Editar espacio de trabajo",
@@ -1762,6 +1773,12 @@ export const es: Catalog = {
   "pet.playWatchLaterFailed": "No se pudo reproducir Ver más tarde",
   "pet.putAwayToast":
     "La mascota se ha guardado. Puedes volver a sacarla en Ajustes, en General.",
+  "settings.home": "Inicio",
+  "settings.showHome": "Mostrar Inicio",
+  "settings.showHomeDesc":
+    "Añade Inicio al principio de los espacios de trabajo",
+  "settings.startOnHome": "Empezar en Inicio",
+  "settings.startOnHomeDesc": "Abre Inicio al arrancar {app}",
   "settings.pet": "Mascota",
   "settings.petHint":
     "Muestra la mascota que camina por la parte inferior de la ventana",

@@ -16,6 +16,7 @@ export const ja: Labels = {
     timeline: "タイムライン表示",
     filmstrip: "フィルムストリップ表示",
     graph: "グラフ表示",
+    home: "ホーム",
     discovery: "ディスカバリー",
     playing: "動画の再生と写真の表示",
     "photo-details": "撮影情報",

@@ -127,6 +127,8 @@ export const INVOKE_CHANNELS = [
   "logo_get",
   "logo_set",
   "logo_images",
+  "home_settings_get",
+  "home_settings_set",
   "note_template_get",
   "note_template_set",
   "scan_exclusions_get",

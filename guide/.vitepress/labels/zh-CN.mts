@@ -16,6 +16,7 @@ export const zhCN: Labels = {
     timeline: "时间线视图",
     filmstrip: "胶片视图",
     graph: "图谱视图",
+    home: "主页",
     discovery: "发现",
     playing: "播放视频与查看照片",
     "photo-details": "拍摄信息",
