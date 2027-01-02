@@ -1,5 +1,5 @@
 // Discovery on a phone or a tablet (#1158): one file fills the screen, and a
-// swipe up brings the next. The browser does the swiping (scroll snap); this
+// swipe to the left brings the next. The browser does the swiping (scroll snap); this
 // only follows which file it came to rest on.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX, X } from "lucide-react";
@@ -29,7 +29,7 @@ const ON_PICTURE =
 /** The feed has come to rest once it has not moved for this long. Until then
  *  only thumbnails load, so that flicking past videos does not start each. */
 export const SETTLE_MS = 150;
-/** Draw more with this many files left below. */
+/** Draw more with this many files left after it. */
 const DRAW_AHEAD = 5;
 /** Files drawn on either side of the one on screen. */
 const NEAR = 1;
@@ -87,7 +87,7 @@ export function PhoneDiscover({
       className={cn(SCREEN, covered && !wide && "invisible")}
     >
       <Feed
-        // Another order is another feed, from its top. So is what Home stands
+        // Another order is another feed, from its start. So is what Home stands
         // for, when what is shared changes.
         key={`${workspaceId}:${order}`}
         workspaceId={workspaceId}
@@ -189,8 +189,8 @@ function Feed({
   useEffect(() => () => clearTimeout(timer.current), []);
   const onScroll = (el: HTMLElement) => {
     clearTimeout(timer.current);
-    if (el.clientHeight === 0) return;
-    const at = Math.round(el.scrollTop / el.clientHeight);
+    if (el.clientWidth === 0) return;
+    const at = Math.round(el.scrollLeft / el.clientWidth);
     setCurrent(at);
     timer.current = setTimeout(() => setRested(at), SETTLE_MS);
   };
@@ -221,12 +221,12 @@ function Feed({
       ref={focus}
       tabIndex={-1}
       onScroll={(e) => onScroll(e.currentTarget)}
-      className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain bg-black outline-none [scrollbar-width:none]"
+      className="flex h-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-contain bg-black outline-none [scrollbar-width:none]"
     >
       {files.map((file, i) => (
         // Every file keeps its place, and may have more than one; only those
         // near are drawn.
-        <div key={i} className="h-full snap-start snap-always">
+        <div key={i} className="h-full w-full shrink-0 snap-start snap-always">
           {Math.abs(i - current) <= NEAR && (
             <DiscoverSlide
               file={file}
@@ -241,7 +241,7 @@ function Feed({
         </div>
       ))}
       {isError && (
-        <div className="flex h-full snap-start flex-col items-center justify-center bg-bg p-6 text-fg">
+        <div className="flex h-full w-full shrink-0 snap-start flex-col items-center justify-center bg-bg p-6 text-fg">
           <LoadFailed
             onRetry={() => drawMore()}
             message={t("discover.loadFailed")}

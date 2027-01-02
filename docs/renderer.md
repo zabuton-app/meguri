@@ -164,7 +164,7 @@ Home's place under a history entry of its own. Only files from Continue watching
 start at their resume point, and nothing is written back.
 
 **Discovery on the phone page** (`src/phone/discover/`) is a screen of its own
-over the library or Home: a full-screen feed of files, one below the other, with
+over the library or Home: a full-screen feed of files, side by side, with
 the desktop's orders, reasons and list of files shown this session
 (`src/routes/Discover/utils.ts`). The browser does the swiping (scroll snap), and
 a video only loads once the feed comes to rest on it. `useFeed` draws a batch,

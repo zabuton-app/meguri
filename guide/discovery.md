@@ -8,6 +8,6 @@ The picks lean towards what you have forgotten: files you never opened, or have 
 
 ## Discovery on your phone
 
-A phone or tablet paired through [remote access](remote.md) has Discovery too. Open it with the round sparkles button at the bottom right of Home or of a workspace, whose search and filters then also apply to what it picks. Swipe up for the next file and down for the previous one; more are picked as you go. Videos play by themselves without sound, and the button at the top right turns it on. Tap a file to open it, and go back to carry on from the same place.
+A phone or tablet paired through [remote access](remote.md) has Discovery too. Open it with the round sparkles button at the bottom right of Home or of a workspace, whose search and filters then also apply to what it picks. Swipe left for the next file and right for the previous one; more are picked as you go. Videos play by themselves without sound, and the button at the top right turns it on. Tap a file to open it, and go back to carry on from the same place.
 
 Files you open on the phone are not recorded on this PC, so they still count as forgotten.

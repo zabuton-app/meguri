@@ -8,6 +8,6 @@ Les choix penchent vers ce que vous avez oublié : les fichiers jamais ouverts, 
 
 ## Découverte sur votre téléphone
 
-Un téléphone ou une tablette associés par l'[accès à distance](remote.md) ont aussi Découverte. Ouvrez-la avec le bouton rond aux étincelles, en bas à droite de l'accueil ou d'un espace de travail, dont la recherche et les filtres s'appliquent alors aussi aux choix. Balayez vers le haut pour le fichier suivant, vers le bas pour le précédent ; d'autres sont tirés au fur et à mesure. Les vidéos se lisent toutes seules, sans le son, que le bouton en haut à droite active. Touchez un fichier pour l'ouvrir, puis revenez en arrière pour reprendre au même endroit.
+Un téléphone ou une tablette associés par l'[accès à distance](remote.md) ont aussi Découverte. Ouvrez-la avec le bouton rond aux étincelles, en bas à droite de l'accueil ou d'un espace de travail, dont la recherche et les filtres s'appliquent alors aussi aux choix. Balayez vers la gauche pour le fichier suivant, vers la droite pour le précédent ; d'autres sont tirés au fur et à mesure. Les vidéos se lisent toutes seules, sans le son, que le bouton en haut à droite active. Touchez un fichier pour l'ouvrir, puis revenez en arrière pour reprendre au même endroit.
 
 Les fichiers ouverts sur le téléphone ne sont pas enregistrés sur ce PC : ils comptent toujours comme oubliés.

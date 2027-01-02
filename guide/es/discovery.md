@@ -8,6 +8,6 @@ Las elecciones se inclinan hacia lo que has olvidado: los archivos que nunca abr
 
 ## Descubrir en tu teléfono
 
-Un teléfono o una tableta emparejados mediante el [acceso remoto](remote.md) también tienen Descubrir. Ábrelo con el botón redondo de destellos, abajo a la derecha en Inicio o en un espacio de trabajo, cuya búsqueda y filtros también se aplican entonces a lo que elige. Desliza hacia arriba para ver el siguiente archivo y hacia abajo para el anterior; se eligen más a medida que avanzas. Los vídeos se reproducen solos y sin sonido, que se activa con el botón de arriba a la derecha. Toca un archivo para abrirlo y vuelve atrás para seguir en el mismo sitio.
+Un teléfono o una tableta emparejados mediante el [acceso remoto](remote.md) también tienen Descubrir. Ábrelo con el botón redondo de destellos, abajo a la derecha en Inicio o en un espacio de trabajo, cuya búsqueda y filtros también se aplican entonces a lo que elige. Desliza hacia la izquierda para ver el siguiente archivo y hacia la derecha para el anterior; se eligen más a medida que avanzas. Los vídeos se reproducen solos y sin sonido, que se activa con el botón de arriba a la derecha. Toca un archivo para abrirlo y vuelve atrás para seguir en el mismo sitio.
 
 Los archivos que abres en el teléfono no se registran en este PC, así que siguen contando como olvidados.

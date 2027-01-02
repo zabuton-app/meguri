@@ -41,7 +41,7 @@ const stub = vi.hoisted(() => () => {
 });
 vi.hoisted(() => stub());
 
-const HEIGHT = 800;
+const WIDTH = 374;
 const row = (id: number, over: object = {}) => ({
   id,
   workspaceId: "a",
@@ -138,8 +138,8 @@ const fromLibrary = async () => {
 };
 /** Comes to rest on the file at `index`. */
 const scrollTo = async (index: number) => {
-  const el = feed()!.querySelector<HTMLElement>(".snap-y")!;
-  el.scrollTop = index * HEIGHT;
+  const el = feed()!.querySelector<HTMLElement>(".snap-x")!;
+  el.scrollLeft = index * WIDTH;
   fireEvent.scroll(el);
   await act(() => new Promise((r) => setTimeout(r, SETTLE_MS + 20)));
 };
@@ -150,10 +150,8 @@ beforeEach(() => {
     addEventListener: () => {},
     removeEventListener: () => {},
   }));
-  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(374);
-  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(
-    HEIGHT,
-  );
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(WIDTH);
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(800);
   play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
   stub();
   state.calls = [];
@@ -225,9 +223,9 @@ describe("Discovery on a phone", () => {
     render(<App />);
     await fromLibrary();
     await slide(1);
-    const el = feed()!.querySelector<HTMLElement>(".snap-y")!;
+    const el = feed()!.querySelector<HTMLElement>(".snap-x")!;
     for (const index of [1, 2, 3]) {
-      el.scrollTop = index * HEIGHT;
+      el.scrollLeft = index * WIDTH;
       fireEvent.scroll(el);
     }
     expect(openButton(4)).toBeTruthy();
