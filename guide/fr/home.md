@@ -4,6 +4,8 @@
 L'accueil n'est pas dans la v0.19.0. Il arrivera avec la prochaine version.
 :::
 
+![L'accueil : les suggestions en mur d'images, puis Reprendre la lecture et Favoris côte à côte, et Ouverts récemment en dessous](../../docs/assets/home.png)
+
 **Accueil** est le bouton placé au-dessus des espaces de travail, pour les moments où vous ne cherchez aucun fichier en particulier. Au lieu d'une longue liste, il présente quelques petites sélections tirées de tous les espaces de travail de ce PC :
 
 - **Suggestions** : un mur d'images et de vidéos, qui privilégie ce que vous n'avez jamais ouvert ou pas ouvert depuis des mois. Elles restent les mêmes jusqu'à ce que vous quittiez Meguri : ce qui a attiré votre regard est encore là à votre retour. Le bouton d'actualisation à côté du titre en tire de nouvelles.
@@ -21,6 +23,8 @@ Un fichier conservé à plusieurs endroits n'apparaît qu'une fois sur l'accueil
 
 L'accueil est composé de modules, comme Suggestions ou Favoris. Cliquez sur le crayon à côté de **Accueil** dans la barre de titre (**Modifier l'accueil**) pour les organiser, puis sur **Terminé**. Chaque changement est enregistré aussitôt.
 
+![L'accueil en mode de modification : chaque module a deux menus et une poignée dans son en-tête, et se redimensionne par ses bords](../../docs/assets/home-edit.png)
+
 - **Déplacer** : faites glisser un module par son en-tête. Le cadre en pointillés montre où il se placera.
 - **Redimensionner** : faites glisser le bord droit, le bord inférieur ou l'angle entre les deux. La largeur va par quarts de la fenêtre.
 - **Contenu et affichage** : le premier menu de l'en-tête change le contenu, le second la façon de l'afficher : mur de photos, carrousel, grille ou liste (petite, moyenne ou grande). Une liste présente plusieurs fichiers là où les autres n'ont la place que pour une ou deux cartes. En plus des sélections ci-dessus, vous pouvez choisir **Ajoutés récemment**, **Musique ouverte récemment** et vos [collections intelligentes](collections.md), sauf celles limitées à un dossier.
@@ -30,6 +34,19 @@ L'accueil est composé de modules, comme Suggestions ou Favoris. Cliquez sur le 
 Le bouton aux quatre flèches de l'en-tête déplace et redimensionne le module sans glisser : il fonctionne donc aussi au clavier.
 
 Dans une fenêtre étroite, les modules sont empilés sur une colonne et ne peuvent pas être organisés. Votre disposition revient dès que la fenêtre est assez large.
+
+### Façons d'afficher les fichiers d'un module
+
+Les mêmes fichiers, dans un module large d'une demi-fenêtre. Seul le carrousel défile pour en montrer davantage ; les autres affichent ce qui tient, et le reste se trouve dans **Tout voir**. Une liste passe à plusieurs colonnes quand la place le permet.
+
+| Affichage                                                                                         | Exemple                                                                                         |
+| ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| **Mur de photos**<br>Regarder des images : grandes, de largeurs variées et sans nom               | ![Ouverts récemment affiché ainsi : Mur de photos](../../docs/assets/home-view-wall.png)        |
+| **Carrousel**<br>Une sélection plus longue que son module : une rangée qui défile sur le côté     | ![Ouverts récemment affiché ainsi : Carrousel](../../docs/assets/home-view-carousel.png)        |
+| **Grille**<br>Une vue d'ensemble régulière : des cartes de même taille, avec nom, étoiles et date | ![Ouverts récemment affiché ainsi : Grille](../../docs/assets/home-view-grid.png)               |
+| **Petite liste**<br>Le plus de fichiers possible dans peu de place                                | ![Ouverts récemment affiché ainsi : Petite liste](../../docs/assets/home-view-list.png)         |
+| **Liste moyenne**<br>Des noms plus faciles à lire, avec une image plus grande                     | ![Ouverts récemment affiché ainsi : Liste moyenne](../../docs/assets/home-view-list-medium.png) |
+| **Grande liste**<br>L'image et les détails côte à côte                                            | ![Ouverts récemment affiché ainsi : Grande liste](../../docs/assets/home-view-list-large.png)   |
 
 ## L'accueil sur votre téléphone
 
