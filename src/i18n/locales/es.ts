@@ -1958,6 +1958,18 @@ export const es: Catalog = {
   "tour.historyListTitle": "Abrir un archivo otra vez",
   "tour.historyListBody":
     "Las reproducciones se agrupan por día, cada una con su hora. Si has reproducido un archivo más de una vez, también verás el total de reproducciones. Haz clic en un archivo para abrirlo otra vez.",
+  "tour.playlistName": "Reproducción de listas",
+  "tour.playlistDescription":
+    "Poner una lista a reproducirse sola, un archivo tras otro",
+  "tour.playlistIntroTitle": "Deja que la lista se reproduzca sola",
+  "tour.playlistIntroBody":
+    "Cualquier lista puede reproducirse sola, un archivo tras otro. Empieza aquí y sigue mirando sin tocar nada.",
+  "tour.playlistPlayTitle": "El botón de reproducir",
+  "tour.playlistPlayBody":
+    "Este botón, abajo a la derecha, reproduce la lista en el orden que ves: una colección, Ver más tarde o una búsqueda. Elige antes el orden, porque es el que se reproduce.",
+  "tour.playlistPlayerTitle": "Fotos, aleatorio y repetir",
+  "tour.playlistPlayerBody":
+    "En el reproductor, las fotos pasan solas a los pocos segundos. Aleatorio reproduce el resto sin repetir, y repetir empieza la lista otra vez al terminar. Los controles vuelven al mover el ratón.",
   "tour.progress": "{current} / {total}",
   "tour.skip": "Omitir",
   "tour.prev": "Atrás",

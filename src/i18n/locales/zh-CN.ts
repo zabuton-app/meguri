@@ -1656,6 +1656,17 @@ export const zhCN: Catalog = {
   "tour.historyListTitle": "再次打开文件",
   "tour.historyListBody":
     "播放按天分组，每条都显示时间。播放过不止一次的文件，还会显示累计播放次数。点一个文件就能再次打开它",
+  "tour.playlistName": "播放列表播放",
+  "tour.playlistDescription": "让列表自己一个接一个文件地播放",
+  "tour.playlistIntroTitle": "让列表自己播放",
+  "tour.playlistIntroBody":
+    "任何列表都能一个接一个文件地播放。从这里开始，你什么都不用动就能一直看。",
+  "tour.playlistPlayTitle": "播放按钮",
+  "tour.playlistPlayBody":
+    "右下角的这个按钮会按你看到的顺序播放列表：收藏、稍后观看或搜索结果。先选好排序，播放的就是这个顺序。",
+  "tour.playlistPlayerTitle": "照片、随机和重复",
+  "tour.playlistPlayerBody":
+    "在播放器里，照片几秒后会自动切到下一个。随机会不重复地打乱剩余顺序，重复则在结束后从头再来。移动鼠标就能找回控制按钮。",
   "tour.progress": "{current} / {total}",
   "tour.skip": "跳过",
   "tour.prev": "上一步",

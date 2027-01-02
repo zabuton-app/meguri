@@ -291,6 +291,29 @@ const HISTORY_TOUR: Tour = {
   ],
 };
 
+const PLAYLIST_TOUR: Tour = {
+  id: "playlist",
+  name: "tour.playlistName",
+  description: "tour.playlistDescription",
+  screen: "list",
+  guide: "playlist",
+  steps: [
+    {
+      title: "tour.playlistIntroTitle",
+      body: "tour.playlistIntroBody",
+    },
+    {
+      target: "playlist-play",
+      title: "tour.playlistPlayTitle",
+      body: "tour.playlistPlayBody",
+    },
+    {
+      title: "tour.playlistPlayerTitle",
+      body: "tour.playlistPlayerBody",
+    },
+  ],
+};
+
 /** The tours the help list offers, in its order. */
 export const HELP_TOURS: readonly Tour[] = [
   FIRST_LAUNCH_TOUR,
@@ -300,6 +323,7 @@ export const HELP_TOURS: readonly Tour[] = [
   AUTO_TAG_TOUR,
   TAGS_TOUR,
   HISTORY_TOUR,
+  PLAYLIST_TOUR,
 ];
 
 /** Tours that start on their own once, after an update, oldest first. */

@@ -1966,6 +1966,18 @@ export const fr: Catalog = {
   "tour.historyListTitle": "Rouvrir un fichier",
   "tour.historyListBody":
     "Les lectures sont groupées par jour, chacune avec son heure. Un fichier lu plusieurs fois affiche aussi son nombre total de lectures. Clique sur un fichier pour le rouvrir.",
+  "tour.playlistName": "Lecture de la playlist",
+  "tour.playlistDescription":
+    "Faire jouer une liste toute seule, un fichier après l'autre",
+  "tour.playlistIntroTitle": "Laissez la liste se jouer seule",
+  "tour.playlistIntroBody":
+    "N'importe quelle liste peut se jouer toute seule, un fichier après l'autre. Lancez-la ici et regardez sans rien toucher.",
+  "tour.playlistPlayTitle": "Le bouton lecture",
+  "tour.playlistPlayBody":
+    "Ce bouton, en bas à droite, joue la liste dans l'ordre affiché : une collection, À regarder plus tard ou une recherche. Choisissez d'abord le tri, c'est lui qui joue.",
+  "tour.playlistPlayerTitle": "Photos, aléatoire et répétition",
+  "tour.playlistPlayerBody":
+    "Dans le lecteur, les photos passent seules après quelques secondes. Aléatoire joue le reste sans répéter, et répéter relance la liste à la fin. Les commandes reviennent quand vous bougez la souris.",
   "tour.progress": "{current} / {total}",
   "tour.skip": "Passer",
   "tour.prev": "Retour",
