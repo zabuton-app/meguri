@@ -1830,6 +1830,20 @@ export const en: Catalog = {
   "tour.autoTagApplyTitle": "When tags are added",
   "tour.autoTagApplyBody":
     "With Apply when scanning on, new and changed files get theirs during a scan. For the files you already have, press Apply to existing files.",
+  "tour.tagsDescription":
+    "What the Tags screen is for, and how to rename, merge and delete tags",
+  "tour.tagsIntroTitle": "Every tag in one place",
+  "tour.tagsIntroBody":
+    "This screen lists the tags in your library and how many files carry each. Open it with the tag button in the header of the list. It is a good place to tidy tags up.",
+  "tour.tagsViewTitle": "List or cloud",
+  "tour.tagsViewBody":
+    "The list shows each tag with its file count. Switch to Cloud to see the tags sized by how many files carry them.",
+  "tour.tagsSearchTitle": "Find a tag",
+  "tour.tagsSearchBody":
+    "Type here to narrow the list to the tags whose names contain what you type.",
+  "tour.tagsManageTitle": "Rename, merge or delete",
+  "tour.tagsManageBody":
+    "Rename a tag on its own row, or select tags to merge or delete them. A rename, a merge or a deletion changes every file with that tag.",
   "tour.progress": "{current} / {total}",
   "tour.skip": "Skip",
   "tour.prev": "Back",

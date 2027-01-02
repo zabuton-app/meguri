@@ -1689,6 +1689,19 @@ export const ko: Catalog = {
   "tour.autoTagApplyTitle": "태그가 붙는 때",
   "tour.autoTagApplyBody":
     "“스캔 시 자동 적용”을 켜 두면 새 파일이나 바뀐 파일에 스캔할 때 붙어. 이미 있는 파일에 붙이려면 “기존 파일에 다시 적용”을 눌러",
+  "tour.tagsDescription":
+    "태그 관리 화면의 쓰임새와 태그 이름 변경, 통합, 삭제하는 방법",
+  "tour.tagsIntroTitle": "모든 태그를 한곳에",
+  "tour.tagsIntroBody":
+    "이 화면에는 라이브러리의 태그와 각 태그가 붙은 파일 수가 보여. 목록 헤더에 있는 태그 버튼으로 열 수 있어. 태그를 정리하기에 좋은 곳이야.",
+  "tour.tagsViewTitle": "목록과 클라우드",
+  "tour.tagsViewBody":
+    "목록에서는 태그마다 파일 수가 보여. 클라우드로 바꾸면 태그가 붙은 파일 수에 맞춰 크기가 달라져.",
+  "tour.tagsSearchTitle": "태그 찾기",
+  "tour.tagsSearchBody": "여기에 입력하면 이름에 그 글자가 들어간 태그만 남아.",
+  "tour.tagsManageTitle": "이름 변경, 통합, 삭제",
+  "tour.tagsManageBody":
+    "태그 이름은 그 줄에서 바꿀 수 있어. 태그를 골라서 통합하거나 삭제할 수도 있어. 이름을 바꾸거나 통합하거나 삭제하면 그 태그가 붙은 모든 파일이 바뀌어.",
   "tour.progress": "{current} / {total}",
   "tour.skip": "건너뛰기",
   "tour.prev": "이전",

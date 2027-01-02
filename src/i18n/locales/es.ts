@@ -1916,6 +1916,20 @@ export const es: Catalog = {
   "tour.autoTagApplyTitle": "Cuándo se añaden las etiquetas",
   "tour.autoTagApplyBody":
     "Con «Aplicar al escanear» activado, los archivos nuevos o modificados reciben las suyas durante un escaneo. Para los que ya tienes, pulsa «Aplicar a los archivos existentes».",
+  "tour.tagsDescription":
+    "Para qué sirve la pantalla de etiquetas y cómo cambiar su nombre, combinarlas o eliminarlas",
+  "tour.tagsIntroTitle": "Todas las etiquetas en un solo sitio",
+  "tour.tagsIntroBody":
+    "Esta pantalla muestra las etiquetas de tu biblioteca y cuántos archivos lleva cada una. Ábrela con el botón de etiquetas en la cabecera de la lista. Es un buen sitio para ordenar tus etiquetas.",
+  "tour.tagsViewTitle": "Lista o nube",
+  "tour.tagsViewBody":
+    "La lista muestra cada etiqueta con su número de archivos. Cambia a Nube para ver las etiquetas según cuántos archivos las llevan.",
+  "tour.tagsSearchTitle": "Buscar una etiqueta",
+  "tour.tagsSearchBody":
+    "Escribe aquí para reducir la lista a las etiquetas cuyo nombre contiene lo que escribes.",
+  "tour.tagsManageTitle": "Cambiar el nombre, combinar o eliminar",
+  "tour.tagsManageBody":
+    "Cambia el nombre de una etiqueta desde su propia fila, o selecciona varias para combinarlas o eliminarlas. Al cambiar el nombre, combinar o eliminar, cambian todos los archivos con esa etiqueta.",
   "tour.progress": "{current} / {total}",
   "tour.skip": "Omitir",
   "tour.prev": "Atrás",

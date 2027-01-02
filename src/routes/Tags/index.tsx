@@ -35,6 +35,7 @@ import { invalidateTagCatalog } from "@/lib/queryCache";
 import { applyTagFilter } from "@/lib/ui-events";
 import { tagHumanLabel, tagNamespaceLabel } from "@/lib/tagLabel";
 import { useI18n } from "@/i18n/I18nProvider";
+import { TourButton } from "@/tour/TourButton";
 import { TagRow } from "./TagRow";
 import { TagCloud } from "./TagCloud";
 import { TagRenameDialog } from "./TagRenameDialog";
@@ -326,22 +327,29 @@ export default function Tags() {
           </span>
         )}
         <div className="ml-auto flex items-center gap-2">
-          <SegmentedControl
-            value={view}
-            options={[
-              { value: "list", label: t("tags.viewList") },
-              { value: "cloud", label: t("tags.viewCloud") },
-            ]}
-            onChange={setView}
-            label={t("tags.viewLabel")}
-            slot="tags-view"
-            className="[&>button]:h-7 [&>button]:px-2 [&>button]:text-xs"
+          <TourButton
+            screen="tags"
+            className="flex h-7 items-center rounded-control px-2 text-fg transition hover:bg-fg/10 hover:text-bright-fg"
           />
+          <div data-tour="tags-view">
+            <SegmentedControl
+              value={view}
+              options={[
+                { value: "list", label: t("tags.viewList") },
+                { value: "cloud", label: t("tags.viewCloud") },
+              ]}
+              onChange={setView}
+              label={t("tags.viewLabel")}
+              slot="tags-view"
+              className="[&>button]:h-7 [&>button]:px-2 [&>button]:text-xs"
+            />
+          </div>
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={t("tags.searchPlaceholder")}
             aria-label={t("tags.searchPlaceholder")}
+            data-tour="tags-search"
             className="h-7 w-40 text-xs"
           />
           {isCloud ? (

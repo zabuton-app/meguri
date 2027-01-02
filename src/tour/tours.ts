@@ -25,6 +25,7 @@ export const TOUR_SCREENS = {
   home: "/",
   discover: "/discover",
   "auto-tag": "/auto-tag",
+  tags: "/tags",
 } as const;
 
 export type TourScreen = keyof typeof TOUR_SCREENS;
@@ -207,12 +208,41 @@ const AUTO_TAG_TOUR: Tour = {
   ],
 };
 
+const TAGS_TOUR: Tour = {
+  id: "tags",
+  name: "tags.title",
+  description: "tour.tagsDescription",
+  screen: "tags",
+  guide: "tags",
+  steps: [
+    {
+      title: "tour.tagsIntroTitle",
+      body: "tour.tagsIntroBody",
+    },
+    {
+      target: "tags-view",
+      title: "tour.tagsViewTitle",
+      body: "tour.tagsViewBody",
+    },
+    {
+      target: "tags-search",
+      title: "tour.tagsSearchTitle",
+      body: "tour.tagsSearchBody",
+    },
+    {
+      title: "tour.tagsManageTitle",
+      body: "tour.tagsManageBody",
+    },
+  ],
+};
+
 /** The tours the help list offers, in its order. */
 export const HELP_TOURS: readonly Tour[] = [
   FIRST_LAUNCH_TOUR,
   VIEWS_TOUR,
   DISCOVERY_TOUR,
   AUTO_TAG_TOUR,
+  TAGS_TOUR,
 ];
 
 /** Tours that start on their own once, after an update, oldest first. */
