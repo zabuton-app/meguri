@@ -1,7 +1,6 @@
 // A module's controls while Home is being edited.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import type { WatchLaterMembership } from "@/hooks/useWatchLater";
 import type { SearchQuery } from "@/ipc/types";
 import { defaultWorkspacesList, sampleFileRow } from "@/test/fixtures";
 import {
@@ -63,7 +62,7 @@ function setup(spec: HomeModuleSpec = FAVORITES, editing = true) {
       style={{}}
       mediaBase="http://media"
       active
-      watchLater={{} as WatchLaterMembership}
+      watchLater={{ id: "watch-later", has: () => false }}
       onSeeAll={vi.fn()}
       onTouch={vi.fn()}
       onRemove={onRemove}

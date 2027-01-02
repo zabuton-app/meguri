@@ -56,6 +56,7 @@ export const HomeCard = memo(function HomeCard({
   // A heart a menu just took off stays for its settle (see lib/fileFxStore).
   const favoriteFxLive = useFavoriteFxLive(file);
   const pinnedFavorite = !!file.favorite || favoriteFxLive;
+  const queued = watchLater.has(file.workspaceId, file.id);
   const name = fileNameOf(file.relPath);
 
   const shown = useEffectEvent(() => onShown?.(file));
@@ -143,8 +144,9 @@ export const HomeCard = memo(function HomeCard({
           </span>
         </span>
       </HashLink>
-      {/* A module is one tab stop, so a favorite's heart, which is always
-          there, is out of the tab order until the card is in use. */}
+      {/* A module is one tab stop, so a favorite's heart and the clock of a
+          queued file, which are always there, are out of the tab order until
+          the card is in use. */}
       {(hot || pinnedFavorite) && (
         <FavoriteButton
           fileId={file.id}
@@ -154,13 +156,14 @@ export const HomeCard = memo(function HomeCard({
           className={cn(BUTTON, "top-1", !pinnedFavorite && "card-control-in")}
         />
       )}
-      {hot && (
+      {(hot || queued) && (
         <WatchLaterButton
           ref={watchLaterRef}
           fileId={file.id}
           workspaceId={file.workspaceId}
           watchLater={watchLater}
-          className={cn(BUTTON, "card-control-in top-9")}
+          tabIndex={hot ? undefined : -1}
+          className={cn(BUTTON, "top-9", !queued && "card-control-in")}
         />
       )}
       {/* A picture of the wall is left clear until it is rated or in use. */}

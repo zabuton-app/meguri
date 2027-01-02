@@ -132,6 +132,17 @@ describe("HomeCard", () => {
     expect(heart.tabIndex).toBe(0);
   });
 
+  it("keeps the clock of a file queued for later, in the same way", () => {
+    setup({}, { watchLater: { ...WATCH_LATER, has: () => true } });
+    const clock = screen.getByRole("button", {
+      name: "Remove from Watch Later",
+    });
+    expect(clock.tabIndex).toBe(-1);
+    act(() => screen.getByRole("link").focus());
+    expect(clock.isConnected).toBe(true);
+    expect(clock.tabIndex).toBe(0);
+  });
+
   it("has its other buttons only while it is pointed at or focused", () => {
     setup({ favorite: 0 });
     expect(screen.queryAllByRole("button")).toEqual([]);
